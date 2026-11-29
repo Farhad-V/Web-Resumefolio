@@ -4,14 +4,14 @@
 
 ## Sprint Planning
 
-**Exit checks passed; owner acceptance pending.** Farhad selected isolated Docker setup for both independent applications and application-owned transactional SMTP. Personal dashboard Gmail remains after MVP in [#17](https://github.com/Farhad-V/Web-Resumefolio/issues/17), dependent on #4.
+**Completed; accepted by Farhad on 2026-11-29.** Farhad selected isolated Docker setup for both independent applications and application-owned transactional SMTP. Personal dashboard Gmail remains after MVP in [#17](https://github.com/Farhad-V/Web-Resumefolio/issues/17), dependent on #4.
 
 ## Current Sprint Backlog
 
 | Issue | State | Evidence / next check |
 | --- | --- | --- |
 | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) | Done; accepted by Farhad | [Repeatable Docker setup](Evidence/PBI-030.md) |
-| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | Review | [Delivery, failure/retry and unknown-outcome evidence](Evidence/PBI-005.md); owner acceptance pending |
+| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | Done; accepted by Farhad | [Delivery, failure/retry and unknown-outcome evidence](Evidence/PBI-005.md) |
 
 ## Scope and Exclusions
 
@@ -31,4 +31,4 @@ Use [Project Setup](../../01-Project-Setup.md), [Test Strategy](../../02-Test-St
 
 ## Handoff
 
-Technical exit checks are complete. Farhad accepted #37 on 2026-11-29; #5 and Sprint 02 await owner acceptance of the linked Review and Retrospective. M-03/M-04 remain open for their broader outcomes.
+Technical exit checks are complete. Farhad accepted #37, #5 and the linked Review and Retrospective on 2026-11-29. Sprint 02 is complete. M-03/M-04 remain open for their broader outcomes.

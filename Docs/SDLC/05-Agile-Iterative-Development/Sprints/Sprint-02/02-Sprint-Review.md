@@ -2,7 +2,7 @@
 
 [Planning and Backlog](01-Sprint-Planning.md) · [Retrospective](03-Sprint-Retrospective.md)
 
-**Prepared for Farhad's acceptance.** Goal: repeatable independent local applications and verified transactional SMTP. #37 is accepted/closed; #5 is Review/open.
+**Accepted by Farhad on 2026-11-29.** Goal: repeatable independent local applications and verified transactional SMTP. #37 is accepted/closed; #5 is accepted/Done.
 
 ## Detailed Analysis and Design
 
@@ -28,4 +28,4 @@ Final Check passed both suites (five tests / 32 assertions each), Pint/PHPStan, 
 
 ## Acceptance and Handoff
 
-Farhad's final acceptance and the proposed retrospective improvement remain pending. Then close #5 and Sprint 02, and select Sprint 03's #10. M-03/M-04 remain open for their broader outcomes; no release/tag is implied.
+Farhad accepted the results, retrospective improvement and merge on 2026-11-29. #5 and Sprint 02 are complete. Next: plan Sprint 03's #10. M-03/M-04 remain open for their broader outcomes; no release/tag is implied.
