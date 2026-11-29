@@ -32,3 +32,14 @@
 | <a id="pbi-034"></a>[PBI-034](https://github.com/Farhad-V/Web-Resumefolio/issues/41) | Enforce storage reservations and bounded Git/media admission | PBI-002, PBI-030 | AFO / QSR / GIT; G2; G5 |
 
 [Recorded package details and deferred work](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md).
+
+## Deferred dashboard email connection
+
+Farhad confirmed on 2026-11-29 that users should connect personal Gmail through the website dashboard using Google authorization. Reuse the existing items below; this refinement stays after MVP and outside Sprint 02.
+
+| Work item | Refinement | Dependency |
+| --- | --- | --- |
+| [PBI-004 / #4](https://github.com/Farhad-V/Web-Resumefolio/issues/4) | Review provider consent, least required scopes, verification and secure account isolation | Before personal Gmail integration |
+| [PBI-017 / #17](https://github.com/Farhad-V/Web-Resumefolio/issues/17) | Dashboard Connect Gmail, connected state and disconnect; explicit per-user consent for personal send/read capability | PBI-004 and the independent communications boundary |
+
+PBI-005 remains application-owned transactional SMTP for invitations/recovery. It does not require a user's personal Gmail password or implement personal mailbox access.
