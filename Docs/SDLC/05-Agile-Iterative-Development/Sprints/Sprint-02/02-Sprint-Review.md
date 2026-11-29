@@ -1,6 +1,6 @@
 # Sprint 02 Sprint Review
 
-**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 local capture is accepted; real delivery remains pending. #6 inventory/recovery preparation is in progress.
+**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 local capture is accepted; real delivery remains pending. #6 inventory/recovery preparation is accepted; destination/key/capture readiness remains pending.
 
 ## Detailed Analysis and Design
 
