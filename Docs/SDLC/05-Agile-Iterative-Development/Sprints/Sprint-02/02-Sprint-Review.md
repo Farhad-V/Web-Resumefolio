@@ -1,6 +1,6 @@
 # Sprint 02 Sprint Review
 
-**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 is starting; #6 remains unstarted.
+**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 local capture is accepted; real delivery remains pending. #6 remains unstarted.
 
 ## Detailed Analysis and Design
 
@@ -8,7 +8,7 @@ Independent Core/ProjectForge Docker setup follows ADR-006/007. Scope and verifi
 
 ## Implementation Notes
 
-Code candidate `7593422` provides locked foundations, guarded local migrations and independent stores. Farhad approved merging [PR #54](https://github.com/Farhad-V/Web-Resumefolio/pull/54), including the reviewed `53b168b` fix.
+Code candidate `7593422` provides locked foundations, guarded local migrations and independent stores. Farhad approved merging [PR #54](https://github.com/Farhad-V/Web-Resumefolio/pull/54), including the reviewed `53b168b` fix. Farhad also approved [PR #56](https://github.com/Farhad-V/Web-Resumefolio/pull/56) for isolated local email capture and self-contained application folders on 2026-11-29.
 
 ## Testing
 
