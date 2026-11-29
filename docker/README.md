@@ -26,3 +26,12 @@ Core: http://127.0.0.1:8025 - ProjectForge: http://127.0.0.1:8026. `Up` starts b
 `./tools/docker-local.ps1 CheckMail` sends two `.test` previews per app, checks their subjects/body/recipient and inbox isolation, and observes an expected local connection failure. It is also part of `Check`. It adds previews without deleting prior captures; no accounts or live invitation/reset links are created. The diagnostic refuses external SMTP configuration. Capture proves local developer transport, not provider receipt, real throttling/retry or G4 readiness.
 
 `./tools/docker-local.ps1 CheckRetry` runs a loopback-only SMTP fixture inside the Core CLI. It verifies a temporary 451 rejection is surfaced and one explicit retry produces exactly one accepted synthetic message with the same message ID. It also runs in `Check`; it does not prove business-action idempotency or ambiguous post-acceptance recovery.
+
+
+## Website sender profile (Windows)
+
+Resend has verified `resumefolio.de`. The website sender is `Resumefolio <notifications@resumefolio.de>` using `smtp.resend.com`, port 465, implicit TLS. This is separate from personal Gmail access.
+
+Run `powershell -NoProfile -ExecutionPolicy RemoteSigned -File ./tools/configure-resend.ps1 -Action Configure` and enter the sending-only, domain-restricted key at the hidden prompt. The ignored `.local/resend-smtp` profile uses Windows current-user credential encryption and a private directory ACL. It is a local operator profile, not a deployment or a change to the running web server.
+
+`-Action Status` displays non-secret profile metadata. `-Action Check -Recipient <authorized-address>` explicitly sends two synthetic Core invitation/password-reset previews through Laravel SMTP; confirm recipient receipt separately. The credential travels over stdin, not process arguments or container environment. Provider errors are sanitized. No account or usable reset link is created. This check is never part of automatic `Check`; normal local tests retain Mailpit. Existing profiles are not overwritten automatically.
