@@ -47,7 +47,7 @@ For source-status labels, mixed criteria and Must/Later priority, use the [curre
 | <a id="change-and-baseline-open-questions-and-decisions--id-q-d23"></a>Q-D23 | Workflow contract, isolation, secrets and target controls | [Deferred after MVP](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d23) |
 | <a id="change-and-baseline-open-questions-and-decisions--id-q-d24"></a>Q-D24 | Effective file policy, quotas and administrative evidence | [Selected; capacity gate](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d24) |
 | <a id="change-and-baseline-open-questions-and-decisions--id-q-d25"></a>Q-D25 | Quantitative quality, client and accessibility targets | [Selected targets; measurement gate](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d25) |
-| <a id="change-and-baseline-open-questions-and-decisions--id-q-d26"></a>Q-D26 | Backup, retention, consistent recovery and restored access | [Selected design; restore gate](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d26) |
+<a id="change-and-baseline-open-questions-and-decisions--id-q-d26"></a>
 | <a id="change-and-baseline-open-questions-and-decisions--id-q-d27"></a>Q-D27 | Operating dependencies, applicability and maintenance | [Selected; operational inputs gate](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d27) |
 | <a id="change-and-baseline-open-questions-and-decisions--id-q-d28"></a>Q-D28 | Forecast, downstream reconciliation and baseline candidate | [Selected Baseline; no delivery forecast](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d28) |
 
@@ -60,6 +60,6 @@ Farhad explicitly accepted this behavior on November 1, 2026: profile changes do
 <a id="change-and-baseline-open-questions-and-decisions--heading-known-setup-facts-and-remaining-evidence"></a>
 ## Known setup facts and remaining evidence
 
-Do not repeatedly ask those same questions. Actual backup destination, consistent capture and demonstrated restore are still operational gates; personal Google integration is after MVP. Runtime compatibility and host capacity need actual checks. These facts do not assert product tests, actor acceptance or Release readiness.
+Do not repeatedly ask those same questions. Runtime compatibility and host capacity need actual checks. These facts do not assert product tests, actor acceptance or Release readiness.
 
 [Gate definitions](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/implementation-sequence.md#gate-register) · [Review criteria](04-Requirements-Review-And-Baseline-Criteria.md#change-and-baseline-requirements-review-and-baseline-criteria) · [Change control](02-Requirements-Change-Control.md#change-and-baseline-change-control)

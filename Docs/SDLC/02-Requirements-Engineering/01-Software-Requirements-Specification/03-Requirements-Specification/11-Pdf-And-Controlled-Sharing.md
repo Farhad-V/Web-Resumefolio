@@ -283,14 +283,16 @@ Farhad owns these records. Read their retained IDs and original criteria using t
 
 **Proposed obligation:** Retirement and restoration shall follow explicit reference, retention and access reconciliation rules for live shares, files and submitted copies.
 
+
+
 **Acceptance criteria**
 - Removing a link does not imply physical deletion of every referenced artifact or unrelated historical copy.
 - Source-file removal does not silently destroy a required preserved submitted set.
-- Later isolated restoration checks artifacts, references and permitted restored access; old enabled links/grants are reconciled under an explicit policy.
+- Removed from current scope by owner decision on 2026-11-29.
 
 **Planned verification:** Later unlink/delete/reference scenarios and isolated artifact/access restoration.
 
-**Open detail:** Archive/delete authority, quota reclamation, retention/backup coverage, restored disabled shares and RPO/RTO; no cascade, period or recovery result claimed.
+
 
 <a id="requirements-specification-pdf-and-controlled-sharing--heading-4-behavior-and-boundary-models"></a>
 ## 4. Behavior and Boundary Models
@@ -321,7 +323,7 @@ diagram does not settle active-session, cached or in-flight revocation behavior.
 | Protected boundary | PDF-D04/D05 | Fresh correct/wrong password, no viewer account, direct paths and changed identifiers |
 | Owner changes | PDF-D06/D07 | Owner/non-owner change, fresh-viewer denial; later decided sessions/caches/live revisions |
 | Copies/history | PDF-D08/D10 | Already downloaded limits, actual submitted copy independence and reference-aware retirement |
-| Failures/recovery | PDF-D09/D10 | Interrupted generation/transfer/replacement, safe feedback and isolated restored access |
+| Failures/recovery | PDF-D09/D10 | Interrupted generation/transfer/replacement, safe feedbackd access |
 
 Later evidence identifies resume/source/artifact revisions, mode/language/link
 state, actor/context, expected/actual result, candidate/environment and limits.
@@ -338,7 +340,8 @@ evidence. No tests, live links or download/revocation results are recorded here.
 | Sharing/session | Link lifecycle, password/abuse controls, session lifetime, active/in-flight/cached change behavior | Affected access requirements and security/serving design |
 | Publication/availability | Save/live revision, current/stale rendition, effective mode changes and owner preview | Before accepting live-share/retrieval criteria |
 | Historical material | Actual-artifact capture, correction, resubmission and access | APP-D/BRL-D history review |
-| Retirement/recovery | References, retention/cleanup, backup coverage and restored grants/disabled links | Lifecycle/design gates and actual restoration before M-09 |
+| Retirement/recovery | Reference-aware retention and permitted cleanup. | Lifecycle/design gates and actual restoration before M-09 |
+
 
 Farhad coordinates these local topics. Record real findings in
 [Questions and Decisions](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions),

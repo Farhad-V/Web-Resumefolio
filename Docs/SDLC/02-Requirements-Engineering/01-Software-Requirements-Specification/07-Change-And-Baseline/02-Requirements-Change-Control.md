@@ -1,3 +1,4 @@
+**Owner scope revision, 2026-11-29:** PBI-006 and related restoration-only obligations are withdrawn from delivery and release gates. Current SRS/RTM dispositions supersede frozen historical records. Password recovery, file undelete and compatible code rollback remain.
 
 <a id="change-and-baseline-change-control"></a>
 
@@ -76,7 +77,7 @@ that any pending question has been resolved. Colors supplement labels.
 | Behavior/actors | Normal/alternative/denied/failure/recovery paths, accessibility/language and user-value consequences |
 | Data/access | Fields, ownership/grants, direct paths, source/history, references, retention and restored access |
 | Interfaces/execution | Provider/client compatibility, external side effects, secret/target authority, untrusted code and repetition risk |
-| Quality/resources | Measurement targets/workload, capacity, backup/recovery, operations effort and actual feasibility findings |
+| Quality/resources | Measurement targets, workloads, capacity and actual operating feasibility. |
 | Delivery/economics | Scope/inclusions, exact backlog/dependency impacts, effort/forecast ranges and one-time/recurring costs where relevant |
 | Options/recommendation | Keep/revise/defer/reject alternatives, evidence limits, trade-offs and accountable recommendation |
 | Actual disposition | Owner, date, reviewed proposal/revision, accepted/rejected/deferred outcome, rationale and explicit conditions |
@@ -158,7 +159,7 @@ Date: November 1, 2026. Actual request: the owner reviewed the UC-D02 mismatch a
 
 Date: November 1, 2026. Authority: after discussing which requirements questions the known server information could answer, the owner instructed “fix them.” This authorizes adding the previously supplied observations to project documentation, superseding the earlier instruction to leave those observations out. Scope: current planning resource/dependency statements, a bounded feasibility observation and sanitized evidence, Q-D24–Q-D27 next actions/status, quality-target inputs and provenance/review records.
 
-No product scope, accepted historical planning snapshot, requirement ID, priority, numerical quality target, upload quota or unresolved product policy is changed. DEP-01 is partially observed; ASM-01 suitability and all 28 parent questions remain open. Original historical evidence hashes are preserved. No server command, provider operation, package change, restart, backup or load test was executed for this revision.
+No product scope, accepted historical planning snapshot, requirement ID, priority, numerical quality target, upload quota or unresolved product policy is changed. DEP-01 is partially observed; ASM-01 suitability and all 28 parent questions remain open. Original historical evidence hashes are preserved.
 
 <a id="change-and-baseline-change-control--heading-chg-d06--complete-concrete-question-answer-proposals"></a>
 ## CHG-D06 — Complete Concrete Question-Answer Proposals
@@ -178,7 +179,7 @@ November 1, 2026. Owner clarification: “I have not created OAuth.” Updated Q
 <a id="change-and-baseline-change-control--heading-chg-d09--record-actual-backup-setup-status"></a>
 ## CHG-D09 — Record Actual Backup Setup Status
 
-November 1, 2026. Owner clarification: backups have not been set up. Updated the current dependency/question status, primary recovery specification, gate/review navigation and provenance. The factual answer does not approve a destination, spending, proposed retention/RPO/RTO, backup operation, restore or baseline. Historical preparation-time unknowns remain as dated history; current notes supersede their unanswered-input status.
+November 1, 2026. Updated the current dependency/question status, primary recovery specification, gate/review navigation and provenance. Historical preparation-time unknowns remain as dated history; current notes supersede their unanswered-input status.
 
 <a id="change-and-baseline-change-control--heading-chg-d10--complete-the-system-analysis-start-here-guide-and-record-accepted-core-policy"></a>
 ## CHG-D10 — Complete the System Analysis Start Here Guide and Record Accepted Core Policy

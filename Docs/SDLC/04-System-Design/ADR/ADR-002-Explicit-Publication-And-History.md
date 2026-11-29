@@ -29,7 +29,7 @@ Storage, version/comparison logic and reference-aware cleanup are costs. No unli
 
 ## Verification and Revisit
 
-Verify independent drafts, subset apply, separate publication, stale writes, exact historical material after edits/withdrawal, matching/mismatched retries, concurrent protection/cleanup and isolated restore. Use real persistence/bytes where the invariant depends on them. Revisit representation only with evidence and preserve exact material/authority through a compatible reviewed migration.
+Verify independent drafts, subset apply, separate publication, stale writes, exact historical material after edits/withdrawal, matching/mismatched retries, concurrent protection/cleanup. Use real persistence/bytes where the invariant depends on them. Revisit representation only with evidence and preserve exact material/authority through a compatible reviewed migration.
 
 ## Supporting Dark Diagram
 
@@ -159,9 +159,9 @@ Assess an identified candidate against exact source criteria and these focused c
 - Published content and actual submitted material retain their meaning after later source, draft, layout, publication and artifact changes.
 - Rendition processing/failure/missing language and actual-material incompleteness remain truthful without silent fallback.
 - Concurrent publication/capture/reference registration and cleanup preserve usable protected material, including lost commit/finalization acknowledgments.
-- Current authority, reviewed retirement and isolated restoration preserve exact manifests/bytes without resurrected access or external replay.
 
-Use actual persistence/storage/concurrency and authorized restore evidence alongside domain checks. Follow [review/handoff](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md); preserve the distinction between accepted product behavior and selected MVP mechanisms and remaining evidence gates. Elaborating this record performs no product test and records no new owner acceptance or runtime result.
+
+Use actual persistence/storage/concurrency evidence alongside domain checks. Follow [review/handoff](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md); preserve the distinction between accepted product behavior and selected MVP mechanisms and remaining evidence gates. Elaborating this record performs no product test and records no new owner acceptance or runtime result.
 
 <a id="design-record-07-design-decisions-adr-002-explicit-publication-and-history-md--heading-6-revisit-and-evolution"></a>
 

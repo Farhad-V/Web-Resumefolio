@@ -26,7 +26,7 @@ ProjectForge checks current Core entitlement plus local repository/action permis
 
 ## Mechanisms and Evidence
 
-Read ADR-006 for selected runtime/database/native Git and durable-effect mechanisms and ADR-007 for the frontend amendment. Earlier open-mechanism wording is historical. Compatible patches, actual actor/transport behavior, capacity, SMTP, backup destination and demonstrated restore remain verification/input gates.
+Read ADR-006 for selected runtime/database/native Git and durable-effect mechanisms and ADR-007 for the frontend amendment. Earlier open-mechanism wording is historical. Compatible patches, actual actor/transport behavior, capacity, SMTP, deployment compatibility remain verification/input gates.
 
 Verify wrong-owner/scoped calls, revocation/unavailable authority, actual native transfers, selected direct media delivery, preserved submitted bytes and isolated consistent restore. Changing this boundary requires explicit ownership, authority, compatibility and recovery review under the existing decision authority; this record commits no hosting purchase or deployment.
 
@@ -77,12 +77,12 @@ ADR-001 retains the original alternatives and rationale as a historical proposal
 
 #### Consequences and open engineering decisions
 
-Core/ProjectForge API contracts must enforce current subject/resource/action scope and revocation; internal references cannot grant authority. Do not assume a shared database, cross-system transaction or physical co-deployment. ADR-006 supplies subsequent selected mechanisms and ADR-007 the frontend amendment; actual setup, transport/configuration compatibility and recovery evidence remain gated. Same-server core media is settled; separate media infrastructure is future only with evidence. File policy, safe range serving, backup destination and recovery targets still need specification and verification.
+Core/ProjectForge API contracts must enforce current subject/resource/action scope and revocation; internal references cannot grant authority. Do not assume a shared database, cross-system transaction or physical co-deployment. ADR-006 supplies subsequent selected mechanisms and ADR-007 the frontend amendment; actual setup, transport/configuration compatibility and recovery evidence remain gated. Same-server core media is settled; separate media infrastructure is future only with evidence.
 
 <a id="design-record-07-design-decisions-adr-005-owner-mvp-system-boundaries-md--heading-verification-and-acceptance-limits"></a>
 
 #### Verification and acceptance limits
 
-Documentation synchronization does not implement or demonstrate API interoperability, real Git transfer, private playback, capacity, least privilege or restoration. Future verification must cover allowed/denied cross-user API/Git calls, changed grants, client-created commits, selected protected media/direct/range retrieval, independent submitted history and isolated recovery. No new delivery deadline, spending, live configuration or whole-design acceptance is authorized.
+Documentation synchronization does not implement or demonstrate API interoperability, real Git transfer, private playback, capacity, least privilege or restoration. No new delivery deadline, spending, live configuration or whole-design acceptance is authorized.
 
 </details>

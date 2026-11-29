@@ -2,6 +2,8 @@
 
 Use this folder to connect a requirement or acceptance criterion to design and verification. It indexes 157 requirement records. Criterion coverage contains 480 rows: 470 source criteria plus 10 supplemental MVP checks. Deferred and conditional items retain their scope dispositions.
 
+The owner revision retires four requirement records and 21 criterion rows. Withdrawn entries are not delivery/release obligations or passing checks; current dispositions supersede the frozen records.
+
 ## Find what you need
 
 | Task | Reference |

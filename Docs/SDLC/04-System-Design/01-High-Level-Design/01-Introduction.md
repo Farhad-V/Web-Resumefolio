@@ -41,7 +41,7 @@ Core and ProjectForge retain separate databases, credentials, application keys, 
 
 ### 1.2.3 Supporting concerns
 
-The HLD also covers transactional system mail, durable background work, developer build/test automation, initial deployment, observability, protected backups and isolated recovery. Transactional messages support application functions such as invitations and recovery; they do not introduce a personal mailbox feature.
+The HLD also covers transactional system mail, durable background work, developer build/test automation, initial deployment, observability, compatible code rollback. Transactional messages support application functions such as invitations and recovery; they do not introduce a personal mailbox feature.
 
 ### 1.2.4 Deferred capabilities
 
@@ -124,10 +124,9 @@ The following consolidated views summarize the design; the linked chapters provi
 | Exact submitted materials | Immutable submission events and retained references to exact artifacts | Publication/update/withdrawal scenarios preserve submitted history |
 | Separate product ownership | Independent Laravel applications, databases, credentials and storage roots | API contract and ownership isolation tests |
 | Real repository collaboration | Native Git with repository-specific authorization | Authorized and denied clone/fetch/push and history scenarios |
-| Recoverability | Protected backups and isolated restoration of records and bytes | Restore rehearsal including file digests and repository consistency |
 | Practical initial hosting | Shared host with separate application identities and limits | Capacity and isolation checks; shared host failure risk recorded |
 
-No numeric latency, capacity, availability, RPO or RTO target is invented here. Applicable acceptance criteria and measured evidence must be linked through the [requirements traceability matrix](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md).
+Applicable acceptance criteria and measured evidence must be linked through the [requirements traceability matrix](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md).
 
 ### 1.8.2 System context
 
@@ -158,7 +157,7 @@ The boxes describe logical application containers and ownership. They do not req
 | Core Applications | Manual application records and immutable submission events | Preserve exact selected materials independently of later profile/publication changes |
 | ProjectForge Git Collaboration | Repositories, local grants, Git operations and file history | Validate current entitlement and repository/action permission before protected operations |
 | ProjectForge Work Management | Issues and simple Kanban | Keep issue/board changes local and enforce repository ownership and grants |
-| Application operations | Owner-scoped jobs, health signals, backups and recovery | Keep work durable, expose failures and verify restore consistency |
+| Application operations | Owner-scoped jobs, health signals and compatible code rollback | Keep work durable, expose failures and verify restore consistency |
 
 Modules request operations through the owning interface. Shared host placement does not permit either application to bypass the other's authority or read its private files.
 
@@ -170,7 +169,7 @@ Core stores accounts, profiles, draft content, published revisions, sharing poli
 
 The lifecycle separates mutable source content, independent drafts, immutable publication snapshots and immutable submission events. Updating a profile must not silently rewrite a tailored draft or historical submission. Withdrawing publication prevents access according to current policy while preserving already recorded submission history and retained artifacts.
 
-Store hashes and authorized references alongside the owning records. Release retained bytes only when their owning references and retention policy allow it. Coordinate file creation/deletion with recorded work so partial failures can be reconciled. An isolated restore must validate database references, file digests and repository consistency together. The diagram is conceptual flow, not an ERD or a complete state machine; see [Database Design](../03-Low-Level-Design/04-Database-Design.md).
+Store hashes and authorized references alongside the owning records. Release retained bytes only when their owning references and retention policy allow it. Coordinate file creation/deletion with recorded work so partial failures can be reconciled. The diagram is conceptual flow, not an ERD or a complete state machine; see [Database Design](../03-Low-Level-Design/04-Database-Design.md).
 
 ### 1.8.6 Integration and interface strategy
 
@@ -208,7 +207,7 @@ Initial placement may share one Linux host. Separate application process identit
 
 Keep development, test and production isolated. Build and test an identifiable revision, rehearse migrations and smoke checks, and promote the verified candidate through the [runbook](../../06-Deployment-Release/02-Runbook.md). Record the build revision, environment configuration and migration set without exposing secrets.
 
-Protect backup copies with encryption and restricted access. Validate recovery in an isolated environment before relying on the backups. Code rollback, traffic switching and application-data restoration are separate operations with different preconditions; the runbook must define their use and verification. Placement and scheduling of backup storage remain deployment decisions, not proven facts in this diagram.
+
 
 ### 1.8.9 Security architecture
 
@@ -220,7 +219,7 @@ Protect backup copies with encryption and restricted access. Validate recovery i
 | Caller or service authority unavailable | Safe denied or unavailable result under the contract | No unauthorized write or transfer proceeds |
 | Unsafe files and repository operations | Bounded inputs and resource limits; trusted rendering templates | Invalid content and oversized work are handled safely |
 | Credentials and private content in diagnostics | Bounded structured metadata with secret exclusion | Logs and errors do not disclose tokens or private bytes |
-| Host or backup compromise | Restricted identities, storage and encrypted backup access | Isolation and recovery checks include the private data boundary |
+
 
 Admission is invitation-based with the selected administrator controls. Application keys and sessions are independent. Detailed controls and residual risks remain in the [security and trust-boundary design](14-Appendices.md#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md).
 
@@ -228,7 +227,7 @@ Admission is invitation-based with the selected administrator controls. Applicat
 
 Measure representative view/save workloads separately from PDF generation, bulk upload and Git operations. Record the candidate revision, environment, workload, latency and errors against applicable criteria. Apply limits and inspect host headroom before increasing concurrency or changing placement.
 
-Supervise workers and monitor job failures, storage consumption, health/readiness and backup freshness. Use correlation IDs and bounded structured logs across service calls without recording private material. Durable records make unfinished work observable and support owner-controlled reconciliation.
+Supervise workers and monitor job failures, storage consumption, health/readiness. Use correlation IDs and bounded structured logs across service calls without recording private material. Durable records make unfinished work observable and support owner-controlled reconciliation.
 
 Validate accessibility on the actual browser journeys and protected views. Verify recovery against the documented recovery criteria using restored data and artifacts. These are release evidence obligations, not architecture-only guarantees; see [Non-Functional Strategy](11-Non-Functional-Strategy.md).
 
@@ -236,7 +235,7 @@ Validate accessibility on the actual browser journeys and protected views. Verif
 
 | Risk | Design response | Remaining gate |
 | --- | --- | --- |
-| Shared host outage or saturation | Independent ownership and resource limits; protected recovery copies | Capacity measurement and isolated restore rehearsal |
+| Shared host outage or saturation | Independent ownership and resource limits; protected recovery copies | Capacity measurement rehearsal |
 | Entitlement or grant mismatch | Current Core authority plus ProjectForge local grant enforcement | Revocation, unavailable-authority and Git boundary scenarios |
 | Duplicate or uncertain remote effect | Durable local outcomes and contract-defined reconciliation | Lost-response and repeated-request scenarios |
 | Historical material changes or disappears | Immutable submissions and retained artifact references | Update, withdrawal, retention and restore scenarios |

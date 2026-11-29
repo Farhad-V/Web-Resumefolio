@@ -33,7 +33,7 @@ ProjectForge owns its database and repository filesystem. Core does not mutate t
 
 Browser controllers, Inertia responses, protected-file handlers, scoped API entry points, Git transport adapters and background-worker handlers translate input into owning operations. A scoped ProjectForge adapter in Core carries permitted actor context and maps remote outcomes. These are technical responsibilities rather than additional business data owners.
 
-Transactional mail, persistence, rendering, native Git and job/outbox adapters support their owner. They must not invent publication, submission or authorization side effects through unrelated saves, getters or background callbacks. Operational monitoring and backup procedures cover each owner's records and bytes without creating a shared unrestricted content service.
+Transactional mail, persistence, rendering, native Git and job/outbox adapters support their owner. They must not invent publication, submission or authorization side effects through unrelated saves, getters or background callbacks.
 
 ## 5.2 Component Interactions
 
@@ -103,7 +103,7 @@ Background work retains the owner's boundaries. Queue acceptance is not proof th
 | Lost cross-system response | Adapter preserves uncertainty; remote owner resolves request identity and recorded effects before an unsafe repeat |
 | Interrupted file/PDF/job processing | Files/owning worker retains protection and durable state for safe retry or reconciliation |
 | Storage quota or disk reserve exceeded | File/Git owner applies the selected admission policy and protects unrelated retained content |
-| Backup or restore inconsistency | Owning operations identify missing references/bytes or Git inconsistency before restored service is trusted |
+
 
 Use correlation IDs and bounded diagnostic metadata to connect outcomes without logging credentials or private artifact contents. Cross-component failure must remain visible rather than being converted into a misleading success.
 

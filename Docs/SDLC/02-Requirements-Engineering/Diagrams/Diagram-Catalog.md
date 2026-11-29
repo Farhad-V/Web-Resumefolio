@@ -64,7 +64,6 @@ Current MVP figures replace the former common-product boundary. Future and histo
 | [profile-update-review.puml](Profile-Update-Review.puml) | MVP core / cross-cutting| [SVG](Profile-Update-Review.svg) · ![profile update review](Profile-Update-Review.png) |
 | [protected-sharing-sequence.puml](Protected-Sharing-Sequence.puml) | MVP core / cross-cutting| [SVG](Protected-Sharing-Sequence.svg) · ![protected sharing sequence](Protected-Sharing-Sequence.png) |
 | [quality-evidence-map.dot](Quality-Evidence-Map.dot) | Method / document navigation| [SVG](Quality-Evidence-Map.svg) · ![quality evidence map](Quality-Evidence-Map.png) |
-| [recovery-evidence-roadmap.puml](Recovery-Evidence-Roadmap.puml) | MVP core / cross-cutting| [SVG](Recovery-Evidence-Roadmap.svg) · ![recovery evidence roadmap](Recovery-Evidence-Roadmap.png) |
 | [requirements-baseline-gates.puml](Requirements-Baseline-Gates.puml) | Method / document navigation| [SVG](Requirements-Baseline-Gates.svg) · ![requirements baseline gates](Requirements-Baseline-Gates.png) |
 | [requirements-change-flow.puml](Requirements-Change-Flow.puml) | Method / document navigation| [SVG](Requirements-Change-Flow.svg) · ![requirements change flow](Requirements-Change-Flow.png) |
 | [scenario-refinement-map.dot](Scenario-Refinement-Map.dot) | Method / document navigation| [SVG](Scenario-Refinement-Map.svg) · ![scenario refinement map](Scenario-Refinement-Map.png) |

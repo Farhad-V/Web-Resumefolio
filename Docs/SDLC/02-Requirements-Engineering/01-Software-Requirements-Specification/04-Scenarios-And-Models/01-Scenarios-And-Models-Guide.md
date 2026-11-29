@@ -68,10 +68,7 @@ operation-specific cases as their policies stabilize. Quantitative performance,
 availability, accessibility and recovery targets require separate decided
 measurement contracts in QSR-D; these narratives do not set those values.
 
-**Keep these distinctions visible:** source versus live share versus actual
-submitted copy; downloaded copy versus future retrieval; item/task versus accepted
-work; scoped membership versus unrelated private access; Git transfer versus job
-execution; Push/merge versus deployment authority; backup existence versus demonstrated recovery.
+
 
 <a id="scenarios-and-models-scenarios-and-models--heading-4-refinement-roadmap"></a>
 ## 4. Refinement Roadmap

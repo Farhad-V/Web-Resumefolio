@@ -458,7 +458,6 @@ The 16 primary activities follow the 16 existing sequence models; CF-M17 is a sh
 | [CF-M13](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m13) | Gated execution attempt and cancellation race | [SB-M13](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m13) | [SM-M14](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m14), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18) |
 | [CF-M14](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m14) | Separate target-authorized deployment | [SB-M14](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m14) | [SM-M15](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m15), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18) |
 | [CF-M15](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m15) | Effective policy, file admission or restricted evidence | [SB-M15](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m15) | [SM-M05](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m05), [SM-M16](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m16), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18) |
-| [CF-M16](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16) | Conditional isolated restore and usability assessment | [SB-M16](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m16) | [SM-M17](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m17), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18) |
 | [CF-M17](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m17) | Reusable actual operation-result classification | Cross-cutting result handling | [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18) |
 
 <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m01"></a>
@@ -1209,7 +1208,7 @@ The 16 primary activities follow the 16 existing sequence models; CF-M17 is a sh
 
 **Control-flow interpretation:** Restored bytes are only input to usability/access/external-state assessment. Repeated drills keep distinguishable evidence.
 
-**Policy/evidence boundary:** Backups are not configured. Q-D26 source/coverage/targets/restore proof and Q-D27 operating evidence remain open; this is not execution authorization. Backups are not configured, so the current real path stops at the prerequisite gate. No live overwrite, old-grant resurrection or external replay is authorized.
+Q-D26 source/coverage/targets/restore proof and Q-D27 operating evidence remain open; this is not execution authorization. No live overwrite, old-grant resurrection or external replay is authorized.
 
 **Primary requirement basis:** [QSR-D10](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d10-defined-protected-and-observable-backups), [QSR-D11](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d11-demonstrated-restoration-and-recovery-targets), [QSR-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d12-safe-restored-access-and-external-state-reconciliation), [QSR-D14](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d14-maintainable-verifiable-and-recoverable-changes), [AFO-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior--heading-afo-d12-version-specific-operational-guidance-and-readiness)
 
@@ -1219,16 +1218,16 @@ The 16 primary activities follow the 16 existing sequence models; CF-M17 is a sh
 
 **Information-flow meanings:** DA-F13 in [the data view](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--05-data-oriented-view). These links describe information meaning; they are not new function-model completion evidence.
 
-![CF-M16 — Conditional isolated restore and usability assessment](Diagrams/Activity-Isolated-Recovery-Assessment.svg)
 
-[Editable PlantUML](Diagrams/Activity-Isolated-Recovery-Assessment.puml) · ![activity isolated recovery assessment](Diagrams/Activity-Isolated-Recovery-Assessment.png)
+
+
 
 | Step | Kind / responsible context | Action or guard meaning |
 | --- | --- | --- |
 | <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s01"></a>**CF-M16-S01** | action; Initiating actor | Operator identifies a loss/recovery scenario and requests an explicitly authorized isolated drill. |
 | <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s02"></a>**CF-M16-S02** | decision; Decision / current domain context | Authorized isolated target, identified protected source and required recovery coverage actually exist |
 | <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s03"></a>**CF-M16-S03** | action; Operator | Define covered scenario, required material, criteria and measurement context |
-| <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s04"></a>**CF-M16-S04** | action; System / Operator | Perform only explicitly authorized isolated restoration |
+<a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s04"></a>
 | <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s05"></a>**CF-M16-S05** | decision; Decision / current domain context | Actual restored candidate available |
 | <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s06"></a>**CF-M16-S06** | action; Operator / System | Check integrity, required data, current access and external-state disposition |
 | <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s07"></a>**CF-M16-S07** | action; Operator | Measure actual recovery result against defined targets |
@@ -1370,7 +1369,7 @@ These diagrams end an observation/request path when pending or unknown; the unde
 | SCP-11 Upload/storage limits | CF-M15, CF-M17; detailed cleanup depends on SM-M16/contracts |
 | SCP-12 Deployment/operational readiness | CF-M14, CF-M16–17 |
 
-Known gates are carried forward without re-asking the owner: OAuth is not created; backups are not configured; suitable execution isolation/capacity is not demonstrated. The existing Ubuntu demo host has 2 vCPU, 4 GB RAM and 40 GB disk; idle resource readings do not prove multi-feature load, untrusted execution safety or recovery. These facts permit analysis of conditional workflows, not enabling dependent capabilities.
+The existing Ubuntu demo host has 2 vCPU, 4 GB RAM and 40 GB disk; idle resource readings do not prove multi-feature load, untrusted execution safety or recovery. These facts permit analysis of conditional workflows, not enabling dependent capabilities.
 
 <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--heading-7-review-cases-for-later-verification"></a>
 ##### 7. Review cases for later verification
@@ -1394,7 +1393,7 @@ These are review/test-design inputs, not tests that were executed against the pr
 | CF-V13 No safe runner evidence; or completion wins cancel race | CF-M13 blocks execution, or reports actual completion/unknown rather than false cancelled |
 | CF-V14 Successful build but no target authority | CF-M14 denies deployment |
 | CF-V15 Policy save ambiguous or admission fails | CF-M15/17 no invented new limit, usable artifact or reclaimed bytes |
-| CF-V16 No backup source; or restored bytes fail access/integrity checks | CF-M16 prerequisite block or incomplete recovery, no blanket success |
+
 
 <a id="analysis-functional-and-process-analysis--08-control-flow-based-view--heading-8-review-status-and-next-work"></a>
 ##### 8. Review Status and next work
@@ -1478,7 +1477,7 @@ Historical Ubuntu/demo observations establish a dated environment, not current c
 
 **Supported statement:** Dated allocated/guest resources, web/database/PHP services, Laravel lockfile and limited operating observations were recorded.
 
-**Limit:** Not an end-to-end personal workflow, current capacity/security test or demonstrated backup/restore; original execution limits apply.
+
 
 <a id="analysis-functional-and-process-analysis--15-current-processes-and-bottleneck-analysis--id-cp-e04"></a>
 
@@ -1770,15 +1769,15 @@ Each area identifies what is known, which current actions remain unobserved and 
 
 OAuth setup absence is distinct from operating delivery.
 
-**Current trigger:** The historical read-only inspection is recorded; no observed incident/update/backup/restore task timeline supplied.
+
 
 **Current sequence tools handoffs:** Actual recurring maintenance/delivery/alert/recovery procedure, time burden and interruption history are not established. Narrow root cron/unit searches do not exclude other mechanisms.
 
 **Information authority:** Separate actual effective configuration, protected source, consistent point/current rights/external pending work and demonstrated usable result.
 
-**Evidence needed:** A later bounded authorized operating/procedure observation with non-secret evidence; backup/restore needs actual source/coverage/criteria and isolated scope.
 
-**Intended improvement:** Defined evidence/procedures/coverage and reconciliation support operational readiness; no extra on-call budget, RPO/RTO or measured operational improvement is inferred.
+
+
 
 **Requirement ids:** [BIZ-D05](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/03-Business-Requirements.md#requirements-specification-business-requirements--heading-biz-d05-usable-maintainable-and-recoverable-initial-operation), [USR-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/18-User-Requirements.md#requirements-specification-user-requirements--heading-usr-d12-operate-and-recover-an-identified-release), [QSR-D10](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d10-defined-protected-and-observable-backups), [QSR-D11](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d11-demonstrated-restoration-and-recovery-targets), [QSR-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d12-safe-restored-access-and-external-state-reconciliation), [QSR-D14](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d14-maintainable-verifiable-and-recoverable-changes), [DOM-D08](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/05-Domain-Requirements-And-Constraints.md#requirements-specification-domain-requirements-and-constraints--heading-dom-d08-evidence-based-operation-within-constraints)
 
@@ -2138,7 +2137,7 @@ No hypothesis below is a confirmed measured business bottleneck. Each includes a
 
 Work follows the selected scope, dependencies and demonstrated outcomes.
 
-**Supporting evidence needed:** Record a relevant authorized procedure/event and actual effort/wait/result/resource context; distinguish known absent backups from a measured outage or recovery duration.
+
 
 **Rejection or limit:** Reject or narrow if work fits the evaluated conditions; no schedule/resource/recovery conclusion from idle readings or no observed incident.
 
@@ -2297,7 +2296,7 @@ Record clock meaning and interruptions before comparing durations. Preserve inte
 
 **Required data:** Identified environment/procedure/source/date, authorized non-secret observation and actual result.
 
-**Interpretation:** A plan or backup artifact is not a performed restore.
+
 
 **Actual result:** Not measured in this task; no numerical baseline or target benefit
 
@@ -2507,7 +2506,7 @@ The existing [independent link-disable operation](../02-Requirements-Engineering
 
 Common conditions apply before any protected effect: identify the actor/resource/action/current-state context, validate relevant input/authority, preserve the intended revision/account/language meaning, and report the actual result. Authorization may need re-evaluation at later consequential requests; a prior UI view is not a permanent grant. No universal session-revocation timing, atomic rollback, safe retry or all-or-nothing multi-object update is inferred.
 
-Controlled fixture references in the source scenarios describe intended later checks, not current populated test accounts or verified capabilities. OAuth is not created, backups are not configured, and execution isolation remains unproven. Their successful future branches are conditional; their absent prerequisites are explicitly blocking at the dependent operation, not at model authoring.
+Controlled fixture references in the source scenarios describe intended later checks, not current populated test accounts or verified capabilities. OAuth is not created are not configured, and execution isolation remains unproven. Their successful future branches are conditional; their absent prerequisites are explicitly blocking at the dependent operation, not at model authoring.
 
 <a id="analysis-behavioral-and-scenario-analysis--06-scenario-based-view--heading-external-and-internal-domain-scenarios"></a>
 ###### External and Internal Domain Scenarios
@@ -2853,9 +2852,9 @@ External UC records express an actor goal. Internal refinement identifies the co
 <a id="analysis-behavioral-and-scenario-analysis--06-scenario-based-view--heading-217-sb-m16--conditional-isolated-restoration-and-safe-reconciliation"></a>
 ###### 2.17 SB-M16 — Conditional isolated restoration and safe reconciliation
 
-![Conditional isolated restoration and safe reconciliation](Diagrams/Scenario-Isolated-Recovery-Assessment.svg)
 
-![scenario isolated recovery assessment](Diagrams/Scenario-Isolated-Recovery-Assessment.png) · [Editable PlantUML](Diagrams/Scenario-Isolated-Recovery-Assessment.puml)
+
+
 
 | Interaction record | Meaning / boundary |
 | --- | --- |
@@ -2864,7 +2863,8 @@ External UC records express an actor goal. Internal refinement identifies the co
 | Preconditions / controlled context | Identified protected recovery source, required artifacts/configuration, defined coverage/targets, suitable isolation and operator authority must actually exist for a later drill. |
 | Successful postcondition | Actual findings identify covered/restored information, integrity, safe current access, external-state disposition and measured target comparison; no success is assumed before evidence. |
 | Alternative, denied, failed and recovery limits | No authority/source/safe target blocks the drill. Missing/corrupt/inconsistent material or missed targets remain failed/incomplete. Revisit only under isolated authorized recovery policy. |
-| Decision / evidence status | Backups are not configured. Q-D26 source/coverage/targets/restore proof and Q-D27 operating evidence remain open; this is not execution authorization. |
+| Decision / evidence status |Q-D26 source/coverage/targets/restore proof and Q-D27 operating evidence remain open; this is not execution authorization. |
+
 
 **Relevant domain concepts:** [DM-C52](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c52), [DM-C53](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c53), [DM-C48](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c48). **Data:** DA-F13; [data view](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--05-data-oriented-view).
 
@@ -2989,7 +2989,7 @@ All five source path types remain linked: normal, alternative, denied, failure a
 
 **Alternative:** [SCN-D12-A](../02-Requirements-Engineering/01-Software-Requirements-Specification/04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-scn-d12-a) — Explicit reconstruction/exclusion is not counted silently restored
 
-**Denied:** [SCN-D12-D](../02-Requirements-Engineering/01-Software-Requirements-Specification/04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-scn-d12-d) — Unauthorized backup/configuration/restore denied
+
 
 **Failure:** [SCN-D12-F](../02-Requirements-Engineering/01-Software-Requirements-Specification/04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-scn-d12-f) — Corrupt/missing/inconsistent material or missed target is not Pass
 
@@ -3006,7 +3006,7 @@ All five source path types remain linked: normal, alternative, denied, failure a
 | Use a revoked/wrong provider connection | No protected provider operation or private account disclosure follows |
 | Change a ref/review/run/output identifier | Evaluate repository/ref/revision and output authority; stale review is not current approval |
 | Submit YAML or target request without enabling/target authority | Validation or code/run success does not authorize unsafe execution, secrets or deployment |
-| Inspect audit/backup data through an admin label | Exact permitted action and evidence visibility apply; no blanket private-content power |
+
 
 No error-message template or HTTP status is selected. Interface/security views must later define feedback that is useful without leaking unrelated identities, content or secrets.
 
@@ -3041,7 +3041,7 @@ No error-message template or HTTP status is selected. Interface/security views m
 | Git transfer/review/merge | Re-examine current refs/evaluated revisions and actual integration/transfer outcome before reporting success or repeating |
 | Run/cancel/retry/deploy | Distinguish request from actual termination/effect; retain attempt/result/target context and re-evaluate separate authority |
 | Policy/admission/cleanup | Identify effective policy, actual usage/references and eligible material; a failed change is not a new effective limit |
-| Isolated restoration | Identify source/coverage, current access and external-state findings and actual scenario-specific measurements; no recovery Pass from backup existence alone |
+
 
 Exact persistence, transaction, idempotency, locking, retry/backoff, worker placement and recovery mechanisms belong to later justified design. These models identify the required product outcomes and unresolved constraints rather than selecting those mechanisms.
 
@@ -3229,7 +3229,8 @@ The accepted-core model supports the intended meaning of PRP-D04-AC01 and DM-I01
 | Work/Sprint | Current action/state/selection authority | Actual requested refinement/plan/outcome | Task/item/goal/board distinctions and historical selection meaning |
 | Git review/merge | Intended repositories/current refs/evaluated revisions and eligible conditions | Actual transfer, record or integration outcome | Changed code cannot inherit stale approval; no target approval |
 | Execution/deployment | Separate supported/enabling/run/secret/resource/target conditions | Actual bounded result of the specific eligible action | Other resources, prior attempts, protected secrets and target authority |
-| Policy/recovery | Specific operation authority, real applicable context and later required evidence | Actual effective policy/admission/evidence or isolated restore result | Required historical data, current restrictions and external state |
+| Policy/recovery | Specific operation authority, real applicable context and later required evidence | Explicit authority, retained references and compatible changes. | Required historical data, current restrictions and external state |
+
 
 [Operation contracts](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts) must later define exact inputs, pre/postconditions, unchanged information, partial-state meaning and concurrency obligations. These responsibility statements do not declare those detailed contracts already complete.
 
@@ -3269,7 +3270,8 @@ No new numerical timeouts, limits, quorum, password rule, retention period, fram
 | SCP-09 Real Git | Independent real transfer SB-M11 and request/review/current integration SB-M12 |
 | SCP-10 Conditional real execution | Gated run/attempt/output SB-M13 and separately authorized target action SB-M14  **After MVP.** |
 | SCP-11 File/storage policy | Action-specific effective policy, admission and evidence SB-M15 |
-| SCP-12 Recoverable operation | Conditional isolated restore assessment SB-M16; restricted evidence SB-M15 |
+| SCP-12 Recoverable operation | Deployment, compatible code rollback and operating evidence. |
+
 
 This is selected source-level interaction coverage across the full boundary. It does not claim a sequence for every subsidiary account, evidence, Git/tag/release or operational operation, nor exhaustive acceptance-criterion coverage. Those operations remain in scope and use their primary records and later contract/state/rule refinements.
 
@@ -3290,7 +3292,7 @@ This is selected source-level interaction coverage across the full boundary. It 
 
 **Local finding:** SB-F03 Actual capability evidence
 
-**Established issue / consequence:** OAuth absent, safe execution unproven and backups not configured
+
 
 **Disposition and next action:** Keep successful dependent branches conditional. No live send, workflow, deployment or restore was run by creating these diagrams
 
@@ -3325,7 +3327,7 @@ The findings record real limits of this revision; they do not reopen every earli
 
 Continue with [07 States](#analysis-behavioral-and-scenario-analysis--07-state-based-view), [08 Control flow](#analysis-functional-and-process-analysis--08-control-flow-based-view), [09 Rules](#analysis-business-rules-and-operation-contracts--09-rule-based-view) and [10 Contracts](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts), coordinating [04 Functions](#analysis-functional-and-process-analysis--04-function-oriented-view) and [05 Data](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--05-data-oriented-view). Use [11 Review](05-Analysis-Review-And-Design-Handoff.md#analysis-review-and-design-handoff--11-model-consistency-traceability-and-review), [12 Interfaces](04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-quality-analysis--12-interfaces-and-external-interactions), [13 Quality/operations](04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-quality-analysis--13-security-quality-and-operational-analysis) and [14 Handoff](05-Analysis-Review-And-Design-Handoff.md#analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff) for their respective conclusions.
 
-The review here checks document/model artifacts and source consistency. It does not implement product behavior, perform runtime tests, configure OAuth/backups, enable code execution, change a server or accept M-02/M-03. No commit or deployment is performed.
+The review here checks document/model artifacts and source consistency. No commit or deployment is performed.
 
 [System Analysis index]() · [Diagram catalog](Diagrams/Diagram-Catalog.md) · [Existing external scenarios](../02-Requirements-Engineering/01-Software-Requirements-Specification/04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios)
 
@@ -3403,7 +3405,6 @@ A state describes one subject or one explicitly bounded observation context over
 | [SM-M14](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m14) | Actual attempt, cancellation request and runner uncertainty | Queued admitted attempt | [SB-M13](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m13) |
 | [SM-M15](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m15) | Separate target authority and actual deployment effect | Requested exact target effect | [SB-M14](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m14) |
 | [SM-M16](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m16) | User-managed record retention and actual reclamation | Active record/content context | [SB-M05](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m05), [SB-M06](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m06), [SB-M15](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m15), [SB-M16](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m16) |
-| [SM-M17](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m17) | Gated isolated restoration and demonstrated usable state | Recovery prerequisites missing | [SB-M16](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m16) |
 | [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18) | Observed operation result is separate from subject state | Intended operation requested | [SB-M01](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m01), [SB-M02](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m02), [SB-M05](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m05), [SB-M06](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m06), [SB-M07](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m07), [SB-M08](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m08), [SB-M11](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m11), [SB-M12](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m12), [SB-M13](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m13), [SB-M14](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m14), [SB-M15](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m15), [SB-M16](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m16) |
 
 <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--heading-2-transition-contracts"></a>
@@ -4781,19 +4782,18 @@ Illustrative user-managed application/content retention proposal from Q-D14; not
 <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--heading-sm-m17--gated-isolated-restoration-and-demonstrated-usable-state"></a>
 ###### SM-M17 — Gated isolated restoration and demonstrated usable state
 
-One defined isolated drill/assessment, not a proof that a backup job ran or the production system is recovered.
+
 
 **Basis:** [QSR-D10](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d10-defined-protected-and-observable-backups), [QSR-D11](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d11-demonstrated-restoration-and-recovery-targets), [QSR-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d12-safe-restored-access-and-external-state-reconciliation), [QSR-D14](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d14-maintainable-verifiable-and-recoverable-changes), [AFO-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior--heading-afo-d12-version-specific-operational-guidance-and-readiness)
 
 **Domain:** [DM-C52](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c52), [DM-C53](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c53), [DM-C48](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c48)
 
-![SM-M17: Gated isolated restoration and demonstrated usable state](Diagrams/State-Recovery-Assessment.svg)
 
-[Editable PlantUML](Diagrams/State-Recovery-Assessment.puml) · ![state recovery assessment](Diagrams/State-Recovery-Assessment.png)
+
 
 **Invariant:** Restored data does not automatically re-enable revoked grants/links, replay sends/deployments or satisfy targets without measurements.
 
-**Boundary / authority:** Backups are not configured now; Blocked reflects known prerequisites. Q-D26/Q-D27 sources/coverage/targets and actual proof remain gated. Any repeat drill is distinguishable evidence rather than overwriting this assessment. No live restoration is authorized here.
+Q-D26/Q-D27 sources/coverage/targets and actual proof remain gated. Any repeat drill is distinguishable evidence rather than overwriting this assessment. No live restoration is authorized here.
 
 **Transition / source → target:** <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t110"></a>**SM-T110**: Recovery prerequisites missing → Defined isolated drill eligible
 
@@ -4805,7 +4805,7 @@ One defined isolated drill/assessment, not a proof that a backup job ran or the 
 
 **Authority:** P
 
-**Transition / source → target:** <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t111"></a>**SM-T111**: Defined isolated drill eligible → Isolated restore underway
+
 
 **Event; actor:** drill starts; Authorized operator
 
@@ -4815,7 +4815,7 @@ One defined isolated drill/assessment, not a proof that a backup job ran or the 
 
 **Authority:** P
 
-**Transition / source → target:** <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t112"></a>**SM-T112**: Isolated restore underway → Integrity/access/effects under assessment
+
 
 **Event; actor:** restore result observed; Recovery observation
 
@@ -4825,7 +4825,7 @@ One defined isolated drill/assessment, not a proof that a backup job ran or the 
 
 **Authority:** P
 
-**Transition / source → target:** <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t113"></a>**SM-T113**: Isolated restore underway → Failed / incomplete recovery evidence
+
 
 **Event; actor:** known restore failure; Recovery observation
 
@@ -4835,7 +4835,7 @@ One defined isolated drill/assessment, not a proof that a backup job ran or the 
 
 **Authority:** P
 
-**Transition / source → target:** <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t114"></a>**SM-T114**: Isolated restore underway → Actual restoration result unknown
+
 
 **Event; actor:** result unconfirmed; Recovery observation
 
@@ -5030,7 +5030,7 @@ Account suspension, scoped membership revocation, protected-link disablement and
 
 Restoring retained data must not silently reactivate old grants, send a message, replay provider changes or deploy code. Current authorization and current external state are reassessed. Unknown results are reconciled against the same operation/attempt before any separately authorized retry. Retry is not an automatic Unknown-to-success arrow.
 
-Known constraints: OAuth is not configured; backups are not configured. The existing 2-vCPU / 4-GB / 40-GB Ubuntu demo host and idle resource readings do not establish safe execution isolation, load capacity or usable recovery. SM-M17 therefore begins with missing prerequisites. No live restore, deployment or server change is authorized by this document.
+The existing 2-vCPU / 4-GB / 40-GB Ubuntu demo host and idle resource readings do not establish safe execution isolation, load capacity or usable recovery. SM-M17 therefore begins with missing prerequisites. No live restore, deployment or server change is authorized by this document.
 
 <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--heading-5-business-rule-consistency"></a>
 ##### 5. Business-rule consistency
@@ -5098,7 +5098,7 @@ No locking, idempotency protocol, queue design, resource limit or retry interval
 
 **SM-F03 — Application route coverage:** SM-M06 describes selected normal proposed routes. Direct manual recording, historical correction and outcome-specific extensions need explicit scoped contracts; absent arrows are not universal prohibitions.
 
-**SM-F04 — Operational evidence:** Missing OAuth, backups and execution-isolation evidence are known gates for their dependent capabilities. They do not block conceptual modeling and are not repeatedly reopened as unanswered owner questions.
+**SM-F04 — Operational evidence:** Missing OAuth and execution-isolation evidence are known gates for their dependent capabilities. They do not block conceptual modeling and are not repeatedly reopened as unanswered owner questions.
 
 <a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--heading-8-review-status"></a>
 ##### 8. Review Status
@@ -5221,7 +5221,6 @@ Sources: [scope](../01-Project-Planning/01-Project-Charter.md#mvp-scope), [distr
 | [RB-D13](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d13) — Separate target deployment eligibility | May this exact artifact/revision affect this intended target? | [SM-M15](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m15), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18); [CF-M14](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m14), [CF-M17](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m17) |
 | [RB-D14](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d14) — Effective file admission | May this exact candidate be admitted under the actual effective policy? | [SM-M05](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m05), [SM-M16](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m16), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18); [CF-M15](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m15), [CF-M17](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m17) |
 | [RB-D15](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d15) — Reference-aware physical reclamation eligibility | May this specific retained information be physically reclaimed? | [SM-M16](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m16), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18); [CF-M15](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m15), [CF-M17](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m17) |
-| [RB-D16](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d16) — Scoped usable recovery assessment | May this isolated recovery be described as demonstrated usable recovery? | [SM-M17](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m17), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18); [CF-M16](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16), [CF-M17](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m17) |
 | [RB-D17](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d17) — Meaningful language and historical time context | May the selected language/time-dependent record be interpreted as the intended value? | [SM-M06](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m06), [SM-M07](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m07), [SM-M10](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m10), [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18); [CF-M04](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m04), [CF-M05](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m05), [CF-M06](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m06), [CF-M08](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m08) |
 | [RB-D18](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d18) — Truthful observed result wording | What may be reported from the normalized evidence disposition for this exact operation? | [SM-M18](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m18); [CF-M17](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m17) |
 
@@ -5847,7 +5846,7 @@ The tree is a reading aid for this table. It shows decision alternatives, not a 
 
 **Domain context:** [DM-C16](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c16), [DM-C18](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c18), [DM-C19](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c19), [DM-C17](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c17), [DM-C10](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c10), [DM-C11](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c11)
 
-**Policy / interpretation boundary:** Historical independence is accepted. Required components, provenance, corrections/resubmissions and retention remain detailed proposals. Complete actual history is not a backup or indefinite-retention guarantee.
+**Policy / interpretation boundary:** Historical independence is accepted. Required components, provenance, corrections/resubmissions and retention remain detailed proposals.
 
 | Condition | Allowed values | Exact meaning |
 | --- | --- | --- |
@@ -7094,13 +7093,13 @@ The tree is a reading aid for this table. It shows decision alternatives, not a 
 <a id="analysis-business-rules-and-operation-contracts--09-rule-based-view--heading-rb-d16--scoped-usable-recovery-assessment"></a>
 ###### RB-D16 — Scoped usable recovery assessment
 
-**Decision question:** May this isolated recovery be described as demonstrated usable recovery?
+
 
 **Primary basis:** [BRL-D08](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/04-Business-Rules-And-Data-Lifecycle.md#requirements-specification-business-rules-and-data-lifecycle--heading-brl-d08-reference-aware-retirement), [BRL-D09](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/04-Business-Rules-And-Data-Lifecycle.md#requirements-specification-business-rules-and-data-lifecycle--heading-brl-d09-recovery-preserves-defined-business-consistency), [BRL-D10](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/04-Business-Rules-And-Data-Lifecycle.md#requirements-specification-business-rules-and-data-lifecycle--heading-brl-d10-defined-language-and-time-meaning), [QSR-D10](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d10-defined-protected-and-observable-backups), [QSR-D11](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d11-demonstrated-restoration-and-recovery-targets), [QSR-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d12-safe-restored-access-and-external-state-reconciliation), [QSR-D14](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d14-maintainable-verifiable-and-recoverable-changes), [AFO-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior--heading-afo-d12-version-specific-operational-guidance-and-readiness)
 
 **Domain context:** [DM-C52](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c52), [DM-C53](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c53), [DM-C48](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c48), [DM-C49](02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--03-domain-model-and-object-oriented-view--id-dm-c49)
 
-**Policy / interpretation boundary:** Backups are not configured. No backup provider, recovery target, retention number, live overwrite or automatic rights restoration is chosen.
+
 
 | Condition | Allowed values | Exact meaning |
 | --- | --- | --- |
@@ -7132,7 +7131,7 @@ The tree is a reading aid for this table. It shows decision alternatives, not a 
 
 **Result:** UNPROVEN_RECOVERY_SOURCE
 
-**Meaning:** No readiness assumption from backup existence or host capacity.
+
 
 **Authority:** R
 
@@ -7188,7 +7187,7 @@ The tree is a reading aid for this table. It shows decision alternatives, not a 
 
 **Result:** UNPROVEN_TARGET_RESULT
 
-**Meaning:** No invented RPO/RTO or success without defined measured evidence.
+
 
 **Authority:** R
 
@@ -7506,9 +7505,9 @@ Composition is semantic, not an instruction to execute every table in sequence. 
 
 **RB-F02 — Readiness versus progress:** As recorded in SM-F01, Ready is modeled as a proposed selection predicate, separate from To do/In progress/Done. This view does not accept an additional progress state or invent acceptance roles/counts.
 
-**RB-F03 — Known dependent gates:** OAuth has not been created; backups are not configured; safe execution isolation/capacity is not demonstrated. These facts do not block domain-rule modeling. They prevent treating dependent provider, recovery or execution capabilities as proven ready.
+These facts do not block domain-rule modeling. They prevent treating dependent provider, recovery or execution capabilities as proven ready.
 
-**RB-F04 — Quantitative/technical policy:** No RPO/RTO, quota, resource limit, session/invitation duration, retention period, concurrency protocol, isolation technology or recovery guarantee is invented here. The existing 2-vCPU/4-GB/40-GB Ubuntu demo and idle readings do not prove those properties.
+The existing 2-vCPU/4-GB/40-GB Ubuntu demo and idle readings do not prove those properties.
 
 **RB-F05 — Predicate refinement:** Composite predicate definitions expose required questions without selecting storage/runtime mechanisms. Operation contracts must refine current authority, input relationships, result evidence and concurrent-change behavior for each consequential operation. Finite-domain completeness does not close these policy/evidence obligations.
 
@@ -7532,7 +7531,6 @@ Composition is semantic, not an instruction to execute every table in sequence. 
 | RB-V13 Build succeeds but target approval missing | RB-D13 denied/unresolved target action |
 | RB-V14 Policy save unknown, capacity under concurrent pressure | RB-D14 unresolved actual policy/capacity, no invented allowance |
 | RB-V15 Delete requested but protected actual-set reference remains | RB-D15 retain/protect; no freed-byte claim |
-| RB-V16 Backup missing or restored access/relationships incomplete | RB-D16 blocked/incomplete/unconfirmed, not demonstrated recovery |
 | RB-V17 Missing language/time/provenance meaning | RB-D17 unavailable/unresolved; no guessed translation/timezone |
 | RB-V18 Evidence partial/pending/unknown/contradictory | RB-D18 truthful bounded result, same-operation reconciliation and no blind retry |
 
@@ -7880,7 +7878,7 @@ Manual variant identity and required event/recorded/displayed-time meaning remai
 
 **Type:** Evidence/postcondition constraint. **Authority:** R.
 
-Restored bytes or a completed backup do not establish scoped usable recovery; required integrity/current access/external-state checks and measured criteria must actually be assessed.
+
 
 **Primary sources and concepts:**
 
@@ -7914,7 +7912,7 @@ Denied, definite failed, partial, confirmed pending and unknown effects have dif
 
 **Type:** Transition/authorization constraint. **Authority:** R.
 
-Save, connection recovery, merge, build/release and data restore do not automatically authorize publication, provider resend/replay, deployment or restored old rights. Each needs its relevant exact contract.
+Each needs its relevant exact contract.
 
 **Primary sources and concepts:**
 
@@ -8175,7 +8173,6 @@ Use this short index to open a contract. Rule links remain in each contract’s 
 
 | Contract | Operation |
 | --- | --- |
-| [DC-O37](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-o37) | Perform and assess an authorized isolated recovery drill |
 | [DC-O38](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-o38) | Observe/reconcile same operation effect truthfully |
 | [DC-O39](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-o39) | Change account access eligibility under reviewed policy |
 
@@ -9409,7 +9406,7 @@ After applies only when the matching permitted success is actually confirmed. Th
 
 **Applicable typed constraints:** [DC-I01](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i01), [DC-I04](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i04), [DC-I08](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i08), [DC-I14](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i14), [DC-I18](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i18)
 
-**Policy / evidence boundary:** Category restore is distinct from backup restore; no new external UC, universal restore path or access resurrection policy.
+
 
 **Cross-view provenance:** States: [SM-M16](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m16), [SM-M07](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m07); Related transitions/observations: [SM-T105](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t105), [SM-T108](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t108), [SM-T044](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t044); Decisions: [RB-D01](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d01), [RB-D15](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d15), [RB-D18](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d18).
 
@@ -9436,13 +9433,13 @@ After applies only when the matching permitted success is actually confirmed. Th
 
 **Frame / information protected from this operation:** No live overwrite, blind external replay, old grant resurrection or blanket recovery guarantee; retain actual measured limitations.
 
-**Denied / invalid / failed / partial / unknown:** No backup/prerequisite blocks drill; missing/corrupt/inconsistent material and failed/missed criteria remain incomplete; unknown result reconciled. The shared disposition contract also applies; known pending progress remains distinct from lost outcome.
+The shared disposition contract also applies; known pending progress remains distinct from lost outcome.
 
 **Concurrency / repetition:** Reconcile actual isolated candidate; repeated drills retain distinguishable evidence and require their own eligible scope.
 
 **Applicable typed constraints:** [DC-I01](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i01), [DC-I08](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i08), [DC-I14](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i14), [DC-I16](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i16), [DC-I17](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i17), [DC-I18](#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--id-dc-i18)
 
-**Policy / evidence boundary:** Backups not configured; no RPO/RTO/retention/technology values or live-restore authority invented.
+
 
 **Cross-view provenance:** Interactions: [SB-M16](#analysis-behavioral-and-scenario-analysis--06-scenario-based-view--id-sb-m16); Source use-case context: [UC-D12](../02-Requirements-Engineering/01-Software-Requirements-Specification/04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-uc-d12); Activity context: [CF-M16](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16); Selected activity-step context: [CF-M16-S03](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s03), [CF-M16-S04](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s04), [CF-M16-S06](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s06), [CF-M16-S07](#analysis-functional-and-process-analysis--08-control-flow-based-view--id-cf-m16-s07); States: [SM-M17](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-m17); Related transitions/observations: [SM-T110](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t110), [SM-T111](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t111), [SM-T112](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t112), [SM-T113](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t113), [SM-T114](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t114), [SM-T115](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t115), [SM-T116](#analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t116); Decisions: [RB-D01](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d01), [RB-D16](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d16), [RB-D18](#analysis-business-rules-and-operation-contracts--09-rule-based-view--id-rb-d18).
 
@@ -9597,8 +9594,6 @@ Source-only editing, manual correction, task completion, grant changes, retry an
 | DC-V17 Successful build without target approval | DC-O30 target effect denied/unresolved under actual applicable authority |
 | DC-V18 Unknown policy save/failed candidate replacement | DC-O31–32 no unconfirmed new allowance, usable artifact or unauthorized old-content loss |
 | DC-V19 Protected actual reference or partial cleanup | DC-O34–35 do not claim eligible/full reclamation or freed bytes |
-| DC-V20 Retained restore or backup restore reintroduces old rights | DC-O36–37 reassess current policy; no grant resurrection/provider replay |
-| DC-V21 No backup source, failed integrity or unmet recovery target | DC-O37 blocked/incomplete, not demonstrated usable recovery |
 | DC-V22 Same operation is pending, unknown or contradictory | DC-O38 keeps exact actual evidence meaning without relaunch or arbitrary certainty |
 | DC-V23 Activate/reinstate/suspend or request account closure | DC-O39 changes only confirmed permitted account eligibility; no unrelated grants, recovery bypass or implied physical purge |
 
@@ -9611,7 +9606,7 @@ Use the [feasibility evidence](../02-Requirements-Engineering/01-Software-Requir
 
 Already accepted source/apply/publication/history behavior is not reopened because older primary open-definition prose remains broad. Source-removal, exact current-context/concurrency resolution, detailed grants/sessions, provider mapping/retry, retention/correction, numeric targets and actual enabling evidence remain scoped proposed/investigation work. Unknown detail blocks the affected commitment, not unrelated modeling.
 
-No fixed numeric quotas, RPO/RTO, retention/session durations, deployment target, isolation technology, transaction/locking or idempotency mechanism is invented. The contracts define what a later design must preserve; they do not pretend that those mechanisms or operational controls already exist.
+The contracts define what a later design must preserve; they do not pretend that those mechanisms or operational controls already exist.
 
 <a id="analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts--heading-8-maintenance-and-next-work"></a>
 ##### 8. Maintenance and next work
@@ -9659,3 +9654,9 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 - [Relocation map and historical evidence]()
 
 </details>
+
+<!-- Retired locators. -->
+<a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t111"></a>
+<a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t112"></a>
+<a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t113"></a>
+<a id="analysis-behavioral-and-scenario-analysis--07-state-based-view--id-sm-t114"></a>

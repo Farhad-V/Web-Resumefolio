@@ -228,9 +228,10 @@ The user-info receiver authenticates the short-lived Core OAuth access token, de
 | IF-04/IF-05 personal mail/calendar | Deferred after MVP. Transactional invitation/recovery SMTP is an operating dependency, not a personal mail/calendar connection. Record actual delivery/failure independently; SMTP acceptance is not recipient receipt/read. |
 | IF-06 native Git | T04 HTTPS Smart HTTP/PAT and per-operation/ref policy; clone/fetch/push remain native protocol exchanges. Discovery and service method must match read/write authority; deny dumb HTTP, anonymous access, force/non-fast-forward pushes and ref deletion. See [native transfer contract](03-Detailed-Module-Design.md#design-record-03-component-and-module-design-components-git-collaboration-md--heading-transfergitcontext-repositoryid-transportoperation-refintent). Client pull includes local integration, not a server JSON command. |
 | IF-07 user workflow/deployment targets | Deferred after MVP; a push or issue event cannot admit user code execution or deployment. Developer release operations remain separately authorized. |
-| IF-08 external/operating failures | Scoped Core/Forge JSON uses sections 5.9–5.10; actual SMTP and backup/restore use their owner-local durable result and [operating procedure](../../06-Deployment-Release/02-Runbook.md). Unknown completion requires reconciliation, not false success or blind repetition. |
+| IF-08 external/operating failures |Unknown completion requires reconciliation, not false success or blind repetition. |
 
-IF labels retain the SRS's interface families; the scoped Core/ProjectForge seam is an MVP refinement, not a replacement for those families. Exact native/browser/SMTP/backup runtime configuration and real-client/delivery/restore results remain mandatory evidence gates.
+
+IF labels retain the SRS's interface families; the scoped Core/ProjectForge seam is an MVP refinement, not a replacement for those families.
 
 
 <a id="design-record-05-interface-and-api-design-01-api-protocols-contracts-and-compatibility-md"></a>
@@ -475,7 +476,8 @@ The API is the integration seam between distinct systems, not an internal module
 | Repository / file / history projection | Return only the permitted repository/revision projection; no private core library paths or unrestricted mutable models | Cross-user/private-path and exact revision checks |
 | Issues and simple Kanban | Own state in ProjectForge, preserve attributable changes and truthful failures; no advanced Sprint/review/release promise | Intended issue/board flow plus stale/denied/failure cases |
 | Unknown or failed result | Preserve actual local intent/observed remote outcome; reconcile before repeating a consequential request | Interrupted response and duplicate-request cases with selected mechanism |
-| Independent storage/recovery | Cross-system IDs carry no shared transaction assumption; restore must reconcile references and current authority | Isolated restore and stale-reference walkthrough |
+| Independent storage/recovery | Cross-system IDs carry no shared transaction assumption; restore must reconcile references and current authority | Owner-local persistence, private paths and exact artifact references. |
+
 
 Native Git clone/fetch/pull/push is a separate ProjectForge entry contract; ordinary commits are client-created. No API method is required to create a server-side commit merely to save core data. Mail/calendar API contracts below are future-only and preserve per-user/account consent; administrator role grants no mail-reading authority.
 
@@ -526,7 +528,7 @@ All SB-M identifiers below resolve in the linked [scenario analysis](../../03-Sy
 | UC-D09 / SB-M11–12 | [Git](03-Detailed-Module-Design.md#design-record-03-component-and-module-design-components-git-collaboration-md): native transfers, revision-bound review and guarded ref update |
 | UC-D10 / SB-M13–14 | [Workflow/Deployment](03-Detailed-Module-Design.md#design-record-03-component-and-module-design-components-workflow-and-deployment-md): gated execution and separate target-authorized deployment  **After MVP.** |
 | UC-D11 / SB-M15 | [Files/Operations](03-Detailed-Module-Design.md#design-record-03-component-and-module-design-components-files-and-operations-md): effective policy, admission/accounting and restricted evidence |
-| UC-D12 / SB-M16 | Files/Operations with affected owners: isolated restore, current authority and external-state reconciliation |
+
 
 <a id="design-record-05-interface-and-api-design-03-use-case-realizations-and-interactions-md--heading-3-content-sharing-and-actual-material"></a>
 
@@ -624,13 +626,13 @@ Run success supplies no deployment permission. The target stage separately binds
 
 Files/Operations authorizes effective policy changes, atomically reserves concurrent growth, validates actual usable artifacts and records true accounting. Protected consumer references exclude reclamation; retiring a record or a finished workflow does not prove bytes/workspace were reclaimed. Partial/unknown storage outcomes retain evidence and applicable protection/accounting for reconciliation. See [admission sequence](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/04-system-design/03-component-and-module-design/components/diagrams/files-admission-sequence.svg) and [reclamation route](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/04-system-design/03-component-and-module-design/components/diagrams/files-reclamation-route.svg).
 
-[MVP with explicitly deferred paths — Isolated restoration and explicit resumption gate](Diagrams/API/interaction-isolated-recovery.svg)
 
-[Editable PlantUML](Diagrams/API/interaction-isolated-recovery.puml) · ![interaction isolated recovery](Diagrams/API/interaction-isolated-recovery.svg)
 
-For UC-D12, the authorized operator identifies source/version and intended scope; Operations coordinates isolated restoration with outbound actions disabled. Affected owners verify schema/content manifests, bytes/native repositories, keys, protected references and actual current authority. Reconcile provider/executor/target effects before resuming work. Missing bytes/keys, inconsistent references or unresolved dangerous effects remain findings, not a successful usable-state claim.
 
-Backup coverage/destination, recovery targets and promotion disposition remain in [Operations/Recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md). Restoration does not re-enable historical grants/links or replay pending remote actions automatically. No backup or recovery capability is established by this sequence.
+
+Affected owners verify schema/content manifests, bytes/native repositories, keys, protected references and actual current authority. Reconcile provider/executor/target effects before resuming work. Missing bytes/keys, inconsistent references or unresolved dangerous effects remain findings, not a successful usable-state claim.
+
+Restoration does not re-enable historical grants/links or replay pending remote actions automatically.
 
 <a id="design-record-05-interface-and-api-design-03-use-case-realizations-and-interactions-md--heading-7-verification-and-completion-boundary"></a>
 
@@ -737,7 +739,7 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 #### Use-case realizations and interactions
 
 - [Independent Git, execution and deployment admission](Diagrams/API/interaction-git-execution-deployment.svg) · [PlantUML](Diagrams/API/interaction-git-execution-deployment.puml) · ![interaction git execution deployment](Diagrams/API/interaction-git-execution-deployment.svg)
-- [Isolated recovery and resumption gate](Diagrams/API/interaction-isolated-recovery.svg) · [PlantUML](Diagrams/API/interaction-isolated-recovery.puml) · ![interaction isolated recovery](Diagrams/API/interaction-isolated-recovery.svg)
+
 
 [Owning document](#design-record-05-interface-and-api-design-03-use-case-realizations-and-interactions-md). Cross-component responsibility overviews complement detailed component-owned sequences; exact synchronization, compatibility and operating evidence remain pending.
 
@@ -793,7 +795,7 @@ Current MVP figures replace the former common-product boundary. Future and histo
 | [interaction-essential-realization.puml](Diagrams/API/interaction-essential-realization.puml) | MVP core / cross-cutting| [SVG](Diagrams/API/interaction-essential-realization.svg) · ![interaction essential realization](Diagrams/API/interaction-essential-realization.svg) |
 | [interaction-essential-use-cases.puml](Diagrams/API/interaction-essential-use-cases.puml) | MVP core / cross-cutting| [SVG](Diagrams/API/interaction-essential-use-cases.svg) · ![interaction essential use cases](Diagrams/API/interaction-essential-use-cases.svg) |
 | [interaction-git-execution-deployment.puml](Diagrams/API/interaction-git-execution-deployment.puml) | Future after MVP| [SVG](Diagrams/API/interaction-git-execution-deployment.svg) · ![interaction git execution deployment](Diagrams/API/interaction-git-execution-deployment.svg) |
-| [interaction-isolated-recovery.puml](Diagrams/API/interaction-isolated-recovery.puml) | Mixed MVP / future| [SVG](Diagrams/API/interaction-isolated-recovery.svg) · ![interaction isolated recovery](Diagrams/API/interaction-isolated-recovery.svg) |
+
 
 </details>
 

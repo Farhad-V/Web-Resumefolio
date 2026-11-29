@@ -17,11 +17,9 @@ left to right direction
 rectangle "Existing GAP-D01–GAP-D11 follow-up\nAuthority remains in accepted planning records" as Gaps
 rectangle "Affected M-02/M-03 decisions\nInputs / access / resources / design / recovery / quality" as Design
 rectangle "AFTER MVP before execution enablement / M-08\nActual safe supported execution + target controls" as Execution #4A302B
-rectangle "Before M-09/M-10 readiness\nActual integrated / quality / restoration / live evidence" as Release #4A302B
 rectangle "After analysis/design, before product coding\nWork / effort / live tracking reconciliation + agreed baseline" as Coding
 Gaps --> Design : decisive findings
 Gaps --> Execution : actual enabling controls
-Gaps --> Release : later actual results
 Gaps --> Coding : GAP-D05 / GAP-D11
 note bottom of Design
 Actual future release tests are not all prerequisites for drafting analysis.

@@ -28,7 +28,7 @@ start
 configuration and migration set;
 :Verify isolated build/test environment;
 :Rehearse rollout, smoke checks,
-backup restore and rollback compatibility;
+compatible code rollback;
 if (Candidate and prerequisites approved?) then (yes)
  :Promote the same verified candidate
 using the rehearsed runbook;
@@ -50,10 +50,7 @@ and essential user journeys;
   :Repeat health and essential smoke checks; 
  else (no)
   :Pause affected writes and preserve evidence;
-  :Follow approved data recovery procedure
-with isolated restore verification;
-  :Verify recovered records, bytes, Git state
-and compatible application revision;
+  :Record incompatibility and obtain an approved correction;
  endif
  :Record incident, recovery outcome
 and remaining follow-up;

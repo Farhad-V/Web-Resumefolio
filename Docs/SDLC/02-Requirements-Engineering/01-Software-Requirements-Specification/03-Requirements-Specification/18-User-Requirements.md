@@ -163,7 +163,7 @@ Farhad owns these records. Read their retained IDs and original criteria using t
 
 **Planned verification:** Later actual-material/capture/source-edit comparison; APP-D05–D09 and BRL-D05.
 
-**Open detail:** Capture trigger/artifact/provenance, repeated sets, deletion and retention; history is neither an indefinite archive nor a backup guarantee.
+
 
 <a id="requirements-specification-user-requirements--heading-usr-d06-coordinate-correspondence-and-activities"></a>
 ### USR-D06: Coordinate Correspondence and Activities
@@ -296,12 +296,9 @@ Farhad owns these records. Read their retained IDs and original criteria using t
 
 **Proposed obligation:** The operator shall have version/environment-specific guidance and evidence to deploy, maintain, diagnose and recover the required workflows within agreed constraints.
 
-**Acceptance criteria**
-- Guidance identifies dependencies, non-secret configuration, responsibility and actual checked versus unperformed steps.
-- Later isolated restoration checks required artifacts/relationships/workflows and safe restored access against decided targets.
-- Failures, limitations and pending external actions remain explicit rather than an untested successful recovery or rollback claim.
 
-**Planned verification:** Later procedure walkthrough and isolated recovery evidence; QSR-D10–D14 and AFO-D12.
+
+
 
 **Open detail:** Actual infrastructure/storage, workload, targets, maintenance effort, keys/access and upgrade recovery; no successful deployment or recovery recorded.
 
@@ -332,7 +329,7 @@ paths in the relevant domain/scenario records, without duplicating competing rul
 | Applications/communication | USR-D04–D06 | Manual preparation, actual materials, later source edits, provider rejection/disconnect |
 | Work/repository | USR-D07–D09 | Item/task distinction, incomplete Sprint work, revoked invite, real client and conflicting merge |
 | Execution/administration | USR-D10/D11 | Unsupported definition, unauthorized target/secret/policy action and truthful failed outcome |
-| Operation/recovery | USR-D12 | Versioned procedure, incomplete backup/restore, old access and pending external effects |
+| Operation/recovery | USR-D12 | Versioned procedure, incomplete old access and pending external effects |
 
 Before later walkthroughs, record the actor, context/grants, initial data, intent,
 steps, expected observable outcome and relevant criteria. Retain actual participant,
@@ -423,6 +420,11 @@ Use actual tool paths on other machines; save UTF-8 without BOM.
 Use the [current record rules](15-Requirement-Priority-And-Readiness.md#current-record-rules) and the [decision index](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions--heading-current-dispositions) to distinguish selected MVP policies, deferred proposals and remaining evidence.
 
 <a id="requirements-specification-user-requirements--id-resolution-q-d02"></a>
+**Acceptance criteria**
+- Guidance identifies dependencies, non-secret configuration, responsibility and actual checked versus unperformed steps.
+- Removed from current scope by owner decision on 2026-11-29.
+- Failures, limitations and pending external actions remain explicit rather than an untested successful recovery or rollback claim.
+
 <a id="requirements-specification-user-requirements--heading-q-d02-selected-policy"></a>
 ### Q-D02: Selected policy
 

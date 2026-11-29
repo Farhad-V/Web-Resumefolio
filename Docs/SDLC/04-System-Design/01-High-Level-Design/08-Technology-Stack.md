@@ -31,7 +31,7 @@ React state and hidden UI controls do not authorize resource access. Server entr
 | Nginx and TLS | Planned web entry point | Route permitted browser/service/Git paths and protect transport without bypassing owning authorization |
 | Laravel jobs / scheduler and durable work | Owner-local processing under selected contracts | Persist required intent/outcomes; supervise workers; queue acceptance does not prove effect completion |
 | Transactional SMTP delivery | Configured system-message dependency | Verify invitation/recovery delivery separately from development log output; protect credentials |
-| Protected backup storage | Destination and protection verified during operational setup | Cover records, private artifacts and Git state; demonstrate isolated restoration |
+
 
 The initial shared-host placement is a shared failure domain. Separate users, keys, sessions and paths do not provide host-level failover. Logical application containers do not require Docker, Kubernetes or separate physical database servers.
 
@@ -89,7 +89,7 @@ No new patch numbers, dependency support guarantees or package installation resu
 | SMTP and service access | Supply secrets through the documented environment mechanism; exclude them from source, logs and generated documentation |
 | Jobs and scheduling | Document actual owner-local startup/shutdown, supervision, health and failed-work behavior |
 | Tests and builds | Record isolated configuration and actual executable commands; avoid running checks against production data |
-| Backups and restore | Protect copies and recovery credentials; verify access and consistency in an isolated environment |
+
 
 Framework defaults and sample configuration do not establish isolation, safe sharing or operational readiness. Verify the configured behavior at the relevant entry point and persistence boundary.
 
@@ -119,7 +119,7 @@ This chapter does not execute or claim any application setup, install dependenci
 | Unsafe PDF or file processing | Retain trusted templates, private storage and selected resource limits; verify actual output and authorization |
 | Native Git treated as an ordinary JSON endpoint | Test real client exchanges and repository permissions rather than relying on mock API success |
 | Shared-host capacity or isolation failure | Measure workload/headroom and verify process/storage boundaries; revise placement when evidence requires it |
-| Backup tooling mistaken for recoverability | Demonstrate isolated restore of records, artifact references/digests and Git consistency |
+
 
 ## 8.10 References and Handoff
 

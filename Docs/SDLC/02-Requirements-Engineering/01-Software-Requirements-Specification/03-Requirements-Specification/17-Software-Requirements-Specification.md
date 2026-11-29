@@ -133,7 +133,6 @@ Non-functional requirements describe **the quality and conditions under which th
 | Availability, reliability and degradation | [QSR-D04](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), [EIF-D08](07-External-Interface-Requirements.md#requirements-specification-external-interface-requirements) | Define usable/degraded/unavailable outcomes, observation conditions and safe failure/reconciliation expectations. |
 | Confidentiality, isolation and secret protection | [QSR-D05–QSR-D07](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), [ACC](01-Accounts-Authentication-And-Permissions.md#requirements-specification-accounts-authentication-and-permissions), [YML](19-Yaml-Workflows-And-Cicd.md#requirements-specification-yaml-workflows-and-cicd) | Cross-user/trust boundaries, direct access and secret/content handling; exact mechanisms remain later justified design. |
 | Integrity and lifecycle consistency | [QSR-D08/D09](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), [BRL-D01–BRL-D10](04-Business-Rules-And-Data-Lifecycle.md#requirements-specification-business-rules-and-data-lifecycle) | Independent tailoring, actual submitted history, references, changes and retention/restore semantics remain coherent. |
-| Backup and recoverability | [QSR-D10–QSR-D12](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements) | Explicit coverage, recovery point/time targets, consistent usable restoration and current-access/external-state reconciliation. |
 | Operational evidence and maintainability | [QSR-D13/D14](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), [AFO-D09–AFO-D12](02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior) | Restricted useful diagnostics and version/environment-specific procedures with actual evidence and stated limitations. |
 | Interoperability and representation constraints | [EIF-D01/D05/D06/D09/D10](07-External-Interface-Requirements.md#requirements-specification-external-interface-requirements), [DOM-D05–DOM-D08](05-Domain-Requirements-And-Constraints.md#requirements-specification-domain-requirements-and-constraints) | Review supported clients/exchanges, identity/time/language semantics and actual external applicability; documentation is not provider access or compliance proof. |
 | Technical and platform constraints | [Resources and Constraints](../../../01-Project-Planning/03-Feasibility-And-Risk-Assessment.md#resource-constraints), [DOM-D08](05-Domain-Requirements-And-Constraints.md#requirements-specification-domain-requirements-and-constraints) | Preserve Laravel/OOP, existing resource/budget boundaries and actual platform feasibility; no database/frontend/Git engine/runner is selected here. |
@@ -196,12 +195,7 @@ many scenarios; no one-to-one relation is imposed.
 | [Review Findings](../06-Validation-And-Traceability/07-Validation-And-Traceability.md#validation-and-traceability-validation-and-traceability--heading-review-findings) | Actual inspection issues, dispositions and rechecks |
 | [Questions](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions) / [Change Control](../07-Change-And-Baseline/02-Requirements-Change-Control.md#change-and-baseline-change-control) | Actual decisions, owner/gate and material impact |
 
-**Consistency anchors:** independent resume selections/overrides; actual submitted
-materials not overwritten by later source edits; selected direct-file sharing;
-downloaded copies outside product revocation; no private-resource access from
-unrelated membership; Product Backlog Items distinct from tasks; Sprint Backlog
-includes goal/items/plan; Git hosting distinct from execution; deployment separately
-authorized; provider synchronization explicit; backup existence distinct from recovery.
+
 
 <a id="requirements-specification-requirements-specification--heading-6-review-baseline-and-later-verification"></a>
 ## 6. Review, Baseline and Later Verification
@@ -232,7 +226,6 @@ and wider pre-implementation agreement still precede product coding.
 | Identity/access/content | Role/action matrix, authentication/session/revocation, safe serving, languages and lifecycle | Affected M-02/M-03 security/data decisions |
 | Provider/delivery | Required Google operations/access/conditions, sync/conflicts; distinct authentication/notification delivery | GAP-D02/D03; access before dependent development |
 | Resources/quality | Actual combined demand, file limits, client matrix, performance/availability/accessibility and costs | GAP-D01/D08/D10; dependent design/target commitments |
-| Recovery | Coverage/storage, retention, RPO/RTO, restored grants/deleted-data and external-state reconciliation | GAP-D04; M-03 design, actual restoration before M-09 |
 | Conditional execution | Syntax/triggers, untrusted-code isolation, secrets/limits and target approval | GAP-D09; before execution design acceptance/enabling |
 | Delivery/baseline | Feasible effort/solo operation, domain/TLS, compatibility and tracking alignment | GAP-D05/D07/D08/D11 and agreed pre-coding gate |
 

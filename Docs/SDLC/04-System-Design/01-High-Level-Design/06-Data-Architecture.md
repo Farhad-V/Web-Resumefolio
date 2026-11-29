@@ -39,7 +39,7 @@ The cross-system actor reference is an issuer/subject mapping, not a foreign key
 | Core private filesystem | Uploaded media, generated PDFs and retained exact artifacts | Private storage keys; authorized delivery rather than public directory exposure; retain protected bytes |
 | ProjectForge MySQL | Actor mappings, repository metadata/grants, Git credential scopes, issues and local operation metadata | ProjectForge credentials only; no Core SQL access or shared sessions |
 | ProjectForge repository filesystem | Native Git objects and refs in private repositories | Authorized native Git operations; metadata and repository state require reconciliation and recovery checks |
-| Protected backup copies | Required relational records, private bytes and repository storage | Restricted access and encryption; validate isolated restoration before relying on copies |
+
 
 The physical design selects isolated InnoDB databases with utf8mb4, UUID public identifiers stored as `BINARY(16)`, and UTC `DATETIME(6)` timestamps. User-local follow-up/due-date meaning retains its applicable time-zone context. These are storage conventions, not an instruction to add documentary update dates.
 
@@ -118,9 +118,8 @@ A cache or derived read model is not a new source of authority. Avoid serving pr
 
 Indexes and pagination should follow actual owner-scoped access paths: application follow-up, artifact/reservation state, repository grants, issues and pending outbox work. Measure representative workloads before introducing additional persistence technology or changing placement. Derived data must remain attributable to its owning authoritative records.
 
-## 6.7 Backup, Restore and Reconciliation
 
-Recovery must cover the relational records and the bytes they describe. A database-only restore cannot establish that private PDFs/media or native Git objects are present and consistent.
+Recovery must cover the relational records and the bytes they describe.
 
 | Recovery subject | Required validation |
 | --- | --- |
@@ -130,7 +129,7 @@ Recovery must cover the relational records and the bytes they describe. A databa
 | Durable work and reservations | Identify unfinished/uncertain operations before replay or cleanup; preserve protection and avoid duplicate effects |
 | Access configuration | Restore/re-establish intended application credentials, keys, sessions and private-path isolation under the recovery procedure |
 
-Use protected backup copies and an isolated restore environment. Record actual evidence against the governing recovery criteria; a completed backup job is not a successful restore test. Code rollback, schema migration rollback and restoring application data have separate preconditions. See [Deployment Architecture](09-Deployment-Architecture.md) and [Non-Functional Strategy](11-Non-Functional-Strategy.md).
+Code rollback, schema migration rollback and restoring application data have separate preconditions. See [Deployment Architecture](09-Deployment-Architecture.md) and [Non-Functional Strategy](11-Non-Functional-Strategy.md).
 
 ## 6.8 Schema Evolution and Verification
 
@@ -144,6 +143,6 @@ Evolve each application's schema through its own reviewed migrations. Assess com
 | Concurrency and request identity | Stale writes, concurrent quota admission, repeated commands and mismatched payloads preserve invariants |
 | Partial failure | Lost responses, interrupted finalization and file/Git/database disagreement remain visible and reconcilable |
 | Retention and cleanup | Protected bytes survive replacement, deletion attempts and uncertain operations |
-| Recovery and migration | Real-engine migrations and isolated restore preserve records, artifacts, grants and Git state |
+| Recovery and migration | Real-engine migrations preserve records, artifacts, grants and Git state |
 
 Use [Database Design](../03-Low-Level-Design/04-Database-Design.md) for physical details, [Detailed Module Design](../03-Low-Level-Design/03-Detailed-Module-Design.md) for operation boundaries, the [SRS](../../02-Requirements-Engineering/01-Software-Requirements-Specification/05-Data-Definitions/README.md#data-definitions) for domain meaning and the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) for exact criteria and fresh evidence. This chapter defines planned architecture and verification obligations, not implemented migrations or passed runtime checks.

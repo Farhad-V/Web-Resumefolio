@@ -24,6 +24,6 @@ A ..> B : evaluated copy / replication, not an assumed facility
 legend bottom
  Region/zone labels are conceptual failure domains, not actual provider locations or certified AZ features.
  Independent capacity, store consistency, writer fencing, keys, routing and operating cost need evidence.
- Replication alone is not backup; no automatic failover, zero loss or availability objective is promised.
+ No automatic failover, zero loss or availability objective is promised.
 endlegend
 @enduml

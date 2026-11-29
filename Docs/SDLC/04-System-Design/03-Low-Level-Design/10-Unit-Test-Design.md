@@ -93,7 +93,6 @@ Use concrete selected limits in implementation cases; do not invent numeric poli
 | Native Git | Actual allowed/denied client exchanges with evaluated credentials/repository scope |
 | Framework/browser behavior | Real receiving session/validation/CSRF configuration, direct requests and complete UI tasks |
 | SMTP/configuration | Controlled actual delivery and isolated environment/secret handling |
-| Backup/restore | Isolated restoration of records, exact artifacts and Git state with safe pending-work/access reconciliation |
 | Accessibility/usability | Actual configured journey assessment and observations, separate from fake component state |
 
 Follow the [Test Strategy](../../05-Agile-Iterative-Development/02-Test-Strategy.md). A local fake or in-memory database cannot establish MySQL locking, filesystem isolation or external interoperability merely because it returns a matching response.

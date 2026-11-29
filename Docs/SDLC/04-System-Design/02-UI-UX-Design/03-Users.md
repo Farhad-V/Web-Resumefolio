@@ -66,7 +66,7 @@ Core and ProjectForge remain separate applications. A Core session or reachable 
 | Design response | Task-scoped screens, explicit consequences, safe feedback and no unnecessary sensitive-data exposure |
 | Authority limit | Selected administrative functions only; content, repository and operating privileges remain explicitly authorized |
 
-An operator/maintainer may deploy, monitor or recover the software under separate operational procedures. This does not introduce an unrestricted administration console or user-facing workflow/deployment feature. Product roles and host/backup credentials must not be conflated.
+An operator/maintainer may deploy, monitor or recover the software under separate operational procedures. This does not introduce an unrestricted administration console or user-facing workflow/deployment feature.
 
 ## Needs and Pain Points
 

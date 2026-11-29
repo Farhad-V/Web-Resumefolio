@@ -337,15 +337,15 @@ shared work must remain coherent under failure and removal.
 **Proposed obligation:** Work changes and lifecycle operations shall follow explicit
 validation, conflict, reference, retention and recovery rules with truthful outcomes.
 
+
+
 **Acceptance criteria**
 - Interrupted/failed/conflicting changes do not appear as completed moves, assignments or plan updates contrary to the reviewed policy.
 - Removing a project/board/column/item/Sprint follows defined reference consequences rather than an invented universal cascade.
-- Later isolated restoration checks required work relationships, order/state and access; partial data or stale grants are not reported as complete safe recovery.
+- Removed from current scope by owner decision on 2026-11-29.
 
 **Planned verification:** Later concurrent/failure, referenced deletion/archive and
-isolated consistency/access restoration cases. **Open detail:** Version/history
-requirements, retry policy, archive/delete authority, account closure, retention,
-backup coverage, RPO/RTO and restored reminders/grants; no duration or recovery result claimed.
+isolated consistency/access restoration cases.
 
 <a id="requirements-specification-projects-kanban-and-sprints--heading-4-work-and-sprint-models"></a>
 ## 4. Work and Sprint Models
@@ -380,7 +380,8 @@ changes and incomplete work need explicit decisions. No automatic carry-over is 
 | Sprint composite | PKS-D07/D08 | Goal, selected item identities, delivery plan and changed-plan consistency  **Advanced paths after MVP; any retained core/basic path follows the release register.** |
 | Completion | PKS-D09 | Unmet criteria, Sprint end/cancel, incomplete work and deliberate reselection  **Advanced paths after MVP; any retained core/basic path follows the release register.** |
 | Links/reporting | PKS-D10 | Only agreed links/reports/automations; permission/filter/time and failure cases  **Advanced paths after MVP; any retained core/basic path follows the release register.** |
-| Lifecycle | PKS-D11 | Concurrent/failed change, reference-aware removal and isolated restoration |
+| Lifecycle | PKS-D11 | Current grants, retained references and verified cleanup integrity. |
+
 
 A later end-to-end example can create a project/board, refine a feature item into
 tasks, assign eligible participants and select the item for a goal-directed
@@ -405,7 +406,8 @@ test evidence, and no product scenario above is recorded as Pass.
 | Sprint planning | Goal/dates, eligible work, plan representation, allowed changes, concurrent Sprints | Before accepting Sprint behavior/design |
 | Completion/end | Criteria/evidence/authority, goal outcome, incomplete work, correction and carry-over | Before accepting completion/history behavior |
 | Calendar/Git/reports/automation | Actual required links/rules/views, time/calculation meaning, authority and side effects | Related requirements; GAP-D02 for provider-dependent access |
-| Failure/lifecycle/recovery | Conflicts/retries, reference effects, retention, backup coverage and restored access | Lifecycle/design; GAP-D04 and actual restoration before M-09 |
+| Failure/lifecycle/recovery | Truthful failures, retained references and permitted cleanup. | Lifecycle/design; GAP-D04 and actual restoration before M-09 |
+
 
 Farhad coordinates all topics. These are local review topics, not allocated shared
 question IDs or accepted policies. Use [Questions and Decisions](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions),

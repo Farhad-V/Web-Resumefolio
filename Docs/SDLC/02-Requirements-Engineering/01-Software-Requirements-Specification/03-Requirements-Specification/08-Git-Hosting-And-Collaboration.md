@@ -64,7 +64,7 @@ Use [Accounts](01-Accounts-Authentication-And-Permissions.md#requirements-specif
 | Collaboration | Fork provenance, request source/target, comments/review and merge outcome | States, approvals, updated revisions and conflict policies |
 | Work tracking | Issues and milestones tied to a repository | Fields, lifecycle, roles and intentional Kanban relationships |
 | Delivery labels | Tags, releases and any agreed assets | Mutation, assets, visibility and version meaning |
-| Operations | Accounting, retained data, backups and execution references | Resource findings, retention, recovery and conditional execution boundary |
+| Operations | Accounting, retained data and execution references | Resource findings, retention, recovery and conditional execution boundary |
 
 <a id="requirements-specification-git-hosting-and-collaboration--heading-3-proposed-requirements"></a>
 ## 3. Proposed Requirements
@@ -266,10 +266,12 @@ Farhad owns these records. Read their retained IDs and original criteria using t
 
 **Proposed obligation:** Repository lifecycle and resource policy shall preserve defined integrity, references and access, with actual recovery evidence before affected readiness acceptance.
 
+
+
 **Acceptance criteria**
 - Archive/delete/transfer cases follow explicit consequences for forks, requests, comments, issues, releases and artifacts rather than an invented cascade.
 - Defined size/quota/failed-work scenarios enforce the selected accounting policy without falsely reporting completed reclamation.
-- Later isolated restoration checks required repository objects/refs and related metadata/permissions; backup existence alone is not a recovery Pass.
+- Removed from current scope by owner decision on 2026-11-29.
 
 **Planned verification:** Later bounded lifecycle/quota and isolated consistency/access restore checks.
 
@@ -303,7 +305,8 @@ explicit requirements/design before criteria can be finalized.
 | Fork and review | GIT-D05/D06 | Source/target provenance, private boundary, new commits after review, comment context  **Advanced paths after MVP; any retained core/basic path follows the release register.** |
 | Merge | GIT-D07 | Clean/conflicting/denied merge, concurrent target/source changes and resulting history  **Advanced paths after MVP; any retained core/basic path follows the release register.** |
 | Tracking/release | GIT-D08/D09 | States/relationships, tag/release revision and asset permission/mutation |
-| Lifecycle | GIT-D10 | References, quota/cleanup failures and isolated repository+metadata restoration |
+| Lifecycle | GIT-D10 | Current grants, retained references and verified cleanup integrity. |
+
 
 Later evidence identifies candidate, repository/ref revisions, client/transport,
 grants, initial data, operation, expected/actual outcomes and limitations. Use
@@ -319,7 +322,7 @@ isolated authorized repositories. None of these scenarios is a recorded Pass.
 | Fork/request/review/merge | Provenance, states, allowed operations, strategy, stale approvals and conflicts | Before accepting related detailed behavior/design |
 | Issues/milestones/releases | Fields, lifecycle, assets and intentional cross-module relationships | Affected requirements and file/lifecycle decisions |
 | Combined resource use | Git storage/processing, competing loads, policy/accounting and maintenance | GAP-D01/D08/D10; dependent design/resource commitments |
-| Recovery/lifecycle | Reference consequences, coverage, retention and actual isolated restoration | GAP-D04; design and later M-09 evidence |
+| Recovery/lifecycle | Current grants, retained references and verified cleanup integrity. | GAP-D04; design and later M-09 evidence |
 | Execution boundary | Separate execution and deployment authority; isolation/secret/limit evidence | GAP-D09; before enabling conditional execution |
 
 Farhad coordinates the topics. Track actual findings in

@@ -4,9 +4,9 @@
 
 [Previous: Security Architecture](10-Security-Architecture.md) · [High-Level Design introduction](01-Introduction.md) · [Next: Risks & Key Decisions](12-Risks-And-Key-Decisions.md)
 
-Non-functional quality is verified on an identifiable candidate under a defined workload and configuration. Architecture provides the mechanisms; measured behavior and criterion-linked evidence establish whether they are adequate. A functioning page, healthy process or completed backup job does not establish every quality attribute.
+Non-functional quality is verified on an identifiable candidate under a defined workload and configuration. Architecture provides the mechanisms; measured behavior and criterion-linked evidence establish whether they are adequate.
 
-The governing source is the [SRS quality, security and recovery requirements](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements). Preserve selected scope and the recorded status of proposed thresholds. Do not invent latency, concurrency, uptime, retention, accessibility-conformance, RPO or RTO targets in this chapter.
+The governing source is the [SRS quality, security and recovery requirements](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements). Preserve selected scope and the recorded status of proposed thresholds.
 
 ## 11.1 Scalability
 
@@ -68,9 +68,9 @@ Keep local success, definitive denial, conflict, pending work and unknown remote
 
 Use owner-local transactions, request identities/outcomes, outbox records and protected artifact references where specified. Expected versions prevent stale writes; idempotency complements current authorization rather than replacing it. Preserve immutable publication/submission meaning and reference protection across failures.
 
-Protect backup copies and demonstrate isolated restoration of relational records, private artifacts and native Git state. Check reference/digest consistency, grants, sharing state and unfinished jobs before replay or cleanup. Recovered data must not silently re-enable revoked access or duplicate already recorded effects under the governing recovery contract.
+Check reference/digest consistency, grants, sharing state and unfinished jobs before replay or cleanup. Recovered data must not silently re-enable revoked access or duplicate already recorded effects under the governing recovery contract.
 
-Measure the recovery boundary and elapsed restoration behavior against applicable objectives. No RPO/RTO or uptime percentage is assigned here. See [Deployment Architecture](09-Deployment-Architecture.md) and the retained [operations and recovery design](14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md).
+Measure the recovery boundary and elapsed restoration behavior against applicable objectives. See [Deployment Architecture](09-Deployment-Architecture.md) and the retained [operations and recovery design](14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md).
 
 ## 11.4 Observability
 
@@ -81,7 +81,6 @@ Measure the recovery boundary and elapsed restoration behavior against applicabl
 | Health and readiness | Identify process condition versus ability to serve required behavior | Avoid secret/configuration leakage; a green process check is insufficient |
 | Job backlog/failures | Detect delayed, interrupted or unreconciled durable effects | Include pending age and owning operation, not private artifact bytes |
 | Capacity | Detect storage reserve, memory/CPU/database or repository pressure | Measure shared-host contention and owner/store growth |
-| Backup freshness and result | Identify missing/stale/failed recovery copies | Restore evidence remains separate from backup completion |
 | Audit metadata | Attribute significant authority/state changes under the selected policy | Restrict access and keep necessary bounded evidence |
 
 Define operational review/notification thresholds and ownership from the accepted requirements and actual environment. Do not assume a particular monitoring provider, paging schedule or staffing model. Diagnostic collection must not become an unrestricted copy of professional content, credentials or Git private data.
@@ -108,7 +107,7 @@ Do not trade these invariants for faster responses, lower storage use or apparen
 
 ## 11.7 Maintainability and Recoverable Change
 
-Maintain explicit module/data ownership, compatible scoped contracts and independently reproducible builds. Verify code/schema compatibility, configuration and pending work when dependencies or migrations change. Code rollback, data restoration and reconciliation are different operations with different safety preconditions.
+Maintain explicit module/data ownership, compatible scoped contracts and independently reproducible builds. Verify code/schema compatibility, configuration and pending work when dependencies or migrations change.
 
 Use [Project Setup](../../05-Agile-Iterative-Development/01-Project-Setup.md) to record actual install/build/test commands and effective versions. Keep ADRs, HLD/LLD, PlantUML sources/renders and criterion traces consistent when a consequential choice changes. A documentation update does not authorize a deployment or prove a compatible implementation.
 
@@ -131,7 +130,6 @@ The following existing SRS identifiers provide area-level traceability. Their ex
 | QSR-D04 | Sections 11.3–11.4 | Observable availability, controlled degradation and accurate dependency outcomes |
 | QSR-D05–D07 | Sections 11.1, 11.5–11.6 and Security Architecture | Changed authority, private information and safe MVP content boundaries; untrusted workflow execution remains deferred |
 | QSR-D08–D09 | Sections 11.3 and 11.6 | Truthful completion, immutable history and reference-aware retention/removal |
-| QSR-D10–D12 | Section 11.3 and Deployment Architecture | Protected/observable backups, demonstrated restoration and safe restored access/reconciliation |
 | QSR-D13 | Section 11.4 | Useful restricted operational evidence |
 | QSR-D14 | Section 11.7 | Maintainable, verifiable and recoverable change |
 

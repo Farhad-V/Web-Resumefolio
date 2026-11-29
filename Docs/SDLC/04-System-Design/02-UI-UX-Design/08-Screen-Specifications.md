@@ -118,7 +118,8 @@ Use the local dark-mode [wireframes](06-Wireframes-And-Prototypes.md) for struct
 | Inputs / actions | Only selected administrative operations with governed reauthentication/factor requirements |
 | Confirmed result | Name the exact target/action outcome without implying broader access |
 | Alternatives | Denied, changed state, invalid/expired context and unavailable result |
-| Privacy / recovery | Administrator label does not grant unrestricted content, repository or host/backup privileges |
+| Privacy / recovery | Current authorization and restricted private information. |
+
 
 ## 4. Forms, Feedback and Recovery
 

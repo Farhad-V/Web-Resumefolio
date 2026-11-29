@@ -332,15 +332,9 @@ item or association, or later restores related information.
 retention and recovery rules while preserving required actual submitted copies
 against later source edits/removal.
 
-**Acceptance criteria**
-- Unlinking evidence from one resume does not implicitly delete unrelated evidence or another valid association contrary to reviewed policy.
-- Source edit/replacement/removal does not silently overwrite or erase required preserved actual submitted resume/cover-letter material.
-- Later isolated restoration checks required records/artifacts/references and restored access; missing artifacts are not reported as complete recovery.
 
-**Planned verification:** Later shared-reference, source-removal, historical-copy
-and isolated restore checks. **Open detail:** Archive/delete authority, cascade/block/
-detach per relation, retained revisions, account closure, quota reclamation,
-backup coverage/targets and restored sharing state; no retention period is set.
+
+
 
 <a id="requirements-specification-profiles-resumes-and-portfolio--heading-4-tailoring-and-update-models"></a>
 ## 4. Tailoring and Update Models
@@ -375,7 +369,8 @@ save does not inherently publish new shared content or regenerate every PDF.
 | Portfolio/evidence | PRP-D05/D06 | Supported categories, skill/project associations, independent selections and direct retrieval |
 | Language | PRP-D07 | English/German edits, shared versus variant fields and incomplete/missing language |
 | Presentation | PRP-D08 | Long content, links/media, preview/live revisions, defined PDF representation and supported clients |
-| Admission/lifecycle | PRP-D09/D10 | Invalid/over-limit/failed content, reference removal, historical copies and isolated recovery |
+| Admission/lifecycle | PRP-D09/D10 | Resource constraints, retained references and permitted cleanup. |
+
 
 A useful later end-to-end example: create shared experience/skills, create two
 opportunity-specific resumes, override one description and select different
@@ -477,6 +472,11 @@ Use actual installed paths on other machines; save UTF-8 without BOM.
 Use the [current record rules](15-Requirement-Priority-And-Readiness.md#current-record-rules) and the [decision index](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions--heading-current-dispositions) to distinguish selected MVP policies, deferred proposals and remaining evidence.
 
 <a id="requirements-specification-profiles-resumes-and-portfolio--id-resolution-q-d06"></a>
+**Acceptance criteria**
+- Unlinking evidence from one resume does not implicitly delete unrelated evidence or another valid association contrary to reviewed policy.
+- Source edit/replacement/removal does not silently overwrite or erase required preserved actual submitted resume/cover-letter material.
+- Removed from current scope by owner decision on 2026-11-29.
+
 <a id="requirements-specification-profiles-resumes-and-portfolio--heading-q-d06-selected-policy"></a>
 ### Q-D06: Selected policy
 

@@ -119,16 +119,16 @@ A lost response or interrupted worker leaves the caller with the contract-define
 | Worker or process interruption | Retain durable work metadata, expose failure/backlog and resume or reconcile under owner control |
 | File/Git effect differs from recorded state | Preserve relevant protection and reconcile the owning records/bytes; avoid silent cleanup or false completion |
 | Disk/resource pressure | Apply selected admission/reservation limits and report failure without damaging unrelated retained content |
-| Shared host failure | Treat both applications as affected; recover protected records, private artifacts and repositories through isolated restore procedures |
+| Shared host failure | Both applications share host outage risk; placement changes require evidence. |
 
-Logical independence does not guarantee independent availability when applications share a host or rely on current entitlement checks. Code rollback and data restoration are separate operations. Verify backup references, file digests and repository consistency together before trusting restored service.
+
+Logical independence does not guarantee independent availability when applications share a host or rely on current entitlement checks.
 
 ## 4.9 Cross-Cutting Controls
 
 - **Security:** invitation-based admission, independent application keys/sessions, current resource authorization, private storage and narrow service scopes.
-- **Observability:** correlation IDs, bounded structured diagnostics, health/readiness signals and monitoring of failed jobs, disk use and backup freshness.
+- **Observability:** correlation IDs, bounded structured diagnostics, health/readiness signals and monitoring of failed jobs, disk use.
 - **Resource control:** selected file-type/size/quota/disk-reserve policies and bounded PDF/Git processing, verified under concurrent and interrupted workloads.
-- **Recovery:** protected backup copies and isolated restore rehearsal covering relational records and owned bytes.
 - **Compatibility:** locked builds, explicit API evolution and migration review against the selected implementation baseline.
 - **Accessibility:** verify actual forms, navigation, validation and protected views against governing criteria.
 
@@ -143,7 +143,7 @@ These controls are obligations to implement and verify. They do not establish nu
 | Historical integrity | Demonstrate explicit draft/publication behavior and preserved exact submitted artifacts |
 | Service and Git boundary | Verify actual scoped integration and native Git interoperability with allowed and denied actions |
 | Local/remote outcome truth | Exercise stale writes, repeated identities, lost responses and interrupted durable work |
-| Operational readiness | Verify locked builds, resource policy, monitoring and isolated restore consistency |
+| Operational readiness | Verify locked builds, resource policy, monitoring consistency |
 
 Refine the owning component, data and API contracts before implementing a selected capability. Link exact acceptance criteria and fresh evidence in the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md). If evidence requires changing a selected architectural choice, update the relevant ADR and affected views rather than silently bypassing the constraint.
 

@@ -12,7 +12,7 @@ Keep the selected MVP secure, understandable, recoverable and compatible as real
 | --- | --- |
 | Core | Invited identity/session, professional materials, explicit publication, private media/PDF/sharing and manual application history |
 | ProjectForge | Current entitlement/local grants, actual Git operations/storage, repository issues and simple Kanban |
-| Supporting infrastructure | Effective configuration, supervised jobs, storage/resources, restricted diagnostics, protected backups and recovery |
+| Supporting infrastructure | Effective configuration, supervised jobs, storage/resources, restricted diagnostics, compatible code rollback |
 | Evolution | Scoped fixes, compatible dependency/schema/interface changes and requirement-linked improvement proposals |
 
 Personal mail/calendar, AI, advanced review/releases, general Sprints and user workflow/deployment execution remain deferred. Operational developer CI/CD is not the deferred product execution capability.
@@ -33,7 +33,6 @@ Use the [operations and recovery design](../04-System-Design/01-High-Level-Desig
 | Workers/durable effects | Failed work, backlog, pending age and unresolved outcomes | Reconcile same operation identity under owner control; no blind replay |
 | Storage/resources | Artifact/repository growth, disk reserve and combined host pressure | Verify admission/reservation/retention policy before raising limits or reclaiming bytes |
 | Current authority | Unexpected denial patterns, changed/revoked grants and private-delivery behavior | Investigate actual boundary without bypassing policy or exposing private content |
-| Backup | Freshness, coverage, access/protection and failed copy work | Investigate gaps; isolated restore demonstrates recoverability separately |
 | Dependencies | Applicable advisories and supported compatible updates | Review actual installed versions and affected tests before change/promotion |
 | Configuration/secrets | Intended targets, privileges, session/service credential boundaries and required lifecycle actions | Follow reviewed change/revocation/recovery procedure; never log secret values |
 | User reports | Reproducible task, expected/observed outcome and impact | Record scoped defect/improvement with criterion and actual candidate context |
@@ -67,13 +66,12 @@ Required authority unavailable fails safely; do not restore apparent availabilit
 
 Code rollback cannot recall emitted bytes/mail or undo every Git/remote effect. Do not rotate keys, remove accounts, delete artifacts or restore production data casually from a diagnostic suggestion. Follow the actual safe operating procedure and authority.
 
-## Backup and Restore Assurance
 
-Protect copies of Core records/private artifacts, ProjectForge metadata/native repositories and required durable outcomes/configuration under the selected procedure. Verify intended destination/access and failure coverage; an external-looking diagram box does not establish an independent backup facility.
 
-An isolated restore must check record/reference integrity, exact file digests, Git objects/refs, intended current access and unfinished operations. Inspect pending request/outbox/reservation state before replay or cleanup. Restored state must not silently re-enable revoked access or duplicate already recorded effects under the recovery contract.
 
-Record actual backup/restore set, candidate/schema compatibility, isolated target, observed results and gaps against governing recovery objectives. A successful backup job is not restore evidence. This plan creates no new RPO/RTO, copy count or retention commitment.
+Inspect pending request/outbox/reservation state before replay or cleanup.
+
+
 
 ## Retention and Capacity Management
 

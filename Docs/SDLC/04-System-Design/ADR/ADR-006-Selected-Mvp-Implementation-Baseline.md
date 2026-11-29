@@ -6,6 +6,8 @@
 
 **Selected under existing delegated authority; preserves ADR-005 scope and incorporates ADR-007 as the frontend amendment.** Decision authority remains Farhad. No new approval or runtime evidence is recorded here.
 
+**Owner amendment (2026-11-29):** T08/Q-D26 storage and restoration obligations are withdrawn; current SRS/RTM dispositions govern.
+
 ## Decision and Precedence
 
 The selected baseline resolves MVP mechanisms while preserving the owner's independent Core/ProjectForge/private-media boundary. ADR-002 publication/history, ADR-003 truthful durable effects and ADR-004 compatible evolution apply to their MVP portions under the T05 transaction/reference/idempotency/outbox rules. Provider/runner-specific portions remain deferred.
@@ -25,11 +27,11 @@ The linked baseline T01–T10 and Q-D01–28 dispositions retain detailed author
 
 SPA, database and Git-platform alternatives remain in the referenced technical decision record. The selected independent identity/API/native Git seam adds interoperability and failure-handling work; it must not be hidden by removing scope or bypassing current authority. Same-host operation carries shared outage/resource risk.
 
-Mechanism selection is separate from runtime proof. Mandatory G2 boundary verification precedes dependent enablement. Setup/build compatibility, actor validation, capacity, actual SMTP, protected backup destination and demonstrated restoration remain evidence/input gates, not undecided stack choices.
+Mechanism selection is separate from runtime proof. Mandatory G2 boundary verification precedes dependent enablement. Setup/build compatibility, actor validation, capacity, actual SMTP, deployment compatibility remain evidence/input gates, not undecided stack choices.
 
 ## Verification and Change Rules
 
-Record actual compatible versions/lockfiles, both isolated builds, real service/Git allowed/denied paths, protected bytes/history, concurrent/uncertain effects and isolated restore under exact RTM criteria. Resolve numeric/operational inputs where their gates require them instead of inventing defaults.
+Record actual compatible versions/lockfiles, both isolated builds, real service/Git allowed/denied paths, protected bytes/history, concurrent/uncertain effects under exact RTM criteria. Resolve numeric/operational inputs where their gates require them instead of inventing defaults.
 
 A mechanism change requires a revised ADR/baseline, affected consumer/criterion/test review and compatibility/recovery assessment. No current runtime pass, purchase, source implementation or deployment authority is created by this documentation update.
 
@@ -74,6 +76,6 @@ Frontend amendment: [ADR-007 — React and Inertia](ADR-007-React-Inertia-Fronte
 
 [Technical decisions](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/technical-decisions.md) records the SPA/database/Git-platform alternatives, selected mechanisms and revisit triggers. The principal cost/risk is the independent identity/API/native Git boundary; G2 is mandatory before enabling it. Same-host operation remains a shared failure domain. No feature scope is removed to hide that risk.
 
-Package patch resolution, target capacity, actor validation, SMTP, backup destination and demonstrated restore remain evidence/input gates, not undecided stack choices. No current runtime test is claimed. Changes require a revised ADR/Baseline, impacted criterion/test review, compatibility and recovery assessment. Documentation completion does not authorize deployment or implementation in this task.
+Package patch resolution, target capacity, actor validation, SMTP, deployment compatibility remain evidence/input gates, not undecided stack choices. No current runtime test is claimed. Changes require a revised ADR/Baseline, impacted criterion/test review, compatibility and recovery assessment. Documentation completion does not authorize deployment or implementation in this task.
 
 </details>

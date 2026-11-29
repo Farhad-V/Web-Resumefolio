@@ -12,9 +12,9 @@ Deployment promotes an identifiable, verified candidate through isolated environ
 | --- | --- | --- |
 | Development | Establish reproducible application setup and implement selected capabilities | Separate local configuration, keys, databases and private paths; record effective tool versions and actual startup/build commands |
 | Automated test | Exercise migrations, policies, lifecycle and contract behavior | Isolated test stores and synthetic fixtures; no implicit use of production or existing demo data |
-| Pre-production rehearsal | Verify rollout, compatibility, smoke checks, backup restore and rollback | Candidate-identifiable configuration and representative behavior away from production; protect any sensitive test inputs |
-| Production | Operate the approved candidate and preserve private records and artifacts | Restricted access, verified configuration, supervised services, protected backups and recorded deployed revision |
-| Isolated restore | Demonstrate recovery without overwriting active service data | Separate restore targets and controlled connectivity; validate records, private bytes and repository consistency before trusting the result |
+| Pre-production rehearsal | Candidate rollout, migrations, smoke checks and compatible code rollback. | Candidate-identifiable configuration and representative behavior away from production; protect any sensitive test inputs |
+| Production | Operate the approved candidate and preserve private records and artifacts | Restricted access, verified configuration, supervised services and recorded deployed revision |
+
 
 Promote the same verified candidate from rehearsal to production. Record environment-specific configuration without embedding secrets in build artifacts or evidence. Differences in runtime, permissions, storage and networking must be understood and checked before promotion.
 
@@ -30,7 +30,7 @@ The planned initial Linux host uses Nginx/TLS to route permitted traffic to sepa
 
 The diagram's worker box groups operational responsibilities; it does not authorize one shared worker identity to access both applications. Database/filesystem boxes express ownership and may share physical infrastructure. Core-to-ProjectForge scoped requests and the reverse narrow entitlement check retain their contracts even when colocated; the topology arrow does not enumerate every response or request path.
 
-Backup and restore boxes express required protection and recovery boundaries. Their placement outside the host outline does not establish a provisioned destination or prove independence from host loss. Confirm the actual destination, failure coverage, permissions and restore procedure before relying on copies.
+Their placement outside the host outline does not establish a provisioned destination or prove independence from host loss. Confirm the actual destination, failure coverage, permissions and restore procedure before relying on copies.
 
 ### 9.2.2 Process, Database and Storage Separation
 
@@ -75,7 +75,7 @@ Developer build/test/deployment automation supports the application lifecycle. I
 | Identify candidate | Source revision, dependency lockfiles, effective runtime/tool versions and migration set are attributable |
 | Build and verify | Reproducible dependency installation, frontend assets and applicable test/lint/build results for both applications |
 | Rehearse | Isolated rollout, migration compatibility, essential smoke journeys, rollback and recovery checks |
-| Check promotion prerequisites | Approved candidate, correct environment, protected usable backup, permissions and rollback/restore readiness |
+| Check promotion prerequisites | Candidate approval, reviewed configuration and applicable criterion evidence. |
 | Roll out | Apply the reviewed procedure and migrations using the same verified candidate |
 | Verify and record | Confirm deployed revision, health and essential behavior; record outcome, limitations and follow-up |
 
@@ -103,7 +103,7 @@ Provide independent configuration and secrets for each application/environment. 
 | Private paths and Git storage | Confirm intended storage locations, ownership and absence of public path leakage |
 | Service credentials | Scope Core/ProjectForge requests and status-only entitlement access correctly |
 | SMTP and worker settings | Verify actual delivery and owner-local processing without logging credentials |
-| Backup/recovery configuration | Confirm protected copies, access and intended isolated restore targets |
+
 
 Configuration changes can affect authorization and compatibility even when code is unchanged. Include them in candidate evidence and smoke checks. Do not assume copying a production configuration into rehearsal is acceptable isolation.
 
@@ -128,24 +128,22 @@ Health signals establish process/service condition; readiness and user-journey c
 | ProjectForge boundary | Scoped API, current entitlement/local grants and evaluated native Git behavior remain correct |
 | Workers and mail | Expected owner-local processing runs, failed work is visible and transactional delivery is verified appropriately |
 | Storage and database | Required connectivity, private permissions, disk reserve and migrations are correct |
-| Operational signals | Correlation, failures, backlog, capacity and backup freshness are observable without secret leakage |
+| Operational signals | Correlation, failures, backlog, capacity are observable without secret leakage |
 
 Select executable smoke commands and representative fixtures in the runbook. Do not describe unexecuted checks as passed or modify real user data casually to obtain a smoke result. Link the actual revision, environment, observations and unresolved issues to release evidence.
 
-## 9.7 Backup and Isolated Recovery
 
-Protected recovery copies must cover the data needed to reconstruct consistent service: Core records/private artifacts, ProjectForge metadata/native repositories, relevant durable work and the configuration/secrets required under the approved recovery procedure. Determine actual backup consistency boundaries and destination protection during operational setup.
+Protected recovery copies must cover the data needed to reconstruct consistent service: Core records/private artifacts, ProjectForge metadata/native repositories, relevant durable work and the configuration/secrets required under the approved recovery procedure.
 
-An isolated restore must verify:
 
-1. Intended backup set, application/schema compatibility and controlled restore target.
+
 2. Core references, exact artifact bytes and recorded digests, including retained submitted materials.
 3. Publication/sharing state and current authorized versus denied retrieval.
 4. ProjectForge actor/grant mappings, repository storage identity and native Git object/ref consistency.
 5. Pending/uncertain jobs, request outcomes and reservations before replay or cleanup.
 6. Required access configuration and essential user journeys without enabling unintended production effects.
 
-A successful backup job does not prove restoration, and a database-only recovery does not prove private artifacts or Git state are intact. Reconcile records and bytes before trusting restored service. Use the [operations and recovery design](14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) for retained analysis and governing criteria.
+Reconcile records and bytes before trusting restored service. Use the [operations and recovery design](14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) for retained analysis and governing criteria.
 
 ## 9.8 Rollback, Restore and Incident Handling
 
@@ -153,10 +151,9 @@ A successful backup job does not prove restoration, and a database-only recovery
 | --- | --- | --- |
 | Traffic handling / promotion stop | The runbook requires containment before or after candidate activation | Preserve evidence and prevent continued unsafe processing under the verified procedure |
 | Code rollback | Previous application revision is compatible with current schema, data and pending work | Restore the known good revision and repeat health/essential smoke checks |
-| Application-data restore | Data recovery is necessary and the approved isolated procedure is verified | Pause affected writes, preserve incident evidence and validate consistent records/bytes/Git before resuming |
 | Reconciliation | Recorded intent and actual local/remote effects differ or remain uncertain | Resolve under the owner and stable request identity without duplicating effects or releasing protected references |
 
-Do not treat code rollback as a way to undo sent mail, delivered bytes, remote commits or every database change. Data restore can discard later writes, so the exact recovery procedure and decision authority must be established before production execution.
+Do not treat code rollback as a way to undo sent mail, delivered bytes, remote commits or every database change.
 
 Record the failure trigger, affected revision/configuration, containment, chosen recovery path, verification outcome and remaining follow-up. Carry operating procedures and known issues into [maintenance](../../07-Maintenance-Evolution/01-Maintenance-Plan.md).
 
@@ -164,6 +161,6 @@ Record the failure trigger, affected revision/configuration, containment, chosen
 
 The planned first stable MVP release is version `1.0.0`. Release publication and deployment are separately recorded activities under the deployment plan; completing this chapter does not create a release, tag a revision or authorize live rollout.
 
-Before deployment, link the candidate to fresh evidence for locked builds, environment/secret isolation, reviewed migrations, scoped API/native Git boundaries, protected retrieval, essential user journeys, backup restoration and compatible rollback. Identify unmet gates explicitly rather than relying on a completed document or a green process-only health check.
+Identify unmet gates explicitly rather than relying on a completed document or a green process-only health check.
 
 Use [Project Setup](../../05-Agile-Iterative-Development/01-Project-Setup.md) for verified environment commands, the [deployment plan](../../06-Deployment-Release/01-Deployment-Plan.md) for promotion/release obligations, the [runbook](../../06-Deployment-Release/02-Runbook.md) for rehearsed operating steps and the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) for exact requirement criteria and evidence. Host-specific settings and demonstrated recovery remain execution gates until verified.

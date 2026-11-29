@@ -31,7 +31,7 @@ Treat authored text, filenames and media metadata as untrusted. Use the selected
 | Core/ProjectForge service credentials | Restrict caller, actor/scope and intended endpoint; status-only credentials cannot read content |
 | Git credentials | Protected stored verifier, repository/action scope and current expiry/revocation checks |
 | Factor/recovery secrets | Use selected package storage and administrator controls; no raw values in source/evidence |
-| SMTP/backup/operating secrets | Restricted environment access and approved recovery procedure; no frontend exposure |
+
 
 Record actual credential formats, lifetimes, key/secret lifecycle and package compatibility in the implementing contract/configuration. Do not introduce a new universal factor requirement, lifetime, identity provider or vault merely to fill a documentation gap. The selected [frontend ADR](../ADR/ADR-007-React-Inertia-Frontend.md) retains Laravel/Fortify authentication and independent sessions.
 
@@ -101,7 +101,7 @@ Rate/admission limits, resource bounds and operational thresholds must follow se
 
 Separate Core/ProjectForge process identities, databases/users, keys, sessions and private storage, even when initially sharing a host. Verify effective privileges rather than treating directory names as isolation. Keep development/test/rehearsal synthetic data and secrets separate from production/demo stores.
 
-Protect backup copies and recovery secrets and demonstrate isolated restoration of records, exact artifact bytes/digests and native Git state. Review restored intended access and pending/request outcomes before replay or cleanup. A restore must not silently re-enable revoked authority or duplicate external effects under the recovery contract.
+Review restored intended access and pending/request outcomes before replay or cleanup. A restore must not silently re-enable revoked authority or duplicate external effects under the recovery contract.
 
 Logical application separation is not host-compromise containment or automatic failover. Confirm actual permissions and failure coverage through [Configuration and Environment](09-Configuration-And-Environment.md), [Deployment Architecture](../01-High-Level-Design/09-Deployment-Architecture.md) and the [runbook](../../06-Deployment-Release/02-Runbook.md).
 

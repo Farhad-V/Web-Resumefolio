@@ -257,12 +257,14 @@ This current owner decision supersedes older proposed transition restrictions fo
 
 **Proposed obligation:** Application lifecycle operations shall follow explicit authority, reference, retention and restoration policies without an implicit cascade from source removal.
 
+
+
 **Acceptance criteria**
 - Direct/cross-user requests cannot read or mutate unrelated protected application/history material.
 - Source unlink/replacement does not implicitly erase preserved submissions; deliberate archive/delete follows the reviewed consequences.
-- Later isolated restoration checks the application, preserved artifacts and access consistency; partial recovery is not a complete Pass.
+- Removed from current scope by owner decision on 2026-11-29.
 
-**Planned verification:** Later denial/archive/delete/reference and isolated restore checks.
+**Planned verification:** Later denial/archive/delete/reference checks.
 
 **Open detail:** Archive visibility, deletion authority/retention, account closure, recovery targets and deleted-data reappearance; no period or administrator power is invented.
 

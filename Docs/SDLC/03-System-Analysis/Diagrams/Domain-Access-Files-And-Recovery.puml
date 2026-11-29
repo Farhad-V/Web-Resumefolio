@@ -25,7 +25,7 @@ skinparam activityDiamondBorderColor #91AED1
 skinparam nodesep 35
 skinparam ranksep 40
 hide empty members
-title Contextual authority, file policy and recoverable data
+title Contextual authority, file policy and operating evidence
 top to bottom direction
 class "User account\nDM-C47" as account {
   Identity context
@@ -51,23 +51,12 @@ class "Operational evidence\nDM-C51" as audit {
   result
   visibility
 }
-class "Backup/recovery record\nDM-C52" as backup {
-  Recovery point
-  coverage
-  result
-}
-class "Restoration assessment\nDM-C53" as restore {
-  Recovery source
-  findings
-  outcome
-}
+
+
 account -- grant : actor context
 grant -- file : operation authority
 policy -- file : applicable policy
 grant -- audit : restricted evidence access
-file -- backup : identified coverage
-backup -- restore : recovery candidate
-restore -- grant : restored-access reconciliation
 legend bottom
 Solid lines: conceptual associations, not process steps.
 Relationship bounds: document 03, section 3.

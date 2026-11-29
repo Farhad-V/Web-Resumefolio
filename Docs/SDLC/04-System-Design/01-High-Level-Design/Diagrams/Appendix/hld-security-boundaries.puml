@@ -54,9 +54,6 @@ recipient --> delivery : HTTPS / link-scoped context
 adapter --> forge : Authenticated scoped actor request
 git --> forge : HTTPS Git credentials
 forge --> status : Narrow current status check
-component "Protected backup / isolated restore\nExplicit operational access" as recovery
-cstore ..> recovery : Protected recovery copies
-fstore ..> recovery : Protected recovery copies
 legend bottom
   Boundaries express authority and ownership, not separate physical hosts.
   No shared database credentials, sessions or unrestricted filesystem access.
