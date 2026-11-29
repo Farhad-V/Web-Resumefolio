@@ -95,7 +95,7 @@ The exit demonstration includes both reproducible applications, actual controlle
 | Issue | State | Next evidence |
 | --- | --- | --- |
 | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) | Done | [Docker setup accepted by Farhad](Evidence/PBI-030.md) |
-| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | [Local inbox capture verified; real delivery deferred](Evidence/PBI-005.md) |
+| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | [Local capture/retry verified; provider receipt pending](Evidence/PBI-005.md) |
 | [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6) | In Progress | [Preparation accepted; independent disk unavailable; destination/key checks pending](Evidence/PBI-006.md) |
 
 M-04 remains open. S02-T01-T03 passed for the linked setup candidate; S02-T04/T05 have local-only evidence; real delivery and S02-T06/T07 remain pending. Farhad accepted #37 on 2026-11-29; the overall Sprint 02 review remains pending.
