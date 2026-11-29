@@ -21,7 +21,12 @@ services:
       SESSION_SECURE_COOKIE: "false"
       CACHE_STORE: database
       QUEUE_CONNECTION: database
-      MAIL_MAILER: log
+      MAIL_MAILER: smtp
+      MAIL_SCHEME: smtp
+      MAIL_HOST: core-mail
+      MAIL_PORT: "1025"
+      MAIL_FROM_ADDRESS: core@local.test
+      MAIL_FROM_NAME: "Resumefolio Core local"
       LOG_CHANNEL: stderr
       LOG_LEVEL: warning
       APP_NAME: "Resumefolio Core"
@@ -46,6 +51,8 @@ services:
       - core_storage:/app/storage
     networks: [core, core-web]
     depends_on:
+      core-mail:
+        condition: service_healthy
       core-db:
         condition: service_healthy
     security_opt: [no-new-privileges:true]
@@ -99,7 +106,12 @@ services:
       SESSION_SECURE_COOKIE: "false"
       CACHE_STORE: database
       QUEUE_CONNECTION: database
-      MAIL_MAILER: log
+      MAIL_MAILER: smtp
+      MAIL_SCHEME: smtp
+      MAIL_HOST: forge-mail
+      MAIL_PORT: "1025"
+      MAIL_FROM_ADDRESS: forge@local.test
+      MAIL_FROM_NAME: "ProjectForge local"
       LOG_CHANNEL: stderr
       LOG_LEVEL: warning
       APP_NAME: "ProjectForge"
@@ -124,6 +136,8 @@ services:
       - forge_storage:/app/storage
     networks: [forge, forge-web]
     depends_on:
+      forge-mail:
+        condition: service_healthy
       forge-db:
         condition: service_healthy
     security_opt: [no-new-privileges:true]
@@ -156,6 +170,40 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+  core-mail:
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_LABEL: "core - local capture only"
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_SMTP_DISABLE_RDNS: "true"
+      MP_SMTP_RELAY_ALL: "false"
+      MP_BLOCK_REMOTE_CSS_AND_FONTS: "true"
+      MP_ALLOWED_HOSTS: "localhost,127.0.0.1,core-mail"
+    networks: [core-web]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  forge-mail:
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:8026:8025"
+    environment:
+      MP_LABEL: "forge - local capture only"
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_SMTP_DISABLE_RDNS: "true"
+      MP_SMTP_RELAY_ALL: "false"
+      MP_BLOCK_REMOTE_CSS_AND_FONTS: "true"
+      MP_ALLOWED_HOSTS: "localhost,127.0.0.1,forge-mail"
+    networks: [forge-web]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
 networks:
   core-web:
   forge-web:

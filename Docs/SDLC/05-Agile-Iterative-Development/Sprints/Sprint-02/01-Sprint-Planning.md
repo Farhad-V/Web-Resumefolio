@@ -83,8 +83,8 @@ Follow **#37 → #5 → #6** as the reading/start sequence. SMTP and backup inve
 
 | Locator | Expected result | Current execution |
 | --- | --- | --- |
-| S02-T04 | Authorized synthetic SMTP test recipients receive the controlled test messages; transport acceptance and receipt are recorded separately without exposing credentials. | Not executed |
-| S02-T05 | Connection failure/throttling/retry produce truthful outcomes without duplicate business actions or secret-bearing diagnostics. | Not executed |
+| S02-T04 | Authorized synthetic SMTP test recipients receive the controlled test messages; transport acceptance and receipt are recorded separately without exposing credentials. | Local capture passed; provider receipt pending |
+| S02-T05 | Connection failure/throttling/retry produce truthful outcomes without duplicate business actions or secret-bearing diagnostics. | Local connection failure observed; throttle/retry pending |
 | S02-T06 | Independent restic destination access/capacity, protected separate keys, selected retention and coherent capture inventory are checked or explicitly blocked. | Not executed |
 | S02-T07 | An isolated restore target and safe procedure are recorded; preparation makes no actual restore-success claim (#27 owns integrated restore proof). | Not executed |
 
@@ -95,9 +95,9 @@ The exit demonstration includes both reproducible applications, actual controlle
 | Issue | State | Next evidence |
 | --- | --- | --- |
 | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) | Done | [Docker setup accepted by Farhad](Evidence/PBI-030.md) |
-| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | [Transactional sender/provider input pending](Evidence/PBI-005.md) |
+| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | [Local inbox capture verified; real delivery deferred](Evidence/PBI-005.md) |
 | [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6) | To do | Independent backup destination and retained prerequisites |
 
-M-04 remains open. S02-T01-T03 passed for the linked setup candidate; S02-T04-T07 remain unexecuted. Farhad accepted #37 on 2026-11-29; the overall Sprint 02 review remains pending.
+M-04 remains open. S02-T01-T03 passed for the linked setup candidate; S02-T04/T05 have local-only evidence; real delivery and S02-T06/T07 remain pending. Farhad accepted #37 on 2026-11-29; the overall Sprint 02 review remains pending.
 
 Personal dashboard Gmail connection remains after MVP in [#17](https://github.com/Farhad-V/Web-Resumefolio/issues/17), dependent on [#4](https://github.com/Farhad-V/Web-Resumefolio/issues/4). It is separate from #5; the personal app-password setup has been withdrawn.

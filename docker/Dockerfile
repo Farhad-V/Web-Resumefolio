@@ -23,6 +23,7 @@ RUN composer install --no-interaction --prefer-dist --no-progress \
     && chown -R www-data:www-data storage bootstrap/cache
 COPY --from=frontend /app/public/build ./public/build
 COPY docker/app-entrypoint.sh /usr/local/bin/app-entrypoint
+COPY tools/local-mail-smoke.php /usr/local/bin/local-mail-smoke.php
 RUN chmod 755 /usr/local/bin/app-entrypoint
 USER www-data
 ENTRYPOINT ["app-entrypoint"]

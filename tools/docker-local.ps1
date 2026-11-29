@@ -1,7 +1,7 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckContext','Down','Status')][string]$Action = 'Status',
+    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckContext','CheckMail','Down','Status')][string]$Action = 'Status',
     [ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName
 )
 $ErrorActionPreference = 'Stop'
@@ -68,6 +68,7 @@ switch ($Action) {
         foreach ($app in @('core','forge')) { Invoke-Compose exec -T $app app-entrypoint migrate }
         Write-Output 'Local apps started: Core :8180; ProjectForge :8181.'
     }
+    'CheckMail' { & (Join-Path $PSScriptRoot 'check-local-mail.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName }
     'CheckContext' { & (Join-Path $PSScriptRoot 'check-docker-context.ps1') -DockerExecutable $dockerExecutable }
     'Check' {
         & (Join-Path $PSScriptRoot 'check-docker-context.ps1') -DockerExecutable $dockerExecutable
@@ -78,7 +79,8 @@ switch ($Action) {
                 if ($response.StatusCode -ne 200) { throw 'Local entry check failed.' }
             }
         }
-        Write-Output 'Both isolated test suites and local HTTP entries passed.'
+        & (Join-Path $PSScriptRoot 'check-local-mail.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName
+        Write-Output 'Both isolated test suites, local HTTP entries and capture inboxes passed.'
     }
     'Down' { Invoke-Compose down; Write-Output 'Local containers stopped; named data volumes retained.' }
     'Status' { Invoke-Compose ps }
