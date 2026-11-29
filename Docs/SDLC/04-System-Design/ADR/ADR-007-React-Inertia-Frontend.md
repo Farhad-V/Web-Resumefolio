@@ -4,7 +4,7 @@
 
 ## Current Status
 
-**Selected by Farhad; supersedes only interactive Blade/Alpine in T01 and retains trusted Blade PDF rendering.** Decision authority remains Farhad. No new approval or runtime evidence is recorded here.
+**Selected; supersedes only interactive Blade/Alpine in T01 and retains trusted Blade PDF rendering.** Decision authority remains Farhad. No new approval or runtime evidence is recorded here.
 
 ## Decision and Boundaries
 
@@ -56,13 +56,13 @@ The record below retains original anchors, alternatives and context. Current sta
 
 ### ADR-007 — React and Inertia frontend
 
-Status: Selected by Farhad Supersedes only the interactive Blade/Alpine choice in T01. Documentation revision 1.4; no Software Release or implementation is asserted.
+Status: Selected. Supersedes only the interactive Blade/Alpine choice in T01. Documentation revision 1.4; no Software Release or implementation is asserted.
 
 <a id="design-record-07-design-decisions-adr-007-react-inertia-frontend-md--heading-decision-and-reason"></a>
 
 #### Decision and reason
 
-Use React 19 with Inertia 3 inside each Laravel 13 application, with Tailwind 4 and Vite. Farhad confirmed familiarity with both React and Blade and explicitly selected React/Inertia for dashboard interactions, resume forms and reusable components. Retain Blade for trusted Dompdf templates. No Alpine dependency is required for interactive application pages.
+Use React 19 with Inertia 3 inside each Laravel 13 application, with Tailwind 4 and Vite. Familiarity with both React and Blade was confirmed, and React/Inertia was explicitly selected for dashboard interactions, resume forms and reusable components. Retain Blade for trusted Dompdf templates. No Alpine dependency is required for interactive application pages.
 
 Laravel retains routing, controllers, server-side validation, sessions, Fortify authentication and policies. Do not add an independently deployed frontend or a separate browser REST authentication layer. Core and ProjectForge remain independent Laravel applications; Inertia does not connect them or replace their scoped API/SSO boundary.
 

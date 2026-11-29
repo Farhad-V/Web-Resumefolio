@@ -2,7 +2,7 @@
 
 [Planning and Sprint Backlog](01-Sprint-Planning.md) · [Review](02-Sprint-Review.md)
 
-**Completed; improvement explicitly agreed by Farhad in the voice conversation.**
+**Completed; improvement explicitly agreed in the voice conversation.**
 
 - **Observation/impact:** repeated caveats made progress feel unfinished to the owner, even when they referred to already tracked work.
 - **Agreed improvement:** keep progress reports short: state the outcome and next step; raise a blocker when it affects that step or needs an owner decision. Keep detailed limitations in the linked evidence.

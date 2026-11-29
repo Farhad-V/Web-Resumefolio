@@ -55,7 +55,7 @@ For source-status labels, mixed criteria and Must/Later priority, use the [curre
 <a id="change-and-baseline-open-questions-and-decisions--heading-owner-accepted-profile-update-policy"></a>
 ## Owner-accepted Profile Update Policy
 
-Farhad explicitly accepted this behavior on November 1, 2026: profile changes do not automatically alter existing resumes; preview/select/apply preserves independent overrides; publication requires a separate confirmation; actual previously submitted materials remain unchanged. This settled policy must not be reopened as a generic pending question. [Current realization](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/technical-decisions.md#t05--data-publication-and-durable-history).
+This behavior was explicitly accepted on November 1, 2026: profile changes do not automatically alter existing resumes; preview/select/apply preserves independent overrides; publication requires a separate confirmation; actual previously submitted materials remain unchanged. This settled policy must not be reopened as a generic pending question. [Current realization](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/technical-decisions.md#t05--data-publication-and-durable-history).
 
 <a id="change-and-baseline-open-questions-and-decisions--heading-known-setup-facts-and-remaining-evidence"></a>
 ## Known setup facts and remaining evidence
