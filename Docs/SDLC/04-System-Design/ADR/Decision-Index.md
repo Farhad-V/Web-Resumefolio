@@ -17,7 +17,7 @@ This index identifies the current decision status and relationships of the seven
 | [ADR-004 — Compatible evolution](ADR-004-Compatible-Incremental-Design-Evolution.md) | Selected MVP principles through ADR-006 | Compatible bounded change and evidence-led retirement; actual work/migration still needs concrete authorized scope |
 | [ADR-005 — Owner system boundaries](ADR-005-Owner-Mvp-System-Boundaries.md) | Accepted owner product/system boundary | Independent Core/ProjectForge, scoped integration and private same-server Core media; subsequent mechanisms selected by ADR-006/ADR-007 |
 | [ADR-006 — Implementation baseline](ADR-006-Selected-Mvp-Implementation-Baseline.md) | Selected under existing delegated authority | Selects MVP mechanisms while preserving ADR-005; evidence/input gates remain open until demonstrated |
-| [ADR-007 — React and Inertia frontend](ADR-007-React-Inertia-Frontend.md) | Selected by Farhad | Amends only interactive Blade/Alpine in T01; React/Inertia within each Laravel app, trusted Blade PDF retained |
+| [ADR-007 — React and Inertia frontend](ADR-007-React-Inertia-Frontend.md) | Selected | Amends only interactive Blade/Alpine in T01; React/Inertia within each Laravel app, trusted Blade PDF retained |
 
 The [frozen baseline reference](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/README.md) and linked technical/policy dispositions retain provenance. This index does not reproduce or silently modify their contents.
 

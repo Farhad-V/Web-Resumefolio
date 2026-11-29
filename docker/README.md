@@ -17,7 +17,7 @@ Each app has its own network, keys, cookies, database credentials and storage vo
 
 Source changes require `Up` to rebuild. Queue workers and schedulers are not started by default: this slice has no business jobs. The helper owns a checkout-specific Compose project. Later job slices must add and verify owner-local worker/scheduler commands before enabling their jobs. Local SMTP is captured by separate Mailpit inboxes; #5 retains real-delivery verification.
 
-A fresh checkout needs new ignored secrets and a unique Compose project name (`-ProjectName`); it never reuses this checkout's stores. Code candidate `7593422` passed the clean-clone procedure with existing build cache and fresh secrets/volumes; see [Sprint 02 evidence](../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-02/Evidence/PBI-030.md). Farhad accepted the local setup and authorized PR #54 merge on 2026-11-29.
+A fresh checkout needs new ignored secrets and a unique Compose project name (`-ProjectName`); it never reuses this checkout's stores. Code candidate `7593422` passed the clean-clone procedure with existing build cache and fresh secrets/volumes; see [Sprint 02 evidence](../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-02/Evidence/PBI-030.md). The local setup was accepted and the PR #54 merge was authorized on 2026-11-29.
 
 ## Local email inboxes
 

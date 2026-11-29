@@ -34,7 +34,7 @@
 
 ## Deferred dashboard email connection
 
-Farhad confirmed on 2026-11-29 that users should connect personal Gmail through the website dashboard using Google authorization. Reuse the existing items below; this refinement stays after MVP and outside Sprint 02.
+It was confirmed on 2026-11-29 that personal Gmail should be connected through the website dashboard using Google authorization. Reuse the existing items below; this refinement stays after MVP and outside Sprint 02.
 
 | Work item | Refinement | Dependency |
 | --- | --- | --- |

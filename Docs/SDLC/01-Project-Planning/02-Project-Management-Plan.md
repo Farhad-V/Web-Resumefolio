@@ -124,3 +124,5 @@ Mark an item complete when its intended outcome is demonstrated, applicable chec
 For surprise behavior, record expected versus observed behavior, affected revision and priority. After a fix, run the affected check and relevant regression cases. Update the [RTM](../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) with the verified result or the reason it remains pending.
 
 Record status and decisions when they change in the owning issue. Summarize the increment in the sprint review and carry process improvements into the next sprint plan. Use the [maintenance plan](../07-Maintenance-Evolution/01-Maintenance-Plan.md) for production follow-up after release.
+
+Record completed reviews, decisions and verification in neutral past-tense wording; retain personal names only where responsibility must be identified.

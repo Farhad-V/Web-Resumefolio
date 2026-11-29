@@ -4,7 +4,7 @@
 
 ## Iteration review
 
-**Completed and owner-accepted.** Farhad reviewed the outcomes with Codex in the voice conversation and explicitly accepted the summary. Reviewed evidence baseline: 2ce6269. All five selected Issues are closed/Done.
+**Completed and owner-accepted.** The outcomes were reviewed and the summary was explicitly accepted in the voice conversation. Reviewed evidence baseline: 2ce6269. All five selected issues were closed/Done.
 
 **Goal achieved:** scope, actual host prerequisites and implementation inputs were reviewed before isolated setup. Accepted results: [scope/responsibilities](Evidence/PBI-001.md), [host assessment](Evidence/PBI-002.md), [planning/dependencies](Evidence/PBI-007.md), [criterion coverage](Evidence/PBI-008.md) and [design/setup handoff](Evidence/PBI-009.md).
 
@@ -18,4 +18,4 @@
 
 These are documentary review outcomes, not runtime test passes or host admission. Existing technical holds follow their owning work items; Milestone acceptance remains separate.
 
-**Owner feedback:** the result matches the intended preparatory goal. No Sprint 02 work is started by this review.
+**Owner feedback:** the result matched the intended preparatory goal. No Sprint 02 work was started by this review.

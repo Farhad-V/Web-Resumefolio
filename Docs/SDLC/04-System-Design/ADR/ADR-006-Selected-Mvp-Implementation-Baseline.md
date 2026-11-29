@@ -64,7 +64,7 @@ Status: Selected under delegated authority Supersedes open mechanism choices for
 
 #### Context and decision
 
-Farhad explicitly delegated completion of technical decisions and the Baseline. Select [T01–T10](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/technical-decisions.md) and [Q-D01–28 dispositions](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md). The frozen manifest identifies exact documentary inputs. Core and ProjectForge remain independent systems; the future communications platform remains deferred.
+Completion of technical decisions and the baseline was explicitly delegated. Select [T01–T10](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/technical-decisions.md) and [Q-D01–28 dispositions](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md). The frozen manifest identifies exact documentary inputs. Core and ProjectForge remain independent systems; the future communications platform remains deferred.
 
 ADR-002’s explicit publication/history realization, ADR-003’s durable/outcome-truthful effects and ADR-004’s compatible incremental evolution are selected for MVP implementation subject to T05’s concrete transactions, protected artifact references, idempotency and outbox rules. Provider/workflow-specific portions remain deferred. ADR-001 cannot override the separate-system boundary already selected by ADR-005.
 

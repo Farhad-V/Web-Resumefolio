@@ -58,7 +58,7 @@ Personal mail and calendar connections, AI, automatic translation, automatic sub
 
 ## Release decision
 
-Farhad approved the MVP scope with Resumefolio Core and a separate ProjectForge system. The planned stable release is version 1.0.0. Evaluate the candidate against the [release criteria](../06-Deployment-Release/01-Deployment-Plan.md) before tagging or publishing it.
+The MVP scope with Resumefolio Core and a separate ProjectForge system was approved. The planned stable release is version 1.0.0. Evaluate the candidate against the [release criteria](../06-Deployment-Release/01-Deployment-Plan.md) before tagging or publishing it.
 
 Use the [project management plan](02-Project-Management-Plan.md) to record scope changes and their impact on design and verification. The [SRS](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/17-Software-Requirements-Specification.md#requirements-specification-requirements-specification) owns detailed behavior and acceptance criteria.
 
