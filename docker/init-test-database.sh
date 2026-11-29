@@ -1,4 +1,6 @@
 #!/bin/bash
+# MySQL may source this file; keep strict options and temporary variables local.
+(
 set -eu
 # Fresh-volume initialization and safe retries use the same local test targets.
 root_password="$(cat /run/secrets/root_password)"
@@ -14,3 +16,4 @@ CREATE USER IF NOT EXISTS '$TEST_DB_USERNAME'@'%' IDENTIFIED BY '$test_password'
 GRANT ALL PRIVILEGES ON \`$TEST_DB_DATABASE\`.* TO '$TEST_DB_USERNAME'@'%';
 SQL
 unset root_password test_password
+)
