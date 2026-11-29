@@ -11,7 +11,7 @@
 | Issue | State | Evidence / next check |
 | --- | --- | --- |
 | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) | Done; accepted by Farhad | [Repeatable Docker setup](Evidence/PBI-030.md) |
-| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | [Local capture verified](Evidence/PBI-005.md); real provider delivery and business retry remain pending |
+| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | [SMTP delivery and owner receipt confirmed](Evidence/PBI-005.md); failure/retry acceptance remains |
 
 ## Scope and Exclusions
 
@@ -24,10 +24,10 @@ Preserve separate application keys, sessions, database users/schemas and private
 | S02-T01 | Both locked applications install/build from a clean checkout | Passed; #37 evidence |
 | S02-T02 | Migrations and basic checks use independent development/test stores | Passed; #37 evidence |
 | S02-T03 | Both application entry/health responses work | Passed; #37 evidence |
-| S02-T04 | Controlled system messages have separately recorded SMTP acceptance and recipient receipt | Local capture passed; real provider receipt pending |
+| S02-T04 | Controlled system messages have separately recorded SMTP acceptance and recipient receipt | Passed; Resend accepted both previews and Farhad confirmed receipt |
 | S02-T05 | Failed connection, throttling and retry have truthful outcomes without duplicate business actions | Local connection failure and synthetic 451/retry verified; provider/business checks pending |
 
-Use [Project Setup](../../01-Project-Setup.md), [Test Strategy](../../02-Test-Strategy.md) and exact current RTM criteria. Follow #37 → #5; independent SMTP investigation may proceed where its inputs exist. Resend and its verified domain are selected; private credential entry and an authorized test recipient are required before real delivery. Keep credentials outside source and shared evidence.
+Use [Project Setup](../../01-Project-Setup.md), [Test Strategy](../../02-Test-Strategy.md) and exact current RTM criteria. Follow #37 → #5; independent SMTP investigation may proceed where its inputs exist. Resend and its verified domain are selected; the private profile is configured and controlled delivery/receipt are confirmed. Keep credentials outside source and shared evidence.
 
 ## Handoff
 

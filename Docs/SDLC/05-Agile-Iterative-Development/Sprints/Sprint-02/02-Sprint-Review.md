@@ -1,6 +1,6 @@
 # Sprint 02 Sprint Review
 
-**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 local capture is accepted; real delivery remains pending.
+**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 controlled SMTP delivery and owner receipt are confirmed; remaining failure/retry acceptance is open.
 
 ## Detailed Analysis and Design
 
@@ -21,7 +21,7 @@ Both container suites passed five tests / 32 assertions, Pint and PHPStan. TypeS
 | S02-T01 / G1 dependencies | Both locked builds and clean-clone procedure passed | Passed |
 | S02-T02 / G1 persistence | Separate dev/test migrations and allowed/denied database checks passed | Passed |
 | S02-T03 / G1 entries | Both live entry/health responses and basic checks passed | Passed |
-| S02-T04 / SMTP receipt | Local capture passed; provider receipt pending | Partial: #5 |
+| S02-T04 / SMTP receipt | Resend SMTP accepted two previews; Farhad confirmed receiving both | Passed |
 | S02-T05 / SMTP failures | Local failure and synthetic 451/retry verified; provider/business checks pending | Partial: #5 |
 
 
