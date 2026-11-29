@@ -59,9 +59,12 @@ function Invoke-Compose {
     if ($LASTEXITCODE -ne 0) { throw "Local Compose operation failed (exit $LASTEXITCODE)." }
 }
 function Test-LocalRetry {
-    Get-Content (Join-Path $PSScriptRoot 'check-smtp-retry.php') -Raw | & $dockerExecutable compose --project-directory $projectRoot --file (Join-Path $projectRoot 'compose.yaml') --project-name $ProjectName exec -T core app-entrypoint php /dev/stdin
-    if ($LASTEXITCODE -ne 0) { throw 'Local SMTP rejection/retry check failed.' }
+    foreach ($scenario in @('retry','unknown')) {
+        Get-Content (Join-Path $PSScriptRoot 'check-smtp-retry.php') -Raw | & $dockerExecutable compose --project-directory $projectRoot --file (Join-Path $projectRoot 'compose.yaml') --project-name $ProjectName exec -T core app-entrypoint php /dev/stdin $scenario
+        if ($LASTEXITCODE -ne 0) { throw 'Local SMTP rejection/retry check failed.' }
+    }
 }
+
 switch ($Action) {
     'Up' {
         foreach ($name in $names) { if (-not (Test-Path (Join-Path $privateRoot $name))) { throw 'Run Prepare first.' } }

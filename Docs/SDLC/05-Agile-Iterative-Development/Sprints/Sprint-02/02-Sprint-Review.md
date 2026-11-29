@@ -1,32 +1,31 @@
 # Sprint 02 Sprint Review
 
-**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 controlled SMTP delivery and owner receipt are confirmed; remaining failure/retry acceptance is open.
+[Planning and Backlog](01-Sprint-Planning.md) · [Retrospective](03-Sprint-Retrospective.md)
+
+**Accepted by Farhad on 2026-11-29.** Goal: repeatable independent local applications and verified transactional SMTP. #37 is accepted/closed; #5 is accepted/Done.
 
 ## Detailed Analysis and Design
 
-Independent Core/ProjectForge Docker setup follows ADR-006/007. Scope and verification are linked in [PBI-030 evidence](Evidence/PBI-030.md).
+Separate Core/ProjectForge keys, sessions, databases, private storage and capture inboxes remain intact. SMTP setup precedes account workflows in #10; business-effect and integrated checks retain #40/#25.
 
 ## Implementation Notes
 
-Code candidate `7593422` provides locked foundations, guarded local migrations and independent stores. Farhad approved merging [PR #54](https://github.com/Farhad-V/Web-Resumefolio/pull/54), including the reviewed `53b168b` fix. Farhad also approved [PR #56](https://github.com/Farhad-V/Web-Resumefolio/pull/56) for isolated local email capture and self-contained application folders on 2026-11-29.
+Accepted setup is recorded in [PBI-030](Evidence/PBI-030.md). [PBI-005](Evidence/PBI-005.md) records the private Resend profile, confirmed real delivery and controlled failure/retry evidence. Normal local checks retain Mailpit.
 
 ## Testing
 
-Both container suites passed five tests / 32 assertions, Pint and PHPStan. TypeScript/build, live HTTP, private-path denial and clean-clone setup passed. The added synthetic BuildKit guard excludes runtime private/upload/test files and retains source/scaffolds. See the linked evidence for environment, commands and corrected failures.
+Final Check passed both suites (five tests / 32 assertions each), Pint/PHPStan, HTTP, capture isolation and private-context checks. Provider rejection/recovery and local lost-acknowledgement checks passed.
 
 ## Sprint 02 test execution record
 
-| Locator / scope | Actual result | Status |
+| Check | Evidence | Result |
 | --- | --- | --- |
-| S02-T01 / G1 dependencies | Both locked builds and clean-clone procedure passed | Passed |
-| S02-T02 / G1 persistence | Separate dev/test migrations and allowed/denied database checks passed | Passed |
-| S02-T03 / G1 entries | Both live entry/health responses and basic checks passed | Passed |
-| S02-T04 / SMTP receipt | Resend SMTP accepted two previews; Farhad confirmed receiving both | Passed |
-| S02-T05 / SMTP failures | Local failure and synthetic 451/retry verified; provider/business checks pending | Partial: #5 |
+| S02-T01 | Accepted locked builds and clean-checkout setup | Passed |
+| S02-T02 | Independent development/test persistence and guarded migrations | Passed |
+| S02-T03 | Both live entry/health and basic checks | Passed |
+| S02-T04 | Two real SMTP previews; Farhad confirmed both receipts | Passed |
+| S02-T05 | Connection failure, provider 535 rejection, controlled 451 retry; one delivered retry; uncertain acknowledgement not automatically resent | Passed: SMTP setup |
 
+## Acceptance and Handoff
 
-
-
-## SMTP Planned Execution Record
-
-[#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) owns controlled delivery evidence. Inputs and exact checks remain in the [plan](01-Sprint-Planning.md). M-04 remains open.
+Farhad accepted the results, retrospective improvement and merge on 2026-11-29. #5 and Sprint 02 are complete. Next: plan Sprint 03's #10. M-03/M-04 remain open for their broader outcomes; no release/tag is implied.

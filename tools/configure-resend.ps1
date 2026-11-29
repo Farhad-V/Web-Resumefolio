@@ -1,7 +1,7 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Configure','Status','Check')][string]$Action = 'Status',
+    [ValidateSet('Configure','Status','Check','CheckFailureRetry')][string]$Action = 'Status',
     [string]$Recipient
 )
 $ErrorActionPreference = 'Stop'
@@ -70,10 +70,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare the local provider check.' }
 try {
     $credential = Import-Clixml -LiteralPath $credentialPath
     if ($credential -isnot [Management.Automation.PSCredential] -or $credential.UserName -ne 'resend') { throw 'Invalid private credential record.' }
-    $payload = @{key=$credential.GetNetworkCredential().Password;recipient=$Recipient;sender=$settings.sender;run=[guid]::NewGuid().ToString('N')} | ConvertTo-Json -Compress
+    $scenario = if ($Action -eq 'CheckFailureRetry') { 'retry' } else { 'delivery' }
+    $payload = @{scenario=$scenario;key=$credential.GetNetworkCredential().Password;recipient=$Recipient;sender=$settings.sender;run=[guid]::NewGuid().ToString('N')} | ConvertTo-Json -Compress
     # The key travels over stdin, never the process command line or persistent container configuration.
     $payload | & $dockerExecutable @composeArgs exec -T core app-entrypoint php $probePath
-    if ($LASTEXITCODE -ne 0) { throw 'Provider SMTP check failed. No provider diagnostic or secret is printed.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Provider SMTP check incomplete. Reconcile provider records before retrying; diagnostics remain private.' }
 } finally {
     $payload = $null; $credential = $null
     & $dockerExecutable @composeArgs exec -T core rm -- $probePath | Out-Null

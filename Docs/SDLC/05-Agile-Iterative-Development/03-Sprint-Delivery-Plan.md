@@ -140,11 +140,11 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 **Implementation/checklist slices:**
 
-- [ ] **I37-T01: Verify tools and safe paths.** Deliver: Resolve actual compatible PHP/Composer/Node/database tooling and two independent application paths from the current checkout. Acceptance/verification: Record effective versions/extensions and ensure no existing demo or live store is targeted.
-- [ ] **I37-T02: Scaffold both applications.** Deliver: Install independent Core and ProjectForge Laravel applications with the selected React/Inertia stack and dependency locks. Acceptance/verification: Both locked installs and production builds succeed; no shared app key, session or database credential.
-- [ ] **I37-T03: Establish isolated persistence.** Deliver: Prepare separate development/test databases, private roots and safe example configuration. Acceptance/verification: Migrations/fixtures affect only intended synthetic stores; private files are not publicly served.
-- [ ] **I37-T04: Establish repeatable checks.** Deliver: Record startup/shutdown, jobs/scheduler needs, basic automated checks and build/lint commands. Acceptance/verification: Both designated entry responses and basic checks succeed in the identified environment.
-- [ ] **I37-T05: Reproduce clean checkout.** Deliver: Follow the setup record from a clean checkout and capture sanitized commands/results. Acceptance/verification: G1 evidence identifies revision, lockfiles, environment, successful commands and remaining limitations.
+- [x] **I37-T01: Verify tools and safe paths.** Deliver: Resolve actual compatible PHP/Composer/Node/database tooling and two independent application paths from the current checkout. Acceptance/verification: Record effective versions/extensions and ensure no existing demo or live store is targeted.
+- [x] **I37-T02: Scaffold both applications.** Deliver: Install independent Core and ProjectForge Laravel applications with the selected React/Inertia stack and dependency locks. Acceptance/verification: Both locked installs and production builds succeed; no shared app key, session or database credential.
+- [x] **I37-T03: Establish isolated persistence.** Deliver: Prepare separate development/test databases, private roots and safe example configuration. Acceptance/verification: Migrations/fixtures affect only intended synthetic stores; private files are not publicly served.
+- [x] **I37-T04: Establish repeatable checks.** Deliver: Record startup/shutdown, jobs/scheduler needs, basic automated checks and build/lint commands. Acceptance/verification: Both designated entry responses and basic checks succeed in the identified environment.
+- [x] **I37-T05: Reproduce clean checkout.** Deliver: Follow the setup record from a clean checkout and capture sanitized commands/results. Acceptance/verification: G1 evidence identifies revision, lockfiles, environment, successful commands and remaining limitations.
 
 **Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
 
@@ -158,8 +158,8 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 **Implementation/checklist slices:**
 
-- [ ] **I5-T01: Configure transactional mail safely.** Deliver: Record actual SMTP operator configuration names and authorized synthetic test recipients; provision secrets outside source. Acceptance/verification: No credential in repository, browser props or diagnostic evidence; log transport is not delivery.
-- [ ] **I5-T02: Prove delivery and failure handling.** Deliver: Send controlled invitation/recovery-shaped test mail and inspect actual receipt, failed connection and throttled retry outcomes. Acceptance/verification: Record transport acceptance and recipient receipt separately; failure stays visible and retries do not invent duplicate business actions.
+- [x] **I5-T01: Configure transactional mail safely.** Deliver: Record actual SMTP operator configuration names and authorized synthetic test recipients; provision secrets outside source. Acceptance/verification: No credential in repository, browser props or diagnostic evidence; log transport is not delivery.
+- [x] **I5-T02: Prove delivery and failure handling.** Deliver: Send controlled invitation/recovery-shaped test mail and inspect actual receipt, failed connection and throttled retry outcomes. Acceptance/verification: Record transport acceptance and recipient receipt separately; failure stays visible and retries do not invent duplicate business actions.
 
 **Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
 
