@@ -78,7 +78,7 @@ For each changed operation, record the requirement, exact implementation seam, r
 | Execution | Actual command/check, environment/configuration, observed response/effect and evidence |
 | Remaining gap | Failed, blocked or unexecuted work, limitation, owner/follow-up and affected gate |
 
-Store bounded references, not credentials/private material, in shared evidence. A fake adapter establishes only simulated behavior; actual MySQL locking, native Git, private file serving, SMTP and isolated restore require their matching facilities.
+Store bounded references, not credentials/private material, in shared evidence. A fake adapter establishes only simulated behavior; actual MySQL locking, native Git, private file serving, SMTP require their matching facilities.
 
 ## 11.5 Status and Scope Rules
 

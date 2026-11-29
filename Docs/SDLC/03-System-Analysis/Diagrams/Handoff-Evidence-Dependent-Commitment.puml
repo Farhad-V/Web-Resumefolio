@@ -15,11 +15,9 @@ skinparam ranksep 42
 title HD — evidence and dependent commitments
 top to bottom direction
 rectangle "Accepted scope / constraints / profile core\nExisting authoritative ASM / DEP / RSK / GAP records" as Sources
-rectangle "Known bounded input\n20 h/week; observed demo; OAuth/backup absence\nPopulated logical models / scenarios" as Known
+rectangle "Known bounded input\nobserved demo; OAuth prerequisites\nPopulated logical models / scenarios" as Known
 rectangle "Affected design question + actual evidence needed\nNo source association or tool demo implies feasibility" as Question
 rectangle "Scoped dependent commitment\nActual identified candidate / conditions / owner disposition" as Commit #17405A
-Sources --> Known
-Known --> Question
 Question --> Commit : only supported evaluated scope
 note bottom of Question
 Independent modeling and unselected design proposals may continue.

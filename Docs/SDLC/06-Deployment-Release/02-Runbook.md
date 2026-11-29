@@ -2,7 +2,7 @@
 
 [Deployment Plan](01-Deployment-Plan.md) · [Release Notes](03-Release-Notes.md)
 
-**Draft / not rehearsed.** Actual host-specific commands, paths, service identities, backup set and verified operating results remain unrecorded. This is a reviewable procedure with stop conditions, not an executable production script. Add commands only after successful authorized rehearsal in the identified environment.
+**Draft / not rehearsed.** Actual host-specific commands, paths, service identities and verified operating results remain unrecorded. This is a reviewable procedure with stop conditions, not an executable production script. Add commands only after successful authorized rehearsal in the identified environment.
 
 ## Execution Record and Preconditions
 
@@ -13,8 +13,7 @@
 | Configuration | Reviewed non-secret identity plus independently supplied secrets | Pending |
 | Storage / database | Verified owner-local schema/users/private roots and permissions | Pending |
 | Migration | Reviewed set, code/data compatibility and observed rehearsal result | Pending |
-| Backup | Protected usable coherent backup and actual isolated restore evidence | Pending |
-| Recovery | Compatible code rollback or approved data recovery with explicit stop rules | Pending |
+| Recovery | Compatible code rollback with explicit stop rules | Pending |
 | Work/traffic handling | Verified in-flight requests, writes, workers/scheduler and pending-effect policy | Pending |
 | Smoke checks | Actual executable cases/fixtures and expected results | Pending |
 
@@ -28,9 +27,9 @@ Record actual working directory, command, target, expected response and observed
 
 ## Step 2 — Prepare Environment and Recovery
 
-Verify independent Core/ProjectForge keys, sessions, database credentials and private paths, intended service scopes, TLS/routing and real process privileges. Confirm protected backup coverage of records, exact artifacts, native repositories and required operating secrets/configuration.
+Verify independent Core/ProjectForge keys, sessions, database credentials and private paths, intended service scopes, TLS/routing and real process privileges.
 
-Validate isolated restore and relevant integrity/access checks before relying on the backup. Establish actual traffic/write/worker pause/drain/restart behavior; avoid replaying effects or running incompatible jobs against changed data. Required numeric settings/targets follow governing criteria, not invented runbook defaults.
+Establish actual traffic/write/worker pause/drain/restart behavior; avoid replaying effects or running incompatible jobs against changed data. Required numeric settings/targets follow governing criteria, not invented runbook defaults.
 
 ## Step 3 — Apply Reviewed Rollout
 
@@ -66,7 +65,6 @@ Select concrete synthetic fixtures and executable checks in rehearsal. Avoid cas
 | Recovery path | Preconditions / action | Required verification |
 | --- | --- | --- |
 | Code rollback | Previous revision compatible with current schema/data/pending work; authorized runbook procedure | Repeat revision, health and essential journey checks |
-| Data restore | Recovery necessary; affected writes paused; incident evidence preserved; approved isolated-tested procedure | Consistent records/private bytes/digests/Git, intended access and safe pending work before resumption |
 | Owner reconciliation | Recorded outcome differs from actual file/Git/remote state or remains uncertain | Resolve same operation identity without duplicate effect or premature reference release |
 
 Do not restore production data automatically or infer permission from this draft. A restore can discard later writes. Code rollback cannot recall bytes/mail or undo every Git/remote effect. Account for changed/revoked authority and pending jobs before replay or cleanup.

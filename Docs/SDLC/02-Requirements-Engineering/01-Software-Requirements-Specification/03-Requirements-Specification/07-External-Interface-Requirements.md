@@ -72,7 +72,8 @@ The IF labels below are local inventory references, not new product requirement 
 | IF-05 Google Calendar | Selected authorized calendar; agreed activity operations and synchronization | DEC-022; [Google Integration](06-Email-Calendar-And-Google-Integration.md#requirements-specification-email-calendar-and-google-integration) | Direction, mapping, time semantics, conflicts, deletion and reconnect |
 | IF-06 Git clients | Authorized clients/users; real Clone/Fetch/Pull/Push and related repository access | DEC-020; [Git Hosting](08-Git-Hosting-And-Collaboration.md#requirements-specification-git-hosting-and-collaboration) | Transport(s), credentials, client/version support, refs, limits and rejected operations |
 | IF-07 Execution/deployment boundary | Authorized workflow inputs, permissions/secrets, outputs and approved targets | DEC-019, conditional; [YAML and CI/CD](19-Yaml-Workflows-And-Cicd.md#requirements-specification-yaml-workflows-and-cicd) | Isolation, triggers, syntax, network/target authority, logs/artifacts, limits and approval |
-| IF-08 Operational dependencies | Authorized operator and selected runtime, notification delivery, backup/restore facilities | DEC-017; resource DEP-01–DEP-06; [Quality and Recovery](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements) | Actual facilities, delivery/access contracts, configuration, coverage and procedure evidence |
+| IF-08 Operational dependencies | SMTP, supervised services and effective non-secret configuration. | DEC-017; resource DEP-01–DEP-06; [Quality and Recovery](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements) | Actual facilities, delivery/access contracts, configuration, coverage and procedure evidence |
+
 
 ![People, clients and dependencies at the product boundary](../../../04-System-Design/01-High-Level-Design/Diagrams/Appendix/logical-component-ownership.png)
 
@@ -80,9 +81,7 @@ The IF labels below are local inventory references, not new product requirement 
 [Editable Graphviz](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/04-system-design/01-software-architecture/diagrams/logical-component-ownership.dot)
 
 Lines group conceptual exchanges, not internal services, chosen protocols or
-automatic data flows. IF-07 remains conditional on feasibility/security gates.
-IF-08 does not assume a backup provider, email service or new purchase.
-Colors supplement labels.
+automatic data flows. IF-07 remains conditional on feasibility/security gates. Colors supplement labels.
 
 <a id="requirements-specification-external-interface-requirements--heading-3-proposed-interface-requirements"></a>
 ## 3. Proposed Interface Requirements
@@ -272,15 +271,14 @@ runtime, delivery and recovery dependencies need explicit usable contracts.
 configuration/access, failure feedback, responsibility and recovery coverage with
 version/environment-specific procedures and later evidence.
 
+
+
+
+
 **Acceptance criteria**
 - Operational guidance identifies selected dependencies, required non-secret configuration, compatibility and responsible operator.
 - Notification/delivery attempts are not confused with confirmed receipt, and a user Gmail connection is not assumed to provide authentication/recovery mail.
-- Later restoration evidence checks required records/artifacts/relationships and restored access against the agreed coverage; backup-file existence alone is not a recovery Pass.
-
-**Planned verification:** Later configuration/procedure inspection and authorized
-delivery/isolated restore checks. **Source refinement note:** Actual services, deployment/network/TLS
-arrangements, notification channel, backup access/coverage and RPO/RTO; no extra
-infrastructure or custom hardware interface is assumed.
+- Removed from current scope by owner decision on 2026-11-29.
 
 <a id="requirements-specification-external-interface-requirements--heading-eif-d10-consistent-exchange-meaning-and-lifecycle"></a>
 ### EIF-D10: Consistent Exchange Meaning and Lifecycle

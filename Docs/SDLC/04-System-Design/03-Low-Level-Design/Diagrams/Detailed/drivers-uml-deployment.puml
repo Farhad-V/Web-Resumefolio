@@ -36,6 +36,6 @@ W --> T : approved attempt
 H --> B : protected copy
 legend bottom
  One trusted environment is a candidate, not observed spare capacity or HA.
- Executor placement and backup destination remain evidence-gated.
+ Executor placement remain evidence-gated.
 endlegend
 @enduml

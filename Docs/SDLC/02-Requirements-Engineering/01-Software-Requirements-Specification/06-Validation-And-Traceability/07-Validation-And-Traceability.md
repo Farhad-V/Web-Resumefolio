@@ -23,7 +23,7 @@ The historical review found missing explicit citations and coarse mappings betwe
 <a id="validation-and-traceability-validation-and-traceability--heading-remaining-verification"></a>
 ## Remaining verification
 
-Use the [implementation gates](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/implementation-sequence.md#gate-register) for environment readiness, actor validation, Git and access checks, SMTP, capacity and isolated recovery. The November 1 observations are dated. Use fresh evidence for current readiness.
+The November 1 observations are dated. Use fresh evidence for current readiness.
 
 [Historical operating assessment](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/02-requirements-engineering/06-validation-and-traceability/remaining-gate-assessment.md) · [Historical traceability matrix](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/02-requirements-engineering/06-validation-and-traceability/requirements-traceability.md#7-traceability-matrix) · [Sanitized operating evidence](02-Operating-Check-2026-11-01json.md#validation-and-traceability-operating-check-2026-11-01)
 

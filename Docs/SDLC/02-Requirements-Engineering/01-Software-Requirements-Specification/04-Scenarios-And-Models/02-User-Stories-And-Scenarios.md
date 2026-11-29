@@ -764,7 +764,7 @@ external actors remain outside this actor's grant unless explicitly permitted.
 
 **Trigger:** Controlled loss scenario starts the reviewed recovery drill.
 
-**Preconditions / controlled data:** Later drill is explicitly authorized in isolation, with identified candidate/backup/recovery point, required artifacts/configuration, access, coverage and owner-decided RPO/RTO measurement boundaries. Existing services/data are protected.
+Existing services/data are protected.
 
 **Trace / detailed criteria:** QSR-D10–D14; BRL-D08/D09; AFO-D12; [primary specification](../03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements).
 The applicable obligation/criteria remain authoritative in those proposed records;
@@ -790,7 +790,7 @@ identified below must be resolved before these become acceptance-ready cases.
 | Scenario variant | Changed condition / action and expected result |
 | --- | --- |
 | <a id="scenarios-and-models-user-stories-and-scenarios--id-scn-d12-a"></a>SCN-D12-A — alternative | A selected coverage item is deliberately reconstructible/excluded: apply the documented rationale/reconstruction and disclose impact; it is not silently counted restored. |
-| <a id="scenarios-and-models-user-stories-and-scenarios--id-scn-d12-d"></a>SCN-D12-D — denied | Attempt backup/configuration access or restoration without required authority: do not expose protected material or alter target data. |
+| <a id="scenarios-and-models-user-stories-and-scenarios--id-scn-d12-d"></a>SCN-D12-D — denied | Attempt configuration access or restoration without required authority: do not expose protected material or alter target data. |
 | <a id="scenarios-and-models-user-stories-and-scenarios--id-scn-d12-f"></a>SCN-D12-F — failure | Encounter missing/corrupt material, inconsistent refs or a missed target: record incomplete/failed evidence and remaining actions rather than a recovery Pass. |
 | <a id="scenarios-and-models-user-stories-and-scenarios--id-scn-d12-r"></a>SCN-D12-R — recovery/correction | Revisit the recovery point/procedure under the reviewed isolated retry/reconciliation policy; recheck artifacts, safe access and measured criteria before any supported conclusion. |
 
@@ -798,7 +798,7 @@ identified below must be resolved before these become acceptance-ready cases.
 completion. Exact partial state, retained references and recovery actions follow
 the reviewed domain policy; no universal rollback/atomicity guarantee is assumed.
 
-**Open questions / review gate:** Actual storage/separation/coverage, required keys, RPO/RTO, old grants/deleted-data/provider reconciliation and procedure safety; GAP-D04 and actual evidence before M-09.
+
 
 **Planned verification / evidence:** Refine concrete inputs, exact criteria and
 observable checks for these paths, then perform only authorized controlled
@@ -846,9 +846,8 @@ it does not send an application or decide the final progress/capture coupling.
 | Actual result later | Candidate/environment/configuration, date/method/participant, expected/actual result, evidence, limitations and disposition |
 
 Assess paths independently. A successful normal case is not evidence for denied,
-concurrent, failure or restore cases. Recovery/correction suffix R does not always
-mean backup restoration; read each path's stated operation and limits. Capture and
-restore are separate: actual submitted copies preserve history, backups support recovery.
+concurrent, failure or restore cases. Capture and
+restore are separate: actual submitted copies preserve history support recovery.
 
 No tool action in this documentation task connects accounts, sends mail, applies
 for jobs, changes live boards/repos, runs untrusted code or restores production
@@ -1538,7 +1537,6 @@ The following 84 provisional RC locators are review/check specifications for the
 
 [Proposed source answer](../03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--id-resolution-q-d26).
 
-- **RC-Q26-01:** Verify the independent destination, usable keys, coverage manifest and successful recovery point before claiming backup ready.
 - **RC-Q26-02:** Restore DB/files/repository data together into an isolated target and compare record/artifact/ref integrity plus current access rules.
 - **RC-Q26-03:** Simulate missing key/incomplete component or exceeded recovery target: record failure/blocker, not success based on file existence.
 

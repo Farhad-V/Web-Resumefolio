@@ -14,7 +14,7 @@ Core and ProjectForge retain separate sessions, application keys, credentials an
 
 Limit workspace admission to invited users. Apply the selected account, administrator, recovery and factor controls from the governing baseline and component contracts. Validate invitation consumption and account/session state under the owning operation. Do not infer new universal MFA rules, expiry durations or recovery exceptions from this HLD.
 
-Account administration grants only the selected administrative actions. It does not confer unrestricted access to private professional content, application history or repositories. Operational access to backup/configuration likewise requires explicit privileges rather than an application administrator label.
+Account administration grants only the selected administrative actions. It does not confer unrestricted access to private professional content, application history or repositories.
 
 ### 10.1.2 Authority by Entry Path
 
@@ -42,7 +42,6 @@ Deny unauthorized protected work without an unauthorized business effect or cont
 | Repository content and metadata | ProjectForge-local grants, private native Git storage and current entitlement checks |
 | Passwords, invite/share verifiers and Git tokens | Use the selected protected hash/verifier storage; never log raw secret values |
 | Application/service/recovery secrets | Restricted configuration access; keep secrets out of source, frontend assets and evidence |
-| Backup copies | Encryption and restricted access, with verified destination/failure coverage and isolated restore |
 | Audit and diagnostic metadata | Necessary bounded records; exclude private bytes, credentials and unnecessary sensitive payloads |
 
 TLS protects the applicable transport boundaries. Artifact digests support integrity verification but do not encrypt bytes or authorize retrieval. Private path naming does not replace filesystem permissions or application policy.
@@ -71,7 +70,7 @@ Treat user-authored content and file metadata as untrusted input. Render content
 
 The diagram separates Core workspace authority, recipient delivery, scoped integration, narrow status access and ProjectForge repository authority. Arrows indicate permitted relationships, not unrestricted data access. The shared ProjectForge entry box groups API/Git security responsibilities; their credentials and transport contracts remain distinct.
 
-Backup/restore requires explicit operational authority. Logical boundaries do not imply separate physical hosts or host-level resilience. Each application's internal resource policy still applies even when a diagram does not show every check.
+Logical boundaries do not imply separate physical hosts or host-level resilience. Each application's internal resource policy still applies even when a diagram does not show every check.
 
 See the retained [security threat model and trust-boundary design](14-Appendices.md#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md) for detailed analysis and status.
 
@@ -89,8 +88,8 @@ See the retained [security threat model and trust-boundary design](14-Appendices
 | Git path/action abuse | Repository-relative path validation and native transport/grant boundary | No host path disclosure, unrelated repository access or implied write grant |
 | Repeated/stale commands | Expected versions and actor/operation/payload-bound request identity | Stale writes and mismatched retries cannot overwrite or duplicate effects |
 | Partial failure destroys historical bytes | Durable records and retained reference protection | Lost responses, failed finalization and cleanup preserve exact submitted materials |
-| Secret/private-content leakage | Bounded errors/logs, restricted configuration and backup access | Responses, diagnostics, build assets and evidence exclude secrets/private bytes |
-| Host or backup loss/compromise | Owner isolation, protected copies and isolated restore | Validate effective access and recovery of consistent records/artifacts/Git state |
+| Secret/private-content leakage | Restricted configuration, secret and private-content access. | Responses, diagnostics, build assets and evidence exclude secrets/private bytes |
+
 
 Controls are planned obligations. A framework feature, private directory name or threat table does not demonstrate enforcement. Keep residual risk visible until the actual candidate and configured boundaries have been checked.
 
@@ -114,7 +113,7 @@ If required authority cannot be established, fail closed with the documented una
 
 Deploy separate application identities, keys, sessions, database users and private paths. Restrict service endpoints and administrative access to intended callers. Keep development/test/rehearsal isolated from production and avoid implicit reuse of demo data or production secrets.
 
-Protect backup copies and the secrets needed to restore them. Rehearse restoration in an isolated target, checking record relationships, artifact digests, sharing/authorization behavior and Git consistency. Inspect pending jobs, request outcomes and reservations before replay to avoid unauthorized or duplicate effects.
+Rehearse restoration in an isolated target, checking record relationships, artifact digests, sharing/authorization behavior and Git consistency. Inspect pending jobs, request outcomes and reservations before replay to avoid unauthorized or duplicate effects.
 
 Initial shared hosting remains a shared failure domain. Logical separation does not guarantee containment of a host compromise. Confirm actual privileges, destination protection and failure coverage rather than implying that separate database credentials provide complete infrastructure isolation.
 
@@ -134,7 +133,7 @@ See [Deployment Architecture](09-Deployment-Architecture.md) and the [runbook](.
 | Input/rendering | Invalid content, unsafe file handling, trusted PDF inputs and safe error/partial-output behavior |
 | Concurrency/repetition | Stale versions, concurrent quota admission, repeated request identities and uncertain finalization |
 | Secrets/diagnostics | No credentials/private bytes/host paths in responses, logs, source or frontend output |
-| Isolation/recovery | Effective process/storage/database separation, protected backup access and isolated restore consistency |
+| Isolation/recovery | Effective process/storage/database separation access consistency |
 
 Use the [SRS](../../02-Requirements-Engineering/01-Software-Requirements-Specification/README.md) for governing security/quality requirements, [Detailed Module Design](../03-Low-Level-Design/03-Detailed-Module-Design.md) for policy and operation boundaries, [Database Design](../03-Low-Level-Design/04-Database-Design.md) for integrity mechanisms and the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) for exact criteria and fresh evidence.
 

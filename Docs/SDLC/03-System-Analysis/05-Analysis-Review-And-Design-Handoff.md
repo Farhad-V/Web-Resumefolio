@@ -164,7 +164,7 @@ Historical demo resources do not prove HA/DR, load capacity, isolation or usable
 <a id="analysis-review-and-design-handoff--11-model-consistency-traceability-and-review--heading-4-context-trace-examples"></a>
 ##### 4. Context Trace Examples
 
-The [current selected comparisons](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/03-system-analysis/evidence/current-selected-criterion-comparisons-2026-11-01.md) identify 39 exact criteria from permissions/privacy, file admission, real Git, PDF/sharing, accepted profile behavior, backup/recovery and execution isolation. Every comparison retains a specific residual. For example, PDF-D06-AC03 exposes the missing dedicated password-rotation contract; a broad threat case alone does not satisfy it.
+Every comparison retains a specific residual. For example, PDF-D06-AC03 exposes the missing dedicated password-rotation contract; a broad threat case alone does not satisfy it.
 
 <a id="analysis-review-and-design-handoff--11-model-consistency-traceability-and-review--heading-reading-the-downloadable-matrices"></a>
 ###### Reading the downloadable matrices
@@ -336,7 +336,7 @@ The following SA-W locators preserve earlier review navigation. Their statements
 
 **Historical documentary finding:** Restored candidate is assessed for actual scoped integrity/access/usability rather than just extraction/startup.
 
-**Historical remaining limit:** Backups absent; actual required core-workflow restoration checks unperformed.
+
 
 <a id="analysis-review-and-design-handoff--11-model-consistency-traceability-and-review--id-sa-w20"></a>**SA-W20 — QSR-D11-AC03**; [QSR-D11](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d11-demonstrated-restoration-and-recovery-targets)
 
@@ -344,7 +344,7 @@ The following SA-W locators preserve earlier review navigation. Their statements
 
 **Historical documentary finding:** Actual measured results/limits must be compared with defined targets; unavailable evidence is not Pass.
 
-**Historical remaining limit:** RPO/RTO/coverage criteria and actual measurements remain unestablished; no invented numeric target.
+
 
 <a id="analysis-review-and-design-handoff--11-model-consistency-traceability-and-review--heading-5-cross-view-completion-checklist"></a>
 ##### 5. Cross-View Completion Checklist
@@ -498,13 +498,13 @@ The following rows restate the existing GAP-D01–D11 follow-up with current bou
 
 **Local / existing parent:** <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-g04"></a>**HD-G04 / GAP-D04 — Recovery storage / coverage / usable state**
 
-**Existing context and current input:** ASM-04, DEP-05, RSK-05. Owner says backups not configured; nine coverage subjects and 14 quality scenarios now available.
+**Existing context and current input:** ASM-04, DEP-05, RSK-05.
 
-**Needed for affected commitment:** Actual protected destination/source/access/separation/cost, coverage/consistency and agreed loss/usable-state targets; later isolated restore evidence.
+
 
 **Existing dependent gate / independent work:** **Gate:** Before accepting recovery design in M-03; actual restoration/integrity/update-recovery evidence before M-09. **May continue:** Define recovery scenarios and evaluate candidate design constraints now; a completed live restore is not required just to write analysis.
 
-**Local work provenance:** PBI-006, PBI-027, PBI-028 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md)
+**Local work provenance:** PBI-027, PBI-028 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md)
 
 **Local / existing parent:** <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-g05"></a>**HD-G05 / GAP-D05 — Time / effort / forecast**
 
@@ -585,7 +585,7 @@ Work follows the selected scope, dependencies and demonstrated outcomes.
 
 Independent conceptual modeling and bounded unselected design proposals can continue now. Do not demand every future release/load/restore result merely to write a requirement or analysis model. Before accepting a design whose decisive access/resource/recovery/isolation assumption is unresolved, obtain the specific findings or record a concrete evaluated conditional disposition within the existing gate. Actual execution controls, integrated capacity and demonstrated recovery still need real evidence before the existing enabling/capability/readiness gates.
 
-All six ASM assumptions remain unverified in the authoritative planning record. DEP-01 is partly observed; DEP-05 explicitly records owner-reported absent backup setup; other whole-dependency suitability remains unverified. A dated successful page, root SSH, lockfile version or local diagram generation does not verify provider access, real product Git hosting, full compatibility, safe jobs or usable recovery.
+All six ASM assumptions remain unverified in the authoritative planning record. A dated successful page, root SSH, lockfile version or local diagram generation does not verify provider access, real product Git hosting, full compatibility, safe jobs or usable recovery.
 
 <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--heading-3-options-requiring-later-design"></a>
 ##### 3. Options requiring later design
@@ -656,9 +656,9 @@ The records below are questions and comparison criteria, not option selections. 
 
 **Source / selected model context:** GAP-D01, GAP-D08; [QSR-D02](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d02-combined-capacity-and-bounded-resource-use), [QSR-D14](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d14-maintainable-verifiable-and-recoverable-changes), [DOM-D07](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/05-Domain-Requirements-And-Constraints.md#requirements-specification-domain-requirements-and-constraints--heading-dom-d07-verify-reuse-and-licensing-before-adoption), [DOM-D08](../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/05-Domain-Requirements-And-Constraints.md#requirements-specification-domain-requirements-and-constraints--heading-dom-d08-evidence-based-operation-within-constraints); [SQ-Q02](04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-quality-analysis--13-security-quality-and-operational-analysis--id-sq-q02), [SQ-Q14](04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-quality-analysis--13-security-quality-and-operational-analysis--id-sq-q14)
 
-**Design record / question:** <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-d09"></a>**HD-D09 — Backup / recovery / restored authority**. How will a defined consistent protected source support scoped usable recovery without stale-right or external replay?
+How will a defined consistent protected source support scoped usable recovery without stale-right or external replay?
 
-**Constraints that must survive:** Backups not configured; actual history not latest-live reconstruction; restored bytes not usable state; no live overwrite or automatic grant/send/deploy revival.
+
 
 **Comparison/evidence needed:** Actual coverage/include-reconstruct-exclude decisions, accessible independent source/cost and criteria; compare candidates before recovery design acceptance; actual drill later at readiness gate.
 
@@ -749,7 +749,7 @@ A material conflict with full scope, budget/resources or requested commitment ne
 
 **Package record:** <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-p09"></a>**HD-P09 — Actual operating/recovery boundary**
 
-**Identified input / observed state:** Dated demo inventory; OAuth absent; backups not configured; current delivery, isolation, combined capacity and usable recovery unverified. **Position:** Known conditions recorded; capability readiness not claimed.
+**Position:** Known conditions recorded; capability readiness not claimed.
 
 **Condition before claiming the dependent package complete:** Resolve actual design-enabling evidence where required; actual controlled provider/host/recovery verification remains at its later applicable gate. **Context:** 13; GAP-D01–D04/07–D10
 
@@ -814,7 +814,7 @@ The local backlog is an index of 29 provisional historical work packages. GitHub
 | --- | --- | --- |
 | <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-w01"></a>**HD-W01 — Decompose full engineering work** | Break features/investigations/docs/design/implementation/integration/testing/security/accessibility/recovery/operating work and learning/rework into reviewable bounded outcomes. | PBI-008, PBI-009, PBI-025, PBI-026, PBI-027, PBI-028 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md). Model/diagram count is not effort. Full agreed scope retained; no new issue or fixed Sprint assignment created. |
 | <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-w02"></a>**HD-W02 — Reconcile requirement/model/work links** | For actual work, identify exact candidate/criterion, applicable contract/interface/quality/design and completion evidence rather than a broad similar-name citation. | PBI-008, PBI-009, PBI-019 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md). Existing IDs are local index provenance only; issue descriptions/acceptance/remote state require actual later inspection. |
-| <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-w03"></a>**HD-W03 — Order decisive prerequisites** | Separate independent refinement from blocked consequential work; provider access, safe execution, current authority/recovery/design conditions precede the affected commitment. | PBI-002, PBI-003, PBI-004, PBI-005, PBI-006 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md). Do not execute arbitrary code/restore to obtain a document check; do not make every future release test a prerequisite for writing analysis. |
+| <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-w03"></a>**HD-W03 — Order decisive prerequisites** | Separate independent refinement from blocked consequential work; provider access, safe execution, current authority/recovery/design conditions precede the affected commitment. | PBI-002, PBI-003, PBI-004, PBI-005 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md). Do not execute arbitrary code/restore to obtain a document check; do not make every future release test a prerequisite for writing analysis. |
 | <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-w04"></a>**HD-W04 — Estimate complete work after analysis/design** | Record effort ranges, assumptions, confidence/unknowns, dependency delays and evidence for all engineering activity; compare against actual progress. | PBI-001, PBI-009 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md). No estimate/date derived in this task; requested November 8 remains request, not a forecast. |
 | <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-w05"></a>**HD-W05 — Apply usable solo capacity** | Work follows the selected scope, dependencies and demonstrated outcomes. | PBI-001 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md). Earlier full-time rows are historical/need scoped wording reconciliation; do not double-count available time or treat weekly hours as throughput. |
 | <a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-w06"></a>**HD-W06 — Reconcile live issues/board and local snapshots** | After current design/effort inputs, inspect actual GitHub work/board, reconcile dependencies/priority/dates/assignments and preserve historical facts. | PBI-008, PBI-009, PBI-019 in [the local index](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md). No remote query/update, message, current completion claim, accepted schedule or new scope/spending decision here. |
@@ -844,7 +844,7 @@ Backlog items can be refined during requirements/analysis/design. Investigations
 | Logical models/source links | Identified conceptual subjects, state/operation/rule/interface/quality assumptions and consistency checks | Full exact criterion/path sufficiency, real controls or application behavior |
 | This fingerprinted handoff package | Historical source/output identity plus traceable dependency/questions/checklist; use SA-RV03 for the revised review snapshot | A favorable full feasibility assessment, final architecture, accepted forecast, actual owner approval or permission to code |
 
-Current primary findings register(s), official-source applicability notes and dependency records retain their exact source/date/status. Later package/provider/license/support/domain/operating decisions must use actual current authoritative evidence; no current external terms, price or legal applicability is newly verified here. No code/secret/configuration read on the host, provider operation, message, Git transfer, job, deployment, backup/restore or new service purchase is performed.
+Current primary findings register(s), official-source applicability notes and dependency records retain their exact source/date/status. Later package/provider/license/support/domain/operating decisions must use actual current authoritative evidence; no current external terms, price or legal applicability is newly verified here.
 
 Prior SA-RV02 reports and 12/13 review evidence describe their own source snapshots. This file supersedes their file-14 placeholder statements only for this revision; it does not rewrite historical counts or automatically close parents. The fresh input manifest retains these records as sources and exposes their dates/limits.
 
@@ -922,7 +922,7 @@ See [12](04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-
 
 ### Security/quality/operations update after SA-RV02
 
-See [13](04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-quality-analysis--13-security-quality-and-operational-analysis) for conditional security, quality and recovery analysis. OAuth and backup setup remain unperformed owner-reported work; server observations are dated, not current capacity certification.
+See [13](04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-quality-analysis--13-security-quality-and-operational-analysis) for conditional security, quality and recovery analysis.
 
 ### Qualified handoff update after SA-RV02
 
@@ -1439,7 +1439,6 @@ These are documentary review records. They describe the reviewed revisions and d
 | HD-D06 | Real Git and collaboration | Which actual hosting/transport/component arrangement supports agreed real client operations and metadata? | Supported client/transport/credential and protected-ref/merge/history/metadata/recovery evidence; compare costs, capacity, maintenance and license applicability. | Design question/evaluation record only; no option selected |
 | HD-D07 | Conditional workflow execution | Which supported execution arrangement can satisfy actual isolation/resource/secret/network/output/cleanup requirements? | Supported contract and actual suitable isolated enabling-control evidence plus workload/operation/maintenance cost; no runner or hosting placement selected here. | Design question/evaluation record only; no option selected |
 | HD-D08 | Runtime / database / frontend / components | Which final component/dependency design fits the stated platform and whole engineering/operating constraints? | Current primary version/support/license/compatibility/security/resource findings and meaningful alternatives; include solo upkeep and full-scope integration. | Design question/evaluation record only; no option selected |
-| HD-D09 | Backup / recovery / restored authority | How will a defined consistent protected source support scoped usable recovery without stale-right or external replay? | Actual coverage/include-reconstruct-exclude decisions, accessible independent source/cost and criteria; compare candidates before recovery design acceptance; actual drill later at readiness gate. | Design question/evaluation record only; no option selected |
 | HD-D10 | Delivery / deployment / maintainable change | Which scoped facilities and procedures support identity notifications, exact target deployment and compatible failure recovery? | Actual facility/control/domain/TLS/version/operator evidence and failure/retry/irreversible-change cases; no purchase, target or migration action approved. | Design question/evaluation record only; no option selected |
 | HD-D11 | Work / reports / explicit cross-module effects | How will project/work/Git/provider/application references support deliberate navigation/reports/automation without implied mutations? | Exact report/link/automation input/outcome and authority, correction/ownership/current-state/restore cases, scope and workload; no extra autonomous action added. | Design question/evaluation record only; no option selected |
 | HD-D12 | Quality/resource/operating observability | How will selected actual quality, effective limits, evidence and sustainable operator responses be supported? | Agreed metrics/workload/units/thresholds and actual combined-capacity/failure/secret-safe evidence/procedure results; compare maintenance/cost consequences. | Design question/evaluation record only; no option selected |
@@ -1463,3 +1462,6 @@ These findings are the documentary observations as recorded. Re-check affected m
 ## Analysis exit for a selected capability
 
 A capability can move into detailed design once its actor, authority, preconditions, normal result and material denial or failure paths are documented. For example, employer sharing must identify the exact published revision and permitted artifacts. If the source requirement or state transition is ambiguous, link the question to the SRS and affected development item before treating the behavior as agreed.
+
+<!-- Retired locators. -->
+<a id="analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff--id-hd-d09"></a>

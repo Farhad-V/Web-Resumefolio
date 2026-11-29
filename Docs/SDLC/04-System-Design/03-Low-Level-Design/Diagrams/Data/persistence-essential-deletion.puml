@@ -25,7 +25,7 @@ if (Safe physical deletion permitted under actual obligations?) then (yes)
 else (no)
  :Retain necessary protection; record actual limitation / next disposition;
 endif
-:Handle replicas/caches/backups under actual reviewed lifecycle procedure;
+:Handle replicas/caches under actual reviewed lifecycle procedure;
 stop
 
 @enduml

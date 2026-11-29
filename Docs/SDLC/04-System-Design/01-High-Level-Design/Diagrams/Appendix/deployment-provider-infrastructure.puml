@@ -19,8 +19,6 @@ rectangle "Hetzner Cloud context" {
  LB ..> H : alternative ingress
  V ..> H : evaluate explicit data coverage
 }
-rectangle "Independent protected backup destination\nProduct/account not selected; backups not set up" as B
-H --> B : required recovery design, not working transfer
 legend bottom
  Named provider capabilities are options, not inspected account settings or purchase approval.
  Same-provider copies require failure/access-domain evaluation; snapshots are not assumed consistent or complete.

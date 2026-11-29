@@ -105,11 +105,10 @@ Rehearse migrations on isolated real MySQL with synthetic or properly protected 
 
 Code rollback, schema reversal and restoring data are separate decisions. Irreversible/lossy changes need an explicit recovery/compatibility assessment under the governing release procedure. Do not silently drop valid history or recalculate actual submitted materials from mutable content during a backfill.
 
-## 4.8 Backup, Restore and Security
 
-Backups must cover Core records/private artifacts, ProjectForge metadata/native repositories and required durable outcomes/configuration under the approved procedure. Protect copies and recovery secrets, then demonstrate isolated restoration.
 
-Validate foreign/owner relationships, exact artifact digests, publication/selection state, intended current access, Git objects/refs and pending work before replay or cleanup. A database-only restore cannot establish that files/Git bytes exist. Restored state must not silently re-enable revoked access or repeat effects without reconciliation under the recovery contract.
+
+Validate foreign/owner relationships, exact artifact digests, publication/selection state, intended current access, Git objects/refs and pending work before replay or cleanup.
 
 Separate database users/private paths and environment configuration. Keep production/test data isolated and sensitive payloads out of diagnostics. See [Security Implementation](08-Security-Implementation.md), [Configuration and Environment](09-Configuration-And-Environment.md) and the [runbook](../../06-Deployment-Release/02-Runbook.md).
 
@@ -123,11 +122,11 @@ Separate database users/private paths and environment configuration. Keep produc
 | Partial effects | Interrupted artifact finalization/outbox and database/Git/filesystem mismatch remain attributable and recoverable |
 | Read behavior | Authorized scoped queries, stable pagination and representative query plans |
 | Retention | Protected bytes/references survive replacement, withdrawal, deletion attempts and uncertain work |
-| Recovery | Isolated restore validates related records, exact bytes/digests and native Git state |
+
 
 Link actual migrations/code, criterion/case, candidate/environment, fixtures, expected/observed result and limitations through [Traceability](11-Traceability.md) and the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md). Follow [Detailed Module Design](03-Detailed-Module-Design.md), [API Specification](05-API-Specification.md) and [Unit Test Design](10-Unit-Test-Design.md) for operation/verification detail.
 
-No database, migration, backup job or runtime pass is created by this document. The retained records below preserve rationale and anchors; deferred-domain models and proposed details do not supersede selected MVP scope. All embedded views use local dark renders, with UML in editable PlantUML.
+The retained records below preserve rationale and anchors; deferred-domain models and proposed details do not supersede selected MVP scope. All embedded views use local dark renders, with UML in editable PlantUML.
 
 <a id="mvp-column-contracts"></a>
 
@@ -245,7 +244,7 @@ Unique operation claim and business mutations use the same local transaction whe
 
 ### Retention, Dates and Migration Acceptance
 
-Q-D14 retains soft-deleted private drafts/applications for 30 days; expiry only makes unreferenced eligible data reclaimable. Deliberate permanent erasure has its separate explicit owner authority and other-owner-copy/deletion-record rules; immutable history protection does not invent eternal retention against that policy. Backups retain T08's seven daily/four weekly copies; recovery must reapply later deletion/revocation records before serving access. Never remove protected bytes because an idempotency/audit timer elapsed.
+Q-D14 retains soft-deleted private drafts/applications for 30 days; expiry only makes unreferenced eligible data reclaimable. Deliberate permanent erasure has its separate explicit owner authority and other-owner-copy/deletion-record rules; immutable history protection does not invent eternal retention against that policy. Never remove protected bytes because an idempotency/audit timer elapsed.
 
 Application follow-up and issue due dates are `DATE` plus IANA zone, whereas actual submission/created/recorded times are UTC `DATETIME(6)`. Enforce pair-null checks for each date/zone and validate actual zones in application code. Timestamps, date-only values and preserved source text are not interchangeable. Migration review must exercise wrong-owner/wrong-resume/wrong-locale FKs, nullable optional FK behavior, unique numbers/digests, enum and version bounds, API-to-column round trips, same-key races, quota/reference races and interrupted finalization on the selected real MySQL. Record package-owned DDL and actual checks at Setup; no installed-schema or runtime pass is asserted here.
 
@@ -437,7 +436,7 @@ The following are type families and obligations, not final SQL column definition
 | Credential/verifier/key reference | Evaluated protected storage and restricted projections; never plaintext secrets in diagnostics, migrations or seed data |
 | Artifact/Git storage locator | Canonical private identity and metadata, not a publicly retrievable path or arbitrary user-supplied executable path |
 
-Store private artifact bytes and native Git objects/refs through evaluated storage adapters. SQL records own their metadata, provenance, protection and known state; metadata existence is not proof that bytes, refs or keys are usable. Filesystem/object-store and SQL backup consistency needs an explicit recovery procedure.
+Store private artifact bytes and native Git objects/refs through evaluated storage adapters. SQL records own their metadata, provenance, protection and known state; metadata existence is not proof that bytes, refs or keys are usable.
 
 <a id="design-record-04-data-design-01-analysis-to-logical-and-physical-data-models-md--heading-query-driven-candidate-indexes"></a>
 
@@ -463,7 +462,7 @@ Local transaction boundaries must preserve draft apply, publication-pointer/mani
 
 For external effects, atomically record local intent with its owned state where required, then dispatch and reconcile outside the local transaction. Durable dispatch does not promise exactly-once remote execution. Track confirmed/pending/partial/unknown effects and prevent blind resend/relaunch/redeploy after ambiguity. See [ADR-003](../ADR/ADR-003-Durable-External-Attempts.md#design-record-07-design-decisions-adr-003-durable-external-attempts-md).
 
-Physical cleanup requires both safe reference exclusion and actual deletion/reclamation evidence. Restoration must reconcile current authority and external state before consumers resume. Restoring old session/grant rows or pending attempts cannot silently resurrect access or replay remote actions. Retention, caching and cleanup policy remain owned by [persistence and lifecycle](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md) and [operations/recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md).
+Physical cleanup requires both safe reference exclusion and actual deletion/reclamation evidence.   Retention, caching and cleanup policy remain owned by [persistence and lifecycle](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md) and [operations/recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md).
 
 <a id="design-record-04-data-design-01-analysis-to-logical-and-physical-data-models-md--heading-7-schema-evolution-verification-and-handoff"></a>
 
@@ -493,7 +492,7 @@ Version schema and manifest formats explicitly. Evaluate expand/backfill/validat
 - Protected-reference registration/finalization racing cleanup, including lost acknowledgment and restored state.
 - Provider identity scoping, opaque identifier comparison, multilingual text, intentional empty overrides and date/time-zone meaning.
 - Quota overflow/concurrent reservations, pending dispatch lookup and stale-worker observation guards.
-- Migration/backfill compatibility, query plans and isolated restoration with missing bytes/keys and current authority.
+
 
 Use actual engine/persistence/concurrency integration evidence alongside deterministic domain checks. In-memory tests cannot establish database collation, isolation, FK behavior or storage recovery. No migration, database mutation, schema test, restore or query benchmark is performed by this document update.
 
@@ -582,7 +581,7 @@ Current implementation choices and scope: [Baseline](https://github.com/Farhad-V
 
 **Purpose:** define how owned state, private artifacts and external observations remain consistent through normal writes, cache reuse, replacement, retirement and recovery.
 
-**Status:** proposed shared technical design. No database/cache engine, retention duration, backup destination or numerical recovery target is accepted here. No storage facility is configured by this update.
+**Status:** proposed shared technical design. No storage facility is configured by this update.
 
 [Scope](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-1-authority-and-storage-responsibilities) · [Persistence](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-2-persistence-strategy-and-consistency) · [Caching](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-3-cache-policy-and-invalidation) · [Lifecycle](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-4-admission-replacement-and-reclamation) · [Recovery](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-5-backup-and-recovery-consistency) · [Review](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-6-verification-and-implementation-handoff) · [Essential views](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-7-essential-persistence-cache-and-recovery-views)
 
@@ -592,7 +591,7 @@ Current implementation choices and scope: [Baseline](https://github.com/Farhad-V
 
 Use [business rules and lifecycle](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/04-Business-Rules-And-Data-Lifecycle.md#requirements-specification-business-rules-and-data-lifecycle), [file/operating requirements](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior), [quality/recovery requirements](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), [conceptual data analysis](../../03-System-Analysis/02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--05-data-oriented-view) and [source decisions](../../02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions). Detailed proposed limits/lifecycles retain their source status.
 
-The [logical/physical model](#design-record-04-data-design-01-analysis-to-logical-and-physical-data-models-md) owns record/key/schema refinement. This document owns shared persistence, freshness and lifecycle protocols. [Files and Operations](03-Detailed-Module-Design.md#design-record-03-component-and-module-design-components-files-and-operations-md) owns artifact accounting/protection/reclamation; resource-owning components decide whether references remain necessary. [Operations/recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) owns the actual backup/restore procedure and evidence.
+The [logical/physical model](#design-record-04-data-design-01-analysis-to-logical-and-physical-data-models-md) owns record/key/schema refinement. This document owns shared persistence, freshness and lifecycle protocols. [Files and Operations](03-Detailed-Module-Design.md#design-record-03-component-and-module-design-components-files-and-operations-md) owns artifact accounting/protection/reclamation; resource-owning components decide whether references remain necessary.
 
 Preserve the accepted distinctions: source edits do not update existing resumes automatically; selected apply preserves independent content; publication needs separate confirmation; actual submitted material remains independent. Retention is not unlimited merely because history must remain independent.
 
@@ -611,7 +610,7 @@ Preserve the accepted distinctions: source edits do not update existing resumes 
 | Git objects/refs | Evaluated native Git storage/transport; relational metadata cannot replace native truth |
 | Provider/executor/target effects | Local durable intent and attributable observations; external owner remains authoritative for actual effects |
 | Rebuildable projections/cache | Derived state with explicit owner/provenance; loss cannot erase authoritative records or create access |
-| Backup set | Independent protected recoverable copy of required stores/configuration/keys, with actual consistency evidence |
+
 
 The demo's observed MySQL installation is an evaluation input, not engine selection. Compare a compatible relational alternative against actual transactions, migrations, operations, resource fit and team capacity before recording a consequential selection in an [ADR](../ADR/Decision-Index.md#design-record-07-design-decisions-design-decisions-md). A separate distributed cache, search service or event platform is not required by this model; add dependencies only for an evidenced need.
 
@@ -696,11 +695,10 @@ Actual transaction/guard schemas and storage adapter behavior remain joint Files
 
 <a id="design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-5-backup-and-recovery-consistency"></a>
 
-#### 5. Backup and recovery consistency
 
-Define a recoverable set covering relational records, artifact bytes/manifests, native Git repositories/refs, relevant configuration identities and usable recovery keys. Record compatible versions and a recoverable point or coordinated write procedure; unrelated database/file copies do not establish consistency. Protect the backup's own access and independence from the primary failure domain.
+Define a recoverable set covering relational records, artifact bytes/manifests, native Git repositories/refs, relevant configuration identities and usable recovery keys. Record compatible versions and a recoverable point or coordinated write procedure; unrelated database/file copies do not establish consistency.
 
-No destination, paid service, schedule, retention duration, RPO or RTO is selected here. Existing backups-not-configured remains an operating gap. Backup success is not restore success, and redundancy/failover is not established by a proposed recovery procedure.
+
 
 Recovery sequence:
 
@@ -726,15 +724,15 @@ Schema rollback cannot reverse deleted bytes, exposed secrets or irreversible re
 - Exact publication/language/rendition identity; missing/failed output without silent old-content fallback.
 - Concurrent reservations, interrupted writes, failed replacement and accurate residual-byte accounting.
 - New reference registration versus cleanup, lost consumer acknowledgment, shared historical references and unknown deletion outcome.
-- Isolated restore with missing bytes/keys, current revocation reconciliation, cache rebuild and no remote-action replay.
 
-Use deterministic lifecycle policies plus actual persistence/storage/cache/concurrency and authorized restore evidence. A mock deletion or cache test cannot establish physical reclamation, real revocation behavior or usable recovery. No cache, cleanup, deletion, backup, restore or product test is executed by this update.
+
+Use deterministic lifecycle policies plus actual persistence/storage/cache/concurrency and authorized restore evidence. A mock deletion or cache test cannot establish physical reclamation, real revocation behavior or usable recovery.
 
 <a id="design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-required-implementation-decisions"></a>
 
 ##### Required implementation decisions
 
-Select/evaluate actual database/storage configuration; specify transaction and reference/deletion guards; define authoritative resource/accounting ownership; document each measured cache need and exact freshness/failure contract. Review source retention/trash rules and numerical policies, establish backup coverage/keys/independent destination and obtain actual restoration evidence. Complete exact criterion mapping and record consequential choices in [ADRs](../ADR/Decision-Index.md#design-record-07-design-decisions-design-decisions-md).
+Select/evaluate actual database/storage configuration; specify transaction and reference/deletion guards; define authoritative resource/accounting ownership; document each measured cache need and exact freshness/failure contract. Complete exact criterion mapping and record consequential choices in [ADRs](../ADR/Decision-Index.md#design-record-07-design-decisions-design-decisions-md).
 
 Shared direction is populated; concrete engine/cache/storage facilities, physical protocol verification and recovery readiness remain pending. This document refines the existing data/lifecycle plan and does not reopen accepted publication/history behavior or select new infrastructure. FAU's persistence concern and component-refinement approach are mapped in the [reference guide](../01-High-Level-Design/14-Appendices.md#design-record-design-references-and-coverage-md).
 
@@ -744,7 +742,7 @@ Shared direction is populated; concrete engine/cache/storage facilities, physica
 
 #### 7. Essential persistence, cache and recovery views
 
-Only **six complementary diagrams** are added; no new tables. Reuse the [existing protected-cache view](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-3-cache-policy-and-invalidation) and [artifact lifecycle view](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-4-admission-replacement-and-reclamation). These diagrams specify candidate correctness obligations, not selected engines, actual cache deployment, configured backup or passing integration tests.
+Only **six complementary diagrams** are added; no new tables. Reuse the [existing protected-cache view](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-3-cache-policy-and-invalidation) and [artifact lifecycle view](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-4-admission-replacement-and-reclamation).
 
 <a id="design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-71-persistence-responsibilities-and-authoritative-stores"></a>
 
@@ -794,15 +792,13 @@ An old fill racing after invalidation must not overwrite a current-version entry
 
 [Editable PlantUML](Diagrams/Data/persistence-essential-deletion.puml) · ![persistence essential deletion](Diagrams/Data/persistence-essential-deletion.svg)
 
-No retention duration, cascade, automatic purge or legal erasure entitlement is decided by this engineering flow. A privacy/erasure request needs applicable source/legal disposition; protected history is not a blanket indefinite-retention justification. SQL unlink, cache eviction and deletion acknowledgment are not proof of byte reclamation. Backup-expiry handling requires actual policy, not invented immediate erasure.
+No retention duration, cascade, automatic purge or legal erasure entitlement is decided by this engineering flow. A privacy/erasure request needs applicable source/legal disposition; protected history is not a blanket indefinite-retention justification. SQL unlink, cache eviction and deletion acknowledgment are not proof of byte reclamation.
 
 <a id="design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-76-consistent-backup-set-and-isolated-usable-restore"></a>
 
-##### 7.6 Consistent backup set and isolated usable restore
 
-[Consistent backup set and isolated usable restore](Diagrams/Data/persistence-essential-recovery.svg)
 
-[Editable PlantUML](Diagrams/Data/persistence-essential-recovery.puml) · ![persistence essential recovery](Diagrams/Data/persistence-essential-recovery.svg)
+
 
 Recovery must stop if prerequisites/source/keys are absent. Restore success is usable consistent state, not a completed copy. Reassess current revocations/deletion decisions; never replay restored sends, workflow launches or deployments automatically. Actual recovery steps remain owned by Operations/Recovery.
 
@@ -812,9 +808,9 @@ Recovery must stop if prerequisites/source/keys are absent. Restore success is u
 
 No replicas, sharding/partitioning, document/search store, distributed cache, tiered hot/warm/cold layout or private CDN is selected. Separate read-through/write-through/write-behind diagrams would add unchosen mechanisms rather than clarify the present baseline; write-behind is not permission to defer authoritative safety-critical state. Database buffer caches are engine internals, not an authorization facility. Replica read-your-writes/failover and tier/replication choices require actual resource, consistency and operating evidence before addition.
 
-Physical schema remains in the [logical/physical data-model owner](#design-record-04-data-design-01-analysis-to-logical-and-physical-data-models-md--heading-essential-data-model-diagrams). Schema migration/evolution stays in the [evolution procedure](12-Appendices.md#design-record-02-detailed-and-object-oriented-design-05-design-evolution-refactoring-and-technical-debt-md), and actual backup/runbook detail in [Operations/Recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md). These references avoid another competing schema, migration policy or recovery target.
+Physical schema remains in the [logical/physical data-model owner](#design-record-04-data-design-01-analysis-to-logical-and-physical-data-models-md--heading-essential-data-model-diagrams). These references avoid another competing schema, migration policy or recovery target.
 
-Actual implementation must establish current admission ordering, commit/invalidation/refill safety, protected-reference/deletion exclusion, residual accounting and isolated usable recovery. Numerical TTL, retention, rate, workload, isolation-level and recovery values remain pending actual selection/source disposition. This authoring performs no cache flush, deletion, backup, restore, migration, privacy-policy decision or product test.
+Actual implementation must establish current admission ordering, commit/invalidation/refill safety, protected-reference/deletion exclusion, residual accounting and isolated usable recovery. Numerical TTL, retention, rate, workload, isolation-level and recovery values remain pending actual selection/source disposition.
 
 </details>
 
@@ -831,7 +827,7 @@ Current implementation choices and scope: [Baseline](https://github.com/Farhad-V
 
 **Use this folder to understand how analysis information becomes owned records, physical integrity rules and recoverable storage behavior.** It defines shared data mechanisms; each component keeps its concrete data structures and operation-specific invariants in its own design package.
 
-Owner and decision authority: Farhad. **Current position:** both documents are populated with project-specific proposed design and **15 distinct diagrams**: seven model/refinement views and eight persistence/lifecycle views. Each has an editable PlantUML source and SVG/PNG exports. They do not establish a final database/cache/storage engine, executable schema, configured backup, accepted retention policy or verified recovery capability.
+Owner and decision authority: Farhad. **Current position:** both documents are populated with project-specific proposed design and **15 distinct diagrams**: seven model/refinement views and eight persistence/lifecycle views. Each has an editable PlantUML source and SVG/PNG exports.
 
 [Reading route](#design-record-04-data-design-data-design-md--heading-1-reading-route) · [Document guide](#design-record-04-data-design-data-design-md--heading-2-find-the-right-record) · [Diagrams](#design-record-04-data-design-data-design-md--heading-3-diagram-gallery-and-catalog) · [Boundaries](#design-record-04-data-design-data-design-md--heading-4-ownership-and-shared-invariants) · [Readiness](#design-record-04-data-design-data-design-md--heading-5-review-and-implementation-readiness)
 
@@ -860,7 +856,7 @@ The retained file numbers are stable locators. Schema integrity and normalizatio
 | What is authoritative in SQL, private storage, Git and external systems? | [03 — Persistence strategy](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-2-persistence-strategy-and-consistency) |
 | Can a private cache hit bypass current permission checks? | [03 — Cache policy](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-3-cache-policy-and-invalidation) |
 | When may references, bytes and quota accounting be released? | [03 — Lifecycle protocol](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-4-admission-replacement-and-reclamation) |
-| Who owns the actual backup/restore procedure and readiness evidence? | [Operations and Recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) |
+
 
 <a id="design-record-04-data-design-data-design-md--heading-3-diagram-gallery-and-catalog"></a>
 
@@ -911,7 +907,6 @@ The [persistence diagram package](#design-record-04-data-design-03-persistence-c
 - [Authorized cache-aside read: matching hit, miss and safe outage behavior](Diagrams/Data/persistence-essential-read.svg) · [source](Diagrams/Data/persistence-essential-read.puml) · ![persistence essential read](Diagrams/Data/persistence-essential-read.svg)
 - [Versioned invalidation and concurrent-fill safety](Diagrams/Data/persistence-essential-invalidation.svg) · [source](Diagrams/Data/persistence-essential-invalidation.puml) · ![persistence essential invalidation](Diagrams/Data/persistence-essential-invalidation.svg)
 - [Logical retirement, obligation assessment and guarded physical deletion](Diagrams/Data/persistence-essential-deletion.svg) · [source](Diagrams/Data/persistence-essential-deletion.puml) · ![persistence essential deletion](Diagrams/Data/persistence-essential-deletion.svg)
-- [Consistent recovery set and isolated usable restore](Diagrams/Data/persistence-essential-recovery.svg) · [source](Diagrams/Data/persistence-essential-recovery.puml) · ![persistence essential recovery](Diagrams/Data/persistence-essential-recovery.svg)
 
 A cache hit never replaces current authority or exact usable-artifact checks. Lost invalidation must not create a stale-allow bypass. Unknown consumer commits retain protection, and deletion acknowledgment alone does not prove reclaimed capacity. Recovery requires actual compatible records/bytes/keys/repositories and current permission/effect reconciliation.
 
@@ -923,7 +918,7 @@ The [complete diagram catalog](#design-record-04-data-design-diagrams-diagram-ca
 
 Use the [analysis data model](../../03-System-Analysis/02-Domain-And-Information-Analysis.md#analysis-domain-and-information-analysis--05-data-oriented-view) for authoritative conceptual meaning, the [component data template](02-Module-Breakdown.md#design-record-03-component-and-module-design-component-and-module-design-md) for component-specific class/ORM refinements, and [Operations/Recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) for actual procedures and readiness evidence. Shared storage choices do not transfer another module's write authority.
 
-Replicas, sharding, alternate document/search stores, distributed caches, tiered storage and CDN remain unselected options. No TTL, retention, backup schedule, RPO/RTO, physical engine or legal erasure disposition is accepted by these diagrams. Current unconfigured-backup status remains an explicit operating gap.
+Replicas, sharding, alternate document/search stores, distributed caches, tiered storage and CDN remain unselected options.
 
 <a id="design-record-04-data-design-data-design-md--heading-4-ownership-and-shared-invariants"></a>
 
@@ -959,9 +954,9 @@ For any cache, specify payload/key scope, authoritative provenance, freshness/in
 
 ##### Remaining decisions and evidence
 
-Final engine/version/storage selection, exact DDL/types/collation/indexes, policy-dependent cardinalities/retention, reference-deletion and authorization synchronization, measured cache need and backup destination/key handling remain pending. The demo environment is evidence to evaluate, not a selected final data platform.
+The demo environment is evidence to evaluate, not a selected final data platform.
 
-Use actual persistence/concurrency/storage/cache and authorized isolated recovery checks alongside domain tests. Diagram rendering and file-link checks verify documentation only; they do not establish database integrity, query performance, security or restoration readiness. No live migration, deletion, backup/restore, product-test Pass or phase approval is created by this folder's completion.
+Diagram rendering and file-link checks verify documentation only; they do not establish database integrity, query performance, security or restoration readiness. No live migration, deletion, product-test Pass or phase approval is created by this folder's completion.
 
 <a id="design-record-04-data-design-data-design-md--heading-6-fau-basis-and-maintenance"></a>
 
@@ -1027,9 +1022,9 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 - [Authorized cache-aside read: hit, miss and outage](Diagrams/Data/persistence-essential-read.svg) · [PlantUML](Diagrams/Data/persistence-essential-read.puml) · ![persistence essential read](Diagrams/Data/persistence-essential-read.svg)
 - [Versioned invalidation and concurrent-fill safety](Diagrams/Data/persistence-essential-invalidation.svg) · [PlantUML](Diagrams/Data/persistence-essential-invalidation.puml) · ![persistence essential invalidation](Diagrams/Data/persistence-essential-invalidation.svg)
 - [Logical retirement, policy assessment and physical deletion](Diagrams/Data/persistence-essential-deletion.svg) · [PlantUML](Diagrams/Data/persistence-essential-deletion.puml) · ![persistence essential deletion](Diagrams/Data/persistence-essential-deletion.svg)
-- [Consistent backup set and isolated usable restore](Diagrams/Data/persistence-essential-recovery.svg) · [PlantUML](Diagrams/Data/persistence-essential-recovery.puml) · ![persistence essential recovery](Diagrams/Data/persistence-essential-recovery.svg)
 
-[Owning persistence document](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-7-essential-persistence-cache-and-recovery-views). Existing cache/lifecycle views reused; no replica/cache/backend/backup facility selected.
+
+[Owning persistence document](#design-record-04-data-design-03-persistence-caching-and-data-lifecycle-md--heading-7-essential-persistence-cache-and-recovery-views).
 
 <a id="design-record-04-data-design-diagrams-diagram-catalog-md--heading-complete-diagram-alignment--november-4"></a>
 
@@ -1051,7 +1046,6 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 | [persistence-essential-deletion.puml](Diagrams/Data/persistence-essential-deletion.puml) | MVP core / cross-cutting| [SVG](Diagrams/Data/persistence-essential-deletion.svg) · ![persistence essential deletion](Diagrams/Data/persistence-essential-deletion.svg) |
 | [persistence-essential-invalidation.puml](Diagrams/Data/persistence-essential-invalidation.puml) | MVP core / cross-cutting| [SVG](Diagrams/Data/persistence-essential-invalidation.svg) · ![persistence essential invalidation](Diagrams/Data/persistence-essential-invalidation.svg) |
 | [persistence-essential-read.puml](Diagrams/Data/persistence-essential-read.puml) | MVP core / cross-cutting| [SVG](Diagrams/Data/persistence-essential-read.svg) · ![persistence essential read](Diagrams/Data/persistence-essential-read.svg) |
-| [persistence-essential-recovery.puml](Diagrams/Data/persistence-essential-recovery.puml) | MVP core / cross-cutting| [SVG](Diagrams/Data/persistence-essential-recovery.svg) · ![persistence essential recovery](Diagrams/Data/persistence-essential-recovery.svg) |
 | [persistence-essential-write.puml](Diagrams/Data/persistence-essential-write.puml) | MVP core / cross-cutting| [SVG](Diagrams/Data/persistence-essential-write.svg) · ![persistence essential write](Diagrams/Data/persistence-essential-write.svg) |
 | [persistence-protected-cache-flow.puml](Diagrams/Data/persistence-protected-cache-flow.puml) | MVP core / cross-cutting| [SVG](Diagrams/Data/persistence-protected-cache-flow.svg) · ![persistence protected cache flow](Diagrams/Data/persistence-protected-cache-flow.svg) |
 

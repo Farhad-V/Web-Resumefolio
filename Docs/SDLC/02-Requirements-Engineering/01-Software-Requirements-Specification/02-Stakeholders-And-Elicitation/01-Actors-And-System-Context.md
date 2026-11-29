@@ -42,7 +42,7 @@ Start with [resume tailoring, protected sharing and manual applications](../04-S
 <a id="stakeholders-and-elicitation-actors-and-system-context--heading-5-external-systems-clients-and-operational-dependencies"></a>
 ## 5. External Systems, Clients and Operational Dependencies
 
-Git clients connect to ProjectForge. Core needs email delivery for invitations and recovery. Hosting and backup support operation. The [verification gates](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/implementation-sequence.md#gate-register) track the evidence needed.
+Git clients connect to ProjectForge. Core needs email delivery for invitations and recovery. The [verification gates](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/implementation-sequence.md#gate-register) track the evidence needed.
 
 <a id="stakeholders-and-elicitation-actors-and-system-context--heading-6-access-data-and-lifecycle-boundaries"></a>
 ## 6. Access, Data and Lifecycle Boundaries

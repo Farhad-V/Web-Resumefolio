@@ -617,9 +617,9 @@ Correction follows the same authority/version/identity protocol, retains the ori
 
 **Provider send unknown or disconnected:** Communication owns attempt reconciliation. Applications can retain a permitted association/provenance but cannot translate send acceptance/unknown into receipt, Submitted progress or complete actual evidence automatically.
 
-**Correction or deletion races:** verify current version/lifecycle and retained reference constraints. Archive removes active-list presence under policy without erasing historical identity. Trash/restore/purge, backup expiry and hard-erasure conflicts remain exact source/applicability decisions. Do not newly accept the proposed 30-day period here.
+**Correction or deletion races:** verify current version/lifecycle and retained reference constraints. Archive removes active-list presence under policy without erasing historical identity. Do not newly accept the proposed 30-day period here.
 
-**Recovery:** restore application/events/manifests and referenced artifacts consistently; reapply current authority/deletion decisions and report missing material. Do not reactivate links/collaborators, resend mail or construct history from a different live revision.
+
 
 Ordinary diagnostics use bounded actor/operation/application/event identities and result categories. Do not log cover-letter text, private artifacts, provider tokens or unrelated correspondence. User feedback distinguishes draft saved, progress recorded, actual event captured and material set pending/incomplete/complete.
 
@@ -652,7 +652,7 @@ This maps candidate intent, not completion of every source acceptance criterion.
 - Concurrent file cleanup/reservation/finalization, interrupted capture and unusable/missing artifacts.
 - Metadata/material correction preserving attributable prior relationships under current policy.
 - Provider unknown/disconnection and linked calendar/email changes without inferred progress or receipt.
-- Isolated restore with current grants/deletion decisions and explicit missing-material status.
+
 
 Use deterministic policy/handler checks and actual persistence/reference/concurrency integration. Controlled provider/storage/recovery verification is separate where authorized. No checks are executed or marked passed by this document update.
 
@@ -848,7 +848,7 @@ Operation names remain proposed. No REST route, broker topic, provider protocol 
 | Application | Proposed Laravel / PHP OOP modular app | Final supported PHP/Laravel versions not selected here | Inspect actual manifests, lockfile and intended runtime |
 | Demo inventory | Earlier inspected PHP 8.3 / existing Laravel / Nginx / MySQL on Ubuntu 24.04.4 | Dated observation, not accepted production baseline | Confirm actual environment and compatibility |
 | Applications persistence | Owned records with version/identity guards | Engine-specific schema/types/indexes pending | Actual persistence design and concurrency checks |
-| Files storage | Usable protected artifact/reference capability | Placement, keys, recovery and concrete protocol pending | Real byte/reference lifecycle and isolated restore evidence |
+| Files storage | Usable protected artifact/reference capability | Placement, keys, recovery and concrete protocol pending | Real byte/reference lifecycle evidence |
 | Provider integration | Communication-owned mail/calendar adapter | OAuth/prerequisites and supported operations pending | Actual provider capability and authorized integration evidence |
 
 <a id="design-record-03-component-and-module-design-components-applications-md--heading-717-data-ownership--crud-matrix"></a>
@@ -871,13 +871,13 @@ SQL/shared-host placement does not merge these owners. A request to reserve a Fi
 
 ##### 7.18 Quality / NFR scenarios
 
-No numeric availability, latency, concurrency, retention or RPO/RTO target is accepted here. Q-D25/26 and owning quality/recovery records retain their proposal/evidence status.
+Q-D25/26 and owning quality/recovery records retain their proposal/evidence status.
 
 | Application / module | Quality attribute | Required design behavior / scenario | Target / verification status |
 | --- | --- | --- | --- |
 | Applications | Integrity / consistency | Preserve actual event/material identity through source edits, correction, repeat and races | Exact contracts and real persistence/reference checks pending |
 | Applications + Identity | Security / privacy | Current scoped admission and permitted history projection under revocation | Actual synchronization and access checks required |
-| Applications + Files | Recoverability / availability | Report missing material truthfully; restore consistent usable references/bytes/keys | Usable backups/recovery not established by this document |
+| Applications + Files | Recoverability / availability | Report missing material truthfully; preserve protected references and exact artifact identity | Missing-artifact status and protected references require real byte-level checks. |
 | Whole modular app | Performance / capacity | Bound combined web/artifact/Git/worker demand without false completion | Agreed workload and real combined-load evidence pending; account count is not concurrency |
 | Applications + Communication | Reliability | No progress or actual submission inferred from unknown send / provider acceptance | Controlled adapter/association evidence required |
 | Applications UI | Usability / accessibility | Distinguish saved preparation, recorded progress, actual event and material completeness | Actual UI and agreed accessibility/browser targets need verification |
@@ -1051,7 +1051,7 @@ The send adapter must report capability and actual result semantics, not suppres
 
 **Concurrency:** stale autosave, changed reviewed recipients, simultaneous send clicks, expired worker claims and local/provider edits have explicit version/intent/claim behavior. An observed remote effect is retained even when local access changes before the acknowledgment arrives; current permission still controls further action/disclosure.
 
-**Operating recovery:** restart/resume pending state under current authority and the same attempt identities. Isolated restore checks connection/credential/key state, marks copies appropriately and reconciles effects before any new send/event/deployment-like action. Historical credentials/capabilities and restored queued work are not automatically valid. Local data deletion, provider deletion and backup expiry follow distinct reviewed policies.
+**Operating recovery:** restart/resume pending state under current authority and the same attempt identities. Historical credentials/capabilities and restored queued work are not automatically valid.
 
 **User feedback:** distinguish local draft saved, remote draft saved, send pending/accepted/unknown, local activity, mapped provider state, conflict and reminder delivery observation. Unavailable capabilities or missing artifacts are visible; never silently substitute identity, content or language.
 
@@ -1383,7 +1383,7 @@ No numerical retry, fallback, rate, deadline or retention policy is adopted by t
 | Consistency | Same-intent duplicate, stale compose, local/provider conflict and restored pending work | Actual persistence/claim/provider evidence required |
 | Privacy/security | Current account isolation, protected attachments, sanitized content and restricted secrets | Exact policy/access mechanisms and controlled verification pending |
 | Time correctness | Timed/all-day/DST/recurrence exceptions round-trip as intended | Library/provider compatibility and source-policy disposition pending |
-| Retention/recovery | Distinguish local projection deletion, provider deletion, attempt evidence and recoverable keys | No retention duration, backup readiness or RPO/RTO adopted |
+| Retention/recovery | Distinguish local projection deletion, provider deletion, attempt evidence and recoverable keys | Current retention policy and reference-aware cleanup. |
 | Capacity | Combined send/sync/reminder work remains bounded within total project resources | Workload, provider quotas, scheduler/worker and resource budgets to evaluate |
 
 All views and tables are documentation proposals, not actual provider capability assessment, exact criterion closure or live operations. No account consent, send, event/invite mutation, reminder dispatch, sync, deployment or restore is performed. Keep Q-D15–17 status, current official-provider assessment at configuration time and actual review evidence visible.
@@ -1401,7 +1401,7 @@ All views and tables are documentation proposals, not actual provider capability
 
 **Responsibility:** admit and identify usable private artifacts, account for concurrent growth, preserve protected references, replace/reclaim safely and assess recoverable operating state. Metadata creation, stored bytes, permitted retrieval and actual reclaimed capacity are different facts.
 
-**Status:** proposed LC-09 component design. No storage backend, quota number, backup destination, recovery target or accepted physical schema is selected here. Farhad retains policy/operations decision authority within source permissions and actual resource limits.
+**Status:** proposed LC-09 component design. Farhad retains policy/operations decision authority within source permissions and actual resource limits.
 
 [Authority](#design-record-03-component-and-module-design-components-files-and-operations-md--heading-1-source-authority-and-ownership) · [Contracts](#design-record-03-component-and-module-design-components-files-and-operations-md--heading-2-public-operations) · [Model](#design-record-03-component-and-module-design-components-files-and-operations-md--heading-3-owned-data-and-state-dimensions) · [Admission](#design-record-03-component-and-module-design-components-files-and-operations-md--heading-4-admission-and-accounting-protocol) · [References](#design-record-03-component-and-module-design-components-files-and-operations-md--heading-5-protected-reference-replacement-and-reclamation) · [Recovery](#design-record-03-component-and-module-design-components-files-and-operations-md--heading-6-operating-recovery-and-failure-scenarios) · [Review](#design-record-03-component-and-module-design-components-files-and-operations-md--heading-7-verification-and-open-decisions) · [Storage package](#design-record-03-component-and-module-design-components-files-and-operations-md--heading-8-files-storage-and-operations-view-package)
 
@@ -1413,11 +1413,11 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 
 Use [AFO-D01–AFO-D12](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior), [Q-D24 proposed accounting/limits](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior--id-resolution-q-d24), [quality/recovery requirements](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), [source decisions](../../02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions) and [analysis data/contracts](../../03-System-Analysis/03-Processes-Scenarios-And-Business-Rules.md#analysis-business-rules-and-operation-contracts--10-domain-constraints-and-operation-contracts).
 
-Q-D24 contains numeric starting proposals, not measured safe allocations or accepted defaults. Preserve their source status rather than implementing those values automatically. Actual workload, temporary/Git/log growth, policy ownership and operating capacity still require evaluation. Backups were reported unconfigured.
+Q-D24 contains numeric starting proposals, not measured safe allocations or accepted defaults. Preserve their source status rather than implementing those values automatically. Actual workload, temporary/Git/log growth, policy ownership and operating capacity still require evaluation.
 
 **Own:** effective file-policy versions, admission/reservation identities and accounting, private artifact metadata/usability/provenance, attributable protected-reference records, replacement/reclamation attempts and recovery assessments.
 
-**Do not own:** Presentation publication intent, Applications actual-history meaning, Git object/ref semantics, provider truth or an unconstrained administrator bypass. Native repository storage and operating backup facilities require evaluated adapters/coordination; a file policy UI cannot safely allocate unsupported capacity.
+**Do not own:** Presentation publication intent, Applications actual-history meaning, Git object/ref semantics, provider truth or an unconstrained administrator bypass.
 
 **Consumers:** Presentation/Sharing request eligible representations; Applications registers actual-material protection; Communication/Workflow register permitted attachments/outputs; Git supplies native storage/temporary-use evidence; operating procedures consume bounded health/recovery records. All calls use current resource/action authority and permitted projections, not raw public paths or foreign table writes.
 
@@ -1540,7 +1540,7 @@ Reclamation requires source lifecycle eligibility, current permission, no remain
 
 **Sensitive content and paths:** validate canonical permitted identifiers, restrict active content display, protect download/delivery paths and redact diagnostics. Secret/key/workspace cleanup has actual evidence/limits; a method return or container name is not proof of complete erasure/isolation.
 
-**Recovery:** coverage includes relational state, private artifacts, native repositories where required, publication/submission manifests, operating configuration and usable keys. Restore into a suitable isolated environment, verify references/usability/current authority and reconcile external operations before promotion. Backups are not configured by this document; no RPO/RTO or destination is invented.
+**Recovery:** coverage includes relational state, private artifacts, native repositories where required, publication/submission manifests, operating configuration and usable keys. Restore into a suitable isolated environment, verify references/usability/current authority and reconcile external operations before promotion.
 
 Follow [operations/recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md), [deployment placement](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md) and [runtime reconciliation](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-03-process-view-concurrency-and-runtime-behavior-md) as shared procedure owners. Files coordinates actual record/artifact/recovery evidence rather than duplicating all operating policy.
 
@@ -1567,15 +1567,15 @@ This maps source intent, not completion of every acceptance criterion. Numeric Q
 - Capture/publication reference registration racing cleanup; lost consumer acknowledgments and stale delete claims.
 - Replacement failure, retained older publication/submission, cross-owner deduplicated references and unknown deletion result.
 - Storage pressure, bounded diagnostics/cleanup and native Git temporary/reclamation coordination.
-- Isolated backup/restore with missing keys/bytes/references, current authority and no replay of remote effects.
 
-Use actual persistence/accounting/concurrency tests and suitable storage/recovery observation alongside deterministic policy checks. No upload, deletion, backup, restore, stress test or product mutation is executed here.
+
+Use actual persistence/accounting/concurrency tests and suitable storage/recovery observation alongside deterministic policy checks.
 
 <a id="design-record-03-component-and-module-design-components-files-and-operations-md--heading-remaining-prescriptions"></a>
 
 ##### Remaining prescriptions
 
-Review Q-D24 numeric limits/charging/envelope and supported formats; select/evaluate storage/backend and actual resource facilities; specify concrete quota/reference/deletion guard/transaction schemas and signatures; reconcile native Git/output/log accounting; establish independent backup/key recovery; complete exact criterion mapping and actual candidate review. The protected-reference handshake is a decisive joint Applications/Files/data-model design task, not a completed mechanism.
+The protected-reference handshake is a decisive joint Applications/Files/data-model design task, not a completed mechanism.
 
 Use [component templates](02-Module-Breakdown.md#design-record-03-component-and-module-design-component-and-module-design-md), [interface contracts](05-API-Specification.md#design-record-05-interface-and-api-design-interface-and-api-design-md), [security](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md) and [review/handoff](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md). These component/data/dynamic views follow the FAU refinement approach but allocate no accepted physical schema, arbitrary cleanup permission or phase approval.
 
@@ -1605,7 +1605,7 @@ Logical provided circle and required sockets; exact signatures remain proposals.
 
 [Editable PlantUML](Diagrams/Detailed/files-context.puml) · ![files context](Diagrams/Detailed/files-context.svg)
 
-C4-style whole-system context. Internal Files/Git/Applications modules belong below Level 1. Local storage may remain inside the system boundary; external facility placement is conditional, not a selected S3/backup architecture.
+C4-style whole-system context. Internal Files/Git/Applications modules belong below Level 1.
 
 <a id="design-record-03-component-and-module-design-components-files-and-operations-md--heading-83-c4-level-2-modular-runtime-and-storage"></a>
 
@@ -1725,7 +1725,7 @@ This is association/version conflict handling, not collaborative binary-file edi
 
 [Editable PlantUML](Diagrams/Detailed/files-context.puml) · ![files context](Diagrams/Detailed/files-context.svg)
 
-Options diagram, not a selected tier/replication/CDN topology. Replication is not by itself a usable independent backup. Hot/warm/cold costs, keys, protected references, privacy and retrieval behavior require an explicit decision and evidence.
+Options diagram, not a selected tier/replication/CDN topology. Hot/warm/cold costs, keys, protected references, privacy and retrieval behavior require an explicit decision and evidence.
 
 <a id="design-record-03-component-and-module-design-components-files-and-operations-md--heading-815-logical-hierarchy-versus-canonical-storage-identity"></a>
 
@@ -1745,7 +1745,7 @@ Conditional folder notation, not an accepted file-manager scope. Stable identity
 
 [Editable PlantUML](Diagrams/Detailed/files-trash.puml) · ![files trash](Diagrams/Detailed/files-trash.svg)
 
-No version count, retention duration or 30-day default allocated. Trash does not prove reclaimed bytes. Restoring metadata cannot create missing bytes or reactivate old permissions/links; a restore of a whole backup is a separate controlled procedure.
+No version count, retention duration or 30-day default allocated. Trash does not prove reclaimed bytes.
 
 <a id="design-record-03-component-and-module-design-components-files-and-operations-md--heading-817-logical-job-lanes-reconciliation-and-intervention"></a>
 
@@ -1775,7 +1775,7 @@ Requested integration names are alternatives, not supported features. Do not ass
 
 [Editable PlantUML](Diagrams/Detailed/drivers-uml-deployment.puml) · ![drivers uml deployment](Diagrams/Detailed/drivers-uml-deployment.svg)
 
-Proposed placement, not installed infrastructure or proof that existing guest allocation is sufficient. The earlier backup absence remains explicit. No object-store account, CDN, extra host or replication service is purchased or configured.
+Proposed placement, not installed infrastructure or proof that existing guest allocation is sufficient. No object-store account, CDN, extra host or replication service is purchased or configured.
 
 <a id="design-record-03-component-and-module-design-components-files-and-operations-md--heading-820-interface-catalog"></a>
 
@@ -1832,7 +1832,7 @@ This table specifies event categories to evaluate, not installed audit infrastru
 | Physical deduplication | Preserve independent consumer identity and source-defined charging | Charging policy pending | Cross-owner reference protection and actual byte accounting |
 | Trash / archive / version retention | Follow reviewed owner/source policy | No retention duration or version count allocated | Protected submitted/publication evidence and applicable erasure decisions |
 | Reservation cleanup | Release only with evidence of safe no-consumer/no-effect state | No age-only expiry for unknown commit | Same-identity reconciliation and compatible exclusive deletion guard |
-| Backup expiry / RPO / RTO | Independent usable recovery design | Backups unconfigured in documented inventory; targets unselected | Actual consistent source, keys, isolated restore and current authority |
+
 
 <a id="design-record-03-component-and-module-design-components-files-and-operations-md--heading-824-failure-handling"></a>
 
@@ -1877,10 +1877,9 @@ This table specifies event categories to evaluate, not installed audit infrastru
 | Availability | Truthful affected-capability degradation; preserve safe independent operations | No HA/CDN/availability target established |
 | Consistency | Concurrent reservations, replacement, reference registration and exclusive deletion | Actual database/backend guard and race evidence required |
 | Security / privacy | Current exact byte access; path/content controls; restricted metadata/diagnostics | Actual delivery/revocation ordering and controlled verification needed |
-| Recoverability | Consistent records/artifacts/repositories/keys and current authority in isolated restore | No configured backup destination or accepted RPO/RTO; usable evidence pending |
 | Operability | Attributable pending/unknown/cleanup state, bounded resource use and usable procedures | Actual tools/runbooks and intervention thresholds to select |
 
-These records do not establish a general document-management product, backend capability, live upload/delete/share/backup, configured processing service, accepted quota or completed criterion verification. Keep source Q-D24 and quality/recovery proposals visible; synchronize Applications/Presentation/Files reference design before dependent implementation.
+Keep source Q-D24 and quality/recovery proposals visible; synchronize Applications/Presentation/Files reference design before dependent implementation.
 
 <a id="design-record-03-component-and-module-design-components-files-and-operations-md--heading-mvp-private-media-flow"></a>
 
@@ -1899,9 +1898,9 @@ These records do not establish a general document-management product, backend ca
 2. An owner may deliberately select a library item for a resume draft. Reuse/selection does not remove independence of other resumes or rewrite an actual submitted set. Publish through the separate confirmation flow.
 3. Resolve an employer request through current link/viewer and selected-publication authority. Apply the same check to direct files, PDFs, preview/thumbnail renditions and byte-range delivery. Never redirect to an unprotected public storage path.
 4. Serve supported browser-playable uploaded media safely; unsupported formats follow explicit policy rather than silently invoking heavyweight transcoding. YouTube links refer to externally hosted playback; private uploads remain local/private.
-5. Preserve protected publication/submission references during retirement/reclamation. Back up bytes, metadata and required keys consistently, and demonstrate recovery before release acceptance. Same-server primary storage does not imply same-disk-only backups.
 
-Exact allowed MIME/extension/signature rules, numerical quotas, range/session admission behavior, playback support, backup destination and recovery targets remain to be refined and verified. No separate media infrastructure or editor is authorized by this contract.
+
+No separate media infrastructure or editor is authorized by this contract.
 
 </details>
 
@@ -1980,7 +1979,7 @@ Issues/milestones are repository-owned records, distinct from Work items with ex
 
 ##### ReconcileRepositoryMutation / RetireRepository
 
-Reconcile an attributable repository/ref/fork/release operation against actual native and local evidence after interrupted result persistence. Retirement/cleanup respects access/lifecycle, fork/review/release references, native repository integrity and backup coverage. A deleted metadata row is not proof of safe native reclamation.
+Reconcile an attributable repository/ref/fork/release operation against actual native and local evidence after interrupted result persistence. A deleted metadata row is not proof of safe native reclamation.
 
 <a id="design-record-03-component-and-module-design-components-git-collaboration-md--heading-3-owned-model-and-storage-boundaries"></a>
 
@@ -2021,7 +2020,7 @@ Native object/ref state belongs to the evaluated Git backend; relational metadat
 
 The official [git-update-ref documentation](https://git-scm.com/docs/git-update-ref.html) supports expected-old-object comparison and grouped ref update preparation/commit. It also warns that concurrent readers may observe a subset of grouped modifications. This supports a proposed native guard; it does not make SQL metadata, authorization, source-review evidence or all readers globally atomic.
 
-The official [git-receive-pack documentation](https://git-scm.com/docs/git-receive-pack) describes quarantining incoming objects until pre-receive validation and forbids pre-receive refs pointing at quarantined objects. An evaluated integration should respect that lifecycle. Quarantine is not a complete isolation, quota or backup design. Actual backend/version behavior and hooks/transport policy still need controlled validation. Sources inspected ; installed-runtime compatibility was not verified.
+The official [git-receive-pack documentation](https://git-scm.com/docs/git-receive-pack) describes quarantining incoming objects until pre-receive validation and forbids pre-receive refs pointing at quarantined objects. An evaluated integration should respect that lifecycle. Actual backend/version behavior and hooks/transport policy still need controlled validation. Sources inspected ; installed-runtime compatibility was not verified.
 
 <a id="design-record-03-component-and-module-design-components-git-collaboration-md--heading-5-security-concurrency-and-recovery"></a>
 
@@ -2037,7 +2036,7 @@ The official [git-receive-pack documentation](https://git-scm.com/docs/git-recei
 
 **Storage/reference lifecycle:** account for packs/temp work, retained refs, forks, release artifacts and garbage-collection delays through actual evaluated envelope/owner contracts. SQL unlink is not safe object deletion or proof of freed bytes. Do not use a generic file collector to remove reachable native objects.
 
-**Recovery:** restore native repositories and corresponding metadata/review/release references consistently, verify integrity/current authority and reconcile unresolved ref/runner/target effects. Do not automatically relaunch workflows or deploy restored revisions. Backups/fork retention/key coverage and actual usable restore remain evidence gates.
+**Recovery:** restore native repositories and corresponding metadata/review/release references consistently, verify integrity/current authority and reconcile unresolved ref/runner/target effects. Do not automatically relaunch workflows or deploy restored revisions.
 
 Ordinary diagnostics retain bounded operation/repository/ref/evaluated-revision/result references without credentials, private code dumps or unrelated content. Private existence/content exposure and administrative authority follow source policy, not a new global bypass.
 
@@ -2335,7 +2334,7 @@ This maps responsibility, not semantic closure of every criterion. Administrativ
 - Grant change racing mutation/read admission and stale worker/cache contexts.
 - Single-use invitation/reset/factor recovery replay, changed intent and unavailable/failed delivery without bypass.
 - Separate employer/provider/Git credential scopes and long-lived worker identity leakage.
-- Isolated recovery of old sessions/grants/keys with current authority and no unintended notifications.
+
 
 Use actual framework/session/persistence/cache/concurrency integration alongside deterministic policy checks. A mock allow/deny test cannot establish server-side invalidation, all-route coverage or recovery safety. No live authentication, grant change, recovery or security test is performed here.
 
@@ -2591,7 +2590,7 @@ This is responsibility mapping; exact criterion closure and remaining source dis
 - Evidence ownership/availability and protected-reference registration racing cleanup, including lost commit/finalization responses.
 - Actual submitted content remains unchanged after profile, draft, layout, publication and artifact replacement operations.
 - Independent English/German edits; missing variant and distinct generated/uploaded representation behavior under reviewed policy.
-- Invalid/unsafe content, wrong-owner direct access, stale worker authority, retirement and isolated restoration with missing bytes.
+
 
 Use deterministic composition/handler checks plus actual persistence/version/concurrency and reference-coordination integration checks. Inspect the selected renderer with representative long content, media, languages and accessibility cases once chosen. No product save, publication, upload, recovery or acceptance test is executed by this documentation update.
 
@@ -3128,7 +3127,7 @@ This maps responsibility, not semantic closure of every criterion or acceptance 
 - Completed tasks with unaccepted items, ended periods with unachieved goals and explicit incomplete-work disposition.
 - Concurrent criteria/item/plan changes during close, repeated close requests and historical independence after later edits.
 - Linked repository/calendar/application targets without inherited access, false automation or misleading report totals.
-- Failed/unknown save results, duplicate identities with changed payload and isolated restore without notification replay.
+- Failed/unknown save results, duplicate identities with changed payload without notification replay.
 
 Use deterministic policy/handler checks plus actual persistence/transaction/concurrency, grant invalidation and cross-module integration checks. A drag-and-drop UI test alone cannot prove canonical-state or Sprint consistency. No product mutation, notification, Sprint closure, recovery or acceptance test is executed by this documentation update.
 
@@ -3362,7 +3361,7 @@ Use application handlers and state policies for orchestration, durable repositor
 5. Observe actual applied version/configuration, health and data effects. Record confirmed, failed/partial or unknown outcome with attributable evidence. Health success alone may not establish data compatibility or completion of every required step.
 6. On uncertainty, freeze incompatible consequential repeats and reconcile the same target attempt. Rollback or forward recovery is a separately evaluated/authorized action; an irreversible data migration cannot be undone merely by redeploying older code. Preserve current authority and the reviewed recovery plan.
 
-Deployment evidence never implies successful backup/restore or general release approval. Use [deployment topology](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md) and [operations/recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) for shared operating responsibilities.
+Use [deployment topology](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md) and [operations/recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) for shared operating responsibilities.
 
 <a id="design-record-03-component-and-module-design-components-workflow-and-deployment-md--heading-6-technical-scenarios-and-failure-handling"></a>
 
@@ -3382,7 +3381,7 @@ Deployment evidence never implies successful backup/restore or general release a
 
 **Unknown deployment effect:** inspect the intended target attempt and actual applied state before repeat/recovery. Do not blindly resend deployment or call an API timeout a rollback. Preserve partial data/target evidence and prevent conflicting actions under the chosen coordination protocol.
 
-**Restored coordinator:** reconcile current grants, pending intents, executor generations, outputs and actual target state before dispatch. Do not replay old execution/deployment automatically from restored pending rows. Isolated restore and recovery-key usability need actual evidence.
+**Restored coordinator:** reconcile current grants, pending intents, executor generations, outputs and actual target state before dispatch. Do not replay old execution/deployment automatically from restored pending rows.
 
 Diagnostics retain bounded attempt/revision/target/policy/result provenance with reviewed retention and access; exclude secrets, production data dumps and executable log rendering. No cleanup, retry, incident or restoration permission is invented by this documentation.
 
@@ -3542,7 +3541,8 @@ Rows describe operation scopes, not adopted global roles or a settled separation
 | Scoped executor identity | Only admitted attempt, workspace and actually allowed secrets | Authenticated attempt observations; no unrestricted data/output access | Cannot approve or reach privileged target by implication | No production/admin credentials, application data or approval power |
 | Target-authorized approver | No additional repository/run grant implied | No extra private output scope implied | Actual established environment, exact artifact/configuration and recovery context | Actual protected-target scope, current approval and compatibility; changed inputs require reevaluation |
 | Trusted deployment adapter | Only exact independently admitted target operation | Attributable actual target observations; no forged success | Narrow target credential and conflict/unknown-effect guard | Same constraint; coordinator lock alone cannot fence old remote work |
-| Scoped operator / recovery authority | Only actual permitted intervention | Cleanup/resource release only from real evidence | Separately assessed compatible rollback / forward repair | No automatic rollback, old-grant restoration or replay from backups |
+| Scoped operator / recovery authority | Only actual permitted intervention | Cleanup/resource release only from real evidence | Separately assessed compatible rollback / forward repair | Explicitly authorized and attributable operating actions. |
+
 
 **Domain refinement:** the existing model uses SupportedContract/DefinitionValidation for a versioned supported pipeline definition, RunIntent/ExecutionAttempt for immutable work, OutputManifest for actual artifacts, and DeploymentApproval/DeploymentAttempt for exact target intent. Stage/Job/Step/Trigger, Environment/Release and Secret are concepts to map only where the supported contract/source requires them; do not create a generic pipeline framework or expose raw secret values merely to fill a class diagram. Supported secret handles and target configuration need separate scoped lifetime and provenance.
 

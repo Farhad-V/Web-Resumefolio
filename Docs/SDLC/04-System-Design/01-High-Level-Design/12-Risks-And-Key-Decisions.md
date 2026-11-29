@@ -17,7 +17,7 @@ The selected architecture is a basis for implementation and verification, not pr
 | Edits or retries alter submitted history | Exact application evidence becomes unreliable | Immutable events, protected references, stable request identity and digest comparison after edits/retries | Hold affected publication/submission flow |
 | Transactional mail failure | Invitation or recovery cannot complete operationally | Controlled delivery and failure-handling evidence, separate from log output | Hold affected onboarding/recovery capability |
 | Concurrent work exhausts storage | Partial artifacts, unavailable service or lost retained bytes | Verify admission/reservation limits, disk reserve, cleanup and observable low-space behavior | Restrict affected intake until capacity/controls are verified |
-| Backup cannot restore consistent data/access | Stable service cannot recover safely | Isolated restore of records, exact artifacts/digests, Git refs and effective permissions | Hold stable production release |
+
 
 Additional manifestations include lost cross-system responses, stale writes, interrupted workers and incompatible pending jobs during migration. Track them under the affected risk/work item rather than creating a competing register. Initial shared hosting remains a shared outage/contention domain despite logical isolation.
 
@@ -46,7 +46,6 @@ A selected mechanism is not an implemented or verified capability. Deferred prov
 | React/Inertia amendment | Selected frontend decision | Preserve Laravel server authority and independent application sessions |
 | Target capacity and dependency fit | Evidence/input gate | Measure workload and record effective versions/build results |
 | Actor/status validation and real Git transport | Mandatory boundary evidence | Demonstrate current entitlement, local grants and real client interoperability before dependent enablement |
-| SMTP, backup destination and actual restore | Operational evidence/input gates | Confirm facilities, protection and controlled delivery/restore results |
 | Numerical targets still unresolved in governing criteria | Open input | Identify owner and required resolution; do not invent a passing threshold |
 
 Do not remove feature scope to conceal an unverified integration risk. Additional hosting, services or tooling with cost/licensing impact require the project-level review identified in the feasibility assessment; this chapter commits no purchase or new dependency.

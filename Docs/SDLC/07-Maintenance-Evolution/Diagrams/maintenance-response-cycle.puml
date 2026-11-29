@@ -7,7 +7,7 @@ skinparam ArrowColor #CBD5E1
 skinparam shadowing false
 title Maintenance Observation, Recovery and Verified Change
 start
-:Observe service, security, storage, backup or user-reported issue;
+:Observe service, security, storage or user-reported issue;
 :Identify actual environment, revision, affected actor and owner;
 :Capture bounded evidence and classify impact;
 if (Unsafe access / integrity / service condition?) then (yes)

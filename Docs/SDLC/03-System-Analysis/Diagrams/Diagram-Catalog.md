@@ -76,7 +76,7 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 | SB-M13 — Gated run admission and attributable actual attempts | [PlantUML](Scenario-Workflow-Admission-Attempt.puml) | [SVG](Scenario-Workflow-Admission-Attempt.svg) | ![scenario workflow admission attempt](Scenario-Workflow-Admission-Attempt.png) |
 | SB-M14 — Target-authorized deployment is a separate goal | [PlantUML](Scenario-Separate-Deployment.puml) | [SVG](Scenario-Separate-Deployment.svg) | ![scenario separate deployment](Scenario-Separate-Deployment.png) |
 | SB-M15 — Effective policy, file admission and restricted evidence | [PlantUML](Scenario-Policy-Admission-Evidence.puml) | [SVG](Scenario-Policy-Admission-Evidence.svg) | ![scenario policy admission evidence](Scenario-Policy-Admission-Evidence.png) |
-| SB-M16 — Conditional isolated restoration and safe reconciliation | [PlantUML](Scenario-Isolated-Recovery-Assessment.puml) | [SVG](Scenario-Isolated-Recovery-Assessment.svg) | ![scenario isolated recovery assessment](Scenario-Isolated-Recovery-Assessment.png) |
+
 
 ## State-based view — 07
 
@@ -100,7 +100,6 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 | SM-M14 — Actual attempt, cancellation request and runner uncertainty | [state-execution-attempt.puml](State-Execution-Attempt.puml) | [SVG](State-Execution-Attempt.svg) | ![state execution attempt](State-Execution-Attempt.png) |
 | SM-M15 — Separate target authority and actual deployment effect | [state-deployment-effect.puml](State-Deployment-Effect.puml) | [SVG](State-Deployment-Effect.svg) | ![state deployment effect](State-Deployment-Effect.png) |
 | SM-M16 — User-managed record retention and actual reclamation | [state-reference-aware-retention.puml](State-Reference-Aware-Retention.puml) | [SVG](State-Reference-Aware-Retention.svg) | ![state reference aware retention](State-Reference-Aware-Retention.png) |
-| SM-M17 — Gated isolated restoration and demonstrated usable state | [state-recovery-assessment.puml](State-Recovery-Assessment.puml) | [SVG](State-Recovery-Assessment.svg) | ![state recovery assessment](State-Recovery-Assessment.png) |
 | SM-M18 — Observed operation result is separate from subject state | [state-operation-observation.puml](State-Operation-Observation.puml) | [SVG](State-Operation-Observation.svg) | ![state operation observation](State-Operation-Observation.png) |
 
 ## Control-flow-based view — 08
@@ -124,7 +123,6 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 | CF-M13 — Gated execution attempt and cancellation race | [activity-workflow-admission-attempt.puml](Activity-Workflow-Admission-Attempt.puml) | [SVG](Activity-Workflow-Admission-Attempt.svg) | ![activity workflow admission attempt](Activity-Workflow-Admission-Attempt.png) |
 | CF-M14 — Separate target-authorized deployment | [activity-separate-deployment.puml](Activity-Separate-Deployment.puml) | [SVG](Activity-Separate-Deployment.svg) | ![activity separate deployment](Activity-Separate-Deployment.png) |
 | CF-M15 — Effective policy, file admission or restricted evidence | [activity-policy-admission-evidence.puml](Activity-Policy-Admission-Evidence.puml) | [SVG](Activity-Policy-Admission-Evidence.svg) | ![activity policy admission evidence](Activity-Policy-Admission-Evidence.png) |
-| CF-M16 — Conditional isolated restore and usability assessment | [activity-isolated-recovery-assessment.puml](Activity-Isolated-Recovery-Assessment.puml) | [SVG](Activity-Isolated-Recovery-Assessment.svg) | ![activity isolated recovery assessment](Activity-Isolated-Recovery-Assessment.png) |
 | CF-M17 — Reusable actual operation-result classification | [activity-operation-result-classification.puml](Activity-Operation-Result-Classification.puml) | [SVG](Activity-Operation-Result-Classification.svg) | ![activity operation result classification](Activity-Operation-Result-Classification.png) |
 
 ## Rule-based view — 09
@@ -156,6 +154,7 @@ Eight before/confirmed-after/frame relations illustrate selected contracts from 
 | DC-O26 — Merge only current eligible evaluated revisions | [contract-dc-o26-boundary.puml](Contract-Dc-O26-Boundary.puml) | [SVG](Contract-Dc-O26-Boundary.svg) | ![contract dc o26 boundary](Contract-Dc-O26-Boundary.png) |
 | DC-O30 — Attempt a separately target-authorized deployment | [contract-dc-o30-boundary.puml](Contract-Dc-O30-Boundary.puml) | [SVG](Contract-Dc-O30-Boundary.svg) | ![contract dc o30 boundary](Contract-Dc-O30-Boundary.png) |
 | DC-O37 — Perform and assess an authorized isolated recovery drill | [contract-dc-o37-boundary.puml](Contract-Dc-O37-Boundary.puml) | [SVG](Contract-Dc-O37-Boundary.svg) | ![contract dc o37 boundary](Contract-Dc-O37-Boundary.png) |
+
 
 ## Model consistency, traceability and review — 11
 
@@ -191,7 +190,6 @@ Six focused analysis/evidence views accompany [file 13](../04-Interfaces-Securit
 | SQ — scoped authority across entry paths | [security-scoped-authority.puml](Security-Scoped-Authority.puml) | [SVG](Security-Scoped-Authority.svg) | ![security scoped authority](Security-Scoped-Authority.png) |
 | SQ — data trust and conditional execution | [security-untrusted-content-execution.puml](Security-Untrusted-Content-Execution.puml) | [SVG](Security-Untrusted-Content-Execution.svg) | ![security untrusted content execution](Security-Untrusted-Content-Execution.png) |
 | SQ — measurable quality scenario contract | [quality-scenario-measurement.puml](Quality-Scenario-Measurement.puml) | [SVG](Quality-Scenario-Measurement.svg) | ![quality scenario measurement](Quality-Scenario-Measurement.png) |
-| SQ — recovery evidence and current authority | [recovery-scoped-usable-state.puml](Recovery-Scoped-Usable-State.puml) | [SVG](Recovery-Scoped-Usable-State.svg) | ![recovery scoped usable state](Recovery-Scoped-Usable-State.png) |
 | SQ — operation effect versus observation | [operations-effect-evidence.puml](Operations-Effect-Evidence.puml) | [SVG](Operations-Effect-Evidence.svg) | ![operations effect evidence](Operations-Effect-Evidence.png) |
 | SQ — mixed workload and observed host limits | [operations-resource-envelope.puml](Operations-Resource-Envelope.puml) | [SVG](Operations-Resource-Envelope.svg) | ![operations resource envelope](Operations-Resource-Envelope.png) |
 
@@ -265,7 +263,6 @@ These views distinguish candidate controls, dated inventory and conditional futu
 | Trust boundaries and candidate threats | [PlantUML](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/04-system-design/06-design-quality-and-security-analysis/diagrams/security-trust-boundaries.puml) | [SVG](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/04-system-design/06-design-quality-and-security-analysis/diagrams/security-trust-boundaries.svg) | ![security trust boundaries](../../04-System-Design/01-High-Level-Design/Diagrams/Appendix/security-trust-boundaries.png) |
 | Infrastructure topology — observed demo and explicit gaps | [PlantUML](Security-Infrastructure-Topology.puml) | [SVG](Security-Infrastructure-Topology.svg) | ![security infrastructure topology](Security-Infrastructure-Topology.png) |
 | HA / failover — conditional decision and verification sequence | [PlantUML](Security-Ha-Failover-Sequence.puml) | [SVG](Security-Ha-Failover-Sequence.svg) | ![security ha failover sequence](Security-Ha-Failover-Sequence.png) |
-| Disaster recovery — restore, validate and controlled resumption | [PlantUML](Security-Disaster-Recovery-Sequence.puml) | [SVG](Security-Disaster-Recovery-Sequence.svg) | ![security disaster recovery sequence](Security-Disaster-Recovery-Sequence.png) |
 
 ## Whole-product ecosystem and connected platforms
 
@@ -353,7 +350,6 @@ Alternative Graphviz export for [system-context-information-boundaries.dot](http
 | [activity-disable-sharing-link.puml](Activity-Disable-Sharing-Link.puml) | MVP core / cross-cutting| [SVG](Activity-Disable-Sharing-Link.svg) · ![activity disable sharing link](Activity-Disable-Sharing-Link.png) |
 | [activity-git-transfer.puml](Activity-Git-Transfer.puml) | MVP ProjectForge| [SVG](Activity-Git-Transfer.svg) · ![activity git transfer](Activity-Git-Transfer.png) |
 | [activity-gmail-read-send-outcomes.puml](Activity-Gmail-Read-Send-Outcomes.puml) | Future after MVP| [SVG](Activity-Gmail-Read-Send-Outcomes.svg) · ![activity gmail read send outcomes](Activity-Gmail-Read-Send-Outcomes.png) |
-| [activity-isolated-recovery-assessment.puml](Activity-Isolated-Recovery-Assessment.puml) | MVP core / cross-cutting| [SVG](Activity-Isolated-Recovery-Assessment.svg) · ![activity isolated recovery assessment](Activity-Isolated-Recovery-Assessment.png) |
 | [activity-operation-result-classification.puml](Activity-Operation-Result-Classification.puml) | MVP core / cross-cutting| [SVG](Activity-Operation-Result-Classification.svg) · ![activity operation result classification](Activity-Operation-Result-Classification.png) |
 | [activity-pdf-settings.puml](Activity-Pdf-Settings.puml) | MVP core / cross-cutting| [SVG](Activity-Pdf-Settings.svg) · ![activity pdf settings](Activity-Pdf-Settings.png) |
 | [activity-policy-admission-evidence.puml](Activity-Policy-Admission-Evidence.puml) | MVP core / cross-cutting| [SVG](Activity-Policy-Admission-Evidence.svg) · ![activity policy admission evidence](Activity-Policy-Admission-Evidence.png) |
@@ -433,7 +429,6 @@ Alternative Graphviz export for [system-context-information-boundaries.dot](http
 | [process-hypothesis-validation.puml](Process-Hypothesis-Validation.puml) | MVP core / cross-cutting| [SVG](Process-Hypothesis-Validation.svg) · ![process hypothesis validation](Process-Hypothesis-Validation.png) |
 | [process-improvement-evidence.puml](Process-Improvement-Evidence.puml) | MVP core / cross-cutting| [SVG](Process-Improvement-Evidence.svg) · ![process improvement evidence](Process-Improvement-Evidence.png) |
 | [quality-scenario-measurement.puml](Quality-Scenario-Measurement.puml) | MVP core / cross-cutting| [SVG](Quality-Scenario-Measurement.svg) · ![quality scenario measurement](Quality-Scenario-Measurement.png) |
-| [recovery-scoped-usable-state.puml](Recovery-Scoped-Usable-State.puml) | MVP core / cross-cutting| [SVG](Recovery-Scoped-Usable-State.svg) · ![recovery scoped usable state](Recovery-Scoped-Usable-State.png) |
 | [review-change-impact-route.puml](Review-Change-Impact-Route.puml) | MVP core / cross-cutting| [SVG](Review-Change-Impact-Route.svg) · ![review change impact route](Review-Change-Impact-Route.png) |
 | [review-current-position.puml](Review-Current-Position.puml) | Historical / alternative| [SVG](Review-Current-Position.svg) · ![review current position](Review-Current-Position.png) |
 | [review-trace-evidence-levels.puml](Review-Trace-Evidence-Levels.puml) | Historical / alternative| [SVG](Review-Trace-Evidence-Levels.svg) · ![review trace evidence levels](Review-Trace-Evidence-Levels.png) |
@@ -452,7 +447,6 @@ Alternative Graphviz export for [system-context-information-boundaries.dot](http
 | [scenario-disable-sharing-link.puml](Scenario-Disable-Sharing-Link.puml) | MVP core / cross-cutting| [SVG](Scenario-Disable-Sharing-Link.svg) · ![scenario disable sharing link](Scenario-Disable-Sharing-Link.png) |
 | [scenario-git-transfer.puml](Scenario-Git-Transfer.puml) | MVP ProjectForge| [SVG](Scenario-Git-Transfer.svg) · ![scenario git transfer](Scenario-Git-Transfer.png) |
 | [scenario-gmail-read-send-outcomes.puml](Scenario-Gmail-Read-Send-Outcomes.puml) | Future after MVP| [SVG](Scenario-Gmail-Read-Send-Outcomes.svg) · ![scenario gmail read send outcomes](Scenario-Gmail-Read-Send-Outcomes.png) |
-| [scenario-isolated-recovery-assessment.puml](Scenario-Isolated-Recovery-Assessment.puml) | MVP core / cross-cutting| [SVG](Scenario-Isolated-Recovery-Assessment.svg) · ![scenario isolated recovery assessment](Scenario-Isolated-Recovery-Assessment.png) |
 | [scenario-pdf-settings.puml](Scenario-Pdf-Settings.puml) | MVP core / cross-cutting| [SVG](Scenario-Pdf-Settings.svg) · ![scenario pdf settings](Scenario-Pdf-Settings.png) |
 | [scenario-policy-admission-evidence.puml](Scenario-Policy-Admission-Evidence.puml) | MVP core / cross-cutting| [SVG](Scenario-Policy-Admission-Evidence.svg) · ![scenario policy admission evidence](Scenario-Policy-Admission-Evidence.png) |
 | [scenario-profile-apply-publication.puml](Scenario-Profile-Apply-Publication.puml) | MVP core / cross-cutting| [SVG](Scenario-Profile-Apply-Publication.svg) · ![scenario profile apply publication](Scenario-Profile-Apply-Publication.png) |
@@ -463,7 +457,6 @@ Alternative Graphviz export for [system-context-information-boundaries.dot](http
 | [scenario-workflow-admission-attempt.puml](Scenario-Workflow-Admission-Attempt.puml) | Future after MVP| [SVG](Scenario-Workflow-Admission-Attempt.svg) · ![scenario workflow admission attempt](Scenario-Workflow-Admission-Attempt.png) |
 | [scope-stakeholder-map.puml](Scope-Stakeholder-Map.puml) | MVP systems| [SVG](Scope-Stakeholder-Map.svg) · ![scope stakeholder map](Scope-Stakeholder-Map.png) |
 | [security-data-flow-trust.puml](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/04-system-design/06-design-quality-and-security-analysis/diagrams/security-trust-boundaries.puml) | MVP systems| [SVG](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/04-system-design/06-design-quality-and-security-analysis/diagrams/security-trust-boundaries.svg) · ![security trust boundaries](../../04-System-Design/01-High-Level-Design/Diagrams/Appendix/security-trust-boundaries.png) |
-| [security-disaster-recovery-sequence.puml](Security-Disaster-Recovery-Sequence.puml) | MVP core / cross-cutting| [SVG](Security-Disaster-Recovery-Sequence.svg) · ![security disaster recovery sequence](Security-Disaster-Recovery-Sequence.png) |
 | [security-ha-failover-sequence.puml](Security-Ha-Failover-Sequence.puml) | MVP core / cross-cutting| [SVG](Security-Ha-Failover-Sequence.svg) · ![security ha failover sequence](Security-Ha-Failover-Sequence.png) |
 | [security-infrastructure-topology.puml](Security-Infrastructure-Topology.puml) | Historical / alternative| [SVG](Security-Infrastructure-Topology.svg) · ![security infrastructure topology](Security-Infrastructure-Topology.png) |
 | [security-scoped-authority.puml](Security-Scoped-Authority.puml) | MVP core / cross-cutting| [SVG](Security-Scoped-Authority.svg) · ![security scoped authority](Security-Scoped-Authority.png) |
@@ -483,7 +476,6 @@ Alternative Graphviz export for [system-context-information-boundaries.dot](http
 | [state-protected-link.puml](State-Protected-Link.puml) | MVP core / cross-cutting| [SVG](State-Protected-Link.svg) · ![state protected link](State-Protected-Link.png) |
 | [state-provider-connection.puml](State-Provider-Connection.puml) | Future after MVP| [SVG](State-Provider-Connection.svg) · ![state provider connection](State-Provider-Connection.png) |
 | [state-pull-request-lifecycle.puml](State-Pull-Request-Lifecycle.puml) | Future after MVP| [SVG](State-Pull-Request-Lifecycle.svg) · ![state pull request lifecycle](State-Pull-Request-Lifecycle.png) |
-| [state-recovery-assessment.puml](State-Recovery-Assessment.puml) | MVP core / cross-cutting| [SVG](State-Recovery-Assessment.svg) · ![state recovery assessment](State-Recovery-Assessment.png) |
 | [state-reference-aware-retention.puml](State-Reference-Aware-Retention.puml) | MVP core / cross-cutting| [SVG](State-Reference-Aware-Retention.svg) · ![state reference aware retention](State-Reference-Aware-Retention.png) |
 | [state-resume-draft-publication.puml](State-Resume-Draft-Publication.puml) | MVP core / cross-cutting| [SVG](State-Resume-Draft-Publication.svg) · ![state resume draft publication](State-Resume-Draft-Publication.png) |
 | [state-sprint-lifecycle.puml](State-Sprint-Lifecycle.puml) | Future after MVP| [SVG](State-Sprint-Lifecycle.svg) · ![state sprint lifecycle](State-Sprint-Lifecycle.png) |

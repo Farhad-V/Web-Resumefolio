@@ -74,7 +74,7 @@ Validate transport/business input at the server owner. Client-side assistance ca
 
 After a rejected form, keep safe valid input available, associate each error with the relevant control and provide a useful summary where needed. Distinguish malformed input from denied authority, stale state and missing exact material. Do not recommend correction that substitutes a newer file for a historical submitted artifact.
 
-Never persist passwords, tokens or private drafts in unsafe URLs/storage to provide convenience. On session expiry, explain the actual recoverable state; do not promise data restoration that the selected policy does not support.
+Never persist passwords, tokens or private drafts in unsafe URLs/storage to provide convenience.
 
 ## Consequential Confirmation and Cancellation
 

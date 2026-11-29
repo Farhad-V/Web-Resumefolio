@@ -17,7 +17,7 @@ Traceability connects governing behavior to an owning design, implementation and
 | Repositories, native Git and file history | ProjectForge Git Collaboration | [Context](03-System-Context.md), [Interfaces](07-Integration-And-Interfaces.md) | Real allowed/denied client transfers, revision identity and local grants |
 | Repository issues and simple Kanban | ProjectForge Work Management | [Components](05-Components.md), [Interfaces](07-Integration-And-Interfaces.md) | Repository scope, stable issue identity, expected versions and separate Git authority |
 | Setup and selected technology compatibility | Each application and operational setup | [Technology Stack](08-Technology-Stack.md) | Locked builds, effective versions and isolated configuration |
-| Quality, operational evidence and recovery | Owning components and explicitly authorized operations | [Deployment](09-Deployment-Architecture.md), [Security](10-Security-Architecture.md), [Quality](11-Non-Functional-Strategy.md) | Representative workloads, accessibility, protected backups and isolated restore |
+| Quality, operational evidence and recovery | Owning components and explicitly authorized operations | [Deployment](09-Deployment-Architecture.md), [Security](10-Security-Architecture.md), [Quality](11-Non-Functional-Strategy.md) | Representative workloads, accessibility |
 
 A shared concern must still identify the actual resource owner and entry point. A generic link to “security” or “operations” alone is insufficient for a criterion involving a specific file, grant or historical artifact.
 
@@ -57,7 +57,6 @@ One criterion may require several components or cases; one test may support seve
 | Exact historical materials | Explicit selected revision/files → submission event → protected reference/bytes | Verify unchanged material identity/digest after edits, withdrawal, retry and restore |
 | Truthful remote effects | Scoped request → local outcome → remote owner → stable request identity/reconciliation | Lost response, repeated payload, interrupted worker and separately committed outcomes |
 | Resource/retention policy | Admission/reservation → concurrent operation → owning references → cleanup | Quota contention, disk reserve and pending/protected bytes |
-| Recoverability | Backup set → isolated restore → related records/artifacts/Git → safe access/work replay | Restore actual private bytes, current intended access and uncertain work consistently |
 | Quality/accessibility | Governing workload/configuration → scenario → measurement/observation | Candidate-specific results; no invented threshold or conformance claim |
 
 Use the existing QSR-D01–QSR-D14 coverage in [Non-Functional Strategy](11-Non-Functional-Strategy.md#119-requirement-coverage) as an area map, then resolve the exact applicable criterion in the RTM. Deferred provider/workflow clauses remain deferred.

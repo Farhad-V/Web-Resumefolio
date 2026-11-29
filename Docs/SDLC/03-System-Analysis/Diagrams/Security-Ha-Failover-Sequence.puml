@@ -45,6 +45,6 @@ end
 
 legend bottom
 Proposed conditional analysis, not an approved runbook or an executed incident.
-Standby, replication, routing and failover controls are not established; no numeric RTO/RPO or automatic policy selected.
+Standby, replication, routing and failover controls are not established; no automatic policy selected.
 endlegend
 @enduml

@@ -32,7 +32,7 @@ Current implementation choices and scope: [Baseline](https://github.com/Farhad-V
 <a id="requirements-specification-yaml-workflows-and-cicd--heading-deferred-execution-and-deployment"></a>
 ## Deferred execution and deployment
 
-All YAML workflow execution, runners and product deployment automation are after MVP. Retain isolation, scoped secrets, approvals, resource limits, durable effects and cleanup/recovery requirements for later planning. None is an MVP implementation commitment or a reason to run untrusted code in the core or ProjectForge MVP. Operating/deploying Resumefolio itself and demonstrating backups/recovery remain MVP obligations.
+All YAML workflow execution, runners and product deployment automation are after MVP. Retain isolation, scoped secrets, approvals, resource limits, durable effects and cleanup/recovery requirements for later planning. None is an MVP implementation commitment or a reason to run untrusted code in the core or ProjectForge MVP. Operating/deploying Resumefolio itself remains within MVP scope.
 
 Authority: [OWNER-MVP-2026-11-04](../../../01-Project-Planning/01-Project-Charter.md#release-decision). [Candidate allocation](10-Mvp-Candidate-Release-Allocation.md#requirements-specification-mvp-release-allocation).
 
@@ -319,7 +319,7 @@ Farhad owns these records. Read their retained IDs and original criteria using t
 
 **Planned verification:** Later evidence/design/procedure review and controlled end-to-end run checks before relevant acceptance.
 
-**Open detail:** Actual infrastructure/configuration, mechanism/licensing, targets, solo workload, backup/restore and costs; no feasibility conclusion or successful run recorded.
+
 
 <a id="requirements-specification-yaml-workflows-and-cicd--heading-4-behavior-and-boundary-models"></a>
 ## 4. Behavior and Boundary Models

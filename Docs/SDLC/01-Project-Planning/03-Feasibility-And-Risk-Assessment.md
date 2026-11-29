@@ -12,7 +12,6 @@ The [project charter](01-Project-Charter.md#mvp-scope) defines the MVP scope. Th
 | Invitations and recovery can rely on system mail. | Send invite and recovery messages to controlled inboxes and verify delivery and expiry behavior. | Operational account onboarding and recovery |
 | ProjectForge can enforce current account entitlement and local repository grants. | Verify supported browser, API and Git operations using synthetic accounts with distinct grants. Recheck access after entitlement changes. | ProjectForge integration |
 | Private media can remain on the existing server. | Demonstrate authorized and denied retrieval, resource limits and restore under the intended operating configuration. | Production file uploads and sharing |
-| Backup covers the databases, private artifacts and Git repositories needed for restart. | Restore a coherent backup to an isolated environment. Verify record relationships, digests, Git refs and effective access. | Stable production release |
 | Personal mail and calendar are outside the MVP. | Apply the approved scope when defining backlog dependencies. | Reassess only if scope changes |
 
 ## Resource constraints
@@ -36,7 +35,7 @@ All items below are open. Farhad owns follow-up and records evidence with the as
 | Publication, retry or later edits alter submitted history | High | Preserve immutable submitted artifacts and verify their digests after later edits and retry scenarios. | Hold the affected publication or submission flow. |
 | System mail fails to deliver an invitation or recovery message | High | Exercise delivery with controlled accounts and confirm appropriate failure handling. | Hold operational onboarding or recovery. |
 | Concurrent work exhausts host storage | High | Test admission limits, retained references and observable low-space behavior with synthetic data. | Restrict intake until capacity and controls are verified. |
-| A backup cannot restore intact data and current permissions | High | Demonstrate an isolated restore and verify representative data, revocation state and service behavior. | Hold stable production release. |
+
 
 ## Feasibility and risk tracking
 
@@ -44,7 +43,8 @@ All items below are open. Farhad owns follow-up and records evidence with the as
 | --- | --- | --- |
 | Technical | The stack and ownership boundaries are selected. Runtime fit is pending. | [Project setup](../05-Agile-Iterative-Development/01-Project-Setup.md), supported Git operations and protected storage checks. |
 | Economic | The plan uses the existing host and tools. Additional cost has not been established. | Capacity evidence and documented cost or licensing review if the current resources prove insufficient. |
-| Operational | The design identifies required mail, monitoring, backup and recovery responsibilities. They still require demonstration. | Recorded mail delivery, service checks and isolated recovery through the [deployment plan](../06-Deployment-Release/01-Deployment-Plan.md) and [runbook](../06-Deployment-Release/02-Runbook.md). |
+| Operational |They still require demonstration. | Recorded SMTP delivery, service checks and compatible deployment checks. |
+
 
 The [underlying feasibility study](../02-Requirements-Engineering/01-Software-Requirements-Specification/01-Process-And-Approach/01-Feasibility-Study.md#process-and-approach-02-feasibility-study) supplies supporting context. The [test strategy](../05-Agile-Iterative-Development/02-Test-Strategy.md) defines how to record execution evidence.
 

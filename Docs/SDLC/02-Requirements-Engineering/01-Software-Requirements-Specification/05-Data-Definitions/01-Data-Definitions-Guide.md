@@ -69,10 +69,8 @@ board/repository. Colors supplement labels.
 [Scalable SVG](../../Diagrams/Data-Submission-Boundaries.svg) ·
 [Editable PlantUML](../../Diagrams/Data-Submission-Boundaries.puml)
 
-Keep editable sources, live employer views, generated/uploaded artifacts, actual
-submitted copies and backups distinct. The capture policy must identify what was
-actually submitted; the current live source is not proof it was the material sent.
-Later source edits do not overwrite required preserved actual materials.
+The capture policy must identify what was
+actually submitted; the current live source is not proof it was the material sent. Later source edits do not overwrite required preserved actual materials.
 
 Other distinctions that must remain explicit:
 
@@ -83,7 +81,7 @@ Other distinctions that must remain explicit:
 - Provider/local authority and accepted send versus delivery/read confirmation; unknown external outcome requires safe reconciliation.
 - Code/ref/review/run attempt versus separate target approval; Git hosting does not establish execution safety.
 - Archive/unlink/deletion/reclamation versus retention/reference policy; quota does not prove resource capacity.
-- Backup/recovery point versus actual usable restoration and safe restored access; no target is assigned by a term alone.
+
 
 <a id="data-definitions-data-definitions--heading-4-review-gates-and-evidence"></a>
 ## 4. Review Gates and Evidence
