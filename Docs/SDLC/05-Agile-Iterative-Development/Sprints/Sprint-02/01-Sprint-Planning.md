@@ -95,7 +95,7 @@ The exit demonstration includes both reproducible applications, actual controlle
 | Issue | State | Next evidence |
 | --- | --- | --- |
 | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) | Done | [Docker setup accepted by Farhad](Evidence/PBI-030.md) |
-| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | Awaiting SMTP operator configuration and authorized recipient |
+| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | [Gmail preflight complete; private authentication input pending](Evidence/PBI-005.md) |
 | [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6) | To do | Independent backup destination and retained prerequisites |
 
 M-04 remains open. S02-T01-T03 passed for the linked setup candidate; S02-T04-T07 remain unexecuted. Farhad accepted #37 on 2026-11-29; the overall Sprint 02 review remains pending.
