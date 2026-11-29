@@ -15,6 +15,12 @@ Open Core at http://127.0.0.1:8180 and ProjectForge at http://127.0.0.1:8181. `U
 
 Each app has its own network, keys, cookies, database credentials and storage volume. Database ports are not published. Only the public application entry is served. Ignored `.local/docker-secrets` files are generated once and retained; changing them does not rotate credentials in existing database volumes. Back them up privately if retaining these disposable local stores. Do not publish `docker compose config` output or private logs.
 
-Source changes require `Up` to rebuild. Queue workers and schedulers are not started by default: this slice has no business jobs. The helper owns a checkout-specific Compose project. Later job slices must add and verify owner-local worker/scheduler commands before enabling their jobs. Mail remains local log output; #5 owns SMTP. #6 owns independent backup preparation.
+Source changes require `Up` to rebuild. Queue workers and schedulers are not started by default: this slice has no business jobs. The helper owns a checkout-specific Compose project. Later job slices must add and verify owner-local worker/scheduler commands before enabling their jobs. Local SMTP is captured by separate Mailpit inboxes; #5 retains real-delivery verification. #6 owns independent backup preparation.
 
 A fresh checkout needs new ignored secrets and a unique Compose project name (`-ProjectName`); it never reuses this checkout's stores. Code candidate `7593422` passed the clean-clone procedure with existing build cache and fresh secrets/volumes; see [Sprint 02 evidence](../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-02/Evidence/PBI-030.md). Farhad accepted the local setup and authorized PR #54 merge on 2026-11-29.
+
+## Local email inboxes
+
+Core: http://127.0.0.1:8025 - ProjectForge: http://127.0.0.1:8026. `Up` starts both isolated capture containers without credentials. Forwarding/relay is not configured; SMTP has no published host port. Use synthetic data only. Inboxes are temporary: stopping their containers removes captured messages.
+
+`./tools/docker-local.ps1 CheckMail` sends two `.test` previews per app, checks their subjects/body/recipient and inbox isolation, and observes an expected local connection failure. It is also part of `Check`. It adds previews without deleting prior captures; no accounts or live invitation/reset links are created. The diagnostic refuses external SMTP configuration. Capture proves local developer transport, not provider receipt, real throttling/retry or G4 readiness.
