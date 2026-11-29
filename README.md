@@ -1,18 +1,59 @@
 # Web Resumefolio
 
-Resumefolio is a private workspace for profiles, tailored resumes/portfolios, cover letters and manual job applications. The current product scope is the MVP; isolated local application foundations are available.
+A private workspace for tailored resumes, portfolios, cover letters and manual job applications, with an independent Git and Kanban companion.
 
-- Core: invited accounts, dashboard, explicit resume updates/publication, private same-server media, PDFs/protected employer sharing and preserved actual submitted materials.
-- ProjectForge: a separate user-scoped API system with real Git transfers/permissions/file-history, issues and simple Kanban.
-- After MVP: private mail/calendar, AI, advanced review/releases, general Sprints and user workflow/deployment execution.
+**Status:** MVP in development. Sprints 01 and 02 were completed: scope/design reviews, isolated local applications and transactional SMTP verification. The next planned work is invited identity and resource authorization ([#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10)). The first stable release is planned as `1.0.0`.
 
-[Documentation](Docs/SDLC/01-Project-Planning/02-Project-Management-Plan.md#sdlc-stages-and-deliverables) · [Stage 5: Agile Iterative Development](Docs/SDLC/01-Project-Planning/02-Project-Management-Plan.md#stage-5-agile-iterative-development) · [Selected Baseline](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/README.md) · [Private Kanban](https://github.com/users/Farhad-V/projects/7/views/1)
+## Product scope
 
-The MVP is the planned first stable release, version `1.0.0`. See [deployment and release](Docs/SDLC/06-Deployment-Release/01-Deployment-Plan.md) for its verification and publication criteria.
+- **Core:** invited accounts, profiles and independent resume drafts, private media, PDFs, protected sharing and preserved submitted materials.
+- **ProjectForge:** separate, user-scoped Git repositories, file/history access, issues and a fixed Kanban board.
+- **After MVP:** personal Gmail/calendar connections, AI, advanced reviews/releases and user-defined workflow execution.
 
-## Application layout
+These describe the selected scope; completed work is recorded in the [Sprint Reviews](Docs/SDLC/05-Agile-Iterative-Development/Sprints).
 
-- [Application/Core](Application/Core): Core Laravel application and its React/Inertia frontend resources.
-- [Application/ProjectForge](Application/ProjectForge): independent ProjectForge Laravel application and its React/Inertia frontend resources.
+## Stack and structure
 
-Each application stays self-contained. Use the [local Docker setup](docker/README.md) to build and run them.
+Laravel 13, PHP 8.4, React 19, Inertia 3, Tailwind 4, Vite, MySQL 8.4 and Docker Compose. Each application owns its frontend resources, dependencies, database, sessions and private storage.
+
+```text
+Application/
+  Core/          Main workspace application
+  ProjectForge/  Independent Git/Kanban application
+Docs/            Requirements, design and delivery records
+docker/          Container definitions and setup guidance
+tools/           Local setup and verification helpers
+compose.yaml     Local service orchestration
+```
+
+## Run locally
+
+Requires Git, PowerShell 7.4+ and a running Docker Desktop engine using Linux containers and Compose v2.
+
+```powershell
+git clone https://github.com/Farhad-V/Web-Resumefolio.git
+cd Web-Resumefolio
+./tools/docker-local.ps1 Prepare
+./tools/docker-local.ps1 Up
+./tools/docker-local.ps1 Check
+```
+
+| Service | Local address |
+| --- | --- |
+| Core | http://127.0.0.1:8180 |
+| ProjectForge | http://127.0.0.1:8181 |
+| Core email capture | http://127.0.0.1:8025 |
+| ProjectForge email capture | http://127.0.0.1:8026 |
+
+`Check` runs both application test suites, formatting/static analysis, HTTP, email isolation and SMTP failure/retry fixtures. Normal local email stays in Mailpit; provider delivery checks require explicit configuration and an authorized recipient.
+
+Use `./tools/docker-local.ps1 Down` to stop services while retaining database volumes. Private configuration is generated under ignored `.local/`; never commit credentials. See [Docker setup](docker/README.md) for rebuilds, troubleshooting prerequisites and optional Resend configuration.
+
+## Project references
+
+- [Project management and documentation](Docs/SDLC/01-Project-Planning/02-Project-Management-Plan.md)
+- [Product backlog](Docs/SDLC/02-Requirements-Engineering/02-Product-Backlog/README.md) and [delivery plan](Docs/SDLC/05-Agile-Iterative-Development/03-Sprint-Delivery-Plan.md)
+- [Issues](https://github.com/Farhad-V/Web-Resumefolio/issues) and [Kanban](https://github.com/users/Farhad-V/projects/7/views/1) (access required)
+- [Release criteria](Docs/SDLC/06-Deployment-Release/01-Deployment-Plan.md)
+
+Changes are developed on separate branches and merged through reviewed pull requests. Keep issue checklists, Kanban and evidence synchronized with actual results.
