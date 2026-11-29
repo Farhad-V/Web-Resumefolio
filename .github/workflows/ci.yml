@@ -28,7 +28,17 @@ jobs:
         with:
           persist-credentials: false
       - name: Prepare isolated synthetic configuration
-        run: ./tools/docker-local.ps1 Prepare
+        run: |
+          ./tools/docker-local.ps1 Prepare
+          # Compose file secrets retain host permissions on Linux. Permit the
+          # non-root app/database users to read these synthetic runner-only files.
+          # The 0700 parent directory still denies other host users access.
+          $mode = stat -c '%a' .local/docker-secrets
+          if ($LASTEXITCODE -ne 0 -or $mode -ne '700') { throw 'Private CI directory permission check failed.' }
+          Get-ChildItem .local/docker-secrets -File | ForEach-Object {
+            chmod 644 $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw 'CI secret mount permission setup failed.' }
+          }
       - name: Build and start both applications
         run: ./tools/docker-local.ps1 Up
       - name: Verify applications and isolation
