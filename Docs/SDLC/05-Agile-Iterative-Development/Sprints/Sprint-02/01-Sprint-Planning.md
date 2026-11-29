@@ -27,7 +27,7 @@ Preserve separate application keys, sessions, database users/schemas and private
 | S02-T04 | Controlled system messages have separately recorded SMTP acceptance and recipient receipt | Local capture passed; real provider receipt pending |
 | S02-T05 | Failed connection, throttling and retry have truthful outcomes without duplicate business actions | Local connection failure and synthetic 451/retry verified; provider/business checks pending |
 
-Use [Project Setup](../../01-Project-Setup.md), [Test Strategy](../../02-Test-Strategy.md) and exact current RTM criteria. Follow #37 → #5; independent SMTP investigation may proceed where its inputs exist. Resolve the actual sending service and authorized test recipient before real delivery. Keep credentials outside source and shared evidence.
+Use [Project Setup](../../01-Project-Setup.md), [Test Strategy](../../02-Test-Strategy.md) and exact current RTM criteria. Follow #37 → #5; independent SMTP investigation may proceed where its inputs exist. Resend and its verified domain are selected; private credential entry and an authorized test recipient are required before real delivery. Keep credentials outside source and shared evidence.
 
 ## Handoff
 
