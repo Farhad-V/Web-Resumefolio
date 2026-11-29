@@ -12,7 +12,7 @@ Code candidate `7593422` provides locked foundations, guarded local migrations a
 
 ## Testing
 
-Both container suites passed five tests / 32 assertions, Pint and PHPStan. TypeScript/build, live HTTP, private-path denial and clean-clone setup passed. See the linked evidence for environment, commands and corrected failures.
+Both container suites passed five tests / 32 assertions, Pint and PHPStan. TypeScript/build, live HTTP, private-path denial and clean-clone setup passed. The added synthetic BuildKit guard excludes runtime private/upload/test files and retains source/scaffolds. See the linked evidence for environment, commands and corrected failures.
 
 ## Sprint 02 test execution record
 

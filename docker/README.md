@@ -11,7 +11,7 @@ From the repository root in PowerShell 7.4+:
 ./tools/docker-local.ps1 Down
 ```
 
-Open Core at http://127.0.0.1:8180 and ProjectForge at http://127.0.0.1:8181. `Up` builds locked dependencies, starts independent MySQL 8.4 stores and runs reviewed migrations. `Check` uses separate synthetic test schemas. No accounts or domain fixtures are created. Never run `down -v` against data you need.
+Open Core at http://127.0.0.1:8180 and ProjectForge at http://127.0.0.1:8181. `Up` builds locked dependencies, starts independent MySQL 8.4 stores and runs reviewed migrations. `Check` uses separate synthetic test schemas and runs a synthetic BuildKit context guard. Run `./tools/docker-local.ps1 CheckContext` for the guard alone; it excludes runtime uploads/private files/test artifacts while preserving source and folder placeholders. No accounts or domain fixtures are created. Never run `down -v` against data you need.
 
 Each app has its own network, keys, cookies, database credentials and storage volume. Database ports are not published. Only the public application entry is served. Ignored `.local/docker-secrets` files are generated once and retained; changing them does not rotate credentials in existing database volumes. Back them up privately if retaining these disposable local stores. Do not publish `docker compose config` output or private logs.
 

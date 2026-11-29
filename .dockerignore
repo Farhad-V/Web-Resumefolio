@@ -15,3 +15,8 @@
 **/.phpunit.cache
 Docs
 **/bootstrap/cache/*.php
+# Runtime uploads and test artifacts stay outside build images.
+**/storage/app/**
+!**/storage/app/**/.gitignore
+**/storage/framework/testing/**
+!**/storage/framework/testing/.gitignore

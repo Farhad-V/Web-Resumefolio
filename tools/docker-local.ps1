@@ -1,7 +1,7 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','Down','Status')][string]$Action = 'Status',
+    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckContext','Down','Status')][string]$Action = 'Status',
     [ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName
 )
 $ErrorActionPreference = 'Stop'
@@ -68,7 +68,9 @@ switch ($Action) {
         foreach ($app in @('core','forge')) { Invoke-Compose exec -T $app app-entrypoint migrate }
         Write-Output 'Local apps started: Core :8180; ProjectForge :8181.'
     }
+    'CheckContext' { & (Join-Path $PSScriptRoot 'check-docker-context.ps1') -DockerExecutable $dockerExecutable }
     'Check' {
+        & (Join-Path $PSScriptRoot 'check-docker-context.ps1') -DockerExecutable $dockerExecutable
         foreach ($app in @('core','forge')) { Invoke-Compose exec -T $app app-entrypoint check }
         foreach ($port in @(8180,8181)) {
             foreach ($path in @('/up','/')) {
