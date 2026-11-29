@@ -1,0 +1,189 @@
+# Local development only. No published database ports or host source/credential mounts.
+services:
+  core:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        APP_PATH: Application/Core
+    ports:
+      - "127.0.0.1:8180:8000"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_LOCALE: en
+      APP_FALLBACK_LOCALE: en
+      DB_CONNECTION: mysql
+      DB_PORT: "3306"
+      SESSION_DRIVER: database
+      SESSION_CONNECTION: mysql
+      SESSION_ENCRYPT: "true"
+      SESSION_SECURE_COOKIE: "false"
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: log
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      APP_NAME: "Resumefolio Core"
+      APP_URL: "http://127.0.0.1:8180"
+      DB_HOST: core-db
+      DB_DATABASE: resumefolio_core_dev
+      DB_USERNAME: rf_core
+      TEST_DB_DATABASE: resumefolio_core_test
+      TEST_DB_USERNAME: rf_core_test
+      SESSION_COOKIE: rf_core_local
+      CACHE_PREFIX: rf_core_
+    secrets:
+      - source: core_app_key
+        target: app_key
+      - source: core_test_key
+        target: test_key
+      - source: core_dev_password
+        target: db_password
+      - source: core_test_password
+        target: test_password
+    volumes:
+      - core_storage:/app/storage
+    networks: [core]
+    depends_on:
+      core-db:
+        condition: service_healthy
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    init: true
+  core-db:
+    image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/root_password
+      MYSQL_DATABASE: resumefolio_core_dev
+      MYSQL_USER: rf_core
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      TEST_DB_DATABASE: resumefolio_core_test
+      TEST_DB_USERNAME: rf_core_test
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--local-infile=0", "--mysqlx=0"]
+    secrets:
+      - source: core_root_password
+        target: root_password
+      - source: core_dev_password
+        target: db_password
+      - source: core_test_password
+        target: test_password
+    volumes:
+      - core_database:/var/lib/mysql
+      - ./docker/init-test-database.sh:/docker-entrypoint-initdb.d/10-test-database.sh:ro
+    networks: [core]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$(cat /run/secrets/root_password) mysql --protocol=TCP -h127.0.0.1 -uroot --silent --execute='SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+  forge:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        APP_PATH: Application/ProjectForge
+    ports:
+      - "127.0.0.1:8181:8000"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_LOCALE: en
+      APP_FALLBACK_LOCALE: en
+      DB_CONNECTION: mysql
+      DB_PORT: "3306"
+      SESSION_DRIVER: database
+      SESSION_CONNECTION: mysql
+      SESSION_ENCRYPT: "true"
+      SESSION_SECURE_COOKIE: "false"
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: log
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      APP_NAME: "ProjectForge"
+      APP_URL: "http://127.0.0.1:8181"
+      DB_HOST: forge-db
+      DB_DATABASE: projectforge_dev
+      DB_USERNAME: rf_forge
+      TEST_DB_DATABASE: projectforge_test
+      TEST_DB_USERNAME: rf_forge_test
+      SESSION_COOKIE: rf_forge_local
+      CACHE_PREFIX: rf_forge_
+    secrets:
+      - source: forge_app_key
+        target: app_key
+      - source: forge_test_key
+        target: test_key
+      - source: forge_dev_password
+        target: db_password
+      - source: forge_test_password
+        target: test_password
+    volumes:
+      - forge_storage:/app/storage
+    networks: [forge]
+    depends_on:
+      forge-db:
+        condition: service_healthy
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    init: true
+  forge-db:
+    image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/root_password
+      MYSQL_DATABASE: projectforge_dev
+      MYSQL_USER: rf_forge
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      TEST_DB_DATABASE: projectforge_test
+      TEST_DB_USERNAME: rf_forge_test
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--local-infile=0", "--mysqlx=0"]
+    secrets:
+      - source: forge_root_password
+        target: root_password
+      - source: forge_dev_password
+        target: db_password
+      - source: forge_test_password
+        target: test_password
+    volumes:
+      - forge_database:/var/lib/mysql
+      - ./docker/init-test-database.sh:/docker-entrypoint-initdb.d/10-test-database.sh:ro
+    networks: [forge]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$(cat /run/secrets/root_password) mysql --protocol=TCP -h127.0.0.1 -uroot --silent --execute='SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+networks:
+  core:
+    internal: true
+  forge:
+    internal: true
+volumes:
+  core_storage:
+  forge_storage:
+  core_database:
+  forge_database:
+secrets:
+  core_app_key:
+    file: ./.local/docker-secrets/core_app_key
+  core_test_key:
+    file: ./.local/docker-secrets/core_test_key
+  core_root_password:
+    file: ./.local/docker-secrets/core_root_password
+  core_dev_password:
+    file: ./.local/docker-secrets/core_dev_password
+  core_test_password:
+    file: ./.local/docker-secrets/core_test_password
+  forge_app_key:
+    file: ./.local/docker-secrets/forge_app_key
+  forge_test_key:
+    file: ./.local/docker-secrets/forge_test_key
+  forge_root_password:
+    file: ./.local/docker-secrets/forge_root_password
+  forge_dev_password:
+    file: ./.local/docker-secrets/forge_dev_password
+  forge_test_password:
+    file: ./.local/docker-secrets/forge_test_password

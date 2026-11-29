@@ -4,7 +4,7 @@
 
 ## Setup Contract and Scope
 
-**Not started / unverified.** Establish a reproducible isolated environment for Core and ProjectForge under a separately authorized implementation work item. This document is a setup/evidence procedure, not a verified runnable installation guide. It creates no application, schema, credential, service or runtime result.
+**In progress / Docker execution unverified.** Establish a reproducible isolated environment for Core and ProjectForge under a separately authorized implementation work item. The local candidate and commands are in [Docker setup](../../../docker/README.md) and [Sprint 02 evidence](Sprints/Sprint-02/Evidence/PBI-030.md); container verification is pending. This document retains the setup/evidence contract. It creates no application, schema, credential, service or runtime result.
 
 Preserve the selected [ADR baseline](../04-System-Design/ADR/ADR-006-Selected-Mvp-Implementation-Baseline.md) and [frontend amendment](../04-System-Design/ADR/ADR-007-React-Inertia-Frontend.md). Compatible maintained patches and effective runtime values require actual verification. Do not silently substitute a different framework/database or treat installed workstation tools as a working project.
 
@@ -68,7 +68,7 @@ Setup verification does not automatically pass scoped identity/native Git, full 
 
 The records below retain the selected target table and original evidence checklist. Their unverified values remain unchanged until actual execution supplies evidence.
 
-Status: Not started. This is a checklist for recording verified Setup, not a runnable installation guide yet.
+Status: In Progress. Host checks passed; Docker runtime checks await the Windows prerequisite. See the linked candidate evidence.
 
 [Implementation index](../01-Project-Planning/02-Project-Management-Plan.md#stage-5-agile-iterative-development) · [Selected stack](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/technical-decisions.md#t01--runtime-frontend-and-persistence) · [G1 requirements](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/implementation-sequence.md#gate-register)
 
@@ -80,12 +80,12 @@ The first implementation/setup group (proposed Sprint 02, after Sprint 01 readin
 
 | Item | Selected target | Verified project value |
 | --- | --- | --- |
-| Framework / runtime | Laravel 13 / maintained PHP 8.4 patch | Not recorded |
-| Dependency management | Composer 2; compatible pinned dependencies | No project lockfile recorded |
-| Database | Isolated MySQL 8.4 LTS / InnoDB / utf8mb4 | Not created or verified |
-| Frontend | React 19 / Inertia 3 / Tailwind 4 / Vite; Blade for PDF templates | Not installed |
-| Build runtime | Node 24 LTS | Project build not verified |
-| Core / ProjectForge | Separate applications, DB users, keys, sessions and storage | No working application setup recorded |
+| Framework / runtime | Laravel 13 / maintained PHP 8.4 patch | Host: Laravel 13.44.1 / PHP 8.4.28; container pending |
+| Dependency management | Composer 2; compatible pinned dependencies | Composer 2.10.0; separate Composer/npm locks and locked host installs |
+| Database | Isolated MySQL 8.4 LTS / InnoDB / utf8mb4 | Docker definitions prepared; container stores/migrations pending |
+| Frontend | React 19 / Inertia 3 / Tailwind 4 / Vite; Blade for PDF templates | Host: React 19.3.1 / Inertia 3.11.0 / Tailwind 4.3.5 / Vite 8.4.0; no PDF implementation |
+| Build runtime | Node 24 LTS | Node 24.16.0; both host builds passed |
+| Core / ProjectForge | Separate applications, DB users, keys, sessions and storage | Independent candidate definitions; Docker execution pending |
 
 ## Complete during Project Setup
 
@@ -101,8 +101,8 @@ The first implementation/setup group (proposed Sprint 02, after Sprint 01 readin
 
 ## Execution record
 
-No Setup commands have been executed for the MVP implementation. Replace this statement only with actual revision-specific evidence when Setup is authorized and completed. Local tools existing on a workstation do not establish a working project environment.
+Authorized local setup is in progress. See [PBI-030 evidence](Sprints/Sprint-02/Evidence/PBI-030.md) for the candidate, successful host checks and Windows prerequisite hold. Docker builds, database isolation and clean-checkout verification remain pending.
 
 ## Setup evidence checklist
 
-For both applications record the source revision, environment, dependency versions, runtime configuration and isolated database and storage locations. Perform a repeatable install and build, then verify the local entry response and basic checks. Record the actual outcome under [Sprint 01 review](Sprints/Sprint-01/02-Sprint-Review.md). Setup has yet to be verified.
+For both applications record the source revision, environment, dependency versions, runtime configuration and isolated database and storage locations. Perform a repeatable install and build, then verify the local entry response and basic checks. Record the actual outcome under [Sprint 02 review](Sprints/Sprint-02/02-Sprint-Review.md). Setup has yet to be verified.
