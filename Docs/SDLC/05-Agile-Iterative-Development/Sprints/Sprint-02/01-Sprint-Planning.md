@@ -2,7 +2,7 @@
 
 [Development overview](../../00-Agile-Iterative-Development.md) · [Review](02-Sprint-Review.md) · [Retrospective](03-Sprint-Retrospective.md)
 
-**Status: in progress; Farhad selected #37, #5 and #6.** Goal: demonstrate repeatable isolated local setup for Resumefolio Core and ProjectForge. Selected issues are #37 (setup), #5 (transactional SMTP) and #6 (backup prerequisites). Local setup now uses Docker by Farhad's decision. [Current evidence](Evidence/PBI-030.md) records successful Docker checks and pending owner review.
+**Status: in progress; Farhad selected #37, #5 and #6.** Goal: demonstrate repeatable isolated local setup for Resumefolio Core and ProjectForge. Selected issues are #37 (setup), #5 (transactional SMTP) and #6 (backup prerequisites). Local setup now uses Docker by Farhad's decision. [Current evidence](Evidence/PBI-030.md) records successful Docker checks and Farhad's setup acceptance.
 
 ## Sprint Planning
 
@@ -94,8 +94,8 @@ The exit demonstration includes both reproducible applications, actual controlle
 
 | Issue | State | Next evidence |
 | --- | --- | --- |
-| [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) | Review | [Docker candidate verified; owner review pending](Evidence/PBI-030.md) |
-| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | To do | Controlled SMTP configuration and recipient |
+| [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) | Done | [Docker setup accepted by Farhad](Evidence/PBI-030.md) |
+| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | Awaiting SMTP operator configuration and authorized recipient |
 | [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6) | To do | Independent backup destination and retained prerequisites |
 
-M-04 remains open. S02-T01-T03 passed for the linked setup candidate; S02-T04-T07 remain unexecuted. No Sprint 02 acceptance is recorded.
+M-04 remains open. S02-T01-T03 passed for the linked setup candidate; S02-T04-T07 remain unexecuted. Farhad accepted #37 on 2026-11-29; the overall Sprint 02 review remains pending.

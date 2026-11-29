@@ -4,7 +4,7 @@
 
 ## Setup Contract and Scope
 
-**Local Docker candidate verified; owner review pending.** Establish a reproducible isolated environment for Core and ProjectForge under a separately authorized implementation work item. The local candidate and commands are in [Docker setup](../../../docker/README.md) and [Sprint 02 evidence](Sprints/Sprint-02/Evidence/PBI-030.md); container results are recorded in the linked evidence. This document retains the setup/evidence contract. It creates no application, schema, credential, service or runtime result.
+**Local Docker setup accepted by Farhad on 2026-11-29.** Establish a reproducible isolated environment for Core and ProjectForge under a separately authorized implementation work item. The local candidate and commands are in [Docker setup](../../../docker/README.md) and [Sprint 02 evidence](Sprints/Sprint-02/Evidence/PBI-030.md); container results are recorded in the linked evidence. This document retains the setup/evidence contract. It creates no application, schema, credential, service or runtime result.
 
 Preserve the selected [ADR baseline](../04-System-Design/ADR/ADR-006-Selected-Mvp-Implementation-Baseline.md) and [frontend amendment](../04-System-Design/ADR/ADR-007-React-Inertia-Frontend.md). Compatible maintained patches and effective runtime values require actual verification. Do not silently substitute a different framework/database or treat installed workstation tools as a working project.
 
@@ -68,7 +68,7 @@ Setup verification does not automatically pass scoped identity/native Git, full 
 
 The records below retain the selected target table and original evidence checklist. Their unverified values remain unchanged until actual execution supplies evidence.
 
-Status: Review. Docker checks and clean-clone reproduction passed; Farhad has not yet accepted the setup candidate.
+Status: Accepted. Docker checks and clean-clone reproduction passed; Farhad authorized PR #54 merge on 2026-11-29.
 
 [Implementation index](../01-Project-Planning/02-Project-Management-Plan.md#stage-5-agile-iterative-development) · [Selected stack](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/technical-decisions.md#t01--runtime-frontend-and-persistence) · [G1 requirements](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/implementation-sequence.md#gate-register)
 
@@ -85,7 +85,7 @@ The first implementation/setup group (proposed Sprint 02, after Sprint 01 readin
 | Database | Isolated MySQL 8.4 LTS / InnoDB / utf8mb4 | MySQL 8.4.13; separate dev/test stores migrated and isolation checked |
 | Frontend | React 19 / Inertia 3 / Tailwind 4 / Vite; Blade for PDF templates | Docker build: React 19.3.1 / Inertia 3.11.0 / Tailwind 4.3.5 / Vite 8.4.0; no PDF implementation |
 | Build runtime | Node 24 LTS | Node 24.16.0; both Docker builds passed |
-| Core / ProjectForge | Separate applications, DB users, keys, sessions and storage | Independent candidate verified; owner review pending |
+| Core / ProjectForge | Separate applications, DB users, keys, sessions and storage | Independent local setup accepted |
 
 ## Complete during Project Setup
 
@@ -101,8 +101,8 @@ The first implementation/setup group (proposed Sprint 02, after Sprint 01 readin
 
 ## Execution record
 
-See [PBI-030 evidence](Sprints/Sprint-02/Evidence/PBI-030.md) for code candidate `7593422`, successful Docker builds/tests, database isolation, live HTTP and clean-clone verification. Setup is in Review; no owner acceptance is recorded.
+See [PBI-030 evidence](Sprints/Sprint-02/Evidence/PBI-030.md) for code candidate `7593422`, successful Docker builds/tests, database isolation, live HTTP and clean-clone verification. Farhad accepted the setup, including the reviewed `53b168b` privacy fix, on 2026-11-29.
 
 ## Setup evidence checklist
 
-For both applications record the source revision, environment, dependency versions, runtime configuration and isolated database and storage locations. Perform a repeatable install and build, then verify the local entry response and basic checks. Record the actual outcome under [Sprint 02 review](Sprints/Sprint-02/02-Sprint-Review.md). The verified setup candidate awaits owner review.
+For both applications record the source revision, environment, dependency versions, runtime configuration and isolated database and storage locations. Perform a repeatable install and build, then verify the local entry response and basic checks. Record the actual outcome under [Sprint 02 review](Sprints/Sprint-02/02-Sprint-Review.md). The local setup is accepted; subsequent delivery gates retain their own checks.

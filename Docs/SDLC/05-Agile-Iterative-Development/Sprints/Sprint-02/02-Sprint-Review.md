@@ -1,6 +1,6 @@
 # Sprint 02 Sprint Review
 
-**Status:** sprint review not held; setup candidate awaits Farhad's review. #5 and #6 are unstarted.
+**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 is starting; #6 remains unstarted.
 
 ## Detailed Analysis and Design
 
@@ -8,7 +8,7 @@ Independent Core/ProjectForge Docker setup follows ADR-006/007. Scope and verifi
 
 ## Implementation Notes
 
-Code candidate `7593422` provides locked foundations, guarded local migrations and independent stores. [PR #54](https://github.com/Farhad-V/Web-Resumefolio/pull/54) remains open; no acceptance recorded.
+Code candidate `7593422` provides locked foundations, guarded local migrations and independent stores. Farhad approved merging [PR #54](https://github.com/Farhad-V/Web-Resumefolio/pull/54), including the reviewed `53b168b` fix.
 
 ## Testing
 
@@ -21,8 +21,8 @@ Both container suites passed five tests / 32 assertions, Pint and PHPStan. TypeS
 | S02-T01 / G1 dependencies | Both locked builds and clean-clone procedure passed | Passed |
 | S02-T02 / G1 persistence | Separate dev/test migrations and allowed/denied database checks passed | Passed |
 | S02-T03 / G1 entries | Both live entry/health responses and basic checks passed | Passed |
-| S02-T04 / SMTP receipt | Not executed | To do: #5 |
-| S02-T05 / SMTP failures | Not executed | To do: #5 |
+| S02-T04 / SMTP receipt | Not executed | Pending input: #5 |
+| S02-T05 / SMTP failures | Not executed | Pending input: #5 |
 | S02-T06 / independent backup prerequisites | Not executed | To do: #6 |
 | S02-T07 / isolated restore preparation | Not executed | To do: #6 |
 
