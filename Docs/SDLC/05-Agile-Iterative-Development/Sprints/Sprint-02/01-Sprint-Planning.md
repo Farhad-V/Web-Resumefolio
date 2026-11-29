@@ -25,7 +25,7 @@ Preserve separate application keys, sessions, database users/schemas and private
 | S02-T02 | Migrations and basic checks use independent development/test stores | Passed; #37 evidence |
 | S02-T03 | Both application entry/health responses work | Passed; #37 evidence |
 | S02-T04 | Controlled system messages have separately recorded SMTP acceptance and recipient receipt | Local capture passed; real provider receipt pending |
-| S02-T05 | Failed connection, throttling and retry have truthful outcomes without duplicate business actions | Local connection failure observed; remaining evidence pending |
+| S02-T05 | Failed connection, throttling and retry have truthful outcomes without duplicate business actions | Local connection failure and synthetic 451/retry verified; provider/business checks pending |
 
 Use [Project Setup](../../01-Project-Setup.md), [Test Strategy](../../02-Test-Strategy.md) and exact current RTM criteria. Follow #37 → #5; independent SMTP investigation may proceed where its inputs exist. Resolve the actual sending service and authorized test recipient before real delivery. Keep credentials outside source and shared evidence.
 

@@ -1,7 +1,7 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckContext','CheckMail','Down','Status')][string]$Action = 'Status',
+    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckContext','CheckMail','CheckRetry','Down','Status')][string]$Action = 'Status',
     [ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName
 )
 $ErrorActionPreference = 'Stop'
@@ -58,6 +58,10 @@ function Invoke-Compose {
     & $dockerExecutable compose --project-directory $projectRoot --file (Join-Path $projectRoot 'compose.yaml') --project-name $ProjectName @args
     if ($LASTEXITCODE -ne 0) { throw "Local Compose operation failed (exit $LASTEXITCODE)." }
 }
+function Test-LocalRetry {
+    Get-Content (Join-Path $PSScriptRoot 'check-smtp-retry.php') -Raw | & $dockerExecutable compose --project-directory $projectRoot --file (Join-Path $projectRoot 'compose.yaml') --project-name $ProjectName exec -T core app-entrypoint php /dev/stdin
+    if ($LASTEXITCODE -ne 0) { throw 'Local SMTP rejection/retry check failed.' }
+}
 switch ($Action) {
     'Up' {
         foreach ($name in $names) { if (-not (Test-Path (Join-Path $privateRoot $name))) { throw 'Run Prepare first.' } }
@@ -68,6 +72,7 @@ switch ($Action) {
         foreach ($app in @('core','forge')) { Invoke-Compose exec -T $app app-entrypoint migrate }
         Write-Output 'Local apps started: Core :8180; ProjectForge :8181.'
     }
+    'CheckRetry' { Test-LocalRetry }
     'CheckMail' { & (Join-Path $PSScriptRoot 'check-local-mail.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName }
     'CheckContext' { & (Join-Path $PSScriptRoot 'check-docker-context.ps1') -DockerExecutable $dockerExecutable }
     'Check' {
@@ -80,7 +85,8 @@ switch ($Action) {
             }
         }
         & (Join-Path $PSScriptRoot 'check-local-mail.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName
-        Write-Output 'Both isolated test suites, local HTTP entries and capture inboxes passed.'
+        Test-LocalRetry
+        Write-Output 'Both isolated test suites, local HTTP entries, capture inboxes and SMTP retry checks passed.'
     }
     'Down' { Invoke-Compose down; Write-Output 'Local containers stopped; named data volumes retained.' }
     'Status' { Invoke-Compose ps }

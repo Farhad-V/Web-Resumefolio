@@ -22,7 +22,7 @@ Both container suites passed five tests / 32 assertions, Pint and PHPStan. TypeS
 | S02-T02 / G1 persistence | Separate dev/test migrations and allowed/denied database checks passed | Passed |
 | S02-T03 / G1 entries | Both live entry/health responses and basic checks passed | Passed |
 | S02-T04 / SMTP receipt | Local capture passed; provider receipt pending | Partial: #5 |
-| S02-T05 / SMTP failures | Local failure observed; throttle/retry pending | Partial: #5 |
+| S02-T05 / SMTP failures | Local failure and synthetic 451/retry verified; provider/business checks pending | Partial: #5 |
 
 
 
