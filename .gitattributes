@@ -1,0 +1,4 @@
+docker/*.sh text eol=lf
+docker/Dockerfile text eol=lf
+compose.yaml text eol=lf
+tools/*.ps1 text eol=lf

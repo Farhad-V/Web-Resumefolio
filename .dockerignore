@@ -1,0 +1,22 @@
+.git
+.local
+**/.env
+**/.env.*
+!**/.env.example
+**/vendor
+**/node_modules
+**/public/build
+**/public/hot
+**/storage/logs/*
+**/storage/framework/cache/data/*
+**/storage/framework/sessions/*
+**/storage/framework/views/*
+**/.phpunit.result.cache
+**/.phpunit.cache
+Docs
+**/bootstrap/cache/*.php
+# Runtime uploads and test artifacts stay outside build images.
+**/storage/app/**
+!**/storage/app/**/.gitignore
+**/storage/framework/testing/**
+!**/storage/framework/testing/.gitignore

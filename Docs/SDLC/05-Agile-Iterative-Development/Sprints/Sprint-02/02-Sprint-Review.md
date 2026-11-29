@@ -1,60 +1,31 @@
 # Sprint 02 Sprint Review
 
-**Status:** not started.
-
-Record the demonstrated increment, feedback, accepted outcomes and follow-up backlog changes.
+**Status:** sprint review not held; Farhad accepted #37 on 2026-11-29. #5 is starting; #6 remains unstarted.
 
 ## Detailed Analysis and Design
 
-**Status:** not started.
-
-Link the affected requirements, design decisions, interface changes and failure paths.
+Independent Core/ProjectForge Docker setup follows ADR-006/007. Scope and verification are linked in [PBI-030 evidence](Evidence/PBI-030.md).
 
 ## Implementation Notes
 
-**Status:** not started.
-
-Record the implementation revision, changed components and any deviations. Link the associated work items.
+Code candidate `7593422` provides locked foundations, guarded local migrations and independent stores. Farhad approved merging [PR #54](https://github.com/Farhad-V/Web-Resumefolio/pull/54), including the reviewed `53b168b` fix.
 
 ## Testing
 
-**Status:** not started.
-
-Record the test case, tested revision, environment, actual result and unresolved failures.
+Both container suites passed five tests / 32 assertions, Pint and PHPStan. TypeScript/build, live HTTP, private-path denial and clean-clone setup passed. The added synthetic BuildKit guard excludes runtime private/upload/test files and retains source/scaffolds. See the linked evidence for environment, commands and corrected failures.
 
 ## Sprint 02 test execution record
 
-**Status:** not started. Once the sprint selects a scope, list its criteria and test cases before execution.
-
-| Case and criterion | Candidate and environment | Expected result | Observed result and evidence | Status / follow-up |
-| --- | --- | --- | --- | --- |
-| Pending sprint selection | Pending | Pending | No evidence recorded | Not executed |
-
-Use the [STLC workflow](../../02-Test-Strategy.md#software-testing-life-cycle-stlc) for environment readiness, defects, regression and closure.
-
-## Proposed Selection and Planned Checks
-
-The proposed allocation is #37 (isolated setup), #5 (transactional SMTP) and #6 (backup prerequisites). No work or checks are executed. Confirm exact issue acceptance and safe targets before starting.
-
-The unexecuted setup checks previously drafted for Sprint 01 now belong here; their locators are S02-T01–S02-T03.
-
-| Locator | Expected result | Status |
+| Locator / scope | Actual result | Status |
 | --- | --- | --- |
-| S02-T01 | Both applications install/build from recorded dependency inputs. | Not executed |
-| S02-T02 | Migrations/fixtures use separate isolated databases and synthetic data. | Not executed |
-| S02-T03 | Both applications start with verified designated entry/basic responses. | Not executed |
-
-Use S02-T04–S02-T07 below for SMTP and backup prerequisites from #5/#6; refine actual safe fixtures before execution. These checks do not imply delivered mail, recipient receipt, successful backup or demonstrated restore.
+| S02-T01 / G1 dependencies | Both locked builds and clean-clone procedure passed | Passed |
+| S02-T02 / G1 persistence | Separate dev/test migrations and allowed/denied database checks passed | Passed |
+| S02-T03 / G1 entries | Both live entry/health responses and basic checks passed | Passed |
+| S02-T04 / SMTP receipt | Not executed | Pending input: #5 |
+| S02-T05 / SMTP failures | Not executed | Pending input: #5 |
+| S02-T06 / independent backup prerequisites | Not executed | To do: #6 |
+| S02-T07 / isolated restore preparation | Not executed | To do: #6 |
 
 ## SMTP and Backup Planned Execution Record
 
-Follow **#37 → #5 → #6** as the reading/start sequence. SMTP and backup investigation may proceed independently where safe inputs exist; actual application checks depend on the required setup. See [Sprint 02 slices](../../03-Sprint-Delivery-Plan.md#sprint-02). Select a demonstrable slice and split or carry remaining work explicitly.
-
-| Locator | Expected result | Current execution |
-| --- | --- | --- |
-| S02-T04 | Authorized synthetic SMTP test recipients receive the controlled test messages; transport acceptance and receipt are recorded separately without exposing credentials. | Not executed |
-| S02-T05 | Connection failure/throttling/retry produce truthful outcomes without duplicate business actions or secret-bearing diagnostics. | Not executed |
-| S02-T06 | Independent restic destination access/capacity, protected separate keys, selected retention and coherent capture inventory are checked or explicitly blocked. | Not executed |
-| S02-T07 | An isolated restore target and safe procedure are recorded; preparation makes no actual restore-success claim (#27 owns integrated restore proof). | Not executed |
-
-The exit demonstration includes both reproducible applications, actual controlled SMTP evidence and backup-prerequisite evidence, with exact applicable criteria. Missing service configuration, authorized recipient or independent destination remains an input blocker; no purchase, credential disclosure or live-data operation is authorized by this plan.
+[#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) owns controlled SMTP evidence; [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6) owns independent destination/capture preparation. Inputs and exact checks remain in the [plan](01-Sprint-Planning.md). M-04 remains open.

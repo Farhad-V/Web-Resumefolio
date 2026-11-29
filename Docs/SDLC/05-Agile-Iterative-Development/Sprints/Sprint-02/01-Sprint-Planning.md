@@ -2,7 +2,7 @@
 
 [Development overview](../../00-Agile-Iterative-Development.md) · [Review](02-Sprint-Review.md) · [Retrospective](03-Sprint-Retrospective.md)
 
-**Status: proposed; execution not recorded.** Candidate goal: demonstrate repeatable isolated local setup for Resumefolio Core and ProjectForge. Candidate issues are #37 (setup), #5 (transactional SMTP) and #6 (backup prerequisites); refine their actual acceptance checks before commitment. The candidate issue and work breakdown below are not a confirmed sprint commitment or an implementation result.
+**Status: in progress; Farhad selected #37, #5 and #6.** Goal: demonstrate repeatable isolated local setup for Resumefolio Core and ProjectForge. Selected issues are #37 (setup), #5 (transactional SMTP) and #6 (backup prerequisites). Local setup now uses Docker by Farhad's decision. [Current evidence](Evidence/PBI-030.md) records successful Docker checks and Farhad's setup acceptance.
 
 ## Sprint Planning
 
@@ -28,7 +28,7 @@ Confirm selected issue links and refine/split tasks in the owning work item; thi
 
 ## Backlog Refinement
 
-**Pending.** Review the [product backlog](https://github.com/Farhad-V/Web-Resumefolio/issues) and existing [board](https://github.com/users/Farhad-V/projects/7/views/1). Keep the exact selected outcome, requirement/criterion, prerequisites, verification and unresolved inputs linked from the owning issue.
+**Setup selected; SMTP/backup inputs remain pending.** Review the [product backlog](https://github.com/Farhad-V/Web-Resumefolio/issues) and existing [board](https://github.com/users/Farhad-V/projects/7/views/1). Keep the exact selected outcome, requirement/criterion, prerequisites, verification and unresolved inputs linked from the owning issue.
 
 Split multi-outcome work into independently reviewable pieces. Resolve input questions needed by the selected slice without reopening settled architecture. If evidence requires a consequential choice change, use the [ADR index](../../../04-System-Design/ADR/Decision-Index.md) and update affected contracts/traces.
 
@@ -57,9 +57,9 @@ Actual scoped identity/native Git verification remains mandatory at its assigned
 
 | Locator | Expected result | Current execution |
 | --- | --- | --- |
-| S02-T01 | Both applications install/build from recorded compatible dependency inputs | Not executed |
-| S02-T02 | Reviewed migrations/fixtures use intended separate isolated databases/synthetic data | Not executed |
-| S02-T03 | Both applications start and the designated entry/health/basic response is verified | Not executed |
+| S02-T01 | Both applications install/build from recorded compatible dependency inputs | Passed; see evidence |
+| S02-T02 | Reviewed migrations/fixtures use intended separate isolated databases/synthetic data | Passed; see evidence |
+| S02-T03 | Both applications start and the designated entry/health/basic response is verified | Passed; see evidence |
 
 These locators refer to the [Review execution record](02-Sprint-Review.md#sprint-02-test-execution-record), not new requirement IDs. Record exact criteria and all additional setup obligations from the authoritative work item/Project Setup. A planned expected result is not a pass.
 
@@ -75,7 +75,7 @@ Record actual detailed design/implementation/testing in [Review](02-Sprint-Revie
 
 When planning is confirmed, record actual goal, selected issues, dependencies, exact checks and current status. Review any change to those facts rather than silently substituting another outcome. Feed observed results and follow-up back through refinement and carry a real process improvement from the retrospective into the next plan.
 
-No execution, setup, test result, remote issue change or deployment is established by this planning document.
+Execution evidence is maintained below; this plan does not itself establish a passing check or deployment.
 
 ## Ordered Work, SMTP and Backup Acceptance
 
@@ -89,3 +89,13 @@ Follow **#37 → #5 → #6** as the reading/start sequence. SMTP and backup inve
 | S02-T07 | An isolated restore target and safe procedure are recorded; preparation makes no actual restore-success claim (#27 owns integrated restore proof). | Not executed |
 
 The exit demonstration includes both reproducible applications, actual controlled SMTP evidence and backup-prerequisite evidence, with exact applicable criteria. Missing service configuration, authorized recipient or independent destination remains an input blocker; no purchase, credential disclosure or live-data operation is authorized by this plan.
+
+## Current Sprint Backlog
+
+| Issue | State | Next evidence |
+| --- | --- | --- |
+| [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) | Done | [Docker setup accepted by Farhad](Evidence/PBI-030.md) |
+| [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) | In Progress | Awaiting SMTP operator configuration and authorized recipient |
+| [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6) | To do | Independent backup destination and retained prerequisites |
+
+M-04 remains open. S02-T01-T03 passed for the linked setup candidate; S02-T04-T07 remain unexecuted. Farhad accepted #37 on 2026-11-29; the overall Sprint 02 review remains pending.
