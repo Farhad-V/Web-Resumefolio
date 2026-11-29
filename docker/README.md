@@ -15,6 +15,6 @@ Open Core at http://127.0.0.1:8180 and ProjectForge at http://127.0.0.1:8181. `U
 
 Each app has its own network, keys, cookies, database credentials and storage volume. Database ports are not published. Only the public application entry is served. Ignored `.local/docker-secrets` files are generated once and retained; changing them does not rotate credentials in existing database volumes. Back them up privately if retaining these disposable local stores. Do not publish `docker compose config` output or private logs.
 
-Source changes require `Up` to rebuild. Queue workers and schedulers are not started by default: this slice has no business jobs. Start an owner-local worker with `docker compose exec core php artisan queue:work` (or `forge`) when a later slice introduces jobs; stop it with Ctrl+C before `Down`. Mail remains local log output; #5 owns SMTP. #6 owns independent backup preparation.
+Source changes require `Up` to rebuild. Queue workers and schedulers are not started by default: this slice has no business jobs. The helper owns a checkout-specific Compose project. Later job slices must add and verify owner-local worker/scheduler commands before enabling their jobs. Mail remains local log output; #5 owns SMTP. #6 owns independent backup preparation.
 
 A fresh checkout needs new ignored secrets and a unique Compose project name (`-ProjectName`); it never reuses this checkout's stores. Container execution remains unverified until recorded in Sprint 02 evidence.

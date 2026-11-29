@@ -64,6 +64,7 @@ switch ($Action) {
         Invoke-Compose config --quiet
         Invoke-Compose build
         Invoke-Compose up -d --wait
+        foreach ($database in @('core-db','forge-db')) { Invoke-Compose exec -T $database bash /docker-entrypoint-initdb.d/10-test-database.sh }
         foreach ($app in @('core','forge')) { Invoke-Compose exec -T $app app-entrypoint migrate }
         Write-Output 'Local apps started: Core :8180; ProjectForge :8181.'
     }

@@ -44,7 +44,7 @@ services:
         target: test_password
     volumes:
       - core_storage:/app/storage
-    networks: [core]
+    networks: [core, core-web]
     depends_on:
       core-db:
         condition: service_healthy
@@ -122,7 +122,7 @@ services:
         target: test_password
     volumes:
       - forge_storage:/app/storage
-    networks: [forge]
+    networks: [forge, forge-web]
     depends_on:
       forge-db:
         condition: service_healthy
@@ -157,6 +157,8 @@ services:
       retries: 30
       start_period: 30s
 networks:
+  core-web:
+  forge-web:
   core:
     internal: true
   forge:
