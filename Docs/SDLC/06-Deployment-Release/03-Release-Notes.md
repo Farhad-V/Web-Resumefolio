@@ -49,7 +49,7 @@ When a candidate satisfies the governing criteria, replace planned feature descr
 
 ## Limitations and Evidence Rules
 
-Current status is unverified, not “no defects.” Document real candidate limitations after assessment; do not fabricate issue numbers or claim full accessibility, uptime, backup/recovery or security certification from design completion.
+
 
 Exact submitted-material integrity, current authority/private delivery and real Git behavior need their matching facilities. A successful frontend build, diagram render or mock response does not establish full release acceptance. Keep failed, blocked and unexecuted checks visible in owning records.
 

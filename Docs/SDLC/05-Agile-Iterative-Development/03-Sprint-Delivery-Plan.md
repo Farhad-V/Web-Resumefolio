@@ -6,11 +6,11 @@
 
 These are proposed development groups organized by dependencies. Select a demonstrable slice and split or carry work explicitly when needed. No iteration is started, no task completed and no test passed by this refinement.
 
-**Ready to select:** exact issue/slice and applicable RTM criteria identified; earlier dependencies accepted for the required boundary; actual safe environment and input available; expected outcomes and denied/failure checks clear; task small enough to review. An unavailable host, service credential, backup destination or required legal/license disposition is a named gate/input, not silently assumed success. Independent settled work may proceed where that gate does not apply.
+**Ready to select:** exact issue/slice and applicable RTM criteria identified; earlier dependencies accepted for the required boundary; actual safe environment and input available; expected outcomes and denied/failure checks clear; task small enough to review. An unavailable host, service credential or required legal/license disposition is a named gate/input, not silently assumed success. Independent settled work may proceed where that gate does not apply.
 
-**Done for a slice:** attributable revision/document change; expected functional and relevant denied/stale/retry/concurrent/interrupted checks executed; actual evidence mapped to each applicable criterion; safe data/configuration/migration implications checked; affected guidance updated; review disposition recorded. No unresolved blocker may be relabeled passed. A checkbox, documentation link, mock or successful build cannot replace the required real boundary/byte/restore evidence. Production deployment and owner acceptance still require their actual separate authority.
+**Done for a slice:** attributable revision/document change; expected functional and relevant denied/stale/retry/concurrent/interrupted checks executed; actual evidence mapped to each applicable criterion; safe data/configuration/migration implications checked; affected guidance updated; review disposition recorded. No unresolved blocker may be relabeled passed. A checkbox, documentation link, mock or successful build cannot replace the required real boundary/byte evidence. Production deployment and owner acceptance still require their actual separate authority.
 
-**Tests and security belong in every implementation slice.** Sprint 10/11 are integrated/regression and workload/accessibility checkpoints, not the first time testing, isolation, revocation or accessibility is implemented. Restore primitives and capture safety begin in Sprint 02 and evolve with each data/artifact change; Sprint 10 proves the combined restored candidate.
+**Tests and security belong in every implementation slice.** Sprint 10/11 are integrated/regression and workload/accessibility checkpoints, not the first time testing, isolation, revocation or accessibility is implemented. Sprint 10 verifies deployment compatibility and code rollback.
 
 **Task identity:** `I<number>-T<number>` below is a work locator under the existing issue, not a replacement requirement ID or a new backlog item. Preserve the issue's exact criterion register and scope constraints; map observed results to individual criteria. A task may need further splitting after the actual implementation seam is known. Deferred issues #3/#4/#17/#18/#21/#23 stay outside these groups and are not implemented by this plan.
 
@@ -21,7 +21,7 @@ Work locators define execution precedence. Refine later groups from implementati
 | Group | Demonstrable goal | Execution sequence |
 | --- | --- | --- |
 | 01 | Reviewed scope, host prerequisites and implementation inputs | [#1](https://github.com/Farhad-V/Web-Resumefolio/issues/1) → [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2) → [#7](https://github.com/Farhad-V/Web-Resumefolio/issues/7) → [#8](https://github.com/Farhad-V/Web-Resumefolio/issues/8) → [#9](https://github.com/Farhad-V/Web-Resumefolio/issues/9) |
-| 02 | Repeatable isolated applications, transactional SMTP and backup prerequisites | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) → [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) → [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6) |
+| 02 | Repeatable isolated applications and transactional SMTP | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37) → [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) |
 | 03 | Invited private access with current authorization | [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10) |
 | 04 | Bounded admission and proven identity/native Git boundary | [#41](https://github.com/Farhad-V/Web-Resumefolio/issues/41) → [#38](https://github.com/Farhad-V/Web-Resumefolio/issues/38) |
 | 05 | Usable private workspace, profile/resume drafts and media | [#11](https://github.com/Farhad-V/Web-Resumefolio/issues/11) → [#12](https://github.com/Farhad-V/Web-Resumefolio/issues/12) → [#13](https://github.com/Farhad-V/Web-Resumefolio/issues/13) |
@@ -29,7 +29,7 @@ Work locators define execution precedence. Refine later groups from implementati
 | 07 | Protected selected sharing and manual application history | [#15](https://github.com/Farhad-V/Web-Resumefolio/issues/15) → [#16](https://github.com/Farhad-V/Web-Resumefolio/issues/16) |
 | 08 | Scoped production integration and real native Git | [#39](https://github.com/Farhad-V/Web-Resumefolio/issues/39) → [#20](https://github.com/Farhad-V/Web-Resumefolio/issues/20) |
 | 09 | Repository issues/fixed board and account lifecycle | [#22](https://github.com/Farhad-V/Web-Resumefolio/issues/22) → [#19](https://github.com/Farhad-V/Web-Resumefolio/issues/19) → [#24](https://github.com/Farhad-V/Web-Resumefolio/issues/24) |
-| 10 | Integrated criterion evidence and isolated restore | [#25](https://github.com/Farhad-V/Web-Resumefolio/issues/25) → [#27](https://github.com/Farhad-V/Web-Resumefolio/issues/27) |
+| 10 | Integrated criterion evidence and compatible code rollback | [#25](https://github.com/Farhad-V/Web-Resumefolio/issues/25) → [#27](https://github.com/Farhad-V/Web-Resumefolio/issues/27) |
 | 11 | Measured quality and usable operating guidance | [#26](https://github.com/Farhad-V/Web-Resumefolio/issues/26) → [#28](https://github.com/Farhad-V/Web-Resumefolio/issues/28) |
 | 12 | Reviewed release candidate and separately authorized deployment | [#29](https://github.com/Farhad-V/Web-Resumefolio/issues/29) |
 
@@ -122,13 +122,13 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 <a id="sprint-02"></a>
 
-## Sprint 02: Repeatable isolated applications, transactional SMTP and backup prerequisites
+## Sprint 02: Repeatable isolated applications and transactional SMTP
 
 **Status:** proposed; all implementation checks not executed. Near-term task/check definitions are expanded below; current external evidence still determines readiness.
 
 **Entry:** [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2), [#9](https://github.com/Farhad-V/Web-Resumefolio/issues/9) supply the required accepted dependency evidence.
 
-**Exit/demonstration:** Repeatable isolated applications, transactional SMTP and backup prerequisites, demonstrated by the item checks below and the common completion rules. Retain failures, unavailable inputs and remaining scope explicitly.
+**Exit/demonstration:** Repeatable isolated applications and transactional SMTP, demonstrated by the item checks below and the common completion rules. Retain failures, unavailable inputs and remaining scope explicitly.
 
 <a id="issue-37"></a>
 
@@ -160,22 +160,6 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 - [ ] **I5-T01: Configure transactional mail safely.** Deliver: Record actual SMTP operator configuration names and authorized synthetic test recipients; provision secrets outside source. Acceptance/verification: No credential in repository, browser props or diagnostic evidence; log transport is not delivery.
 - [ ] **I5-T02: Prove delivery and failure handling.** Deliver: Send controlled invitation/recovery-shaped test mail and inspect actual receipt, failed connection and throttled retry outcomes. Acceptance/verification: Record transport acceptance and recipient receipt separately; failure stays visible and retries do not invent duplicate business actions.
-
-**Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
-
-<a id="issue-6"></a>
-
-### Development order 08: PBI-006 / #6
-
-**Proposed group:** Sprint 02. **Owner:** Farhad. **Prerequisites:** [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2).
-
-**Observable outcome:** Verify restic destination capacity/access, separate recovery keys, consistent Core/ProjectForge capture and 7 daily/4 weekly retention; prepare isolated restore procedure. Actual restore is PBI-027.
-
-**Implementation/checklist slices:**
-
-- [ ] **I6-T01: Verify backup destination.** Deliver: Check independent restic destination access/capacity and separately protected recovery-key availability. Acceptance/verification: Destination and keys remain independent of application failure; no secret appears in evidence.
-- [ ] **I6-T02: Prepare coherent capture.** Deliver: Document Core/Forge database, artifact and native Git capture consistency and selected 7 daily/4 weekly retention. Acceptance/verification: Controlled capture/inventory matches intended scope; cleanup cannot remove protected application history.
-- [ ] **I6-T03: Prepare isolated recovery.** Deliver: Record restore target checks and safe restore procedure for #27. Acceptance/verification: No live overwrite; actual end-to-end restore acceptance remains #27.
 
 **Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
 
@@ -477,7 +461,7 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 **Proposed group:** Sprint 09. **Owner:** Farhad. **Prerequisites:** [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10), [#13](https://github.com/Farhad-V/Web-Resumefolio/issues/13), [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40).
 
-**Observable outcome:** Current account revocation, private-content policies, 30-day trash, reference-aware cleanup and bounded append-only audit metadata. Preserve actual history and reapply deletion/revocation after restore; no admin implicit content access.
+**Observable outcome:** Current account revocation, private-content policies, 30-day trash, reference-aware cleanup and bounded append-only audit metadata. Preserve actual history; no admin implicit content access.
 
 **Implementation/checklist slices:**
 
@@ -489,13 +473,12 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 <a id="sprint-10"></a>
 
-## Sprint 10: Integrated criterion evidence and isolated restore
+## Sprint 10: Integrated criterion evidence and compatible code rollback
 
 **Status:** proposed; all implementation checks not executed. Candidate slices are defined below; refine exact fixtures, steps and calibrated scope before starting this group.
 
-**Entry:** [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6), [#11](https://github.com/Farhad-V/Web-Resumefolio/issues/11), [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40), [#15](https://github.com/Farhad-V/Web-Resumefolio/issues/15), [#16](https://github.com/Farhad-V/Web-Resumefolio/issues/16), [#39](https://github.com/Farhad-V/Web-Resumefolio/issues/39), [#20](https://github.com/Farhad-V/Web-Resumefolio/issues/20), [#19](https://github.com/Farhad-V/Web-Resumefolio/issues/19), [#24](https://github.com/Farhad-V/Web-Resumefolio/issues/24) supply the required accepted dependency evidence.
 
-**Exit/demonstration:** Integrated criterion evidence and isolated restore, demonstrated by the item checks below and the common completion rules. Retain failures, unavailable inputs and remaining scope explicitly.
+**Exit/demonstration:** Integrated criterion evidence and compatible code rollback, demonstrated by the item checks below and the common completion rules. Retain failures, unavailable inputs and remaining scope explicitly.
 
 <a id="issue-25"></a>
 
@@ -517,17 +500,11 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 ### Development order 25: PBI-027 / #27
 
-**Proposed group:** Sprint 10. **Owner:** Farhad. **Prerequisites:** [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6), [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40), [#20](https://github.com/Farhad-V/Web-Resumefolio/issues/20), [#24](https://github.com/Farhad-V/Web-Resumefolio/issues/24).
+**Proposed group:** Sprint 10. **Owner:** Farhad. **Prerequisites:** [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40), [#20](https://github.com/Farhad-V/Web-Resumefolio/issues/20), [#24](https://github.com/Farhad-V/Web-Resumefolio/issues/24).
 
-**Observable outcome:** Timed isolated encrypted backup restore of both systems, immutable artifacts, Git refs, current grants/deletion/revocation and outbox without external replay. Test code rollback separately from data recovery.
+**Observable outcome:** Verify the identified deployment candidate, migration compatibility and compatible code rollback with controlled checks.
 
-**Implementation/checklist slices:**
-
-- [ ] **I27-T01: Capture coherent candidate.** Deliver: Back up identified Core/Forge databases, artifacts and native Git with independently protected keys. Acceptance/verification: Inventory and capture consistency identify one restorable candidate; no real private data in shared proof.
-- [ ] **I27-T02: Restore in isolation.** Deliver: Verify resolved target, restore into isolated stores and run access/history/Git integrity checks. Acceptance/verification: No production overwrite; restored protected artifacts and revoked/allowed access behave consistently.
-- [ ] **I27-T03: Exercise recovery.** Deliver: Demonstrate selected rollout/rollback or recovery procedure and record limitations. Acceptance/verification: Actual recovery results meet selected policy or remain explicit failed/unverified gates.
-
-**Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
+- [ ] **I27-T03: Verify compatible rollout/rollback.** Rehearse the code switch and compatible rollback on an isolated candidate; record actual outcomes and stop on incompatible schema/data or pending work. No live deployment is authorized by this plan.
 
 <a id="sprint-11"></a>
 
@@ -561,12 +538,12 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 **Proposed group:** Sprint 11. **Owner:** Farhad. **Prerequisites:** [#25](https://github.com/Farhad-V/Web-Resumefolio/issues/25), [#27](https://github.com/Farhad-V/Web-Resumefolio/issues/27).
 
-**Observable outcome:** Document real clean Setup/run/test, actual interfaces, user/admin flows, backup/restore, patching and operational response; link candidate-specific evidence. Keep documentation current with implementation.
+**Observable outcome:** Document real clean Setup/run/test, actual interfaces, user/admin flows, patching and operational response; link candidate-specific evidence. Keep documentation current with implementation.
 
 **Implementation/checklist slices:**
 
 - [ ] **I28-T01: Write from observed behavior.** Deliver: Align user/admin/setup/operating guidance with the verified candidate and actual commands. Acceptance/verification: Walk through safe examples against the candidate; no secret, unsupported feature or unexecuted command is called verified.
-- [ ] **I28-T02: Exercise operating guidance.** Deliver: Check incident, backup, recovery and lifecycle instructions against #27 evidence. Acceptance/verification: Document exact limitations and unresolved actions; another clean checkout/operator walkthrough finds no contradictory route or prerequisite.
+- [ ] **I28-T02: Exercise operating guidance.** Deliver: Check incident, deployment and lifecycle instructions against #27 evidence. Acceptance/verification: Document exact limitations and unresolved actions; another clean checkout/operator walkthrough finds no contradictory route or prerequisite.
 
 **Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
 

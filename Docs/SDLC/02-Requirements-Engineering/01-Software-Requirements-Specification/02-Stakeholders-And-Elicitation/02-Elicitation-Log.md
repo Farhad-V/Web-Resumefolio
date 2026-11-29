@@ -51,7 +51,8 @@ Users sign in with individual accounts. Access depends on the current grant, res
 | <a id="stakeholders-and-elicitation-elicitation-log--id-log-003"></a>**LOG-003** | The owner requested completion of the open questions. Codex drafted proposals and performed [bounded read-only checks](../06-Validation-And-Traceability/05-Server-Readonly-Check-2026-11-01json.md#validation-and-traceability-server-readonly-check-2026-11-01). Individual proposals awaited review. |
 | <a id="stakeholders-and-elicitation-elicitation-log--id-log-004-capacity-answer-and-follow-up-observation"></a>**LOG-004** | Work follows the selected scope, dependencies and demonstrated outcomes. |
 | <a id="stakeholders-and-elicitation-elicitation-log--id-log-005-actual-oauth-status-answer"></a>**LOG-005** | The owner reported that the intended Google OAuth project had not been created. Google integration is deferred. [Q-D15](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions--id-q-d15) |
-| <a id="stakeholders-and-elicitation-elicitation-log--id-log-006-actual-backup-setup-answer"></a>**LOG-006** | The owner reported that application backups had not been set up. The destination, coverage and isolated restore still require evidence. [Q-D26](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions--id-q-d26) |
+<a id="stakeholders-and-elicitation-elicitation-log--id-log-006-actual-backup-setup-answer"></a>
+
 
 <a id="stakeholders-and-elicitation-elicitation-log--heading-5-recording-new-activities"></a>
 ## 5. Recording New Activities

@@ -174,7 +174,7 @@ project shall document its actual information flows and applicable handling
 obligations, with unresolved questions and decision owners visible.
 
 **Acceptance criteria**
-- The assessment identifies data categories, purpose, access recipients, provider/hosting flows, retention/deletion questions and backup implications.
+- The assessment identifies data categories, purpose, access recipients, provider/hosting flows, retention/deletion questions.
 - Each asserted external obligation identifies an authoritative source, date, applicability rationale and affected requirement.
 - Unknown controller/processor, user-location, contractual or legal questions remain explicit rather than becoming an unsupported compliance statement.
 
@@ -219,11 +219,10 @@ execution safety and recovery outcomes.
 **Acceptance criteria**
 - Selected options identify how they satisfy Laravel/OOP and actual resource/budget constraints.
 - Initial 10-user checks specify workload/concurrency; approximately 1,000 users remain a growth direction until separately demonstrated.
-- CI/CD enabling depends on reviewed feasibility/security limits, and recovery acceptance depends on actual restoration evidence.
+- CI/CD enabling depends on reviewed feasibility/security limits.
 
 **Planned verification:** Design review, resource findings and later bounded
-capacity/execution/recovery checks. **Source refinement note:** Numerical limits, architecture,
-RPO/RTO, cost allowance and actual forecast; no new purchase is assumed.
+capacity/execution/recovery checks.
 
 <a id="requirements-specification-domain-requirements-and-constraints--heading-3-accepted-project-constraints-and-open-evidence"></a>
 ## 3. Accepted Project Constraints and Open Evidence
@@ -238,7 +237,7 @@ RPO/RTO, cost allowance and actual forecast; no new purchase is assumed.
 | Reference projects preserved | No automatic migration or inherited feature set | Specific adoption/provenance decisions |
 | Required Gmail/Calendar and real Git | Retain accepted inclusions | Provider access and actual operation evidence; product Git differs from development GitHub |
 | Conditional YAML/CI/CD | Retain feasibility/security gates | Isolation, permissions, secrets, limits, cleanup and controlled deployment |
-| Operational readiness | Guidance, backups and demonstrated restoration | Actual procedures, coverage, integrity and access recovery evidence |
+| Operational readiness | Guidance and demonstrated restoration | Actual procedures, coverage, integrity and access recovery evidence |
 
 See the linked resource/planning records for authority. This table is a reading
 aid, not a new decision register or a positive feasibility result.
@@ -332,6 +331,6 @@ Use the [current record rules](15-Requirement-Priority-And-Readiness.md#current-
 
 ## November 1, 2026 — Q-D27 Operating Findings
 
-The [bounded operating assessment](../06-Validation-And-Traceability/07-Validation-And-Traceability.md#validation-and-traceability-validation-and-traceability--heading-remaining-verification) and [sanitized observations](../06-Validation-And-Traceability/02-Operating-Check-2026-11-01json.md#validation-and-traceability-operating-check-2026-11-01) now establish the inspected mail/OAuth declarations, absence of matching workers/cron in the checked paths, current certificate dates, enabled renewal timer and selected tool/license metadata. No cached config file was found. These are facts about the existing deployment, not proof of absent external accounts/backups or acceptance of that deployment as the future design. Actual delivery, renewal execution, background processing, complete license/applicability review and recovery remain gated.
+The [bounded operating assessment](../06-Validation-And-Traceability/07-Validation-And-Traceability.md#validation-and-traceability-validation-and-traceability--heading-remaining-verification) and [sanitized observations](../06-Validation-And-Traceability/02-Operating-Check-2026-11-01json.md#validation-and-traceability-operating-check-2026-11-01) now establish the inspected mail/OAuth declarations, absence of matching workers/cron in the checked paths, current certificate dates, enabled renewal timer and selected tool/license metadata. No cached config file was found. Actual delivery, renewal execution, background processing, complete license/applicability review and recovery remain gated.
 
 </details>

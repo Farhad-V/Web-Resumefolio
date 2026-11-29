@@ -31,19 +31,18 @@ The following scenarios define what the architecture must support. They summariz
 | Revocation correctness | A share, entitlement or repository grant changes | Protected requests apply current policy; unavailable authority yields the documented safe unavailable outcome | Fresh and active-context scenarios under the selected contract, including Git and downloads |
 | Historical integrity | Profile content changes or a publication is withdrawn after submission | Previously recorded submission events and exact referenced artifacts remain intact | Before/after comparison of records, selected versions and file digests |
 | Reliable effects | A remote call times out or a worker restarts | Preserve durable local outcomes, distinguish uncertainty from rejection and reconcile under owner control | Lost-response, repeated-request and interrupted-job scenarios |
-| Recoverability | Application records, private files or repository storage are lost | Restore protected backups in isolation and validate related records and bytes together | Restore rehearsal with file digests, references and Git consistency checks |
 | Performance and resource control | Normal views compete with upload, PDF or Git work | Apply applicable limits and measure workloads separately before changing capacity | Candidate-specific latency, error, resource and quota/concurrency measurements |
 | Accessibility and usability | Users navigate forms, validation and protected views with different input/access needs | Maintain accessible navigation, feedback and usable recovery paths | Requirement-linked accessibility and browser-journey evidence |
 | Maintainability and compatibility | A component or API contract changes | Keep ownership local, version/evolve contracts compatibly and review affected consumers | Contract checks, migration review and updated criterion traces |
 | Observability | Work fails or dependencies become unavailable | Expose accurate status with correlation IDs and bounded diagnostic metadata | Failure-path inspection without credentials or private content in diagnostics |
 
-Do not treat successful page navigation as proof of secure direct access, a successful upload as proof of concurrent quota enforcement, or a completed backup job as proof of recoverability. Validate the relevant boundary and failure case directly.
+Validate the relevant boundary and failure case directly.
 
 ### 2.2.1 Measurement rules
 
 Record the tested revision, configuration, environment, representative workload and observed results. Measure ordinary view/save activity separately from bulk upload, PDF generation and Git operations. Compare observations with the governing criterion and retain its status if a threshold is proposed or unresolved.
 
-This chapter does not introduce numerical latency, throughput, availability, retention, RPO, RTO or accessibility-conformance targets. Identify unresolved numerical inputs in the applicable requirements or risk record and obtain the required evidence before claiming the affected gate has passed.
+Identify unresolved numerical inputs in the applicable requirements or risk record and obtain the required evidence before claiming the affected gate has passed.
 
 ## 2.3 Constraints & Assumptions
 
@@ -70,7 +69,6 @@ ADR-007 selects React 19, Inertia 3, Laravel 13, Tailwind 4 and Vite, while reta
 | Effective runtime/package compatibility | Both application builds depend on compatible PHP, Node and framework/tooling versions | Record effective versions, install locked dependencies and verify builds during [setup](../../05-Agile-Iterative-Development/01-Project-Setup.md) |
 | Current actor validation across the service boundary | Repository access depends on Core entitlement and ProjectForge local grants | Validate actor, scope, revocation and unavailable-authority behavior before enabling the boundary; preserve the baseline's mandatory G2 gate |
 | SMTP configuration and transactional delivery | Invitations/recovery require operational system mail | Verify configuration, delivery and failure handling without exposing credentials |
-| Backup destination and protected access | Shared-host loss requires recovery copies that remain usable under the chosen failure scenario | Confirm destination, protection and coverage; demonstrate isolated restoration |
 | Target capacity and workload | Resource policies and placement depend on actual infrastructure | Measure representative workload, disk reserve, quota enforcement and concurrent admission |
 
 The baseline distinguishes these evidence/input gates from already selected stack choices. Do not reopen a selected architecture merely because verification has not run; revise an ADR when new evidence requires a different decision.

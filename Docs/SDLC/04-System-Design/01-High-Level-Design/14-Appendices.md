@@ -85,7 +85,6 @@ The detailed records below retain rationale, alternatives, cross-cutting analysi
 | [Resumefolio — Software Architecture](#design-record-01-software-architecture-software-architecture-md) | Retained design record; interpret using current scope and selected ADR status |
 | [Resumefolio — Quality Attributes and Design Trade-offs](#design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md) | Retained design record; interpret using current scope and selected ADR status |
 | [Resumefolio — Security, Threat Modeling and Trust Boundaries](#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md) | Retained design record; interpret using current scope and selected ADR status |
-| [Resumefolio — Operations, Backup, Recovery and Resilience](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) | Retained design record; interpret using current scope and selected ADR status |
 | [Resumefolio — Design Review, Traceability and Implementation Handoff](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md) | Retained design record; interpret using current scope and selected ADR status |
 | [Resumefolio — Design Quality and Security Analysis](#design-record-06-design-quality-and-security-analysis-design-quality-and-security-analysis-md) | Retained design record; interpret using current scope and selected ADR status |
 | [Quality and Security — Diagram Catalog](#design-record-06-design-quality-and-security-analysis-diagrams-diagram-catalog-md) | Retained design record; interpret using current scope and selected ADR status |
@@ -105,7 +104,7 @@ Set shared boundaries and consequential choices early. During [Development](../.
 
 Before implementation, confirm the selected slice, owning component/data, actor/resource authority, input/version/request identity, local/remote effects and failure outcomes. Before acceptance, attach actual revision-specific results for the applicable normal, denied, stale, concurrent and interrupted paths. Keep unresolved inputs and gates explicit.
 
-For deployment/recovery handoff, confirm build/configuration identity, migration compatibility, owner-local pending work, protected backup coverage, isolated restore evidence and the rehearsed runbook. Documentation completion alone does not approve rollout, demonstrate interoperability or close a risk.
+Documentation completion alone does not approve rollout, demonstrate interoperability or close a risk.
 
 Use the [design scope](#design-record-design-scope-and-approach-md), [reference and coverage map](#design-record-design-references-and-coverage-md) and [review and handoff record](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md) for supporting analysis. Record verified code, tests and release readiness in their owning stages and the RTM.
 
@@ -192,7 +191,7 @@ Architecture must preserve the agreed product behavior while remaining understan
 | DD-03 — real Git and conditional execution | Native adapters and separate execution/target gates | Real client/ref behavior and demonstrated containment |
 | DD-04 — remote effects | Durable intent, observation and reconciliation | Lost responses, partial effects and safe repetition limits |
 | DD-05 — limited resources | Bounded dependency/runtime and operating burden | Actual combined workload and solo effort |
-| DD-06 — recoverability | Consistent protected copy and isolated recovery | Usable records/bytes/refs/keys and current authority |
+
 
 The DD records below retain exact source links and rationale. This table assigns no new priority or numerical acceptance target.
 
@@ -244,7 +243,7 @@ The previously inspected demo observation reported 2 vCPU, 4 GB RAM and 40 GB di
 
 **Source:** [quality/recovery requirements](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements); [qualified analysis handoff](../../03-System-Analysis/05-Analysis-Review-And-Design-Handoff.md#analysis-review-and-design-handoff--14-feasibility-dependencies-and-design-handoff).
 
-Backups were reported unconfigured and OAuth uncreated. The inspected demo did not establish working outbound delivery, workers or scheduling. The design must include their setup and verification paths without representing them as existing capabilities. Recoverable database/artifact/Git state matters more than a diagram labeled HA.
+The inspected demo did not establish working outbound delivery, workers or scheduling. The design must include their setup and verification paths without representing them as existing capabilities. Recoverable database/artifact/Git state matters more than a diagram labeled HA.
 
 <a id="design-record-01-software-architecture-01-design-drivers-and-solution-options-md--heading-quality-attribute-utility-tree"></a>
 
@@ -382,7 +381,7 @@ These values make the existing qualitative rationale inspectable. They do not re
 
 **Deployment authority:** release of an evaluated artifact to a target is a separate reviewed action. A workflow result is evidence about that attempt, not implicit permission to mutate a target.
 
-**Recovery:** retain consistent database, private artifact, repository and configuration/key coverage in an independent recoverable backup set. A single-node candidate is not HA. Final recovery targets/destination and an actual isolated restore demonstration remain prerequisites at their applicable gates.
+A single-node candidate is not HA.
 
 <a id="design-record-01-software-architecture-01-design-drivers-and-solution-options-md--heading-uml-deployment-candidate"></a>
 
@@ -392,7 +391,7 @@ These values make the existing qualitative rationale inspectable. They do not re
 
 [Editable PlantUML](Diagrams/Appendix/drivers-uml-deployment.puml) · ![drivers uml deployment](Diagrams/Appendix/drivers-uml-deployment.svg)
 
-This is the preferred option's candidate placement, not the observed server or accepted physical topology. Same-release web/background artifacts do not imply separate hosts. No backup destination or safe executor has been established. Detailed [deployment design](#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md) remains authoritative for placement and access-zone refinement.
+This is the preferred option's candidate placement, not the observed server or accepted physical topology. Same-release web/background artifacts do not imply separate hosts. Detailed [deployment design](#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md) remains authoritative for placement and access-zone refinement.
 
 <a id="design-record-01-software-architecture-01-design-drivers-and-solution-options-md--heading-critical-uml-sequence--selected-apply-and-publication"></a>
 
@@ -442,7 +441,7 @@ Create/configure permitted OAuth and delivery facilities, configure workers/sche
 
 ##### G5 — Recovery and measurable quality
 
-Determine independent backup/key coverage and applicable quality targets. **Completion evidence:** suitable isolated restoration, integrity/current-authority checks and measured comparisons to agreed targets. A successful backup command alone does not establish recoverability.
+
 
 <a id="design-record-01-software-architecture-01-design-drivers-and-solution-options-md--heading-g6--exact-traceability-and-delivery-agreement"></a>
 
@@ -886,7 +885,7 @@ This is a **proposed desk synthesis** of existing scenarios, not a facilitated w
 - Merge a changed ref: stale reviewed context produces a conflict/re-evaluation; no implied run/deployment permission.
 - Lose a provider/runner response: retain attributable unknown state and reconcile before repeating consequential effects.
 - Race two file admissions: effective reservation/accounting and confirmed usability stay consistent.
-- Restore an earlier backup: validate current access and external effects; do not resurrect grants or replay sends/deployments automatically.
+
 
 <a id="design-record-01-software-architecture-02-system-decomposition-and-boundaries-md--heading-remaining-decisions-and-evidence"></a>
 
@@ -1314,7 +1313,7 @@ Verify actual interleavings, duplicate intent, stale claims, callback identity, 
 
 Current implementation choices and scope: [Baseline](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/README.md). Runtime verification remains subject to its gates.
 
-**Current deployment constraint:** core uploads/media stay in private directories on the Resumefolio server. Core runtime/database mechanisms remain design work; ProjectForge is a distinct API-connected system whose engine, physical placement and database are undecided. Independent recoverable backups and least privilege remain required. Untrusted workflow execution is deferred.
+**Current deployment constraint:** core uploads/media stay in private directories on the Resumefolio server. Core runtime/database mechanisms remain design work; ProjectForge is a distinct API-connected system whose engine, physical placement and database are undecided. Untrusted workflow execution is deferred.
 
 **Status:** proposed deployment candidate. This is not the current server configuration, a demonstrated capacity result, an infrastructure purchase or an accepted production baseline. Farhad is the delivery/operations owner and decision authority.
 
@@ -1336,7 +1335,7 @@ Use [resources and constraints](../../01-Project-Planning/03-Feasibility-And-Ris
 
 The previously inspected demo observation reported a Hetzner guest with 2 vCPU, 4 GB RAM, 40 GB disk and Ubuntu 24.04.4 LTS, with Nginx, PHP 8.3-FPM, MySQL and an existing Laravel application. That inventory is dated evidence, not a fresh inspection, final runtime version selection or proof of the combined product workload.
 
-The owner reported OAuth uncreated and backups unconfigured. Inspected delivery declarations and worker/scheduler observations did not establish functioning outbound mail or background operation. Certificate/timer observations do not prove every future renewal succeeds. Do not turn these findings into installed/configured facilities in the diagram.
+Inspected delivery declarations and worker/scheduler observations did not establish functioning outbound mail or background operation. Certificate/timer observations do not prove every future renewal succeeds. Do not turn these findings into installed/configured facilities in the diagram.
 
 Ten initial accounts and growth direction toward roughly 1,000 are not workload or concurrent-job specifications. Preserve the existing demo and reference projects; installing or testing this candidate on them requires separate scoped operational work.
 
@@ -1352,7 +1351,7 @@ Ten initial accounts and growth direction toward roughly 1,000 are not workload 
 
 ##### DN-01 — Client environment
 
-Private users and employer viewers use supported browsers. Private product sessions and employer link-scoped viewer authorization remain separate. Actual Git clients use the evaluated Git transport contract; they do not automatically consume browser credentials. Client devices are outside application trust and backup boundaries.
+Private users and employer viewers use supported browsers. Private product sessions and employer link-scoped viewer authorization remain separate. Actual Git clients use the evaluated Git transport contract; they do not automatically consume browser credentials.
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-dn-02--trusted-application-environment"></a>
 
@@ -1384,7 +1383,7 @@ Do not grant an untrusted job the application operating identity, unrestricted d
 
 ##### DN-05 — Independent recovery destination
 
-Backup storage must survive the applicable application-host failure scenario and support protected recovery of required data/keys. The destination is not currently configured or selected. Another directory on the same disk is not independent recovery for disk/host loss. Provider/account/key arrangements and actual restoration are dependent evidence, not diagram facts.
+The destination is not currently configured or selected. Another directory on the same disk is not independent recovery for disk/host loss. Provider/account/key arrangements and actual restoration are dependent evidence, not diagram facts.
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-dn-06--external-providers-and-deployment-targets"></a>
 
@@ -1414,7 +1413,7 @@ Google, outbound delivery facilities and any separately managed deployment targe
 
 **Execution zone:** separate executor input/output and credential paths from general private application access. Evaluate network egress, metadata/internal-service access, workspace isolation and artifact validation. A deployment stage needs independent target authorization; a successful workflow cannot manufacture a grant.
 
-**Backup/restore zone:** protect transfer and stored backup access, separate recovery credentials and define restore access controls. A recovery environment initially isolates provider sends, workflow admission and deployment effects until explicit reconciliation/disposition.
+A recovery environment initially isolates provider sends, workflow admission and deployment effects until explicit reconciliation/disposition.
 
 Every component interaction crossing a physical boundary must map to an actual permitted communication path. Arrow labels in the diagrams describe intended exchanges, not accepted firewall configuration or a claim that every exchange uses HTTP.
 
@@ -1442,7 +1441,7 @@ Keep enough operating space for transactional growth, Git/PDF temporary work, lo
 
 ##### Secrets and effective configuration
 
-Supply application/database/provider/deployment credentials through controlled operating configuration outside source control. Use distinct scope and revocation paths; restrict process access to required secrets. Document rotation and backup/key recovery without storing real values in diagrams, examples or logs. Restoring encrypted database records without the required keys is not usable recovery.
+Supply application/database/provider/deployment credentials through controlled operating configuration outside source control. Use distinct scope and revocation paths; restrict process access to required secrets. Restoring encrypted database records without the required keys is not usable recovery.
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-5-deployment-and-maintenance-procedure"></a>
 
@@ -1465,7 +1464,6 @@ Routine maintenance follows the same candidate/impact/recovery discipline for OS
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-6-availability-backup-and-disaster-recovery"></a>
 
-#### 6. Availability backup and disaster recovery
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-single-environment-availability"></a>
 
@@ -1475,9 +1473,8 @@ The initial candidate has a shared host/data/storage failure domain. Process sup
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-consistent-backup-set"></a>
 
-##### Consistent backup set
 
-Define coverage for relational state, protected artifacts, native Git repositories, publication/submission identities, required configuration and recovery keys. Coordinate a recoverable point across these resources, or document a mechanism that reconstructs their valid relationships. Database-only backup misses files/Git; file-only copying misses transactional state. Retention, cadence, capacity and RPO/RTO depend on actual source decisions and measured restoration.
+Define coverage for relational state, protected artifacts, native Git repositories, publication/submission identities, required configuration and recovery keys. Coordinate a recoverable point across these resources, or document a mechanism that reconstructs their valid relationships.
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-recovery-sequence"></a>
 
@@ -1509,7 +1506,6 @@ Results may justify tighter admission, sequential heavy work, targeted facility 
 - Storage layout, reservations, quotas, reference-safe cleanup and recovery overhead.
 - Feasible executor isolation, networking, credentials, stopping and workspace cleanup.
 - Google/outbound delivery setup and bounded actual operation results.
-- Independent backup destination, key management, consistency and isolated restore evidence.
 - Applicable response/availability/recovery targets and an evidence-based delivery forecast.
 
 These are dependent engineering tasks, not requests to repeat already answered facts. No infrastructure command, purchase, service setup or deployment is authorized merely by this document.
@@ -1520,7 +1516,7 @@ These are dependent engineering tasks, not requests to repeat already answered f
 
 **Document review:** map logical components to application/Git/executor artifacts and actual nodes; map every cross-node interaction to a permitted path; distinguish observed facts, proposals and unresolved facilities. Inspect diagram labels, links and remaining ownership gaps.
 
-**Later operational checks:** test public-versus-private routing, restricted administration/data listeners, effective credentials/scopes, worker/scheduler progress, interrupted deployment/migration, storage pressure, lost executor/provider observations, backup consistency and isolated usable restoration. Record exact candidate/environment and actual results; no such live checks were performed in this authoring update.
+Record exact candidate/environment and actual results; no such live checks were performed in this authoring update.
 
 FAU V07 deployment modeling maps artifacts to nodes and communication links, while separating logical layers from physical tiers. The DN locators, process grouping and release route here are project adaptations, not a mandated university topology. See [FAU reference map](#design-record-design-references-and-coverage-md), [implementation artifacts](../03-Low-Level-Design/12-Appendices.md#design-record-03-component-and-module-design-02-implementation-view-and-artifacts-md) and [design review/handoff](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md).
 
@@ -1608,17 +1604,15 @@ The initial direct reverse-proxy route and optional balancing route are alternat
 
 [Editable PlantUML](Diagrams/Appendix/deployment-multiregion-alternative.puml) · ![deployment multiregion alternative](Diagrams/Appendix/deployment-multiregion-alternative.svg)
 
-Abstract regions/zones illustrate a possible future failure-domain design, not actual purchased regions or a claim that a provider offers a specific AZ abstraction. Independent live capacity, consistent data/ref/artifact state, writer fencing, recovery keys, routing and solo operating cost are prerequisites. Replication cannot replace an independent protected backup.
+Abstract regions/zones illustrate a possible future failure-domain design, not actual purchased regions or a claim that a provider offers a specific AZ abstraction. Independent live capacity, consistent data/ref/artifact state, writer fencing, recovery keys, routing and solo operating cost are prerequisites.
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-99-failover-and-disaster-recovery"></a>
 
 ##### 9.9 Failover and disaster recovery
 
-[Failover and disaster recovery](Diagrams/Appendix/deployment-failover-dr-route.svg)
 
-[Editable PlantUML](Diagrams/Appendix/deployment-failover-dr-route.puml) · ![deployment failover dr route](Diagrams/Appendix/deployment-failover-dr-route.svg)
 
-A missing standby takes the backup/isolated-restoration route only when a usable backup actually exists. Backups are not set up, so this remains an unmet recovery prerequisite, not a currently runnable DR capability. Current authority and external-effect reconciliation remain required before resumption; no automatic failover or numerical recovery promise is created.
+Current authority and external-effect reconciliation remain required before resumption; no automatic failover or numerical recovery promise is created.
 
 <a id="design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md--heading-910-environment-topology--dev-staging-production"></a>
 
@@ -1668,7 +1662,6 @@ This is a **candidate link contract**, not scanned listeners, open-firewall rule
 | Worker → Google provider | HTTPS / TCP 443 proposed | Required authorized capability only; OAuth/setup and exact APIs pending |
 | Coordinator → executor | Authenticated scoped control/observation protocol / port requires environment verification | Only evaluated execution boundary; no public admin/host interface |
 | Trusted deploy adapter → target | Target-supported protected protocol / port requires environment verification | Separate exact artifact/target approval and restricted credential |
-| Backup sender → independent destination | Evaluated protected transfer / port requires environment verification | Destination/keys/coverage not configured; no raw unrestricted copy path |
 | Authorized operator → management interface | Evaluated restricted administration protocol / port requires environment verification | Restricted source/identity; no assumed SSH/public control-plane exposure |
 
 DNS, certificate renewal, proxy-to-proxy paths and any later queue/storage service also need explicit entries once actual facilities are selected. Record effective listeners/rules separately after authorized inspection; diagram labels are not inventory evidence.
@@ -1696,7 +1689,7 @@ Use the exact proposed Q-D24/Q-D25/Q-D26 policies only with their recorded statu
 
 ##### Package verification limits
 
-Cross-check exact release/schema/worker compatibility, physical paths, effective routing/firewall/private serving, independent recovery/key coverage and execution/target trust gates. Test suitable authorized candidates before accepting operational claims. These diagrams/tables do not install Kubernetes, add hosts, open ports, create backups, provide HA, execute a pipeline or establish measured capacity. Existing source/ADR status remains unchanged.
+Cross-check exact release/schema/worker compatibility, physical paths, effective routing/firewall/private serving, independent recovery/key coverage and execution/target trust gates. Test suitable authorized candidates before accepting operational claims. Existing source/ADR status remains unchanged.
 
 [Architecture index](#design-record-01-software-architecture-software-architecture-md) · [Diagram catalog](#design-record-01-software-architecture-diagrams-diagram-catalog-md)
 
@@ -1743,7 +1736,7 @@ A concern is cross-cutting when the same source obligation affects several compo
 
 **Implementation owner:** the affected component implements its invariant and contract, while infrastructure adapters provide bounded technical capabilities. A central middleware/helper cannot replace the checks required inside a resource-owning command or protected retrieval path.
 
-**Operating owner:** actual configuration, process supervision, backups and incident response need identified procedures and observations. A design document or named facility does not prove it is installed, enabled or usable.
+**Operating owner:** actual configuration, process supervision and incident response need identified procedures and observations. A design document or named facility does not prove it is installed, enabled or usable.
 
 <a id="design-record-01-software-architecture-05-cross-cutting-concerns-overview-md--heading-2-shared-concern-catalog"></a>
 
@@ -1845,7 +1838,7 @@ A concern is cross-cutting when the same source obligation affects several compo
 
 **Component integration:** Record bounded operation identity and actual effects without exposing secrets/private content. Restore consistent data/artifact/Git/key coverage and reconcile external effects before re-enabling traffic/actions.
 
-**Focused review cases:** Missed scheduler work; lost provider response; isolated restore; revoked grants in recovered data.
+
 
 <a id="design-record-01-software-architecture-05-cross-cutting-concerns-overview-md--heading-cc-09--shared-interaction-accessibility-and-language"></a>
 
@@ -1891,7 +1884,7 @@ Sharing changes the exact link’s eligibility/version. Subsequent delivery admi
 
 ##### Reviewed message with an uncertain outcome
 
-Communication binds reviewed account/recipient/content/attachments to an attempt. Runtime durably records intent and coordinates worker ownership. The provider adapter returns attributable acceptance/rejection/unknown evidence; Operations exposes bounded diagnostic status and UI shows the honest result. A queue retry or recovered backup must not silently send again. Actual application submission capture remains a separate attributable operation.
+Communication binds reviewed account/recipient/content/attachments to an attempt. Runtime durably records intent and coordinates worker ownership. The provider adapter returns attributable acceptance/rejection/unknown evidence; Operations exposes bounded diagnostic status and UI shows the honest result. Actual application submission capture remains a separate attributable operation.
 
 <a id="design-record-01-software-architecture-05-cross-cutting-concerns-overview-md--heading-git-revision-to-workflow-and-deployment"></a>
 
@@ -1918,7 +1911,7 @@ These are integration walkthroughs, not observed executions. See [component boun
 5. Review agreement across component, data, interaction, process and deployment views. Define focused verification for both intended effects and protected state, including denied, conflicting, partial and unknown paths where applicable.
 6. Record the actual identified candidate, evidence, remaining gates and scoped decision. Refresh operating/recovery guidance when configuration, keys, storage or external effects change.
 
-An independent design proposal can proceed while related feasibility evidence is pending. Accepting a dependent execution, resource or recovery commitment requires its own evidence. OAuth-not-created and backups-not-configured remain known setup facts; this route is not a reason to ask those questions again.
+An independent design proposal can proceed while related feasibility evidence is pending. Accepting a dependent execution, resource or recovery commitment requires its own evidence.
 
 <a id="design-record-01-software-architecture-05-cross-cutting-concerns-overview-md--heading-minimum-integration-record"></a>
 
@@ -1934,7 +1927,7 @@ For each substantive shared mechanism, record source locator/revision; authorita
 
 **Later semantic checks:** trace relevant source criteria to actual component contracts and cross-view walkthroughs. A family citation, CC entry or healthy link is not semantic coverage of every acceptance criterion. Preserve the existing analysis/requirements review limits and unresolved source choices.
 
-**Later operating checks:** verify current authority under concurrency, provider/runner uncertainty, storage/admission behavior, restricted diagnostics and consistent usable recovery in suitable controlled environments. No live test, security assurance, restored backup or accepted capacity result is claimed by this update.
+**Later operating checks:** verify current authority under concurrency, provider/runner uncertainty, storage/admission behavior, restricted diagnostics and consistent usable recovery in suitable controlled environments.
 
 **Completion boundary:** the overview is ready as a coordination/navigation document when ownership, consumer responsibilities, decision route and evidence limits are explicit. That does not complete the detailed owning designs or approve the whole phase. Final component signatures, schemas/class diagrams, feasible executor/provider/recovery facilities and exact criterion mappings remain their designated follow-up work.
 
@@ -2123,7 +2116,7 @@ These are selected applications of the [owning quality scenarios](#design-record
 | Remote response lost after possible effect | Attributable unknown/partial knowledge and same-attempt reconciliation; count actual effects | Communication / Workflow / target owner; real adapter evidence |
 | Heavy PDF/Git/upload work contends with web | Bounded admission/degradation; report correctness, latency/errors, queue age and resource pressure separately | Runtime + Files; agreed workload and combined-load evaluation |
 | Telemetry/configuration dependency fails | Safe actual outcome without secret exposure, false business success or unreviewed default enabling | Owning runtime + Operations; configuration/audit/telemetry failure contract |
-| Identified recovery point restored | Usable records/bytes/keys, current authority and no unsafe external replay; measure actual loss/time | Operations + affected owners; isolated restoration before readiness |
+
 
 <a id="design-record-01-software-architecture-05-cross-cutting-concerns-overview-md--heading-716-policy-and-enforcement-table"></a>
 
@@ -2202,7 +2195,7 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 - [Network access zones](Diagrams/Appendix/logical-component-ownership.svg) · [DOT](Diagrams/Appendix/logical-component-ownership.dot) · ![logical component ownership](Diagrams/Appendix/logical-component-ownership.svg)
 - [Release and recovery route](Diagrams/Appendix/release-and-recovery-route.svg) · [DOT](Diagrams/Appendix/release-and-recovery-route.dot) · ![release and recovery route](Diagrams/Appendix/release-and-recovery-route.svg)
 
-[Owning deployment design](#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md). Proposed placements and paths; backup/executor facilities and capacity remain unverified.
+[Owning deployment design](#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md).
 
 <a id="design-record-01-software-architecture-diagrams-diagram-catalog-md--heading-cross-cutting-concern-coordination"></a>
 
@@ -2276,7 +2269,6 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 - [Network segmentation — logical security zones](Diagrams/Appendix/security-trust-boundaries.svg) · [PlantUML](Diagrams/Appendix/security-trust-boundaries.puml) · ![security trust boundaries](Diagrams/Appendix/security-trust-boundaries.svg)
 - [Traffic flow — proxy and optional balancing](Diagrams/Appendix/deployment-traffic-flow.svg) · [PlantUML](Diagrams/Appendix/deployment-traffic-flow.puml) · ![deployment traffic flow](Diagrams/Appendix/deployment-traffic-flow.svg)
 - [Multi-region / failure-zone alternative](Diagrams/Appendix/deployment-multiregion-alternative.svg) · [PlantUML](Diagrams/Appendix/deployment-multiregion-alternative.puml) · ![deployment multiregion alternative](Diagrams/Appendix/deployment-multiregion-alternative.svg)
-- [Failover and disaster recovery](Diagrams/Appendix/deployment-failover-dr-route.svg) · [PlantUML](Diagrams/Appendix/deployment-failover-dr-route.puml) · ![deployment failover dr route](Diagrams/Appendix/deployment-failover-dr-route.svg)
 - [Environment topology — dev, staging, production](Diagrams/Appendix/deployment-environment-topology.svg) · [PlantUML](Diagrams/Appendix/deployment-environment-topology.puml) · ![deployment environment topology](Diagrams/Appendix/deployment-environment-topology.svg)
 - [CI/CD — exact artifact to target mapping](Diagrams/Appendix/deployment-cicd-artifact-nodes.svg) · [PlantUML](Diagrams/Appendix/deployment-cicd-artifact-nodes.puml) · ![deployment cicd artifact nodes](Diagrams/Appendix/deployment-cicd-artifact-nodes.svg)
 - [Sequence — protected request across tiers](Diagrams/Appendix/deployment-network-request-sequence.svg) · [PlantUML](Diagrams/Appendix/deployment-network-request-sequence.puml) · ![deployment network request sequence](Diagrams/Appendix/deployment-network-request-sequence.svg)
@@ -2319,7 +2311,6 @@ Current MVP figures replace the former common-product boundary. Future and histo
 | [boundaries-uml-packages.puml](Diagrams/Appendix/boundaries-uml-packages.puml) | MVP systems|
 | [deployment-candidate-topology.dot](Diagrams/Appendix/logical-component-ownership.dot) | MVP core / cross-cutting|
 | [deployment-cicd-artifact-nodes.puml](Diagrams/Appendix/deployment-cicd-artifact-nodes.puml) | MVP core / cross-cutting|
-| [deployment-failover-dr-route.puml](Diagrams/Appendix/deployment-failover-dr-route.puml) | MVP core / cross-cutting|
 | [deployment-network-request-sequence.puml](Diagrams/Appendix/deployment-network-request-sequence.puml) | MVP core / cross-cutting|
 | [deployment-network-topology.puml](Diagrams/Appendix/deployment-network-topology.puml) | Historical / alternative|
 | [deployment-orchestration-alternative.puml](Diagrams/Appendix/deployment-orchestration-alternative.puml) | Historical / alternative|
@@ -2378,7 +2369,6 @@ Current MVP figures replace the former common-product boundary. Future and histo
 | [deployment-candidate-topology.dot](Diagrams/Appendix/logical-component-ownership.dot) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/logical-component-ownership.svg) · ![logical component ownership](Diagrams/Appendix/logical-component-ownership.svg) |
 | [deployment-cicd-artifact-nodes.puml](Diagrams/Appendix/deployment-cicd-artifact-nodes.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/deployment-cicd-artifact-nodes.svg) · ![deployment cicd artifact nodes](Diagrams/Appendix/deployment-cicd-artifact-nodes.svg) |
 | [deployment-environment-topology.puml](Diagrams/Appendix/deployment-environment-topology.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/deployment-environment-topology.svg) · ![deployment environment topology](Diagrams/Appendix/deployment-environment-topology.svg) |
-| [deployment-failover-dr-route.puml](Diagrams/Appendix/deployment-failover-dr-route.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/deployment-failover-dr-route.svg) · ![deployment failover dr route](Diagrams/Appendix/deployment-failover-dr-route.svg) |
 | [deployment-multiregion-alternative.puml](Diagrams/Appendix/deployment-multiregion-alternative.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/deployment-multiregion-alternative.svg) · ![deployment multiregion alternative](Diagrams/Appendix/deployment-multiregion-alternative.svg) |
 | [deployment-network-request-sequence.puml](Diagrams/Appendix/deployment-network-request-sequence.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/deployment-network-request-sequence.svg) · ![deployment network request sequence](Diagrams/Appendix/deployment-network-request-sequence.svg) |
 | [deployment-network-topology.puml](Diagrams/Appendix/deployment-network-topology.puml) | Historical / alternative| [SVG](Diagrams/Appendix/deployment-network-topology.svg) · ![deployment network topology](Diagrams/Appendix/deployment-network-topology.svg) |
@@ -2467,9 +2457,7 @@ D --> P : check current link / selection / authority
 D --> F : serve only authorized bytes
 P --> Y : simple external embedded playback
 note bottom of F
- Private uploaded videos are not sent to YouTube.
- Backups cover bytes and protected references.
- No heavyweight transcoding or in-product editor.
+ Private uploaded videos are not sent to YouTube. No heavyweight transcoding or in-product editor.
 end note
 @enduml
 ```
@@ -2601,7 +2589,7 @@ The candidate retains explicit logical ownership inside the core and ProjectForg
 
 [ADR-001 — Boundaries](../ADR/ADR-001-Modular-Application-Boundaries.md#design-record-07-design-decisions-adr-001-modular-application-boundaries-md), [ADR-002 — Publication/history](../ADR/ADR-002-Explicit-Publication-And-History.md#design-record-07-design-decisions-adr-002-explicit-publication-and-history-md) and [ADR-003 — External attempts](../ADR/ADR-003-Durable-External-Attempts.md#design-record-07-design-decisions-adr-003-durable-external-attempts-md) remain **Proposed**. Accepted product behavior remains accepted independently of those technical mechanisms.
 
-Remaining evidence includes actual Git/provider compatibility, execution containment/resource fit, final database/schema/guard mechanisms, working mail/worker/scheduler facilities, independent backup/key recovery, reviewed quality/client targets and representative combined capacity. OAuth is not created and backups are not set up under the existing source facts. The dated 2-vCPU/4-GB/40-GB guest observation is inventory, not available production capacity; colocation shares that budget rather than multiplying it per diagram box.
+The dated 2-vCPU/4-GB/40-GB guest observation is inventory, not available production capacity; colocation shares that budget rather than multiplying it per diagram box.
 
 No diagram opens ports, assigns subnets, provisions pods/regions, configures a collector/breaker/cache, establishes HA or demonstrates usable restoration. Independent design work can continue where a gate does not apply, while affected readiness remains conditional on evidence.
 
@@ -2642,9 +2630,9 @@ Current implementation choices and scope: [Baseline](https://github.com/Farhad-V
 
 Use [QSR-D01–QSR-D14](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), the [quantitative target contracts](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), [Q-D25](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--id-resolution-q-d25), [Q-D26](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements--id-resolution-q-d26) and [analysis quality/operating view](../../03-System-Analysis/04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-quality-analysis--13-security-quality-and-operational-analysis). Source-defined behavior and owner acceptance remain authoritative; design cannot convert a target proposal into an agreed NFR.
 
-Q-D25 supplies concrete proposed workload/latency/error/availability/client/accessibility values, and Q-D26 proposes backup/retention/recovery objectives. They remain pending owner disposition and actual evidence. Preserve their exact measurement contexts when evaluating them; do not copy only a convenient number into an ADR or acceptance checklist. The owner confirmed backups are not set up.
+They remain pending owner disposition and actual evidence. Preserve their exact measurement contexts when evaluating them; do not copy only a convenient number into an ADR or acceptance checklist.
 
-Use [host evidence](../../02-Requirements-Engineering/01-Software-Requirements-Specification/01-Process-And-Approach/01-Feasibility-Study.md#process-and-approach-02-feasibility-study) and [planning capacity](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/11-capacity-and-preliminary-sizing.md) as design inputs. Size the deployment against measured concurrent demand and account for monitoring, backup and incident work in the operating design.
+Use [host evidence](../../02-Requirements-Engineering/01-Software-Requirements-Specification/01-Process-And-Approach/01-Feasibility-Study.md#process-and-approach-02-feasibility-study) and [planning capacity](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/11-capacity-and-preliminary-sizing.md) as design inputs.
 
 This document owns cross-attribute evaluation. Detailed controls/procedures remain with [Security](#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md), [Operations/Recovery](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md), [UI/Accessibility](../02-UI-UX-Design/01-Introduction.md), [Data](../03-Low-Level-Design/04-Database-Design.md#design-record-04-data-design-data-design-md), [Runtime](#design-record-01-software-architecture-03-process-view-concurrency-and-runtime-behavior-md) and component owners.
 
@@ -2704,7 +2692,7 @@ The QA labels below are local design-evaluation locators, not primary requiremen
 
 **Basis:** QSR-D10–D12. **Stimulus/environment:** an identified consistent recovery point is restored in isolation after loss. **Response:** validate usable records/bytes/native repositories/keys, current authority and actual external effects before resumption, without resurrected access or remote replay.
 
-**Mechanisms:** independent backup coverage, compatible recovery-point manifests and reviewed restoration/reconciliation. **Measures/evidence:** actual recoverable point/loss, elapsed time to defined usable workflows, missing dependencies and residual effects. Compare only with actually agreed targets; Q-D26 objectives are not demonstrated capability. See [Operations/Recovery](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md).
+**Measures/evidence:** actual recoverable point/loss, elapsed time to defined usable workflows, missing dependencies and residual effects. Compare only with actually agreed targets; Q-D26 objectives are not demonstrated capability. See [Operations/Recovery](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md).
 
 <a id="design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md--heading-qa-07--maintainable-observable-and-recoverable-change"></a>
 
@@ -2728,11 +2716,11 @@ These are qualitative candidate assessments, not scored benchmarks or accepted s
 | Durable asynchronous effects versus synchronous remote calls | Decouples interaction from external delay and preserves intent; adds queue age, reconciliation and worker operations. Neither promises exactly-once remote effects |
 | Private rendition cache versus regeneration | Can reduce repeated processing; adds exact-input keys, storage and invalidation/privacy obligations. Actual workload determines benefit |
 | Separate untrusted executor boundary versus in-process execution | Supports evaluated containment; adds resources/configuration/cleanup burden. In-process convenience cannot satisfy untrusted-code isolation by itself |
-| Backup/recovery versus HA/failover | A feasible recovery path can address defined loss; backup does not provide redundant capacity or uninterrupted service. HA needs separate facilities, cost and evidence |
+
 
 The proposed modular boundary is recorded in [ADR-001](../ADR/ADR-001-Modular-Application-Boundaries.md#design-record-07-design-decisions-adr-001-modular-application-boundaries-md), publication/history in [ADR-002](../ADR/ADR-002-Explicit-Publication-And-History.md#design-record-07-design-decisions-adr-002-explicit-publication-and-history-md), and durable effects in [ADR-003](../ADR/ADR-003-Durable-External-Attempts.md#design-record-07-design-decisions-adr-003-durable-external-attempts-md). Their proposed status is unchanged.
 
-**Sensitivity candidates:** worker concurrency, lock scope, rendition payload size, invalidation timing, reference protection, backup coverage and restore ordering can materially affect individual scenario responses. **Trade-off candidates:** increasing concurrency may improve queue delay while worsening web latency/headroom; retaining exact material aids recovery/integrity while increasing storage/reclamation work. These hypotheses need actual workload/implementation evidence; do not label a control a proven non-risk from prose alone.
+**Trade-off candidates:** increasing concurrency may improve queue delay while worsening web latency/headroom; retaining exact material aids recovery/integrity while increasing storage/reclamation work. These hypotheses need actual workload/implementation evidence; do not label a control a proven non-risk from prose alone.
 
 <a id="design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md--heading-4-evaluation-and-measurement-procedure"></a>
 
@@ -2757,9 +2745,9 @@ The [SEI ATAM description](https://www.sei.cmu.edu/library/the-architecture-trad
 
 Each evaluation record identifies scenario/source criterion, source/target status, candidate/commit/configuration, actual environment/dependencies, actor/grants and data versions, workload/fixtures, expected response, measurement method/raw results, adverse effects and limits, reviewer/date and disposition. Store sanitized actual evidence with [review/traceability]() and link it from [handoff](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md); never fabricate Pass records or expose secrets.
 
-Prioritize dependent enabling questions before dangerous or misleading tests: actual execution containment before untrusted load; consistent backup/key coverage before recovery claims; exact serving/authority protocol before revocation assurance. Document-only review can identify risk and missing evidence but cannot establish production behavior.
+Document-only review can identify risk and missing evidence but cannot establish production behavior.
 
-**Readiness remains pending:** source Q-D24–Q-D26 disposition, exact workload/target/client contracts, selected mechanisms, real resource/compatibility evidence, backup setup and isolated usable restoration. Full criterion closure and release readiness are separate owner/review decisions. No new numeric limit, baseline approval, architecture selection, live test or operating configuration is created here.
+**Readiness remains pending:** source Q-D24–Q-D26 disposition, exact workload/target/client contracts, selected mechanisms, real resource/compatibility evidenceup and isolated usable restoration. Full criterion closure and release readiness are separate owner/review decisions. No new numeric limit, baseline approval, architecture selection, live test or operating configuration is created here.
 
 FAU's architecture-quality and design-refinement concerns inform the coverage; the scenario catalog and lightweight trade-off procedure are project adaptations. See the [reference map](#design-record-design-references-and-coverage-md).
 
@@ -2799,7 +2787,7 @@ Selected cross-attribute tensions, not a universal rule that security always wor
 
 [Editable PlantUML](Diagrams/Appendix/quality-essential-tactics.puml) · ![quality essential tactics](Diagrams/Appendix/quality-essential-tactics.svg)
 
-Combines tactics and component responsibility without selecting middleware, cache, broker, isolation product or backup destination. Bounded work, current guards and explicit outcomes support planned scenarios; their effectiveness and operating burden remain to verify.
+Bounded work, current guards and explicit outcomes support planned scenarios; their effectiveness and operating burden remain to verify.
 
 <a id="design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md--heading-reused-decision-support-views-and-deliberate-omissions"></a>
 
@@ -2859,7 +2847,7 @@ The figure is a logical security view, not a firewall rule set or proof of physi
 | TB-03 Application to providers/native Git clients | Distinct credential scopes, external identities, untrusted messages/repository content and uncertain effects; owning adapter/contract |
 | TB-04 Coordinator to untrusted execution | Exact code/definition and bounded resources; evaluated filesystem/process/network/secret containment, scoped control/observations |
 | TB-05 Trusted deployment control to target | Separate exact-artifact/target approval and narrow target authority; untrusted jobs cannot approve themselves or receive production secrets |
-| TB-06 Operations to backup/recovery state | Restricted consistent records/bytes/refs/configuration/key recovery; isolation, current authority and external-state reconciliation before promotion |
+
 
 Provider origin, TLS, authenticated callbacks and stored files do not make payload content safe to render or execute. Each adapter validates identity/provenance and expected schema, and each consumer preserves its own authorization/invariants. Detailed responsibilities remain with [component owners](../03-Low-Level-Design/02-Module-Breakdown.md#design-record-03-component-and-module-design-component-and-module-design-md).
 
@@ -2923,7 +2911,7 @@ Concurrent uploads, rendering, Git growth, abusive authentication or logs exhaus
 
 ##### ST-09 — Credential/key exposure or unusable recovery (S/I/E; TB-02–06)
 
-Logs, backups, repositories or jobs disclose passwords/tokens/keys; missing keys prevent restore. **Control/owner:** restricted secret/verifier handling, scoped credentials, recoverable key separation and rotation/revocation procedures. **Residual/evidence:** exact key storage/recovery not selected; verify authorized retrieval, accidental disclosure paths and isolated key usability without placing real secrets in evidence.
+Logs, repositories or jobs disclose passwords/tokens/keys; missing keys prevent restore. **Control/owner:** restricted secret/verifier handling, scoped credentials, recoverable key separation and rotation/revocation procedures. **Residual/evidence:** exact key storage/recovery not selected; verify authorized retrieval, accidental disclosure paths and isolated key usability without placing real secrets in evidence.
 
 <a id="design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md--heading-st-10--evidence-tampering-or-misleading-attribution-rti-tb-0206"></a>
 
@@ -2935,7 +2923,7 @@ An actor edits diagnostics, injects log content or claims employer identity/rece
 
 ##### ST-11 — Restored revoked authority or destructive historical loss (T/I/E; TB-02/06)
 
-Old grants/pending work are restored, protected references are deleted, or queued effects replay. **Control/owner:** isolated recovery, current authority/deletion reconciliation, manifest/reference/byte validation and disabled outbound dispatch until reviewed resumption. **Residual/evidence:** backups are not set up; consistent restore and reference/deletion synchronization remain unverified. Test missing bytes/keys and safe restored access before readiness claims.
+Old grants/pending work are restored, protected references are deleted, or queued effects replay. Test missing bytes/keys and safe restored access before readiness claims.
 
 <a id="design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md--heading-st-12--compromised-dependency-configuration-or-callback-ste-tb-0105"></a>
 
@@ -3003,7 +2991,7 @@ Findings feed [quality trade-offs](#design-record-06-design-quality-and-security
 
 #### 6. Open decisions and maintenance
 
-Reconcile the exact administrative matrix and detailed authentication/link/factor/recovery policies; choose/evaluate actual session/CSRF/credential/key/serving/content/network facilities; specify authority/reference/attempt synchronization; establish real execution containment and safe target separation; configure consistent backup/key recovery and demonstrate isolated restoration. Record justified risk prioritization/residual acceptance through actual review instead of inventing numeric scores here.
+Record justified risk prioritization/residual acceptance through actual review instead of inventing numeric scores here.
 
 Revisit this bounded model when actors, entry paths, grants, stores, provider scopes, rendering/processing, executor/targets or recovery procedures change. Update the affected flow, threat record, control owner, residual assumption and verification evidence together. Source permissions and accepted publication/history behavior cannot be weakened silently by a mitigation.
 
@@ -3020,15 +3008,14 @@ Advisor consultation was unavailable because its required shell launcher was abs
 
 <a id="design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-resumefolio--operations-backup-recovery-and-resilience"></a>
 
-### Resumefolio — Operations, Backup, Recovery and Resilience
 
 Current implementation choices and scope: [Baseline](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/README.md). Runtime verification remains subject to its gates.
 
 **Purpose:** define the operating responsibilities, recoverable state, controlled procedures and evidence required to keep the proposed product usable and recover it safely.
 
-**Status:** proposed operating design. Backups are not set up. No supervisor, scheduler, alert, backup destination, recovery target or redundant facility is configured by this document. Procedures below require evaluated platform-specific runbooks before execution.
+**Status:** proposed operating design. Procedures below require evaluated platform-specific runbooks before execution.
 
-[Authority](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-1-authority-current-inputs-and-ownership) · [Operation](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-2-normal-operation-and-observation) · [Backup](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-3-backup-set-consistency-and-protection) · [Recovery](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-4-isolated-recovery-procedure) · [Release](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-5-deployment-and-change-recovery) · [Resilience](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-6-degradation-incidents-and-resilience) · [Readiness](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-7-verification-and-operating-handoff)
+
 
 <a id="design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-1-authority-current-inputs-and-ownership"></a>
 
@@ -3038,7 +3025,7 @@ Use [QSR-D04/D10–D14 and Q-D26](../../02-Requirements-Engineering/01-Software-
 
 The previously inspected demo reported 2 vCPU/4 GB/40 GB with Nginx/PHP/MySQL and an existing Laravel application. The limited inspected paths showed log-only mail declaration and did not establish running workers/scheduler. These recorded observations are not a complete service inventory or current working-facility proof.
 
-The owner explicitly confirmed application backups have not been set up. Q-D26's proposed daily schedule, seven-daily/four-weekly retention and recovery objectives remain proposals, not accepted targets or demonstrated capability. No paid service, host or account change is authorized through design prose.
+Q-D26's proposed daily schedule, seven-daily/four-weekly retention and recovery objectives remain proposals, not accepted targets or demonstrated capability. No paid service, host or account change is authorized through design prose.
 
 This document owns shared operating procedures. [Files/Operations](../03-Low-Level-Design/03-Detailed-Module-Design.md#design-record-03-component-and-module-design-components-files-and-operations-md) owns storage/accounting/reference evidence; other components own their data/effect meaning; [deployment topology](#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md) owns proposed placement/access zones; [security](#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md) owns shared threat/control expectations. An operator title does not create a universal private-data bypass.
 
@@ -3064,18 +3051,14 @@ Supervise required long-lived processes and verify progress, not just process pr
 | Worker/scheduler progress | Actual heartbeat/progress, queue age, stuck/failed/unknown attempts and overlap; an empty queue may simply mean no jobs were scheduled |
 | Storage/resources | CPU/memory/disk/inodes, private/Git/temp growth, active reservations and confirmed reclamation; free space alone is not safe concurrent headroom |
 | Provider/mail | Actual connection/capability and attributable operation result; log output is not delivery, provider acceptance is not recipient receipt |
-| Backup/recovery | Last identified consistent protected point, job failures/missing points and last usable restore evidence; file existence is not recovery proof |
 | Security/configuration | Certificate expiry, restricted ingress/admin access, secret/key usability and actual configuration drift without logging secret values |
 
 Define thresholds, observation intervals, retained evidence and actionable alert routing through reviewed target/operating decisions. No numerical default or alert recipient/channel is selected here. Any future notification must have tested delivery and actual handling responsibility; this update sends none. Bound log growth and restrict diagnostic access, avoiding raw correspondence, credentials or private payload dumps.
 
 <a id="design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-3-backup-set-consistency-and-protection"></a>
 
-#### 3. Backup set, consistency and protection
 
-[Recoverable set and independent protected copy](Diagrams/Appendix/operations-recovery-coverage.svg)
 
-[Editable PlantUML](Diagrams/Appendix/operations-recovery-coverage.puml) · ![operations recovery coverage](Diagrams/Appendix/operations-recovery-coverage.svg)
 
 <a id="design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-coverage-manifest"></a>
 
@@ -3096,25 +3079,23 @@ Each recovery point needs an attributable identity, capture scope/time window, a
 
 Select an evaluated business-consistent capture method: controlled write quiescence, engine-supported consistent capture plus coordinated artifact/ref protection, or another demonstrated recovery-point protocol. Specify which writers/native refs are paused or protected, how in-flight mutations are accounted for and when normal service resumes. Unrelated database and directory copies do not establish one recoverable point.
 
-Store protected copies outside the applicable primary failure domain, with evaluated encryption/access controls and recovery-key separation. Another directory on the same disk cannot recover that disk's loss. Evaluate resistance to compromised application/operator credentials, destructive synchronization and backup deletion; immutability/offline or equivalent separation needs actual facility evidence, not a product label.
+Store protected copies outside the applicable primary failure domain, with evaluated encryption/access controls and recovery-key separation. Another directory on the same disk cannot recover that disk's loss.
 
 The official [CISA StopRansomware guide](https://www.cisa.gov/sites/default/files/2023-10/StopRansomware-Guide-508C-v3_1.pdf), supports protected offline/encrypted copies and regular restoration/integrity checks. It informs the design without selecting a destination, copy count, product or paid service for this project.
 
 <a id="design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-backup-job-outcome-and-retention"></a>
 
-##### Backup job outcome and retention
 
 Record actual started/completed/failed/partial/unknown capture, transfer and verification outcomes. Verify the intended manifest/store set and usable protected-copy/key access, not just command exit or transferred bytes. A failed point cannot replace the last valid one. Lost acknowledgments need reconciliation of the same point before deletion or a success claim.
 
-Apply only reviewed retention rules to identified successful recovery points. Coordinate pruning, dependent incremental/base chains where used and key retention; never prune a required base/key or historical material merely because its filename is old. Backup retention and source-authorized business deletion require explicit reconciliation; restoring old copies cannot silently undo current deletion/revocation decisions. Actual schedule, destination, rotation, failure handling and capacity remain implementation gates.
+Apply only reviewed retention rules to identified successful recovery points. Coordinate pruning, dependent incremental/base chains where used and key retention; never prune a required base/key or historical material merely because its filename is old. Actual schedule, destination, rotation, failure handling and capacity remain implementation gates.
 
 <a id="design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-4-isolated-recovery-procedure"></a>
 
-#### 4. Isolated recovery procedure
 
-[Isolated restoration, reconciliation and controlled promotion](Diagrams/Appendix/operations-isolated-restore-route.svg)
 
-[Editable PlantUML](Diagrams/Appendix/operations-isolated-restore-route.puml) · ![operations isolated restore route](Diagrams/Appendix/operations-isolated-restore-route.svg)
+
+
 
 1. **Assess and select.** Identify incident/loss scope, intended usable service, chosen compatible recovery point and known newer state/effects. For compromise, preserve appropriate evidence and prevent continued unauthorized access; restoring into the same unresolved compromise is not recovery.
 2. **Prepare isolation.** Use an authorized target with controlled ingress/egress. Disable scheduler/worker dispatch, provider sends, execution and deployment callbacks/triggers until reconciliation. Do not restore directly over the live source as an exploratory step.
@@ -3122,7 +3103,6 @@ Apply only reviewed retention rules to identified successful recovery points. Co
 4. **Validate integrity/usability.** Verify schema/version, manifest references, actual bytes/native refs, protected materials, accounting and key usability. Exercise permitted owner/edit/shared/history/repository paths with controlled data; separate absent/unusable objects from successful records.
 5. **Reconcile current authority.** Use trusted current revocation/deletion/credential evidence and source policy. Old account/grant/link/session rows cannot automatically become effective access. If current authority cannot be established, retain restricted isolation and report the unresolved scope rather than guess permission.
 6. **Reconcile external effects.** Compare restored pending/unknown sends, calendar writes, Git/executor/target attempts with actual external observations. Prevent blind replay or incompatible new effects. Restored SQL is not proof of remote rollback or process termination.
-7. **Measure and review.** Record actual recovered business-consistent point/loss and elapsed time to explicitly defined usable workflows, including authority/external-state checks. Compare with actually agreed RPO/RTO contracts; report gaps and degraded scope honestly.
 8. **Promote deliberately.** Obtain actual scoped disposition, handle changes made since capture/cutover and exclude unsafe competing writers. Re-enable required web/background/provider facilities in a guarded sequence and observe real progress. Preserve a defined fallback/forward-repair path and recovery evidence.
 
 Recovery-point age is not automatically actual lost information; measure against known recoverable business state. A directory checksum alone does not prove user workflows or credentials are usable. Rehearse after material schema/storage/key/protocol changes and at the reviewed cadence. None of these steps has been executed by this documentation update.
@@ -3131,9 +3111,9 @@ Recovery-point age is not automatically actual lost information; measure against
 
 #### 5. Deployment and change recovery
 
-Before promotion, identify exact candidate/dependencies/configuration and schema compatibility, current backup/recovery readiness, required migrations/backfill, worker/job payload compatibility, protected serving and operating checks. Define safe treatment of in-flight effects and maintenance/read/write boundaries; a process restart cannot erase unknown attempts.
+Define safe treatment of in-flight effects and maintenance/read/write boundaries; a process restart cannot erase unknown attempts.
 
-Execute the reviewed release/migration procedure, record actual effects and test core permitted/denied paths plus worker/scheduler progress. Stop promotion on critical failure and preserve known target/data state. Rollback is valid only for a proven compatible reversal; an older application binary cannot undo a lossy migration, deleted bytes or remote deployment effects. Forward repair or isolated restoration may be necessary under the reviewed plan.
+Execute the reviewed release/migration procedure, record actual effects and test core permitted/denied paths plus worker/scheduler progress. Stop promotion on critical failure and preserve known target/data state. Rollback is valid only for a proven compatible reversal; an older application binary cannot undo a lossy migration, deleted bytes or remote deployment effects.
 
 Product deployment targets have separate approval/authority from operating this application. Follow [Workflow/Deployment](../03-Low-Level-Design/03-Detailed-Module-Design.md#design-record-03-component-and-module-design-components-workflow-and-deployment-md) for exact target/artifact/recovery intent; ordinary maintenance does not grant untrusted jobs production secrets or self-approval.
 
@@ -3157,7 +3137,7 @@ Use bounded retries/backoff or circuit-breaking only for operations whose repeti
 
 ##### Availability versus HA/DR
 
-The proposed trusted single-environment start has a shared failure/resource domain. Supervision can restart processes; backups support defined recovery; neither creates redundant live capacity. HA/failover would require evaluated secondary capacity, data consistency, writer fencing, key/configuration access, routing and cost/operating evidence. Do not present a standby diagram or provider feature as an installed facility.
+The proposed trusted single-environment start has a shared failure/resource domain. HA/failover would require evaluated secondary capacity, data consistency, writer fencing, key/configuration access, routing and cost/operating evidence. Do not present a standby diagram or provider feature as an installed facility.
 
 When capacity/recovery requirements exceed feasible resources or solo operating time, document the conflict and options through existing scope/resource/target decisions. Missing facilities do not authorize new spending or silent removal of accepted capability.
 
@@ -3167,11 +3147,11 @@ When capacity/recovery requirements exceed feasible resources or solo operating 
 
 Each actual runbook needs owner/authority, exact versions/targets, prerequisites, restricted credentials/key access, ordered commands, progress/success/failure observations, abort/unknown-effect handling, safe resume/repair and sanitized evidence location. Keep secrets out of repository examples and instructions.
 
-Planned checks include actual process/scheduler progress and duplicate prevention; log-only versus real delivery; concurrent resource pressure; complete consistent backup/copy verification; failed-point/retention safety; isolated restore with missing bytes/keys; current authority reconciliation; remote effects without replay; and schema/worker/deployment compatibility with forward/rollback limits.
 
-Retain candidate/configuration, recovery-point manifest, actual observations, measured loss/time, unresolved findings and disposition with [review evidence]() and [handoff](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md). Documentation/render checks do not establish operating readiness. No live backup, restore, deletion, process change, notification, deployment or disaster-recovery test is performed here.
 
-**Remaining gates:** actual service inventory/supervision/scheduler/delivery selection and configuration; reviewed alerts/thresholds; independent protected backup/key destination; consistent capture/retention jobs; safe isolated restore with current authority and external effects; agreed targets and measured evidence. The design is populated; application recovery remains an unfulfilled prerequisite.
+Retain candidate/configuration, recovery-point manifest, actual observations, measured loss/time, unresolved findings and disposition with [review evidence]() and [handoff](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md). Documentation/render checks do not establish operating readiness.
+
+The design is populated; application recovery remains an unfulfilled prerequisite.
 
 FAU's deployment/operating and quality-refinement concerns inform these responsibilities; the procedures and folder layout are project adaptations. See the [reference map](#design-record-design-references-and-coverage-md).
 
@@ -3264,6 +3244,7 @@ Check source scope/constraints against [architecture](#design-record-01-software
 | Execution and deployment | Real enabling evidence, bounded secrets/resources, cancel/complete/loss/cleanup and separately approved exact target intent |
 | Isolated recovery | Consistent records/bytes/refs/keys, current revocation/deletion, actual external state and no automatic replay |
 
+
 Use existing [interaction realizations](../03-Low-Level-Design/05-API-Specification.md#design-record-05-interface-and-api-design-03-use-case-realizations-and-interactions-md), [quality scenarios](#design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md), [threat register](#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md), [recovery procedure](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) and [UI guidance](../02-UI-UX-Design/01-Introduction.md). They supply design inputs, not evidence that the walkthrough was performed.
 
 <a id="design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md--heading-4-testability-and-evidence"></a>
@@ -3280,7 +3261,7 @@ For each assessed criterion, identify how the implementation can expose the requ
 - **Domain/handler checks:** deterministic invariants and result semantics with controlled clocks/adapters; substitutes must preserve unknown/partial/failure cases.
 - **Persistence/concurrency integration:** actual constraints, conditional updates, locking, command identity, quota and reference/deletion races.
 - **Boundary interoperability/security:** actual protected serving, native Git, selected provider/worker/callback and evaluated executor/target behavior in authorized environments.
-- **System/quality/recovery:** representative workloads, complete accessible journeys, actual backup/key consistency and isolated usable restoration against reviewed targets.
+
 
 Mocks cannot establish real provider delivery, filesystem privacy, process isolation, engine semantics or recovery. A diagram render/link check is documentation evidence only. Planned tests remain planned; previous execution results retain their original candidate/environment and cannot be relabeled as current.
 
@@ -3320,7 +3301,7 @@ Specify actual component responsibilities/types/signatures, data schema/constrai
 
 ##### Gate C — Applicable feasibility and verification prerequisites
 
-Record the precise status of provider setup/access, native Git engine/transport, real execution containment/resource fit, actual mail/worker/scheduler facilities, independent backup/key recovery, reviewed quality/client targets and representative capacity. Evidence is due at the gate governing the affected commitment; dependent readiness cannot be claimed from plans. OAuth-not-created and backups-not-configured remain setup facts until actual evidence changes them.
+Evidence is due at the gate governing the affected commitment; dependent readiness cannot be claimed from plans.
 
 <a id="design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md--heading-gate-d--scoped-disposition-and-delivery-alignment"></a>
 
@@ -3359,7 +3340,7 @@ Current implementation choices and scope: [Baseline](https://github.com/Farhad-V
 
 **Use this folder to understand how the proposed design will be evaluated, protected, operated and handed over.** It owns shared quality scenarios, threat/control responsibilities, recovery procedures, interaction quality and review rules. Components retain their concrete realization and operation-specific invariants.
 
-Owner and decision authority: Farhad. **Current position:** all five documents are populated with project-specific proposed design and ten diagrams. This is documentation completion, not a completed security assessment, measured quality result, configured backup, accessibility conformance claim, exact-criterion closure or accepted baseline.
+Owner and decision authority: Farhad. **Current position:** all five documents are populated with project-specific proposed design and ten diagrams.
 
 [Reading route](#design-record-06-design-quality-and-security-analysis-design-quality-and-security-analysis-md--heading-1-reading-route) · [Document guide](#design-record-06-design-quality-and-security-analysis-design-quality-and-security-analysis-md--heading-2-find-the-right-record) · [Diagrams](#design-record-06-design-quality-and-security-analysis-design-quality-and-security-analysis-md--heading-3-diagram-gallery-and-catalog) · [Ownership](#design-record-06-design-quality-and-security-analysis-design-quality-and-security-analysis-md--heading-4-shared-responsibilities-and-boundaries) · [Readiness](#design-record-06-design-quality-and-security-analysis-design-quality-and-security-analysis-md--heading-5-review-and-current-limits)
 
@@ -3370,7 +3351,6 @@ Owner and decision authority: Farhad. **Current position:** all five documents a
 1. Read [quality/security/recovery requirements](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements), [analysis security/quality/operations](../../03-System-Analysis/04-Interfaces-Security-And-Quality.md#analysis-interfaces-security-and-quality-analysis--13-security-quality-and-operational-analysis) and [source decisions](../../02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions) for obligations, proposed targets and authority.
 2. Read [Quality Attributes and Design Trade-offs](#design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md) for seven scenario families, mechanism consequences and a lightweight evaluation procedure.
 3. Read [Security, Threat Modeling and Trust Boundaries](#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md) for protected assets, six trust boundaries, twelve STRIDE-informed threat records and control responsibilities.
-4. Read [Operations, Backup, Recovery and Resilience](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) for process observation, consistent backup coverage, isolated restoration, release failure handling and operating handoff.
 5. Read [User Interface, Accessibility and Interaction Quality](../02-UI-UX-Design/01-Introduction.md) for shared journeys, states, forms, keyboard/responsive behavior and planned accessibility verification.
 6. Use [Design Review, Traceability and Implementation Handoff](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md) to identify the candidate, compare exact criteria, record actual findings/evidence and assess scoped handoff gates.
 
@@ -3385,7 +3365,6 @@ Apply shared rules through [component designs](../03-Low-Level-Design/02-Module-
 | Which quality scenarios and trade-offs should be evaluated? | [01 — Quality attributes](#design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md) |
 | What assets and trust crossings need controls and threat checks? | [02 — Security model](#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md) |
 | How are real processes, queues and dependency health observed? | [03 — Normal operation](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-2-normal-operation-and-observation) |
-| What must a consistent backup cover and how is usable recovery established? | [03 — Backup and restoration](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) |
 | How should draft/publication/history, conflicts and uncertain outcomes appear? | [04 — Journey and feedback design](../02-UI-UX-Design/01-Introduction.md) |
 | Which accessibility/client checks are proposed and what evidence is needed? | [04 — Accessibility and verification](../02-UI-UX-Design/10-Accessibility.md#5-accessibility-and-responsive-behavior) |
 | What establishes exact coverage and implementation readiness? | [05 — Traceability and gates](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md) |
@@ -3421,7 +3400,6 @@ A valid reference is not semantic coverage; a verification plan is not an execut
 
 - **Quality:** scenario/evidence map; trade-off evaluation route.
 - **Security:** trust boundaries; current-authority admission sequence.
-- **Operations:** recovery coverage; isolated restoration/resumption route.
 - **UI/accessibility:** source apply and separate publication; truthful outcome/recovery route.
 - **Review:** exact trace chain; scoped handoff gates.
 
@@ -3435,7 +3413,7 @@ The [diagram catalog](#design-record-06-design-quality-and-security-analysis-dia
 
 **Security** allocates threat/control responsibility without creating a new permission matrix. Identity provides current scoped context and each resource owner applies operation/lifecycle checks. Earlier administrative powers and later proposed restrictions require exact source reconciliation; neither a universal bypass nor a silent policy replacement is assumed.
 
-**Operations** owns actual process/backup/restore/release procedures and observations. Files owns reference/accounting/reclamation evidence; affected owners verify their recovered state. Backup completion, usable restoration and redundant live capacity are separate claims.
+Files owns reference/accounting/reclamation evidence; affected owners verify their recovered state.
 
 **Interaction quality** preserves business meaning across owner/collaborator/employer journeys, including separate source apply/publication and actual submitted material. UI affordances do not enforce backend authorization, and polished screens do not establish accessibility conformance.
 
@@ -3455,20 +3433,19 @@ The [diagram catalog](#design-record-06-design-quality-and-security-analysis-dia
 - Local commit/provider acceptance versus actual external completion; unknown effects require reconciliation.
 - Task completion/item acceptance/Sprint Goal outcome; run completion/cleanup/target approval.
 - Logical retirement versus confirmed safe physical reclamation.
-- Backup capture versus consistent protected copy versus usable isolated restoration.
 - Documentation checks versus exact review versus product verification versus owner acceptance.
 
 <a id="design-record-06-design-quality-and-security-analysis-design-quality-and-security-analysis-md--heading-remaining-prerequisites"></a>
 
 ##### Remaining prerequisites
 
-Q-D25/Q-D26 numerical/client/accessibility/recovery proposals retain their source status. The dated small-server observation is not capacity evidence, and ten accounts do not define concurrent workload. Backups are not set up; independent destination/key access, consistent capture and usable restoration remain required evidence. Execution containment/resource fit, native Git/provider compatibility, actual mail/worker/scheduler operation, final physical prescriptions and exact criterion closure remain pending at their affected gates.
+Q-D25/Q-D26 numerical/client/accessibility/recovery proposals retain their source status. The dated small-server observation is not capacity evidence, and ten accounts do not define concurrent workload. Execution containment/resource fit, native Git/provider compatibility, actual mail/worker/scheduler operation, final physical prescriptions and exact criterion closure remain pending at their affected gates.
 
 New facilities/costs or reduced capabilities require explicit decisions through existing authority; design prose supplies neither spending approval nor baseline acceptance.
 
 Before handoff, use document 05's four gates: identified traceable candidate; sufficient technical prescriptions; applicable feasibility/verification prerequisites; and actual scoped disposition with delivery alignment. Continue independent design work where an unresolved gate does not affect it. Store only actual evidence with candidate/environment/method/reviewer/limits; do not prefill successful checklists or invent risk acceptance.
 
-No security scan, penetration/escape/load test, accessibility study, backup/restore, live operating change or release approval is performed by this folder's documentation updates. Advisor consultation was unavailable where recorded; no independent endorsement is claimed.
+No security scan, penetration/escape/load test, accessibility study, live operating change or release approval is performed by this folder's documentation updates. Advisor consultation was unavailable where recorded; no independent endorsement is claimed.
 
 <a id="design-record-06-design-quality-and-security-analysis-design-quality-and-security-analysis-md--heading-6-fau-basis-and-maintenance"></a>
 
@@ -3515,12 +3492,10 @@ Current MVP scope and selected mechanisms: [Baseline](https://github.com/Farhad-
 
 <a id="design-record-06-design-quality-and-security-analysis-diagrams-diagram-catalog-md--heading-operations-backup-and-recovery"></a>
 
-#### Operations, backup and recovery
 
-- [Recoverable set and independent protected copy](Diagrams/Appendix/operations-recovery-coverage.svg) · [PlantUML](Diagrams/Appendix/operations-recovery-coverage.puml) · ![operations recovery coverage](Diagrams/Appendix/operations-recovery-coverage.svg)
-- [Isolated restore and guarded resumption](Diagrams/Appendix/operations-isolated-restore-route.svg) · [PlantUML](Diagrams/Appendix/operations-isolated-restore-route.puml) · ![operations isolated restore route](Diagrams/Appendix/operations-isolated-restore-route.svg)
 
-[Owning document](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md). Proposed operating/recovery procedures. Actual facilities, backup setup, targets and usable restoration evidence remain pending.
+
+[Owning document](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md). Proposed operating/recovery procedures. Actual facilitiesup, targets and usable restoration evidence remain pending.
 
 <a id="design-record-06-design-quality-and-security-analysis-diagrams-diagram-catalog-md--heading-user-interface-and-accessibility"></a>
 
@@ -3568,8 +3543,6 @@ Current MVP figures replace the former common-product boundary. Future and histo
 
 | Editable source or visual | Current applicability | Matching exports |
 | --- | --- | --- |
-| [operations-isolated-restore-route.puml](Diagrams/Appendix/operations-isolated-restore-route.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/operations-isolated-restore-route.svg) · ![operations isolated restore route](Diagrams/Appendix/operations-isolated-restore-route.svg) |
-| [operations-recovery-coverage.puml](Diagrams/Appendix/operations-recovery-coverage.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/operations-recovery-coverage.svg) · ![operations recovery coverage](Diagrams/Appendix/operations-recovery-coverage.svg) |
 | [quality-essential-conflicts.puml](Diagrams/Appendix/quality-essential-conflicts.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/quality-essential-conflicts.svg) · ![quality essential conflicts](Diagrams/Appendix/quality-essential-conflicts.svg) |
 | [quality-essential-scenario.puml](Diagrams/Appendix/quality-essential-scenario.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/quality-essential-scenario.svg) · ![quality essential scenario](Diagrams/Appendix/quality-essential-scenario.svg) |
 | [quality-essential-tactics.puml](Diagrams/Appendix/quality-essential-tactics.puml) | MVP core / cross-cutting| [SVG](Diagrams/Appendix/quality-essential-tactics.svg) · ![quality essential tactics](Diagrams/Appendix/quality-essential-tactics.svg) |
@@ -3772,7 +3745,6 @@ The six topics organize documentation, not runtime services. Architecture Model 
 | --- | --- |
 | Quality attributes, scenarios and trade-offs | [Quality evaluation](#design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md) |
 | Assets, trust crossings, threats and control responsibility | [Security model](#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md) |
-| Supervision, backup, usable recovery and resilience | [Operations/recovery](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md) |
 | User journeys, feedback, keyboard/responsive and accessibility design | [UI/interaction quality](../02-UI-UX-Design/01-Introduction.md) |
 | Exact traceability, testability, findings and scoped handoff | [Review/handoff](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md) |
 | Actual sanitized evidence requirements | [Evidence guidance](#design-record-06-design-quality-and-security-analysis-review-and-traceability-evidence-evidence-catalog-md) |
@@ -3852,7 +3824,7 @@ Laravel and object-oriented development are recorded constraints. Initial ten-us
 
 AI features, automatic translation and legacy demo migration remain outside Version 1. Professional English/German content is manually maintained. Do not introduce new services, paid infrastructure, public API consumers or product policies merely to fill a design topic.
 
-**Current direction:** distinct Resumefolio core and ProjectForge systems through user-scoped API; explicit core module ownership, publication/history identities and truthful external outcomes. Physical mechanisms remain proposed. Actual engine/frontend/Git/queue/runner/provider/backup facilities and numerical policies require evaluated choices and their proper disposition. A module is not automatically a separate deployment or security boundary.
+**Current direction:** distinct Resumefolio core and ProjectForge systems through user-scoped API; explicit core module ownership, publication/history identities and truthful external outcomes. Physical mechanisms remain proposed. A module is not automatically a separate deployment or security boundary.
 
 <a id="design-record-design-scope-and-approach-md--heading-3-model-organization-and-ownership"></a>
 
@@ -3897,7 +3869,6 @@ Independent technical proposals may proceed while specific facilities/policies a
 - **Provider access and delivery:** OAuth is not created; actual consent/capabilities, outbound delivery and compatibility need evidence. Log-only mail is not recipient delivery.
 - **Git:** native engine/transport/client and ref/permission/storage behavior require actual evaluation; metadata pages are not real transfer evidence.
 - **Execution/deployment:** safe containment, resource/secret/network/cleanup controls and supported workflow feasibility gate real execution. Target approval is separate; validation-only work does not satisfy agreed execution capability.
-- **Recovery:** backups are not set up. Independent protected destination/key access, consistent capture and isolated usable restoration remain prerequisites at their applicable gates.
 - **Quality/policies:** proposed workload/latency/availability/client/accessibility/recovery targets and detailed limits retain source status. Capacity observations cannot substitute for an agreed measurement contract or actual results.
 - **Physical realization:** exact types/schema, guarded transactions/reference deletion, dispatch/fencing and operating supervision/scheduler facilities remain implementation prescriptions to finalize.
 
@@ -3999,9 +3970,6 @@ This retained asset list supports the detailed records. For the current local da
 - ![deployment-environment-topology.png](Diagrams/Appendix/deployment-environment-topology.svg)
 - [deployment-environment-topology.puml](Diagrams/Appendix/deployment-environment-topology.puml)
 - [deployment-environment-topology.svg](Diagrams/Appendix/deployment-environment-topology.svg)
-- ![deployment-failover-dr-route.png](Diagrams/Appendix/deployment-failover-dr-route.svg)
-- [deployment-failover-dr-route.puml](Diagrams/Appendix/deployment-failover-dr-route.puml)
-- [deployment-failover-dr-route.svg](Diagrams/Appendix/deployment-failover-dr-route.svg)
 - ![deployment-multiregion-alternative.png](Diagrams/Appendix/deployment-multiregion-alternative.svg)
 - [deployment-multiregion-alternative.puml](Diagrams/Appendix/deployment-multiregion-alternative.puml)
 - [deployment-multiregion-alternative.svg](Diagrams/Appendix/deployment-multiregion-alternative.svg)
@@ -4105,12 +4073,6 @@ This retained asset list supports the detailed records. For the current local da
 - ![runtime-wait-for-example.png](Diagrams/Appendix/runtime-wait-for-example.svg)
 - [runtime-wait-for-example.puml](Diagrams/Appendix/runtime-wait-for-example.puml)
 - [runtime-wait-for-example.svg](Diagrams/Appendix/runtime-wait-for-example.svg)
-- ![operations-isolated-restore-route.png](Diagrams/Appendix/operations-isolated-restore-route.svg)
-- [operations-isolated-restore-route.puml](Diagrams/Appendix/operations-isolated-restore-route.puml)
-- [operations-isolated-restore-route.svg](Diagrams/Appendix/operations-isolated-restore-route.svg)
-- ![operations-recovery-coverage.png](Diagrams/Appendix/operations-recovery-coverage.svg)
-- [operations-recovery-coverage.puml](Diagrams/Appendix/operations-recovery-coverage.puml)
-- [operations-recovery-coverage.svg](Diagrams/Appendix/operations-recovery-coverage.svg)
 - ![quality-essential-conflicts.png](Diagrams/Appendix/quality-essential-conflicts.svg)
 - [quality-essential-conflicts.puml](Diagrams/Appendix/quality-essential-conflicts.puml)
 - [quality-essential-conflicts.svg](Diagrams/Appendix/quality-essential-conflicts.svg)

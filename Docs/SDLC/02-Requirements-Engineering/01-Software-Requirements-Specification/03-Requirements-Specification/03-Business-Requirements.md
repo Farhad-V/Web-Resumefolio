@@ -215,11 +215,9 @@ demonstrated recovery before relevant readiness acceptance.
 - Material resource, cost or delivery conflicts are recorded with options and actual owner decisions, not hidden by scope reduction or unsupported readiness claims.
 
 **Success evidence:** Later target-environment workflow results, actual capacity/
-quality checks, restoration evidence, version-specific guidance and owner readiness decision.
-**Limits / open detail:** Initial target is 10 accounts/users, not a concurrency
+quality checks, restoration evidence, version-specific guidance and owner readiness decision. **Limits / open detail:** Initial target is 10 accounts/users, not a concurrency
 specification or verified capacity. Growth toward roughly 1,000 users is a design
-direction. Numerical availability/RPO/RTO targets, storage arrangements and a
-feasible forecast remain open at their assigned gates.
+direction.
 
 <a id="requirements-specification-business-requirements--heading-3-success-measures-and-evidence-plan"></a>
 ## 3. Success Measures and Evidence Plan

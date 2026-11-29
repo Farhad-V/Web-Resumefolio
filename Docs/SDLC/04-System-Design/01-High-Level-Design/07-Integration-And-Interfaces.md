@@ -16,7 +16,7 @@ The MVP has distinct browser, recipient, service, Git and operational entry path
 | ProjectForge → Core status | Narrow check of current account/entitlement | Status-only service authority; no Core private content access |
 | Native HTTPS Git | Authorized Git client and ProjectForge; real clone/fetch/push and history | Git transport credentials plus applicable current entitlement and repository/action grant |
 | Transactional system mail | Owning application and configured delivery service | Necessary invitation/recovery message data and restricted service credentials |
-| Deployment and recovery | Authorized operator and application infrastructure | Explicit operational privileges and isolated restore procedures |
+| Deployment and recovery | Authorized operator and application infrastructure | Explicit operational privileges procedures |
 
 A link-scoped recipient context proves the applicable sharing conditions, not a named employer identity. A Core session does not automatically confer a repository grant. JSON issue-write authority does not confer Git write permission. Developer CI/CD is operational support, not a user workflow-execution interface.
 
@@ -129,7 +129,7 @@ Resolve compatible maintained package patches and verify both builds during [pro
 
 Monitor integration failures, required-authority unavailability, job backlog, failed effects and delivery problems with correlation IDs and bounded structured metadata. Avoid logging scoped credentials, share secrets, private files or full sensitive payloads.
 
-Initial colocation is a shared host failure domain, while current entitlement checks create an explicit availability dependency across logical systems. Separate ownership does not promise automatic failover or unrestricted operation during an authority outage. Backup/restore must preserve related durable outcomes and private references so replay cannot duplicate or discard protected work.
+Initial colocation is a shared host failure domain, while current entitlement checks create an explicit availability dependency across logical systems. Separate ownership does not promise automatic failover or unrestricted operation during an authority outage.
 
 See [Deployment Architecture](09-Deployment-Architecture.md) and [Non-Functional Strategy](11-Non-Functional-Strategy.md) for environment, supervision, recovery and measurement obligations.
 

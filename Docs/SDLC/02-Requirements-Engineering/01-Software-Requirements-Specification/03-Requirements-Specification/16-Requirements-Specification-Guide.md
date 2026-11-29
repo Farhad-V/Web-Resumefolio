@@ -68,7 +68,8 @@ The source records retain drafting history. The [current record rules](15-Requir
 | [Business Rules and Data Lifecycle](04-Business-Rules-And-Data-Lifecycle.md#requirements-specification-business-rules-and-data-lifecycle) | Cross-module invariants, ownership, updates, history, retirement and recovery |
 | [Domain Requirements and Constraints](05-Domain-Requirements-And-Constraints.md#requirements-specification-domain-requirements-and-constraints) | Domain meaning, product policies, project mandates and external applicability |
 | [External Interface Requirements](07-External-Interface-Requirements.md#requirements-specification-external-interface-requirements) | Eight boundary inventories and explicit interaction contracts |
-| [Quality, Security and Recovery](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements) | Measurement contracts, controls, capacity, backup coverage and demonstrated recovery |
+| [Quality, Security and Recovery](14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements) | Measurable quality, security, resource and operating requirements. |
+
 
 Current applicability and priority are maintained through the [priority/readiness register](15-Requirement-Priority-And-Readiness.md#scope-and-priority-by-domain); this navigation table does not maintain a second status register.
 
@@ -87,7 +88,7 @@ Keep existing IDs when the working set changes. Document order and length do not
 | Product Backlog Item, task, board position and acceptance are not interchangeable | PKS-D + dictionary; Sprint Backlog includes goal, selected items and delivery plan |
 | Real Git hosting differs from development GitHub; Push/merge does not inherently authorize deployment | GIT-D + YML-D + EIF-D + QSR-D |
 | Provider guidance differs from actual project access; synchronization direction must be decided | EGC-D + DOM-D + BRL-D + feasibility findings |
-| Backup existence differs from demonstrated usable, consistent and safely authorized recovery | QSR-D + AFO-D + domain artifacts/access + actual later evidence |
+
 
 Detailed permissions, lifecycles and numerical targets remain open. These rows
 summarize review boundaries; primary candidate wording remains in the linked files.
@@ -164,7 +165,6 @@ implemented architecture or an executed test result.
 | Projects, Kanban and Sprints — kanban sprint concept map | [DOT](../../Diagrams/Kanban-Sprint-Concept-Map.dot) | [SVG](../../Diagrams/Kanban-Sprint-Concept-Map.svg) | ![kanban sprint concept map](../../Diagrams/Kanban-Sprint-Concept-Map.png) |
 | Projects, Kanban and Sprints — sprint planning review flow | [PUML](../../Diagrams/Sprint-Planning-Review-Flow.puml) | [SVG](../../Diagrams/Sprint-Planning-Review-Flow.svg) | ![sprint planning review flow](../../Diagrams/Sprint-Planning-Review-Flow.png) |
 | Quality, Security and Recovery Requirements — quality evidence map | [DOT](../../Diagrams/Quality-Evidence-Map.dot) | [SVG](../../Diagrams/Quality-Evidence-Map.svg) | ![quality evidence map](../../Diagrams/Quality-Evidence-Map.png) |
-| Quality, Security and Recovery Requirements — recovery evidence roadmap | [PUML](../../Diagrams/Recovery-Evidence-Roadmap.puml) | [SVG](../../Diagrams/Recovery-Evidence-Roadmap.svg) | ![recovery evidence roadmap](../../Diagrams/Recovery-Evidence-Roadmap.png) |
 | Software Requirements Specification — srs baseline decision | [PUML](../../Diagrams/Srs-Baseline-Decision.puml) | [SVG](../../Diagrams/Srs-Baseline-Decision.svg) | ![srs baseline decision](../../Diagrams/Srs-Baseline-Decision.png) |
 | Software Requirements Specification — srs traceability map | [DOT](../../Diagrams/Srs-Traceability-Map.dot) | [SVG](../../Diagrams/Srs-Traceability-Map.svg) | ![srs traceability map](../../Diagrams/Srs-Traceability-Map.png) |
 | User Requirements — user goal map | [DOT](../../Diagrams/User-Goal-Map.dot) | [SVG](../../Diagrams/User-Goal-Map.svg) | ![user goal map](../../Diagrams/User-Goal-Map.png) |

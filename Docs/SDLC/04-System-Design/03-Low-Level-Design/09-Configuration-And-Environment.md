@@ -26,7 +26,7 @@ For every setting record owner, purpose, actual name when implemented, type/form
 | Transactional mail | Owning system-message path | Actual controlled SMTP delivery and failure feedback; log output is not delivery proof |
 | Admission / processing | Owning file/Git/job operation | Selected type/size/quota/reserve and resource policy; actual validated units/ranges |
 | Diagnostics | Respective app / operations | Safe debug/error behavior, restricted structured metadata and bounded storage/export |
-| Backup / restore | Explicit operational owner | Protected copies, recovery access and isolated target with verified consistency |
+
 
 Configuration cannot substitute for current authority. A valid service URL/key does not authorize arbitrary resources, and a private path name does not prove effective filesystem isolation.
 
@@ -38,7 +38,7 @@ Configuration cannot substitute for current authority. A valid service URL/key d
 | Automated test | Actual checks/migrations/concurrency as applicable | Distinct test database/storage; verify target before destructive reset/fixture work |
 | Rehearsal | Candidate rollout, compatibility and recovery demonstration | Controlled configuration and safe effects away from active production |
 | Production | Approved deployed candidate | Restricted access, reviewed settings, actual health/smoke and recovery evidence |
-| Isolated restore | Validate consistent records/private bytes/Git | Separate targets/connectivity and control of mail/jobs/external effects before replay |
+
 
 Do not copy a production configuration into a test run casually. Prevent rehearsal/restore from sending unintended mail or replaying live effects. Shared-host placement remains a shared failure domain even with separate application configuration.
 
@@ -60,7 +60,7 @@ Defaults must be non-secret, justified and safe for the actual environment. A se
 
 ### Secret Provisioning and Evidence
 
-Supply application/service/Git/SMTP/backup secrets through the selected restricted environment mechanism. Keep raw secrets out of source, lockfiles, frontend assets, sample configuration, command output and shared evidence. Safe examples contain names and clearly non-secret explanatory values, not reusable live credentials.
+Keep raw secrets out of source, lockfiles, frontend assets, sample configuration, command output and shared evidence. Safe examples contain names and clearly non-secret explanatory values, not reusable live credentials.
 
 Separate applications and environments even if one person operates them. Record key identifiers/configuration identity without exposing values. Rotation/revocation procedures must account for active sessions, scoped calls, pending jobs and restore requirements before execution; this chapter performs no rotation.
 
@@ -104,7 +104,6 @@ Changing a database target or private root must not silently disconnect retained
 | Mail / Git | Actual controlled delivery and evaluated native client/grant behavior, not mock/log-only proof |
 | Admission / logs | Selected resource policy and safe diagnostic fields/settings work in the actual configuration |
 | Missing/invalid inputs | Safe bounded failure with no insecure fallback or secret disclosure |
-| Backup/restore | Protected access and isolated consistent records/artifacts/Git recovery with safe pending-effect handling |
 | Flags | Enabled/disabled direct-entry/job behavior preserves authority and protected state |
 
 Record actual commands only after successful execution under authorized setup. Link candidate/environment, safe configuration metadata, cases, observed result, limitations and follow-up to the work item and [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md). Do not expose secret dumps as evidence.

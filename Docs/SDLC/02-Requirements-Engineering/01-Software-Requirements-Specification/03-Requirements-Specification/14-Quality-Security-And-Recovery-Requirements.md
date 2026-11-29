@@ -24,9 +24,7 @@ Current implementation choices and scope: [Baseline](https://github.com/Farhad-V
 
 **At a glance:** Evaluate quality against explicit conditions and observable
 criteria. Protect resource boundaries, preserve truthful and consistent outcomes,
-and demonstrate recovery of the required data and access state. Targets and
-controls need decisions and evidence; a document, backup file or successful page
-load is not a verified quality, security or recovery result.
+and demonstrate recovery of the required data and access state.
 
 [Basis](#requirements-specification-quality-security-and-recovery-requirements--heading-1-purpose-and-boundaries) · [Measurement](#requirements-specification-quality-security-and-recovery-requirements--heading-2-quality-scenario-and-measurement-contract)
 · [Requirements](#requirements-specification-quality-security-and-recovery-requirements--heading-3-proposed-requirements) · [Recovery](#requirements-specification-quality-security-and-recovery-requirements--heading-4-recovery-coverage-and-consistency)
@@ -56,8 +54,6 @@ their detailed behavior; these requirements add evaluation conditions and eviden
 The initial target is 10 users, not 10 simultaneous active sessions or an agreed
 load model. Approximately 1,000 users is a growth direction, not demonstrated
 capacity. The requested November 8, 2026 date is not a validated delivery forecast.
-No target below invents an availability percentage, response-time limit,
-retention period, RPO/RTO, browser support list or security certification.
 
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-2-quality-scenario-and-measurement-contract"></a>
 ## 2. Quality Scenario and Measurement Contract
@@ -211,7 +207,7 @@ only through reviewed access, transport, persistence, diagnostic and lifecycle c
 
 **Acceptance criteria**
 - Ordinary logs/errors/repository examples expose no passwords, tokens, private keys or authentication codes.
-- Defined private content and backup/configuration access cases are restricted to explicitly permitted actors/operations.
+- Defined private content and configuration access cases are restricted to explicitly permitted actors/operations.
 - Later selected transport/storage/credential mechanisms have documented protection, renewal/revocation and recovery behavior with actual configuration evidence.
 
 **Planned verification:** Later secret-safe output/configuration inspection and
@@ -275,77 +271,25 @@ accounting and recoverability.
 **Acceptance criteria**
 - An eligible removal follows its explicit authority/reference policy; a missing policy does not trigger an assumed cascade.
 - Source replacement/unlink does not silently destroy required submitted copies or unrelated referenced content.
-- Retention/reclamation and restored-deleted-data cases follow explicit category-specific rules with partial outcomes identifiable.
+- Retention/reclamation cases follow explicit category-specific rules with partial outcomes identifiable.
 
 **Planned verification:** Later eligible/ineligible/reference and cleanup/restore
-cases. **Open detail:** Per-category durations/triggers, account closure, backup
-expiry, quota release, provider deletion and applicable external obligations;
-preservation does not mean retention forever, and no period is invented.
+cases.
 
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d10-defined-protected-and-observable-backups"></a>
-### QSR-D10: Defined, Protected and Observable Backups
+### QSR-D10: Retired
 
-**Release allocation (owner decision, November 4):** MVP foundation where used by core/basic ProjectForge; future-domain clauses deferred.
-
-**Source / rationale:** DEC-017, ASM-04/DEP-05/GAP-D04; recoverability requires covered,
-accessible and protected recovery material, not an assumed provider facility.
-
-**Conditions / proposed obligation:** The backup approach shall define coverage,
-consistency, storage separation/access, scheduling/retention and failure evidence
-for all information required by the selected recovery scenarios.
-
-**Acceptance criteria**
-- The coverage record includes or explicitly disposes of each subject in section 4 with dependencies and known exclusions.
-- Later backup evidence identifies candidate/environment, included recovery point/material, actual outcome and access without exposing secrets.
-- Missed/failed/incomplete backup work is distinguishable from successful covered backup creation under the reviewed operational policy.
-
-**Planned verification:** Later coverage/configuration and controlled backup-failure
-inspection. **Open detail:** Actual storage/capacity/location/separation, credentials/
-keys, schedule, retention, integrity checks and alerts; no additional backup service
-or successful job is assumed. Backup verification does not replace restoration.
+Removed from current scope by owner decision on 2026-11-29.
 
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d11-demonstrated-restoration-and-recovery-targets"></a>
-### QSR-D11: Demonstrated Restoration and Recovery Targets
+### QSR-D11: Retired
 
-**Release allocation (owner decision, November 4):** MVP foundation where used by core/basic ProjectForge; future-domain clauses deferred.
-
-**Source / rationale:** DEC-017 and M-09; actual restoration and integrity evidence
-are required before integrated readiness acceptance.
-
-**Conditions / proposed obligation:** Required recovery scenarios shall have agreed
-RPO/RTO and coverage/acceptance rules, followed by demonstrated restoration in an
-authorized isolated environment with actual integrity and timing results.
-
-**Acceptance criteria**
-- Before target acceptance, each scenario defines loss event, chosen recovery point, tolerable data loss, timing start/end boundaries and usable-state criteria.
-- Later restoration verifies required records/artifacts/references and actual core workflow outcomes, not only extraction or process startup.
-- Measured loss/time and incomplete coverage are compared with the agreed RPO/RTO and limitations; unavailable evidence is not labeled Pass.
-
-**Planned verification:** Later isolated version/environment-specific restore drill
-and workflow/integrity comparisons. **Open detail:** RPO/RTO values, scenarios,
-storage/access findings, operator steps, recovery-point consistency and provider
-reconciliation; no minutes/hours target or proven recovery result exists here.
+Removed from current scope by owner decision on 2026-11-29.
 
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d12-safe-restored-access-and-external-state-reconciliation"></a>
-### QSR-D12: Safe Restored Access and External-state Reconciliation
+### QSR-D12: Retired
 
-**Release allocation (owner decision, November 4):** MVP foundation where used by core/basic ProjectForge; future-domain clauses deferred.
-
-**Source / rationale:** DEC-028/024/022 and proposed recovery refinement; older backups
-may contain obsolete grants, connections or pending external actions.
-
-**Conditions / proposed obligation:** Restoration shall reconcile access and external
-state under explicit policies before protected or externally consequential work is resumed.
-
-**Acceptance criteria**
-- Restored sharing links/password contexts, memberships and credentials follow the agreed treatment of later revocation rather than being blindly reactivated.
-- Provider/Git/run mappings and pending send/deployment/reminder work are reconciled under defined authority/outcome rules before automatic continuation, if any.
-- Known deleted-data reappearance or missing newer external changes is handled and disclosed as the reviewed recovery limitation, not silently accepted as current truth.
-
-**Planned verification:** Later controlled old-grant, disconnect, pending-side-effect
-and local/provider-divergence restoration examples. **Open detail:** Current versus
-recovery-point authority, credential invalidation, deleted-data reconciliation and
-resume approvals; no automatic job replay or global revocation guarantee is selected.
+Removed from current scope by owner decision on 2026-11-29.
 
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-qsr-d13-useful-restricted-operational-evidence"></a>
 ### QSR-D13: Useful, Restricted Operational Evidence
@@ -394,8 +338,7 @@ operational effort; Laravel/OOP is mandated, final architecture remains unselect
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-4-recovery-coverage-and-consistency"></a>
 ## 4. Recovery Coverage and Consistency
 
-The table is a **coverage checklist**, not proof that all subjects are independently
-stored or that a backup facility exists. For each selected scenario, decide include,
+For each selected scenario, decide include,
 reconstruct or explicitly exclude, with impact/rationale and evidence.
 
 | Subject | Recovery relationship / check |
@@ -406,28 +349,22 @@ reconstruct or explicitly exclude, with impact/rationale and evidence.
 | Projects/backlogs/boards/Sprints | Work records, order/state, item/task/Sprint relationships and memberships |
 | Git hosting | Repository objects/refs plus required PR/review/issue/release metadata and access |
 | Workflow execution | Required definitions/run context/output; secrets, pending jobs and replay restrictions |
-| Gmail/calendar connections/data | Required local state/mappings; current provider truth and revoked connections; not an assumed full Gmail backup |
+| Gmail/calendar connections/data | Current provider authority and explicitly authorized local state. |
 | Configuration/required keys | Versioned non-secret configuration and protected recovery of genuinely required secret material |
 | Operational/audit evidence | Selected history/retention and access/integrity requirements |
 
 Define a consistent recovery point across interdependent records/files/repositories,
-or document a safe reconciliation procedure. A submitted copy supports historical
-accuracy; a backup supports recovery. Neither substitutes for the other. A locally
+or document a safe reconciliation procedure. Neither substitutes for the other. A locally
 restored database does not restore Google state, revoke downloaded employer copies
 or prove a deployment target matches the recovered release.
 
-**RPO** specifies the permitted loss of recoverable data relative to the chosen
-event/point; **RTO** specifies the permitted time to the defined usable recovered
-state. Both require scenario-specific measurement boundaries and owner-reviewed
+Both require scenario-specific measurement boundaries and owner-reviewed
 values. Schedules, job duration and file timestamps alone do not prove either target.
 
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-5-evidence-and-recovery-roadmap"></a>
 ## 5. Evidence and Recovery Roadmap
 
-![Define recovery conditions, verify coverage, restore in isolation and assess actual outcomes](../../Diagrams/Recovery-Evidence-Roadmap.png)
 
-[Scalable SVG](../../Diagrams/Recovery-Evidence-Roadmap.svg) ·
-[Editable PlantUML](../../Diagrams/Recovery-Evidence-Roadmap.puml)
 
 This is an evidence roadmap, not a production recovery instruction or dated
 schedule. Verify targets/coverage and protect existing data before later drills.
@@ -444,7 +381,6 @@ owner disposition; do not convert a planned drill into a Pass.
 | Usability/availability | QSR-D03/D04 | Selected clients/input/languages, dependency loss and observable degradation |
 | Trust boundaries | QSR-D05–D07 | Actor/action/direct paths, changed grants, secret-safe output, content and isolated execution |
 | Integrity/lifecycle | QSR-D08/D09 | Concurrent/failed/repeated changes, actual submission independence and reference-aware removal |
-| Backup/restoration | QSR-D10–D12 | Coverage/failure, isolated data+artifact restore, timing/loss, old grants and external reconciliation |
 | Operation/change | QSR-D13/D14 | Defined events/warnings/audit, procedure checks, compatibility and update failure/recovery |
 
 Each evidence record needs the exact requirement/criterion revision, candidate,
@@ -465,7 +401,6 @@ exhaustive security or reliability. No actual product checks are recorded here.
 | Identity/secrets/content | Permission/state matrix, auth/session policy, transport/storage/credential controls and safe content | Security design before dependent implementation; actual controls before acceptance |
 | Execution/deployment | Isolation, grants, secrets/network/output/limits and target approvals | GAP-D09; before enabling execution and M-08 acceptance |
 | Retention/diagnostics | Per-category eligibility/duration, audit/events, privacy/applicability and recipients | Lifecycle/security/operations acceptance |
-| Backups/recovery | Storage/coverage/consistency, RPO/RTO and isolated drill plan | ASM-04/DEP-05/GAP-D04; M-03 design and actual restoration before M-09 |
 | Delivery/dependencies | Actual notification/provider conditions, runtime/license compatibility and solo workload | GAP-D02/D03/D08; dependent design and release checks |
 | Upgrade/reconciliation | Failed-change recovery, old grants/deleted data, pending external effects and data compatibility | Before affected maintenance/recovery acceptance |
 
@@ -484,7 +419,6 @@ scope or extra paid service is silently assumed.
 | QSR-D01–D04 | Initial deployment/resource direction, proposed measurable quality; EIF-D interaction contracts |
 | QSR-D05–D07 | DEC-028/024/025/026/019, credential constraints; ACC-D/PDF-D/AFO-D and conditional execution rules |
 | QSR-D08/D09 | DEC-023/027/022 and proposed integrity/retention detail; BRL-D/APP-D/PRP-D/EGC-D invariants |
-| QSR-D10–D12 | DEC-017/GAP-D04 plus proposed restored-access refinement; required data/operation recovery coverage |
 | QSR-D13/D14 | DEC-017/018/028 and proposed operational/change refinements; AFO-D09–D12 and actual guides |
 
 Use the [requirement template](17-Software-Requirements-Specification.md#requirements-specification-requirements-specification), maintain
@@ -494,15 +428,13 @@ and real inspection outcomes in [Review Findings](../06-Validation-And-Traceabil
 - [ ] Reconcile provisional IDs, risk-based priorities and exact source references.
 - [ ] Review scope-derived invariants separately from proposed quality/control detail.
 - [ ] Decide quantitative targets with workload/method/boundaries and realistic evidence.
-- [ ] Complete permission, failure, lifecycle, backup and restored-access policies.
 - [ ] Reconcile all domain criteria and actual provider/resource findings.
 - [ ] Retain actual controlled verification and restoration evidence before dependent readiness acceptance.
 - [ ] Record reviewed revision, owner decisions and release blockers; no planned result becomes Pass.
 
 **Current outcome:** Proposed quality specification. No QSR candidate, numerical
 target, security certification, legal compliance claim or recovery result is accepted
-by this revision. M-02 and later readiness milestones remain pending. No load,
-security, backup, restoration, cleanup or production change is executed here.
+by this revision. M-02 and later readiness milestones remain pending.
 
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-9-diagram-maintenance"></a>
 <details>
@@ -513,7 +445,6 @@ security, backup, restoration, cleanup or production change is executed here.
 | Diagram | Source | SVG | PNG |
 | --- | --- | --- | --- |
 | Quality evidence areas | [Graphviz](../../Diagrams/Quality-Evidence-Map.dot) | [SVG](../../Diagrams/Quality-Evidence-Map.svg) | ![quality evidence map](../../Diagrams/Quality-Evidence-Map.png) |
-| Recovery evidence roadmap | [PlantUML](../../Diagrams/Recovery-Evidence-Roadmap.puml) | [SVG](../../Diagrams/Recovery-Evidence-Roadmap.svg) | ![recovery evidence roadmap](../../Diagrams/Recovery-Evidence-Roadmap.png) |
 
 Keep sources, captions and renders synchronized. Follow the
 [diagram guide](../../Diagrams/Diagram-Catalog.md); inspect readable labels/arrows and verify
@@ -556,8 +487,8 @@ Current target selection is recorded by [Q-D25](https://github.com/Farhad-V/Web-
 | Capacity / QSR-D02 | Define user activity, concurrent requests/jobs, data/file/repository volumes, growth interval and saturation outcome separately. | Actual CPU/memory/disk/network capacity and competing workloads; initial 10 users is not 10 concurrent jobs or verified capacity. | Q-D24/Q-D25 and GAP-D01/D10 before dependent capacity commitments. |
 | Usability/accessibility / QSR-D03 | Select tasks, supported clients/viewports/input modes and applicable accessibility checks; define task success/error measurement. | Actual target-user/client needs and a justified standard/level selection; no conformance claim made. | Q-D25 before affected quality acceptance. |
 | Availability / QSR-D04 | Define covered paths, observation interval, usable/unavailable/degraded states and maintenance treatment before choosing a ratio. | Dependency/outage assumptions and actual operating capacity/coverage. | Q-D25 before availability acceptance. |
-| Data loss / QSR-D11 | Define loss event, business-consistent recovery point, tolerable lost information and RPO unit/boundary. | Backup coverage/storage findings and business loss tolerance; backup existence alone is insufficient. | Q-D26/GAP-D04 before recovery-target acceptance. |
-| Recovery time / QSR-D11/D12 | Define timing start/end and usable core workflows, restored access and external-state reconciliation required at completion. | Solo restoration work, actual storage/access and later isolated restore measurements. No duration promised. | Q-D26 before target acceptance; actual restore evidence before readiness. |
+| Recovery time / QSR-D11/D12 | Define timing start/end and usable core workflows, restored access and external-state reconciliation required at completion. |No duration promised. | Q-D26 before target acceptance; actual restore evidence before readiness. |
+
 
 Farhad coordinates each decision. Record the actual agreed value, unit, environment/workload, rationale, source/date and affected criteria in the primary record when established. Do not replace TBD with an unverified industry default or mark these contracts as satisfied criteria.
 
@@ -571,7 +502,7 @@ Farhad coordinates each decision. Record the actual agreed value, unit, environm
 
 Use the [recorded server snapshot](../01-Process-And-Approach/01-Feasibility-Study.md#process-and-approach-02-feasibility-study--id-server-observation-2026-11-01) when refining QSR-D01/D02 and QSR-D10–D12. Allocation is 2 vCPU / 4 GB RAM / 40 GB local disk; the supplied low-load guest output showed about 2.8 GiB available RAM and 30 G available on `/`, with Nginx/MySQL/PHP and an existing Laravel deployment. These observations replace unknown inventory inputs, not missing workload/threshold decisions.
 
-Do not convert these quantities into concurrency, request latency, upload quota, availability percentage or recovery promises. Account for existing and proposed workloads, storage growth and temporary processing demand. Backup destination and actual restoration remain unverified. Q-D24–Q-D27 retain the remaining actions; target decision contracts and owner acceptance gates above still apply.
+Do not convert these quantities into concurrency, request latency, upload quota, availability percentage or recovery promises. Account for existing and proposed workloads, storage growth and temporary processing demand. Q-D24–Q-D27 retain the remaining actions; target decision contracts and owner acceptance gates above still apply.
 
 </details>
 
@@ -595,11 +526,3 @@ Use the [current record rules](15-Requirement-Priority-And-Readiness.md#current-
 [Selected answer and remaining evidence](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d26). Apply this policy to the MVP slice; the original criteria above remain subject to their [current dispositions](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/criterion-dispositions.csv).
 
 <a id="requirements-specification-quality-security-and-recovery-requirements--heading-november-1-2026--q-d26-backup-setup-clarification"></a>
-<details>
-<summary>Dated supporting record: November 1, 2026 — Q-D26 Backup Setup Clarification</summary>
-
-## November 1, 2026 — Q-D26 Backup Setup Clarification
-
-The owner confirmed backups have not been set up. Treat recovery as an unfulfilled prerequisite, not a merely unreported successful arrangement. Proposed coverage/retention/RPO/RTO remain proposals; independent destination, key access, schedule and consistent usable restoration still need actual setup/evidence at their gates. Neither free server disk nor the observed dpkg backup timer satisfies application recovery. This clarification makes no purchase, configures nothing and does not claim provider-account backup settings were inspected.
-
-</details>

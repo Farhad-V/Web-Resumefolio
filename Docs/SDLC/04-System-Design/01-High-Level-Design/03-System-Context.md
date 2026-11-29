@@ -14,7 +14,8 @@ Resumefolio supports invited users preparing and tracking professional materials
 | Employer / share recipient | View selected published materials and retrieve eligible files or PDFs | Access is link-scoped under current sharing policy; viewer context does not establish a named employer identity or workspace membership |
 | Repository collaborator | Perform permitted Git operations and work with repository issues and Kanban | Requires current Core entitlement and the applicable ProjectForge grant; issue authority does not imply Git write permission |
 | Administrator | Manage admission, accounts and authorized operational metadata | Administrative duties do not confer unrestricted access to private content or repository operations |
-| Operator / maintainer | Deploy verified candidates, supervise jobs, monitor health and perform protected backup/restore procedures | Uses explicitly authorized operational access; deployment and recovery privileges remain distinct from product roles |
+| Operator / maintainer | Deploy verified candidates, supervise jobs and monitor health using authorized access. | Uses explicitly authorized operational access; deployment and recovery privileges remain distinct from product roles |
+
 
 The actor initiating a request and the service carrying it are different identities. Core forwarding a request to ProjectForge must preserve the required user context rather than replacing user authorization with broad service trust.
 
@@ -70,7 +71,8 @@ Personal mail/calendar, AI, advanced repository review/releases, general Sprints
 | Core-to-ProjectForge scoped API | Authenticated caller, permitted scope, current user entitlement and local resource grant | Service credentials alone cannot authorize arbitrary user content or repository actions |
 | ProjectForge-to-Core status check | Narrow service authority for current identity/entitlement status | Status access does not grant access to Core content |
 | Native Git transport | Applicable Git credentials, current entitlement and repository/action grant | Browser/API success is not proof of Git transport permission or interoperability |
-| Operational access | Explicit deployment, monitoring, backup or recovery privileges | Keep keys and private content protected and record bounded operational evidence |
+| Operational access | Explicit deployment and monitoring privileges. | Keep keys and private content protected and record bounded operational evidence |
+
 
 Revocation must be evaluated under the selected contract, including applicable active-context, direct-path and cache/range behavior. Already delivered or downloaded bytes cannot be recalled. Do not promise retroactive erasure of a recipient's copy when a publication or share is withdrawn.
 
@@ -88,7 +90,7 @@ Detailed command preconditions, payloads, response codes, idempotency and reconc
 
 Core and ProjectForge remain independently owned even when deployed on one host. A ProjectForge failure affects repository capabilities and must not be represented as a successful repository operation. Core entitlement unavailability can block protected ProjectForge work because current authority cannot be established. Do not substitute stale or broad service authority to conceal that failure.
 
-Transactional mail failures must be visible and handled under the owning delivery/retry policy; a successful local business commit does not prove delivery. Background processing uses durable owner-local work records where required. Host or storage failure can affect both applications under initial colocation, so isolated recovery must cover related records, private bytes and repositories.
+Transactional mail failures must be visible and handled under the owning delivery/retry policy; a successful local business commit does not prove delivery. Background processing uses durable owner-local work records where required.
 
 Avoid promising complete service independence or automatic failover from a logical boundary diagram. Record and test actual dependency behavior in [Integration & Interfaces](07-Integration-And-Interfaces.md), [Security Architecture](10-Security-Architecture.md) and [Non-Functional Strategy](11-Non-Functional-Strategy.md).
 
@@ -101,6 +103,7 @@ Avoid promising complete service independence or automatic failover from a logic
 | Separate service and user authority | Wrong scope/user/resource, revoked entitlement and unavailable status authority | [API specification](../03-Low-Level-Design/05-API-Specification.md) |
 | Repository-specific authority | Actual authorized/denied Git transfers and issue/board operations with distinct grants | [Components](05-Components.md) |
 | Observable dependency failures | Lost responses, retries, mail failure and interrupted durable work | [Integration & Interfaces](07-Integration-And-Interfaces.md) |
-| Recoverable ownership boundaries | Isolated restoration of records, artifacts and Git storage | [Deployment Architecture](09-Deployment-Architecture.md) |
+| Recoverable ownership boundaries | Independent credentials, databases, private paths and retained references. | [Deployment Architecture](09-Deployment-Architecture.md) |
+
 
 Use the [SRS](../../02-Requirements-Engineering/01-Software-Requirements-Specification/README.md) for governing requirements, [System Analysis](../../03-System-Analysis/01-System-Context-And-Gap-Analysis.md) for logical context and domain inputs, and the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) for exact criterion identifiers and evidence. These are planned verification obligations; this chapter does not claim that runtime checks have passed.

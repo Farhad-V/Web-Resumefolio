@@ -52,7 +52,7 @@ Network services, package installation and credential provisioning require their
 | Native Git | Actual engine/transport and private test repositories with allowed/denied grants | Mock JSON/API success is not native client interoperability |
 | SMTP | Controlled invitation/recovery delivery and failure behavior | Development log output is not delivery evidence |
 | Diagnostics | Safe debug/error settings and bounded structured fields | No credentials/private payloads in samples, logs or shared evidence |
-| Backup/restore preparation | Intended protected facility and isolated target documented | Setup alone does not pass demonstrated restore/release gates |
+
 
 Use [Configuration and Environment](../04-System-Design/03-Low-Level-Design/09-Configuration-And-Environment.md), [Database Design](../04-System-Design/03-Low-Level-Design/04-Database-Design.md) and [Security Implementation](../04-System-Design/03-Low-Level-Design/08-Security-Implementation.md) for constraints. No new queue/cache provider, vault, host purchase or unsupported numerical limit is selected here.
 

@@ -53,7 +53,6 @@ Personal mail and calendar connections, AI, automatic translation, automatic sub
 ## Constraints and dependencies
 
 - Core and ProjectForge have distinct authority and data ownership. Their integration depends on current authentication and grant checks.
-- Private MVP media uses the existing Resumefolio server. Verify host resources, service isolation and usable backups before production use.
 - Invitation and recovery depend on verified system mail delivery. Employer access depends on keeping the publication and selected files protected after revocation.
 - Follow the [feasibility and risk assessment](03-Feasibility-And-Risk-Assessment.md) for evidence and open dependencies. Technical choices and implementation contracts are recorded in the [architecture decisions](../04-System-Design/ADR/Decision-Index.md).
 
@@ -71,6 +70,7 @@ Use the [project management plan](02-Project-Management-Plan.md) to record scope
 | Publication is explicit and limited | An invited user creates an independent resume, publishes the intended revision and shares only selected artifacts. Revocation prevents later access. |
 | Submitted history remains intact | The exact captured materials stay available after later profile and resume changes. Other users cannot retrieve the application. |
 | ProjectForge collaboration works within current grants | A permitted Git client and collaborator complete the selected operations. Unauthorized operations and stale issue changes are denied without overwriting newer work. |
-| Release and recovery are supportable | Record the candidate, supported interfaces, verification results, unresolved risks and successful isolated recovery evidence. |
+| Release and recovery are supportable | Verified deployment and compatible code rollback. |
+
 
 The [requirements traceability matrix](../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) tracks applicable criteria, design ownership and verification status.

@@ -25,7 +25,7 @@ D --> F : serve only authorized bytes
 P --> Y : simple external embedded playback
 note bottom of F
  Private uploaded videos are not sent to YouTube.
- Backups cover bytes and protected references.
+ Retained references protect owned bytes.
  No heavyweight transcoding or in-product editor.
 end note
 @enduml

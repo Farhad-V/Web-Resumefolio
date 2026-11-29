@@ -6,7 +6,7 @@
 
 Deliver the selected MVP through small, demonstrable increments with exact acceptance checks and recorded outcomes. Refine analysis/design as the selected capability needs it, implement within its owning boundaries, verify behavior and use feedback to select the next work.
 
-**Recorded position:** Sprint 01 planning is proposed, with scope/host/readiness as the candidate goal and isolated setup allocated to Sprint 02. The current review records product work as not started and tests as not executed. Sprint 02 is not started. Completing design documents or this overview does not change those implementation facts.
+**Recorded position:** Sprint 01 is accepted and complete. Sprint 02 is in progress: isolated Docker setup (#37) is accepted; transactional SMTP (#5) remains open.
 
 Use linked work items for detailed execution evidence and owning documents for authoritative requirements, contracts and procedures. Avoid conflicting status and fictional progress.
 
@@ -16,7 +16,7 @@ Use linked work items for detailed execution evidence and owning documents for a
 | --- | --- |
 | Core | Invited access, professional materials, explicit selected updates/publication, private files/PDF, protected sharing and manual application/exact submission history |
 | ProjectForge | Independent scoped integration, actual Git permissions/transfers/history, issues and simple Kanban |
-| Supporting operations | Isolated setup/builds, security, resource policy, diagnostics, protected backups and demonstrated restore |
+| Supporting operations | Isolated setup/builds, security, resource policy, diagnostics, compatible code rollback |
 | Deferred | Personal mail/calendar, AI, advanced review/releases, general Sprints and user workflow/deployment execution are not unfinished MVP features |
 
 The development process may use sprint records and developer CI/CD without enabling those deferred product features. Preserve selected [architecture decisions](../04-System-Design/ADR/Decision-Index.md) and [accepted scope](../01-Project-Planning/01-Project-Charter.md#mvp-scope).
@@ -56,7 +56,7 @@ For each selected item, record goal/outcome, issue link, criterion, owner/module
 | Core/ProjectForge boundary | Current actor/entitlement/local grants and actual allowed/denied native Git behavior at mandatory G2 before dependent enablement |
 | Presentation/history | Explicit selected apply, separate publication and exact preserved actual materials |
 | Private sharing/files | Current direct-delivery policy, selected language/artifacts and resource/retention controls |
-| Integrated quality/recovery | Applicable workload, accessibility, operating and isolated restore evidence on an identified candidate |
+| Integrated quality/recovery | Applicable workload, accessibility, operating evidence on an identified candidate |
 | Stable release/deployment | Exact accepted scope, release gates, compatible rollout/rollback and smoke/recovery evidence under the deployment plan |
 
 Exact gate definitions and criterion applicability remain in ADR-006, the selected baseline references and RTM. This summary does not redefine G1–G6 or promote a proposed check to accepted status. A working mock or a rendered flow cannot prove real transport, persistence, private bytes or restoration.
@@ -82,11 +82,11 @@ Use the existing sprint review vocabulary consistently. Record actual checks/obs
 - [Sprint Review](Sprints/Sprint-01/02-Sprint-Review.md)
 - [Sprint Retrospective](Sprints/Sprint-01/03-Sprint-Retrospective.md)
 
-Item evidence is linked from the Sprint Backlog and Review. Review records the accepted preparatory outcome; Retrospective records the agreed reporting improvement. Sprint 02 planning is next; product implementation has not started.
+Item evidence is linked from the Sprint Backlog and Review. Review records the accepted preparatory outcome; Retrospective records the agreed reporting improvement. Sprint 02 setup is accepted; transactional SMTP remains in progress.
 
 ## Sprint 02
 
-**Proposed; not started.** Candidate goal: isolated setup for both applications with transactional SMTP and backup prerequisites (#37, #5, #6). Confirm actual prerequisites after Sprint 01 review; the allocation is not a start or completion claim.
+**In progress.** Selected work: isolated local setup (#37, accepted) and transactional SMTP (#5, pending real delivery).
 
 - [Sprint Planning](Sprints/Sprint-02/01-Sprint-Planning.md)
 - [Sprint Review](Sprints/Sprint-02/02-Sprint-Review.md)
@@ -117,7 +117,7 @@ This is the same proposed allocation as the GitHub [Sprint Backlog](https://gith
 | Sprint | Proposed goal | Candidate issues |
 | --- | --- | --- |
 | 01 | Scope, host and readiness | [#1](https://github.com/Farhad-V/Web-Resumefolio/issues/1), [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2), [#7](https://github.com/Farhad-V/Web-Resumefolio/issues/7), [#8](https://github.com/Farhad-V/Web-Resumefolio/issues/8), [#9](https://github.com/Farhad-V/Web-Resumefolio/issues/9) |
-| 02 | Isolated setup, SMTP and backup prerequisites | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37), [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5), [#6](https://github.com/Farhad-V/Web-Resumefolio/issues/6) |
+| 02 | Isolated setup, SMTP | [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37), [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) |
 | 03 | Invited identity and authentication | [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10) |
 | 04 | Resource admission and early Git security spike | [#41](https://github.com/Farhad-V/Web-Resumefolio/issues/41), [#38](https://github.com/Farhad-V/Web-Resumefolio/issues/38) |
 | 05 | Workspace, profile, resume and private media | [#11](https://github.com/Farhad-V/Web-Resumefolio/issues/11), [#12](https://github.com/Farhad-V/Web-Resumefolio/issues/12), [#13](https://github.com/Farhad-V/Web-Resumefolio/issues/13) |

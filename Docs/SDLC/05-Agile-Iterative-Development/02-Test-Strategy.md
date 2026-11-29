@@ -18,7 +18,8 @@ Verify selected MVP behavior on an identifiable candidate using the test level t
 | Native Git / storage / mail | Evaluated actual facilities with controlled credentials/data | Full product acceptance or recovery without matching checks |
 | End-to-end journey | Invited owner/recipient/collaborator task and meaningful normal/failure states | Every internal invariant or whole-standard conformance from one happy path |
 | Accessibility/usability | Actual configured complete-path assessment and real observations where conducted | Fabricated findings, automated-only conformance or technical effect proof from a clickthrough |
-| Operational/recovery | Candidate rollout, compatible rollback and isolated record/byte/Git restoration | Reliability solely from a successful backup job or process health signal |
+| Operational/recovery | Candidate rollout, compatible rollback | Verify actual rollout and compatible code rollback. |
+
 
 Use [LLD Unit Test Design](../04-System-Design/03-Low-Level-Design/10-Unit-Test-Design.md) for planned UT-01–UT-16 and companion real-boundary checks. Local UT/QA case labels are not replacement acceptance requirement IDs.
 
@@ -32,9 +33,9 @@ Use [LLD Unit Test Design](../04-System-Design/03-Low-Level-Design/10-Unit-Test-
 | Resource/concurrency | Simultaneous invitation use, stale writes, quota reservations, same-key writes and payload mismatch |
 | Partial effects | Lost response after commit, worker interruption, pending references and truthful uncertain outcomes |
 | Real repository work | Native allowed/denied transfers, exact file/history revision, issue/board grants and stable identity |
-| Restore/change | Consistent records/digests/Git, intended access and safe pending work before replay/cleanup |
+| Change compatibility | Consistent records/digests/Git, intended access and safe pending work before replay/cleanup |
 
-Choose cases from exact accepted/selected criteria and observed change impact. Do not invent workload, latency, RPO/RTO or coverage-percentage thresholds to declare success. Resolve missing inputs as named gaps.
+Choose cases from exact accepted/selected criteria and observed change impact. Do not invent workload, latency or coverage-percentage thresholds to declare success. Resolve missing inputs as named gaps.
 
 ## Test Evidence Lifecycle
 
@@ -50,7 +51,7 @@ Use isolated databases/private roots/repositories and synthetic actors with dist
 
 Use controllable clocks/identities for deterministic unit cases. Real concurrency tests need controlled competing operations and actual persisted outcomes, not only sequential fake calls. Preserve exact artifact fixtures/digests and identify revision/language/temporal context.
 
-Control mail/external effects and restore isolation. Do not send unintended messages, mutate live repositories or replay production work to make a test appear realistic. Exclude credentials/private payloads from evidence. Record actual client/browser/assistive configuration rather than a timeless “current stable” label.
+Control mail/external effects and isolate test data. Do not send unintended messages, mutate live repositories or replay production work to make a test appear realistic. Exclude credentials/private payloads from evidence. Record actual client/browser/assistive configuration rather than a timeless “current stable” label.
 
 ## Defect, Retest and Closure Rules
 
@@ -108,11 +109,11 @@ These are planned examples. The criterion register supplies the complete accepta
 | QA-04 | MVP-AC03, MVP-AC04 | Exercise the planned Git operations using test repositories and personas with separate read and write grants. Then disable one test account. | Operations follow current entitlement and repository grants, including after disablement. |
 | QA-05 | MVP-AC05 | Generate a representative English/German PDF and review text, fonts and page flow. | Accents, selected language, readable layout and page flow are preserved. |
 | QA-06 | MVP-AC10 | Move a test issue through the board with an authorized actor. Repeat with an outdated version. | A valid move retains issue identity. The stale request reports a conflict and preserves the later state. |
-| QA-07 | MVP-AC08 | Restore a test backup into an isolated environment. Compare selected record and file digests, repository references and access state. | The expected data and access rules are restored and external work does not replay. |
+| QA-07 | MVP-AC08 |Compare selected record and file digests, repository references and access state. | The expected data and access rules are restored and external work does not replay. |
 | QA-08 | MVP-AC07 | Exercise concurrent storage admission using synthetic data near the configured limits. | Reservations enforce the applicable ceilings and existing committed data remains intact. |
 
 ### Execution and release evidence
 
 Record candidate revision, environment, case and criterion IDs, observed outcome, evidence link and follow-up issue. Use **passed**, **failed**, **blocked** or **not executed**. A defect report includes the expected and observed result, reproduction context, impact and the check to rerun. Keep credentials and personal data out of evidence.
 
-Before stable release, review candidate test results, applicable security and authorization cases, restore and rollback evidence, and unresolved issues against the [deployment plan](../06-Deployment-Release/01-Deployment-Plan.md). A sprint review records its own conclusion separately from release readiness.
+Before stable release, review candidate test results, applicable security and authorization cases, compatible rollback evidence, and unresolved issues against the [deployment plan](../06-Deployment-Release/01-Deployment-Plan.md). A sprint review records its own conclusion separately from release readiness.

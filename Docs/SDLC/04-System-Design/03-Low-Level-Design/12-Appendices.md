@@ -157,7 +157,6 @@ Every embedded view is linked to a local dark SVG with a PNG alternative. UML so
 | interaction essential realization | [Source](Diagrams/API/interaction-essential-realization.puml) | [SVG](Diagrams/API/interaction-essential-realization.svg) | [PNG](Diagrams/API/interaction-essential-realization.png) |
 | interaction essential use cases | [Source](Diagrams/API/interaction-essential-use-cases.puml) | [SVG](Diagrams/API/interaction-essential-use-cases.svg) | [PNG](Diagrams/API/interaction-essential-use-cases.png) |
 | interaction git execution deployment | [Source](Diagrams/API/interaction-git-execution-deployment.puml) | [SVG](Diagrams/API/interaction-git-execution-deployment.svg) | [PNG](Diagrams/API/interaction-git-execution-deployment.png) |
-| interaction isolated recovery | [Source](Diagrams/API/interaction-isolated-recovery.puml) | [SVG](Diagrams/API/interaction-isolated-recovery.svg) | [PNG](Diagrams/API/interaction-isolated-recovery.png) |
 | modularity essential before after | [Source](Diagrams/Modules/modularity-essential-before-after.puml) | [SVG](Diagrams/Modules/modularity-essential-before-after.svg) | [PNG](Diagrams/Modules/modularity-essential-before-after.png) |
 | modularity essential encapsulation | [Source](Diagrams/Modules/modularity-essential-encapsulation.puml) | [SVG](Diagrams/Modules/modularity-essential-encapsulation.svg) | [PNG](Diagrams/Modules/modularity-essential-encapsulation.png) |
 | modularity essential layers | [Source](Diagrams/Modules/modularity-essential-layers.puml) | [SVG](Diagrams/Modules/modularity-essential-layers.svg) | [PNG](Diagrams/Modules/modularity-essential-layers.png) |
@@ -190,7 +189,6 @@ Every embedded view is linked to a local dark SVG with a PNG alternative. UML so
 | persistence essential deletion | [Source](Diagrams/Data/persistence-essential-deletion.puml) | [SVG](Diagrams/Data/persistence-essential-deletion.svg) | [PNG](Diagrams/Data/persistence-essential-deletion.png) |
 | persistence essential invalidation | [Source](Diagrams/Data/persistence-essential-invalidation.puml) | [SVG](Diagrams/Data/persistence-essential-invalidation.svg) | [PNG](Diagrams/Data/persistence-essential-invalidation.png) |
 | persistence essential read | [Source](Diagrams/Data/persistence-essential-read.puml) | [SVG](Diagrams/Data/persistence-essential-read.svg) | [PNG](Diagrams/Data/persistence-essential-read.png) |
-| persistence essential recovery | [Source](Diagrams/Data/persistence-essential-recovery.puml) | [SVG](Diagrams/Data/persistence-essential-recovery.svg) | [PNG](Diagrams/Data/persistence-essential-recovery.png) |
 | persistence essential write | [Source](Diagrams/Data/persistence-essential-write.puml) | [SVG](Diagrams/Data/persistence-essential-write.svg) | [PNG](Diagrams/Data/persistence-essential-write.png) |
 | persistence protected cache flow | [Source](Diagrams/Data/persistence-protected-cache-flow.puml) | [SVG](Diagrams/Data/persistence-protected-cache-flow.svg) | [PNG](Diagrams/Data/persistence-protected-cache-flow.png) |
 | presentation essential components | [Source](Diagrams/Detailed/presentation-essential-components.puml) | [SVG](Diagrams/Detailed/presentation-essential-components.svg) | [PNG](Diagrams/Detailed/presentation-essential-components.png) |
@@ -261,7 +259,7 @@ Keep required business identity and authority explicit: independent drafts, immu
 
 For an implementation slice, identify exact requirement/criterion, selected decision, module/operation, inputs, current authority, version/request identity, local/remote effects and normal/failure outcomes. Link the actual schema/API/configuration provision and planned verification level.
 
-For executed evidence, record candidate/build, environment, fixtures/data versions, actual checks and observed results with limitations. Use real database/concurrency, native Git, private delivery and isolated restore where their guarantees depend on the actual facility. Unit fakes and diagram renders cannot establish those boundaries.
+For executed evidence, record candidate/build, environment, fixtures/data versions, actual checks and observed results with limitations. Use real database/concurrency, native Git, private delivery where their guarantees depend on the actual facility. Unit fakes and diagram renders cannot establish those boundaries.
 
 Preserve stable record anchors and update inbound links when moving/consolidating content. Update HLD/LLD, UI/UX, source/renders and exact RTM traces together for consequential changes. Record unresolved inputs/gates explicitly; add no documentary update dates or fabricated implementation/test findings.
 
@@ -1412,7 +1410,7 @@ Workflow coordination and its adapter belong in the trusted application. Any eva
 
 ##### IA-06 — Operating templates and release metadata
 
-Review web/process-supervision/scheduling, private-storage, configuration and backup/recovery templates with the release. Templates identify required keys and prerequisites without real secret values. Actual effective configuration, permission grants and facilities require deployment verification.
+Templates identify required keys and prerequisites without real secret values. Actual effective configuration, permission grants and facilities require deployment verification.
 
 These IA labels are local design locators, not product requirements. Physical placement is owned by the [deployment view](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md): the trusted environment may host several artifacts/processes; native Git/executor placement remains evaluated separately; independent recovery needs its own failure-domain coverage.
 
@@ -1459,7 +1457,7 @@ Never commit real OAuth/client credentials, database passwords, encryption/recov
 
 Preserve transactional domain state, command/attempt identities, committed pending intent, native repository state, private artifact bytes, publication/submission manifests and restricted operational evidence outside replaceable application release directories. Do not clear them through a generic clean/build script.
 
-Runtime dispatch state may be reconstructible only if the chosen durable intent/identity design supports it. Do not classify all queues as disposable when unresolved sends/workflows/deployments depend on their records. Backup coverage and restoration retain actual authority/external reconciliation as defined in [operating recovery](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md).
+Runtime dispatch state may be reconstructible only if the chosen durable intent/identity design supports it. Do not classify all queues as disposable when unresolved sends/workflows/deployments depend on their records.
 
 <a id="design-record-03-component-and-module-design-02-implementation-view-and-artifacts-md--heading-generatedmanual-ownership"></a>
 
@@ -1481,7 +1479,7 @@ For an actual release record: source revision and dirty-state disposition; relev
 
 No manifest field should claim a hash, passing test or approval that was not actually produced. Final manifest format and signing/provenance mechanism need a justified implementation decision. Record what the selected mechanism actually verifies, rather than treating a checksum as authorization or origin assurance.
 
-Promote only the identified evaluated artifact through [deployment procedures](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md). Control incompatible in-flight workers/jobs, preserve operating data and reconcile external effects. An application artifact rollback is not an automatic database restore or an undo of sent mail, updated refs or a target deployment.
+Promote only the identified evaluated artifact through [deployment procedures](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-04-deployment-topology-nodes-and-networks-md). Control incompatible in-flight workers/jobs, preserve operating data and reconcile external effects.
 
 <a id="design-record-03-component-and-module-design-02-implementation-view-and-artifacts-md--heading-6-verification-and-completion"></a>
 
@@ -2537,9 +2535,6 @@ Current MVP figures replace the former common-product boundary. Future and histo
 - ![persistence-essential-read.png](Diagrams/Data/persistence-essential-read.svg)
 - [persistence-essential-read.puml](Diagrams/Data/persistence-essential-read.puml)
 - [persistence-essential-read.svg](Diagrams/Data/persistence-essential-read.svg)
-- ![persistence-essential-recovery.png](Diagrams/Data/persistence-essential-recovery.svg)
-- [persistence-essential-recovery.puml](Diagrams/Data/persistence-essential-recovery.puml)
-- [persistence-essential-recovery.svg](Diagrams/Data/persistence-essential-recovery.svg)
 - ![persistence-essential-write.png](Diagrams/Data/persistence-essential-write.svg)
 - [persistence-essential-write.puml](Diagrams/Data/persistence-essential-write.puml)
 - [persistence-essential-write.svg](Diagrams/Data/persistence-essential-write.svg)
@@ -2579,6 +2574,3 @@ Current MVP figures replace the former common-product boundary. Future and histo
 - ![interaction-git-execution-deployment.png](Diagrams/API/interaction-git-execution-deployment.svg)
 - [interaction-git-execution-deployment.puml](Diagrams/API/interaction-git-execution-deployment.puml)
 - [interaction-git-execution-deployment.svg](Diagrams/API/interaction-git-execution-deployment.svg)
-- ![interaction-isolated-recovery.png](Diagrams/API/interaction-isolated-recovery.svg)
-- [interaction-isolated-recovery.puml](Diagrams/API/interaction-isolated-recovery.puml)
-- [interaction-isolated-recovery.svg](Diagrams/API/interaction-isolated-recovery.svg)

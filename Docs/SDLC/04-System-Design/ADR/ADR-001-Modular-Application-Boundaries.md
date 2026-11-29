@@ -46,7 +46,7 @@ Independent systems add identity, API and native Git compatibility/failure oblig
 | Scoped repository integration | Wrong caller/actor/scope, revoked grants/entitlement, unavailable authority and real Git-client behavior |
 | Publication/history integrity | Explicit selected update/publication and exact retained submitted materials after later changes |
 | Truthful recovery | Lost responses, repeated commands, interrupted durable work and protected references remain attributable |
-| Operational fit | Representative combined workload and isolated restore of records/private artifacts/Git state |
+| Operational fit | Representative combined workload of records/private artifacts/Git state |
 
 Use [LLD Traceability](../03-Low-Level-Design/11-Traceability.md) and the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) for exact criteria and candidate-specific results. No test pass, risk closure or capacity claim follows from completing this record.
 
@@ -167,9 +167,9 @@ Actual package layout, signatures, data schema/constraints, runtime facilities a
 
 **Costs and risks:** boundary erosion through shared models, circular dependencies, oversized shared helpers, accidental permission inheritance and shared-host resource/failure contention. Module contracts require review and implementation checks. Independent scaling/release remains limited until facilities are separated deliberately.
 
-**Required mitigations:** review dependency direction and ownership, keep adapters scoped, validate coherent transactions/reference guards, reconstruct current authority in jobs, observe combined workloads and preserve isolated recovery. See [modularity guidance](../03-Low-Level-Design/02-Module-Breakdown.md#design-record-03-component-and-module-design-01-modularity-dependencies-and-encapsulation-md), [runtime](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-03-process-view-concurrency-and-runtime-behavior-md), [quality trade-offs](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md) and [security](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md).
+See [modularity guidance](../03-Low-Level-Design/02-Module-Breakdown.md#design-record-03-component-and-module-design-01-modularity-dependencies-and-encapsulation-md), [runtime](../01-High-Level-Design/14-Appendices.md#design-record-01-software-architecture-03-process-view-concurrency-and-runtime-behavior-md), [quality trade-offs](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-01-quality-attributes-and-design-trade-offs-md) and [security](../01-High-Level-Design/14-Appendices.md#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md).
 
-This proposal establishes neither safe execution capacity, provider/native-client interoperability, redundant availability nor configured backups. The existing demo is not accepted as a compatible legacy foundation, and legacy migration remains outside the recorded Version 1 scope.
+The existing demo is not accepted as a compatible legacy foundation, and legacy migration remains outside the recorded Version 1 scope.
 
 <a id="design-record-07-design-decisions-adr-001-modular-application-boundaries-md--heading-5-validation-and-owner-disposition"></a>
 

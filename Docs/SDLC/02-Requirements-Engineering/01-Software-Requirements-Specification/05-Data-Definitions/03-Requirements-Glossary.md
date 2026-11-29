@@ -159,7 +159,6 @@ not allocate requirement identifiers or change accepted status conventions.
 | Data dictionary | Definitions of information meaning and applicable rules | Not the physical database schema |
 | Source of truth | Authoritative record for a particular piece of information | It must be identified per context; do not infer one global owner for all data |
 | Audit record | Record of a defined sensitive or administrative operation | Events, visibility, retention and integrity behavior require explicit rules |
-| Backup / recovery | Protected copy / process of restoring usable service and information | Backup existence does not demonstrate recovery |
 | RPO / RTO | Recovery-point / recovery-time objectives for an evaluated scenario | No numerical target or achieved recovery performance is assigned here |
 | Conceptual subject / element | Information group / a particular semantic property or relationship used in requirements | Neither necessarily maps one-to-one to a table or mandatory stored field |
 | Requiredness / validation | Conditions requiring a value / conditions defining its validity and rejected/incomplete outcome | Examples and placeholder metadata do not establish required fields or constraints |
@@ -168,9 +167,7 @@ not allocate requirement identifiers or change accepted status conventions.
 | Archive / unlink / logical deletion / reclamation | Different retirement actions affecting visibility, relationships or physical retained material | Do not assume soft deletion, cascade, indefinite retention or automatic quota release |
 | Quota / capacity | Configured permitted consumption / actual sustainable resource envelope under a workload | A configured limit does not prove capacity; units/accounting and concurrent work matter |
 | Recovery coverage / recovery point | Subjects/material needed for a scenario / selected recoverable state | A database copy alone may omit required files, Git metadata, keys or current provider state |
-| Restored access | Authority available after recovery and reconciliation | Old backups may contain obsolete memberships, enabled shares or pending side effects |
 | RPO | Permitted data-loss objective for a defined recovery scenario | Requires agreed event/point/measurement boundaries; no value or achieved result assigned |
-| RTO | Permitted time to a defined usable recovered state for a recovery scenario | Not merely process startup, file extraction or backup-job duration |
 | Quality scenario / workload | Stimulus-environment-response-measure contract / specified concurrent activity and data mix | Ten user accounts do not define concurrent load or a performance threshold |
 | Provisional reference / accepted baseline | Local draft navigation / actual reviewed owner disposition for an identified revision | A prefix, link, file count or commit alone establishes no acceptance |
 | Scenario path / execution evidence | Proposed normal/alternative/denied/failure/recovery example / actual later observed result | The SCN-D paths are unexecuted; a diagram or planned check is not a Pass |

@@ -151,7 +151,8 @@ Basis: Scope DEC-019/DEC-018/DEC-017 and existing security/recovery follow-up.
 | <a id="data-definitions-data-dictionary--id-workflow-run"></a>workflow-run — Run, result and outputs | One execution instance, state, results, logs and artifacts | Authorized run/output access with isolation and secret protection | States, cancellation, retries, resource accounting, retention, cleanup and failure evidence |
 | <a id="data-definitions-data-dictionary--id-file-policy"></a>file-policy — Upload/storage policy | Owner-configurable upload and storage consumption limits | Authorized platform configuration within actual infrastructure capacity | Units, quota scope, types, numerical defaults, changing limits and full-storage behavior |
 | <a id="data-definitions-data-dictionary--id-audit-event"></a>audit-event — Audit information | Record of specified sensitive/administrative operations | Audit visibility and mutation rights require explicit requirements | Events, actor/time/result fields, integrity, retention and access restrictions |
-| <a id="data-definitions-data-dictionary--id-backup-record"></a>backup-record — Backup/recovery information | Information needed to identify backup coverage and evaluate restoration | Authorized operational context; backup access must protect private data | Coverage, separation, schedules, retention, required configuration/keys, RPO/RTO and actual restoration checks |
+<a id="data-definitions-data-dictionary--id-backup-record"></a>
+
 
 Audit information is included as a definition topic for security/administration
 refinement, not a fully specified or newly accepted logging policy. No retention
@@ -176,7 +177,7 @@ automatic propagation or exact capture/versioning behavior.
 | Live resume to employer view | Only intended shared content is accessible; later saved changes may be reflected under explicit rules | Effective revision, session/revocation behavior and language/download rules |
 | Application to submitted materials | Preserve what was actually submitted; later source edits must not overwrite those copies | Capture evidence, included artifacts and correction/deletion/access rules |
 | PDF and other files | Direct retrieval follows the relevant authorization boundary | Exact association with live revisions or submitted artifacts, generation/replacement and lifecycle |
-| Backup to restored data | Recovery must later be demonstrated with integrity/consistency evidence | Coverage, access after restoration and achieved results against agreed targets |
+
 
 <a id="data-definitions-data-dictionary--heading-8-rules-to-complete-during-requirements-review"></a>
 ## 8. Rules to Complete During Requirements Review
@@ -422,7 +423,7 @@ not become default product fields by accident.
 
 **Conceptual form:** Outcome plus protected evidence/reference
 
-**Applies to / detail owner:** workflow-run, audit-event, backup-record; later engineering evidence
+
 
 **Validation/lifecycle decision still needed:** Actual versus planned state, expected/actual, truncation/access, candidate and limitations
 
@@ -452,19 +453,19 @@ not become default product fields by accident.
 
 **Conceptual form:** Recovery-event/point/coverage context
 
-**Applies to / detail owner:** backup-record and dependent data/artifacts/configuration
+
 
 **Validation/lifecycle decision still needed:** Consistent point, include/reconstruct/exclude decisions, required keys, isolation and restored access
 
-**Local ref. / element:** E24 — RPO/RTO measurement
+
 
 **Meaning:** Permitted data-loss and time-to-defined-usable-state objectives
 
 **Conceptual form:** Scenario-specific measure/unit/threshold
 
-**Applies to / detail owner:** backup-record and actual later recovery evidence
 
-**Validation/lifecycle decision still needed:** Owner-decided targets and measurement boundaries; backup frequency/job duration alone does not prove attainment
+
+
 
 For each adopted element, complete required/optional conditions, exact values or
 ranges, units/precision, examples and counterexamples, edit authority, state
@@ -509,7 +510,7 @@ All subjects retain the accepted scope basis recorded in sections 2–6.
 | Work planning: [project-board](#data-definitions-data-dictionary--id-project-board), [backlog-item](#data-definitions-data-dictionary--id-backlog-item), [task](#data-definitions-data-dictionary--id-task), [sprint-plan](#data-definitions-data-dictionary--id-sprint-plan) | [PKS-D](../03-Requirements-Specification/13-Projects-Kanban-And-Sprints.md#requirements-specification-projects-kanban-and-sprints); item/task/goal/plan meanings | [UC-D07](../04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-uc-d07) |
 | Git: [git-repository](#data-definitions-data-dictionary--id-git-repository), [git-reference](#data-definitions-data-dictionary--id-git-reference), [pull-request](#data-definitions-data-dictionary--id-pull-request), [repository-planning](#data-definitions-data-dictionary--id-repository-planning), [release-record](#data-definitions-data-dictionary--id-release-record) | [GIT-D](../03-Requirements-Specification/08-Git-Hosting-And-Collaboration.md#requirements-specification-git-hosting-and-collaboration); EIF-D06 real-client context | [UC-D09](../04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-uc-d09) |
 | Execution: [workflow-definition](#data-definitions-data-dictionary--id-workflow-definition), [workflow-run](#data-definitions-data-dictionary--id-workflow-run) | [YML-D](../03-Requirements-Specification/19-Yaml-Workflows-And-Cicd.md#requirements-specification-yaml-workflows-and-cicd); QSR-D07/D12 execution/restored effects | [UC-D10](../04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-uc-d10)  **After MVP.** |
-| Operations: [file-policy](#data-definitions-data-dictionary--id-file-policy), [audit-event](#data-definitions-data-dictionary--id-audit-event), [backup-record](#data-definitions-data-dictionary--id-backup-record) | [AFO-D](../03-Requirements-Specification/02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior) and [QSR-D](../03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements) | [UC-D11](../04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-uc-d11), [UC-D12](../04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-uc-d12) |
+| Operations: [file-policy](#data-definitions-data-dictionary--id-file-policy), [audit-event](#data-definitions-data-dictionary--id-audit-event) | [AFO-D](../03-Requirements-Specification/02-Administration-Files-And-Operational-Behavior.md#requirements-specification-administration-files-and-operational-behavior) and [QSR-D](../03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md#requirements-specification-quality-security-and-recovery-requirements) | [UC-D11](../04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-uc-d11), [UC-D12](../04-Scenarios-And-Models/02-User-Stories-And-Scenarios.md#scenarios-and-models-user-stories-and-scenarios--id-uc-d12) |
 
 Cross-cutting [BRL-D](../03-Requirements-Specification/04-Business-Rules-And-Data-Lifecycle.md#requirements-specification-business-rules-and-data-lifecycle),
 [DOM-D](../03-Requirements-Specification/05-Domain-Requirements-And-Constraints.md#requirements-specification-domain-requirements-and-constraints) and
@@ -556,7 +557,7 @@ Conceptual fields extend existing file/evidence/application concepts without all
 | --- | --- | --- |
 | LibraryItem | Stable identity, private owning user, supported content kind, admitted upload artifact or external YouTube URL, validation/availability state; no publication flag derived from upload | Core Files & Operations, MVP |
 | ResumeMediaReference | Resume/revision and selected LibraryItem identity; selection separate from upload, draft save and publication; disclose only through authorized selected resume | Core Presentation / Sharing, MVP |
-| PrivateMediaArtifact | Private same-server location known only to serving/storage adapters; actual type/size and quota accounting; protected references and backup coverage | Core Files & Operations, MVP |
+| PrivateMediaArtifact | Private same-server location known only to serving/storage adapters; actual type/size and quota accounting; protected references. | Core Files & Operations, MVP |
 | Application follow-up | Status, nextAction, followUpDate maintained manually; no provider account/event needed | Core Applications, MVP; exact date/time representation needs refinement |
 | SubmittedMaterialManifest | Actual resume/cover-letter/media identities and provenance at submission; later source/publication changes do not rewrite it | Core Applications with protected file references, MVP |
 | ProjectForgeReference | Exact external resource identifier and independently checked user/resource scope; not an ORM relationship or permission transfer | Separate ProjectForge API, MVP |

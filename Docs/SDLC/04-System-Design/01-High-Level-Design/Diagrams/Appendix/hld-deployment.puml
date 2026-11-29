@@ -54,10 +54,5 @@ node "Initial Linux host - shared failure domain" {
  core --> workers
  forge --> workers
 }
-rectangle "Protected backup copies\nEncryption / access restriction" as backup
-node "Isolated restore environment\nVerify records, files and Git consistency" as restore
 clients --> proxy : HTTPS
-cstore --> backup
-fstore --> backup
-backup --> restore : Recovery rehearsal
 @enduml

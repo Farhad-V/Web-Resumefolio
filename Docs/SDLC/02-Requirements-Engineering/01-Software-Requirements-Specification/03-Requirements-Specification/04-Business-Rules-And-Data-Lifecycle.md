@@ -164,7 +164,7 @@ cover letter actually submitted, distinct from editable source and live sharing.
 **Planned verification:** Capture followed by independent source edits and controlled
 failure. **Source refinement note:** Exact capture trigger, represented revision/artifacts, manually
 supplied actual materials, provenance, correction/resubmission and explicit
-deletion authority. Preservation does not imply indefinite retention or a backup.
+deletion authority.
 
 <a id="requirements-specification-business-rules-and-data-lifecycle--heading-brl-d06-validation-and-truthful-state-changes"></a>
 ### BRL-D06: Validation and Truthful State Changes
@@ -232,26 +232,9 @@ archive availability, retention, trash if any, purge timing and quota release.
 The selected MVP retirement and cleanup boundary is defined by [Q-D14](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions--id-q-d14); source refinements beyond that boundary remain proposals.
 
 <a id="requirements-specification-business-rules-and-data-lifecycle--heading-brl-d09-recovery-preserves-defined-business-consistency"></a>
-### BRL-D09: Recovery Preserves Defined Business Consistency
+### BRL-D09: Retired
 
-**Release allocation (owner decision, November 4):** MVP foundation where used by core/basic ProjectForge; future-domain clauses deferred.
-
-**Source / rationale:** DEC-017 and proposed lifecycle refinement; backup existence
-alone does not prove usable recovery.
-
-**Proposed rule:** Recovery shall follow defined coverage and consistency rules for
-related records/artifacts and re-establish only the access permitted by the agreed
-restoration policy.
-
-**Acceptance criteria**
-- A later isolated restoration check verifies required records, files and relationships for the selected recovery point.
-- Restored sharing/membership/connection state is reconciled under an explicit access policy rather than assumed safe because it was backed up.
-- Missing artifacts or unreconciled references are recorded as limitations/failures, not a complete successful restoration.
-
-**Planned verification:** Later authorized isolated restore/integrity/access checks.
-**Source refinement note:** Coverage including repositories/configuration/required keys, recovery
-points, RPO/RTO, expired/revoked access and deleted-data reappearance. No recovery
-target, retention period or successful restoration is claimed.
+Removed from current scope by owner decision on 2026-11-29.
 
 <a id="requirements-specification-business-rules-and-data-lifecycle--heading-brl-d10-defined-language-and-time-meaning"></a>
 ### BRL-D10: Defined Language and Time Meaning
@@ -296,7 +279,7 @@ materials, not every editable revision. Colors supplement the labels.
 | Board/project/repository | Membership, ownership transfer, archive and dependent references | Private-resource isolation; real Git history has domain-specific semantics |
 | Workflow run/log/artifact | Authority, execution outputs, secrets and retention | CI/CD feasibility/security gates; no universal file policy assumption |
 | Account closure | Ownership, memberships, provider access, shares and retained data | No invented cascade or obligation to retain forever |
-| Backup/restore | Coverage, consistency, access reconciliation and deleted-data handling | Restoration evidence and explicit limitations |
+
 
 For each subject, complete: creator/controller, authoritative source, allowed
 operations/states, validation, transition trigger, dependent references, visible
@@ -319,8 +302,7 @@ reclamation can have different access, quota and recovery effects.
 
 Restoration is a separate authorized operation. Define how restored old grants,
 disabled shares, removed memberships and disconnected providers are reconciled
-before access is exposed. A preserved application artifact is historical content;
-a backup is recovery material. Neither substitutes for the other's requirement.
+before access is exposed.
 
 <a id="requirements-specification-business-rules-and-data-lifecycle--heading-5-scenarios-and-evidence-plan"></a>
 ## 5. Scenarios and Evidence Plan
@@ -350,7 +332,7 @@ the referenced policy is decided.
 | Sharing changes | Password changes, sessions, in-flight access, link lifecycle and delivery caches |
 | Submission record | Capture trigger/artifacts, proof of actual materials, correction/resubmission, deletion and retention |
 | Relationship removal | Per-reference block/detach/cascade behavior; no default universal cascade |
-| Retention/accounting | Per-category periods/triggers, backups/trash/logs/Git outputs, physical reclamation and quota effects |
+| Retention/accounting | Per-category periods/triggers/trash/logs/Git outputs, physical reclamation and quota effects |
 | Provider synchronization | Authority by property/action, direction, conflict/deletion/retry/reconnect semantics and verified access |
 | Recovery | Coverage, points/targets, relationship consistency, revoked access and restored deleted data |
 | Validation/time | Required fields/states, duplication/concurrency, language absence and time meanings |

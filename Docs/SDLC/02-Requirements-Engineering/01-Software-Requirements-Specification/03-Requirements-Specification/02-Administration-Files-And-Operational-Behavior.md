@@ -18,7 +18,7 @@
 <a id="requirements-specification-administration-files-and-operational-behavior--heading-mvp-same-server-private-storage"></a>
 ## MVP same-server private storage
 
-Core stores uploaded files and media privately on the Resumefolio host. Direct file access, previews, thumbnails and byte ranges require current authorization. Independent backups protect recovery.
+Core stores uploaded files and media privately on the Resumefolio host. Direct file access, previews, thumbnails and byte ranges require current authorization.
 
 <a id="requirements-specification-administration-files-and-operational-behavior--heading-selected-policies-and-future-proposals"></a>
 ## Selected Policies and Future Proposals
@@ -32,7 +32,7 @@ Core stores uploaded files and media privately on the Resumefolio host. Direct f
 - **Why.** Concurrent uploads and temporary files can exhaust shared disk space. Reservations protect headroom, while private storage and scoped access protect user content.
 - **Evidence.** Verify enforcement and actual host headroom before admitting production data. [Selected file policy](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d24)
 
-**Operating decision.** Verify the selected environment, queues, system mail and independent backup on the target host. A file operation needs a dependable way to report completion and recover after interruption. [Operating policy](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d27)
+A file operation needs a dependable way to report completion and recover after interruption. [Operating policy](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d27)
 
 <a id="requirements-specification-administration-files-and-operational-behavior--heading-1-scope-sources-and-domain-ownership"></a>
 ## 1. Scope, Sources and Domain Ownership
@@ -45,7 +45,8 @@ Core stores uploaded files and media privately on the Resumefolio host. Direct f
 | [DEC-023](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/02-scope.md#dec-023) | Actual submitted resume/cover-letter materials are preserved against later source edits | Replacement and cleanup must respect preserved application-history boundaries |
 | [RSK-08 / DEC-067](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/07-risks.md#dec-067) | Configurable quotas, capacity checks, warnings and interrupted/failed-operation behavior need definition and verification | Define observable enforcement, accurate results and eventual cleanup criteria |
 | [RSK-04 / DEC-071](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/07-risks.md#dec-071), [RSK-05 / DEC-070](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/07-risks.md#dec-070), [RSK-09 / DEC-066](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/07-risks.md#dec-066) | Authorization, recoverability and cross-module lifecycle risks remain open | Review allowed/denied and data-consistency/failure scenarios with actual evidence later |
-| [DEC-017](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/02-scope.md#dec-017) and [Deliverables](../../../01-Project-Planning/02-Project-Management-Plan.md#deliverables-and-control) | Setup/maintenance guidance, backup procedures, demonstrated restoration and identified verification evidence | Operational readiness needs produced guidance and actual candidate/environment evidence |
+| [DEC-017](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/SDLC/01-project-planning/02-scope.md#dec-017) and [Deliverables](../../../01-Project-Planning/02-Project-Management-Plan.md#deliverables-and-control) | Setup/maintenance guidance and identified verification evidence. | Operational readiness needs produced guidance and actual candidate/environment evidence |
+
 
 This file owns shared administrative file-policy and operational expectations.
 [Accounts/Permissions](01-Accounts-Authentication-And-Permissions.md#requirements-specification-accounts-authentication-and-permissions) owns role/action
@@ -211,7 +212,8 @@ Farhad owns these records. Read their retained IDs and original criteria using t
 - **Owner-scope acceptance additions (MVP; planned, not executed):**
 
   - Private upload bytes are stored outside publicly served directories on the same core server and are delivered only through current owner or protected selected-resume authorization.
-  - Type/size/quota checks and safe serving also apply to media; recoverable backup coverage includes private bytes and their protected references.
+  - Type/size/quota checks and safe serving also apply to media.
+
 
 - **Release allocation (owner decision, November 4):** MVP foundation where used by core/basic ProjectForge; future-domain clauses deferred.
 
@@ -350,13 +352,12 @@ Farhad owns these records. Read their retained IDs and original criteria using t
 
 - **Proposed obligation:** The delivery package shall provide version/environment-specific
   guidance for effective file-policy constraints, required processes, failure handling,
-  updates and backup/recovery coverage, with actual checks and limitations recorded
   before the affected readiness outcome is accepted.
 
 - **Acceptance criteria**
   - Guidance identifies the application/configuration/environment it describes, relevant dependencies and responsibility without secrets.
-  - Unperformed procedure checks are identified as such; no successful recovery is inferred from backup-file existence.
-  - Before relevant release/readiness acceptance, actual restoration/integrity evidence and remaining blockers are linked as required by the existing milestone/deliverable criteria.
+  - Unperformed procedure checks are explicitly identified as unexecuted.
+  - Before relevant release/readiness acceptance, actual integrity evidence and remaining blockers are linked as required by the existing milestone/deliverable criteria.
 
 - **Planned verification:** Inspect guidance, execute appropriate procedures later in
   authorized target/isolated environments and inspect evidence. **Dependencies:**
@@ -394,7 +395,7 @@ leaking secrets or unrelated content.
 | Git repositories/releases | Quota pool, object/assets accounting and repository visibility | Real Git/lifecycle rules; do not assume a media-upload limit applies identically |
 | Workflow logs/artifacts | Run authority, secret protection, retention and failed-run cleanup | Execution isolation and explicit output access policy |
 | Deleted/replaced/temporary content | Logical eligibility versus physical retention/reclamation and restored access | Agreed retention/reference/recovery behavior; no invented cascade or automatic reactivation |
-| Backup/restoration | Coverage across database, files, repositories and required configuration/keys | Consistency/integrity and appropriate restored access, demonstrated later |
+
 
 The [dictionary](../05-Data-Definitions/02-Data-Dictionary.md#data-definitions-data-dictionary) provides conceptual
 subjects. Required/optional metadata, file naming/display, time semantics, units,
@@ -439,7 +440,8 @@ register. Farhad coordinates them; link real question/decision IDs when recorded
 | Retention, replacement and cleanup | Eligibility, reference checks, capture/archive rules, retention durations, restoration and reclamation schedule/procedure | AFO-D08/D11 and business-lifecycle/recovery requirements |
 | Operational visibility/audit | Views/recipients/channels, warning thresholds/freshness, audited events, integrity/privacy and retention | AFO-D09/D10; administration/quality requirements |
 | Resource/processing feasibility | Actual storage/free capacity, competing services, processing demand and safe limits | ASM-01/DEP-01/GAP-D01/D10; before dependent M-03 design and later verification |
-| Recovery/maintenance | Independent backup coverage/storage, actual procedures, RPO/RTO, update recovery and solo workload | ASM-04/DEP-05/GAP-D04/D08; design gates and actual restoration before M-09 |
+| Recovery/maintenance | Version-matched guidance and compatible code rollback. | ASM-04/DEP-05/GAP-D04/D08; design gates and actual restoration before M-09 |
+
 
 Use [Open Questions](../07-Change-And-Baseline/03-Requirements-Questions-And-Decisions.md#change-and-baseline-open-questions-and-decisions),
 [Change Control](../07-Change-And-Baseline/02-Requirements-Change-Control.md#change-and-baseline-change-control) and the

@@ -27,6 +27,6 @@ end note
 
 legend bottom
 Logical analysis / evidence boundaries, not installed controls or selected architecture.
-No security, load, provider, backup, restore or live-change operation performed.
+No security, load, provider or live-change operation performed.
 endlegend
 @enduml
