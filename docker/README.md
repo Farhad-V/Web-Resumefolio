@@ -37,3 +37,7 @@ Run `powershell -NoProfile -ExecutionPolicy RemoteSigned -File ./tools/configure
 `-Action Status` displays non-secret profile metadata. `-Action Check -Recipient <authorized-address>` explicitly sends two synthetic Core invitation/password-reset previews through Laravel SMTP; confirm recipient receipt separately. The credential travels over stdin, not process arguments or container environment. Provider errors are sanitized. No account or usable reset link is created. This check is never part of automatic `Check`; normal local tests retain Mailpit. Existing profiles are not overwritten automatically.
 
 `CheckFailureRetry -Recipient <authorized-address>` exercises connection failure, Resend authentication rejection and one valid-credential retry using the same message identity. It sends one synthetic preview. `CheckRetry` also covers a lost final acknowledgement locally: report unknown, inspect receiver/provider evidence and do not automatically resend. Reconcile the printed reference in provider records before retrying an uncertain send.
+
+## Continuous integration
+
+The [CI workflow](../.github/workflows/ci.yml) runs the same Prepare/Up/Check/Down sequence on an ephemeral Ubuntu runner. Only synthetic runner secrets receive container-readable file modes inside a private 0700 parent directory; local Windows credentials are unchanged. Main requires the GitHub Actions check before merging. [Sprint 03 evidence](../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-03/Evidence/CI-064.md).

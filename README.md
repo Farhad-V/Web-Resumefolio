@@ -51,7 +51,7 @@ Use `./tools/docker-local.ps1 Down` to stop services while retaining database vo
 
 ## Continuous integration
 
-[GitHub Actions](https://github.com/Farhad-V/Web-Resumefolio/actions/workflows/ci.yml) builds and checks both applications on pull requests and main pushes using the same Docker commands. CI uses synthetic data and Mailpit; external email and deployment are excluded.
+[GitHub Actions](https://github.com/Farhad-V/Web-Resumefolio/actions/workflows/ci.yml) builds and checks both applications on pull requests and main pushes using the same Docker commands. The check must pass before merging to `main`. CI uses synthetic data and Mailpit; external email and deployment are excluded.
 
 ## Project references
 
