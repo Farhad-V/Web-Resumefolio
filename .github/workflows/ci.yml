@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and verify both applications
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated synthetic configuration
+        run: ./tools/docker-local.ps1 Prepare
+      - name: Build and start both applications
+        run: ./tools/docker-local.ps1 Up
+      - name: Verify applications and isolation
+        run: ./tools/docker-local.ps1 Check
+      - name: Stop local services
+        if: always()
+        run: ./tools/docker-local.ps1 Down
