@@ -8,6 +8,11 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 require '/app/vendor/autoload.php';
 $app = require '/app/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
+$scenario = $argv[1] ?? 'retry';
+if (! in_array($scenario, ['retry', 'unknown'], true)) {
+    throw new RuntimeException('Unknown local SMTP scenario.');
+}
+$lostAck = $scenario === 'unknown';
 $smtp = config('mail.mailers.smtp');
 if (! $app->environment('local') || config('database.connections.mysql.host') !== 'core-db'
     || config('mail.default') !== 'smtp' || $smtp['host'] !== 'core-mail'
@@ -34,7 +39,7 @@ if ($pid === 0) {
     $attempts = 0;
     $accepted = [];
     try {
-        while ($attempts < 2) {
+        while ($attempts < ($lostAck ? 1 : 2)) {
             $client = stream_socket_accept($server, 5);
             if (! $client) {
                 throw new RuntimeException('Fixture accept timed out.');
@@ -47,7 +52,7 @@ if ($pid === 0) {
                     fwrite($client, "250 local.test\r\n");
                 } elseif ($command === 'MAIL') {
                     $attempts++;
-                    fwrite($client, $attempts === 1 ? "451 4.7.0 Synthetic temporary rate limit\r\n" : "250 OK\r\n");
+                    fwrite($client, ! $lostAck && $attempts === 1 ? "451 4.7.0 Synthetic temporary rate limit\r\n" : "250 OK\r\n");
                 } elseif ($command === 'DATA') {
                     fwrite($client, "354 End with dot\r\n");
                     $data = '';
@@ -55,6 +60,9 @@ if ($pid === 0) {
                         $data .= $part;
                     }
                     $accepted[] = $data;
+                    if ($lostAck) {
+                        break; // Stored by receiver; final acknowledgement is deliberately lost.
+                    }
                     fwrite($client, "250 Accepted locally\r\n");
                 } elseif ($command === 'QUIT') {
                     fwrite($client, "221 Bye\r\n");
@@ -64,6 +72,13 @@ if ($pid === 0) {
                 }
             }
             fclose($client);
+        }
+        if ($lostAck) {
+            $unexpected = @stream_socket_accept($server, 1);
+            if ($unexpected) {
+                fclose($unexpected);
+                throw new RuntimeException('Uncertain delivery was automatically retried.');
+            }
         }
         fwrite($channel[1], json_encode(['attempts' => $attempts, 'accepted' => $accepted]));
         exit(0);
@@ -86,21 +101,25 @@ try {
     try {
         $send();
     } catch (TransportExceptionInterface $exception) {
-        $rejected = (int) $exception->getCode() === 451;
+        $rejected = $lostAck || (int) $exception->getCode() === 451;
     }
     if (! $rejected) {
-        throw new RuntimeException('Expected SMTP 451 was not surfaced.');
+        throw new RuntimeException('Expected SMTP failure/unknown outcome was not surfaced.');
     }
     Mail::purge('retry_probe');
-    $send();
-    Mail::purge('retry_probe');
+    if (! $lostAck) {
+        $send();
+        Mail::purge('retry_probe');
+    }
     $result = json_decode(stream_get_contents($channel[0]), true, flags: JSON_THROW_ON_ERROR);
-    if ($result['attempts'] !== 2 || count($result['accepted']) !== 1
-        || ! str_contains($result['accepted'][0], $run)
+    if ($result['attempts'] !== ($lostAck ? 1 : 2) || count($result['accepted']) !== 1
+        || ! str_contains($result['accepted'][0], 'Message-ID: <'.$run.'@local.test>')
         || ! str_contains($result['accepted'][0], 'capture@local.test')) {
         throw new RuntimeException('Retry did not produce exactly one accepted synthetic message.');
     }
-    echo "Local SMTP 451 surfaced; explicit retry accepted exactly one synthetic message. No business operation or external delivery tested.\n";
+    echo $lostAck
+        ? "Lost SMTP acknowledgement surfaced as unknown; no automatic resend; receiver fixture contains one message.\n"
+        : "Local SMTP 451 surfaced; explicit retry accepted exactly one synthetic message with the same Message-ID.\n";
 } finally {
     fclose($channel[0]);
     if (pcntl_waitpid($pid, $status, WNOHANG) === 0) {

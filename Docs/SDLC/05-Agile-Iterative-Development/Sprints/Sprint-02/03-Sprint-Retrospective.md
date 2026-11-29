@@ -1,9 +1,10 @@
-# Sprint 02 Sprint Retrospective
+# Sprint 02 Retrospective
 
-**Status:** not started.
+[Review](02-Sprint-Review.md) · [Planning](01-Sprint-Planning.md)
 
-Record what helped, what caused friction and one improvement to try in the next sprint.
+**Codex observations prepared; owner acceptance pending.**
 
-## Review prompts
-
-After the sprint review, note one practice to keep, one obstacle and one change to try. Check whether the previous sprint's improvement helped. No retrospective result is recorded yet.
+- **Keep:** independent Docker environments, explicit external-email tests, and reviewed branch merges.
+- **Observed difficulty:** SMTP's purpose and remaining checks required repeated clarification. Sprint 01's shorter-reporting improvement was only partly effective.
+- **Proposed improvement:** state each selected item's purpose and observable exit checks before implementation; keep one current evidence summary synchronized with its issue and Kanban state.
+- **Owner/follow-up:** Farhad accepts the improvement; Codex applies it in Sprint 03 planning and reports the outcome and next step briefly.
