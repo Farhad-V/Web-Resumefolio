@@ -9,6 +9,8 @@ use Ramsey\Uuid\Uuid;
 /** @property Carbon $expires_at */
 class StorageReservation extends Model
 {
+    protected $hidden = ['receive_token_hash'];
+
     public $incrementing = false;
 
     protected $keyType = 'string';

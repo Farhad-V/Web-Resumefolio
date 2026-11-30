@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Auth\SessionContext;
 use App\Models\StorageReservation;
+use App\Services\StorageContentReceiver;
 use App\Services\StorageReservations;
 use Illuminate\Http\Request;
 
@@ -30,5 +31,14 @@ class StorageReservationController extends Controller
         $row = $reservations->release($request->user(), SessionContext::fromRequest($request), $id);
 
         return response()->json(['reservation' => $row->publicData()]);
+    }
+
+    public function content(Request $request, string $id, StorageContentReceiver $receiver)
+    {
+        $source = $request->getContent(true);
+        $length = $request->header('Content-Length');
+        $row = $receiver->receive($request->user(), SessionContext::fromRequest($request), $id, $source, $length === null ? null : (int) $length);
+
+        return response()->json(['reservation' => $row->publicData(), 'contentState' => 'quarantined']);
     }
 }

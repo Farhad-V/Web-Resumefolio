@@ -47,6 +47,40 @@ class StorageCapacity
         return $bytes;
     }
 
+    /** @return resource */
+    public function createTemporary(string $key)
+    {
+        $path = $this->safePath($key);
+        $parent = dirname($path);
+        abort_unless(is_dir($parent) || @mkdir($parent, 0700, true) || is_dir($parent), 503, 'Temporary storage is unavailable.');
+        $this->safePath($key);
+        $file = @fopen($path, 'x+b');
+        abort_unless(is_resource($file), 409, 'Temporary content already exists or is unavailable.');
+
+        return $file;
+    }
+
+    /** @return resource */
+    public function acquireReceiver()
+    {
+        // Initial bounded copy concurrency, independent of PDF process slots.
+        // Kernel ownership ends with this PHP worker; it never expires by timer.
+        for ($slot = 0; $slot < 2; $slot++) {
+            $path = $this->safePath('receiving-slots/slot-'.$slot.'.lock');
+            $parent = dirname($path);
+            abort_unless(is_dir($parent) || @mkdir($parent, 0700, true) || is_dir($parent), 503, 'Receiving admission is unavailable.');
+            $this->safePath('receiving-slots/slot-'.$slot.'.lock');
+            abort_if(is_link($path), 503, 'Receiving admission is unavailable.');
+            $file = @fopen($path, 'c+b');
+            abort_unless(is_resource($file), 503, 'Receiving admission is unavailable.');
+            if (flock($file, LOCK_EX | LOCK_NB)) {
+                return $file;
+            }
+            fclose($file);
+        }
+        abort(429, 'Receiving slots are occupied.');
+    }
+
     private function safePath(string $key): string
     {
         $disk = Storage::disk('local');
