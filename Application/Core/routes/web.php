@@ -43,6 +43,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/account', [PrivateAccountController::class, 'show'])->name('account.show');
         Route::get('/account/storage-reservations', [StorageReservationController::class, 'index']);
         Route::post('/account/storage-reservations', [StorageReservationController::class, 'store'])->middleware('throttle:20,1');
+        Route::put('/account/storage-reservations/{id}/content', [StorageReservationController::class, 'content'])->middleware('throttle:20,1');
         Route::delete('/account/storage-reservations/{id}', [StorageReservationController::class, 'destroy'])->middleware('throttle:20,1');
         Route::get('/accounts/{userId}', [PrivateAccountController::class, 'show'])->name('account.private');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');

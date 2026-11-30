@@ -123,6 +123,86 @@ class StorageReservations
         return $row;
     }
 
+    /** @return array{reservation: StorageReservation, token: string} */
+    public function beginReceive(User $actor, SessionContext $context, string $id, ?int $declared): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $declared) {
+            $row = $this->owned($user, $id);
+            abort_unless($row->state === 'reserved' && $row->expires_at->isFuture(), 409, 'This ticket cannot receive content.');
+            abort_if($declared !== null && $declared > $row->bytes, 413, 'Content exceeds its reserved allowance.');
+            $token = bin2hex(random_bytes(32));
+            $row->receive_token_hash = hash('sha256', $token, true);
+            $this->saveState($row, 'receiving', 0);
+
+            return ['reservation' => $row, 'token' => $token];
+        });
+    }
+
+    // Only the worker holding this internal receipt may write/finalize/abort.
+    // The receipt is never accepted from, or returned to, an HTTP client.
+    public function writeReceivedChunk(User $actor, SessionContext $context, string $id, string $token, $file, string $chunk): void
+    {
+        $this->locked($actor, $context, function ($global, $account, $user) use ($id, $token, $file, $chunk) {
+            $row = $this->receiving($user, $id, $token);
+            $position = ftell($file);
+            abort_unless(is_int($position) && $position + strlen($chunk) <= $row->bytes, 413, 'Content exceeds its reserved allowance.');
+            $disk = $this->capacity->snapshot();
+            $reserve = max(config('storage_admission.minimum_free_bytes'), (int) ceil($disk['total'] * config('storage_admission.minimum_free_percent') / 100));
+            abort_if($reserve > $disk['free'] - strlen($chunk), 409, 'Disk reserve must be preserved.');
+            $offset = 0;
+            while ($offset < strlen($chunk)) {
+                $written = fwrite($file, substr($chunk, $offset));
+                abort_unless(is_int($written) && $written > 0, 503, 'Temporary storage write failed.');
+                $offset += $written;
+            }
+            abort_unless(fflush($file), 503, 'Temporary storage write failed.');
+        });
+    }
+
+    public function finishReceive(User $actor, SessionContext $context, string $id, string $token): StorageReservation
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $token) {
+            $row = $this->receiving($user, $id, $token);
+            $size = $this->capacity->temporarySize($row->temporaryKey());
+            abort_unless($size > 0 && $size <= $row->bytes, 413, 'Content does not fit its reserved allowance.');
+            $this->adjust($global, $account, -$row->bytes, $size);
+            $row->receive_token_hash = null;
+            $this->saveState($row, 'finalized', $size);
+            IdentityAudit::record('storage.received', $user, null, ['reservation_id' => $id, 'bytes' => $size]);
+
+            return $row;
+        });
+    }
+
+    public function abortReceive(User $actor, string $id, string $token, bool $created): void
+    {
+        // Cleanup may finish after account revocation, but only with the exact
+        // worker receipt. It grants no read/content/administrative authority.
+        $this->locked($actor, null, function ($global, $account, $user) use ($id, $token, $created) {
+            $row = $this->receiving($user, $id, $token);
+            try {
+                $removed = $created && $this->capacity->removeTemporary($row->temporaryKey());
+            } catch (Throwable) {
+                $removed = false;
+            }
+            if ($removed) {
+                $this->adjust($global, $account, -$row->bytes, 0);
+            }
+            $row->receive_token_hash = null;
+            $this->saveState($row, $removed ? 'released' : 'uncertain', 0);
+            IdentityAudit::record($removed ? 'storage.receive_failed' : 'storage.cleanup_uncertain', $user, null, ['reservation_id' => $id]);
+        });
+    }
+
+    private function receiving(User $user, string $id, string $token): StorageReservation
+    {
+        $row = $this->owned($user, $id);
+        abort_unless($row->state === 'receiving' && is_string($row->receive_token_hash)
+            && hash_equals($row->receive_token_hash, hash('sha256', $token, true)), 409, 'Receiving ownership is unavailable.');
+
+        return $row;
+    }
+
     private function owned(User $user, string $id): StorageReservation
     {
         return StorageReservation::query()->whereKey(DomainUuid::bytes($id))->where('owner_id', $user->id)->lockForUpdate()->firstOrFail();
@@ -149,13 +229,13 @@ class StorageReservations
      * @param  Closure(stdClass, stdClass, User): T  $effect
      * @return T
      */
-    private function locked(User $actor, SessionContext $context, Closure $effect): mixed
+    private function locked(User $actor, ?SessionContext $context, Closure $effect): mixed
     {
         return DB::transaction(function () use ($actor, $context, $effect) {
             $global = DB::table('storage_accounts')->where('scope', 'global')->where('subject_key', 'core')->lockForUpdate()->first();
             abort_unless($global !== null, 503, 'Storage ledger is unavailable.');
             $user = User::query()->whereKey($actor->id)->lockForUpdate()->firstOrFail();
-            abort_unless($context->admitted($user), 403);
+            abort_unless($context === null || $context->admitted($user), 403);
             DB::table('storage_accounts')->insertOrIgnore(['scope' => 'user', 'subject_key' => $user->getAuthIdentifier()]);
             $account = DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $user->getAuthIdentifier())->lockForUpdate()->first();
             abort_unless($account !== null, 503);
