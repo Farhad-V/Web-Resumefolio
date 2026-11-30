@@ -5,6 +5,7 @@ use App\Http\Controllers\AccountInvitationController;
 use App\Http\Controllers\ActivateAccountController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\EndSessionController;
+use App\Http\Controllers\IdentityController;
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\PrivateAccountController;
 use App\Http\Controllers\ProfileController;
@@ -22,6 +23,11 @@ use Inertia\Inertia;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 Route::get('/', fn () => Inertia::render('Welcome', ['appName' => config('app.name')]))->name('home');
+
+if (config('identity.enabled')) {
+    Route::get('/identity/authorize', [IdentityController::class, 'authorize'])
+        ->middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class, 'throttle:20,1,core-authorize']);
+}
 
 Route::middleware(ProtectIdentityResponses::class)->group(function () {
     Route::get('/activate', [ActivateAccountController::class, 'create'])->name('activation.create');

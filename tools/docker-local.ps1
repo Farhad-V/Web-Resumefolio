@@ -1,7 +1,7 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckContext','CheckMail','CheckRetry','Down','Status')][string]$Action = 'Status',
+    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckIdentity','CheckContext','CheckMail','CheckRetry','Down','Status')][string]$Action = 'Status',
     [ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName
 )
 $ErrorActionPreference = 'Stop'
@@ -76,6 +76,7 @@ switch ($Action) {
         Write-Output 'Local apps started: Core :8180; ProjectForge :8181.'
     }
     'CheckRetry' { Test-LocalRetry }
+    'CheckIdentity' { & (Join-Path $PSScriptRoot 'check-identity-spike.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName }
     'CheckMail' { & (Join-Path $PSScriptRoot 'check-local-mail.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName }
     'CheckContext' { & (Join-Path $PSScriptRoot 'check-docker-context.ps1') -DockerExecutable $dockerExecutable }
     'Check' {
@@ -89,6 +90,7 @@ switch ($Action) {
         }
         & (Join-Path $PSScriptRoot 'check-local-mail.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName
         Test-LocalRetry
+        & (Join-Path $PSScriptRoot 'check-identity-spike.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName
         Write-Output 'Both isolated test suites, local HTTP entries, capture inboxes and SMTP retry checks passed.'
     }
     'Down' { Invoke-Compose down; Write-Output 'Local containers stopped; named data volumes retained.' }

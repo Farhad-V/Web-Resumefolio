@@ -4,6 +4,24 @@ set -eu
 export APP_KEY="$(cat /run/secrets/app_key)"
 export DB_PASSWORD="$(cat /run/secrets/db_password)"
 case "${1:-serve}" in
+  identity-serve|identity-fixture)
+    export APP_ENV=testing
+    export APP_KEY="$(cat /run/secrets/test_key)"
+    export DB_DATABASE="$TEST_DB_DATABASE"
+    export DB_USERNAME="$TEST_DB_USERNAME"
+    export DB_PASSWORD="$(cat /run/secrets/test_password)"
+    export MAIL_MAILER=array
+    php /app/docker-target-guard.php test
+    if [ "$1" = identity-serve ]; then
+      exec php artisan serve --host=0.0.0.0 --port=8000
+    fi
+    if [ -f tests/Support/identity-fixture.php ]; then
+      exec php tests/Support/identity-fixture.php
+    fi
+    exec php tests/Support/identity-journey.php
+    ;;
+esac
+case "${1:-serve}" in
   serve)
     exec php artisan serve --host=0.0.0.0 --port=8000
     ;;

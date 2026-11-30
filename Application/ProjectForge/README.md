@@ -1,6 +1,6 @@
 # ProjectForge
 
-I38-T01a adds the development-only League OAuth2 Client and construction/serialization probes. They demonstrate state/PKCE generation and restored-verifier encoding, with mocked token transport clearly excluded from interoperability evidence. No SSO start/callback, local actor, token storage, current-status admission or API actor-JWT validator is enabled. [Compatibility findings and mandatory follow-up](../../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I38-T01a.md). Native Git remains closed and #38/G2 remain incomplete.
+I38-T01b adds gated GenericProvider SSO with one-use browser-bound state, encrypted per-session OAuth tokens, issuer-bound local actors, native-session ledger revocation and separately pinned actor-JWT admission. Browser/API requests recheck current Core authority; no positive cache or repository permission is introduced. Normal apps leave IDENTITY_ENABLED=false, and native Git remains closed unconditionally. cURL enforces the selected request deadline and responses are bounded before buffering. See [identity contracts/setup](../../Docs/SDLC/04-System-Design/03-Low-Level-Design/I38-T01b-Identity-Seam.md) and [executed scope/limits](../../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I38-T01b.md).
 
 Independent Laravel 13 / Inertia 3 / React 19 foundation, derived from the MIT-licensed Laravel skeleton v13.11.0. Run through the repository's local setup tools; use synthetic MySQL stores only.
 

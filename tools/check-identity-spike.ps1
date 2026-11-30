@@ -1,0 +1,112 @@
+#requires -Version 7.4
+[CmdletBinding()]
+param([string]$DockerExecutable = 'docker', [Parameter(Mandatory)][ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName)
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path $PSScriptRoot -Parent
+$fixtureRun = [Guid]::NewGuid().ToString()
+$privateRoot = Join-Path $projectRoot ('.local/docker-secrets/identity-fixture-' + $fixtureRun)
+$previousIdentityRun = $env:IDENTITY_FIXTURE_RUN
+$previousSecretRoot = $env:IDENTITY_FIXTURE_SECRET_ROOT
+$env:IDENTITY_FIXTURE_RUN = $fixtureRun
+$env:IDENTITY_FIXTURE_SECRET_ROOT = $privateRoot
+$composeArguments = @('compose','--project-directory',$projectRoot,'--file',(Join-Path $projectRoot 'compose.yaml'),'--file',(Join-Path $projectRoot 'compose.identity-spike.yaml'),'--project-name',$ProjectName)
+function Invoke-IdentityCompose {
+    & $DockerExecutable @composeArguments @args
+    if ($LASTEXITCODE -ne 0) { throw 'Isolated identity fixture operation failed.' }
+}
+function Core-Fixture([string]$Action) {
+    @{run=$fixtureRun;action=$Action} | ConvertTo-Json -Compress | & $DockerExecutable @composeArguments exec -T core app-entrypoint identity-fixture
+    if ($LASTEXITCODE -ne 0) { throw "Core identity fixture failed: $Action" }
+}
+function Forge-Phase([string]$Phase, $Setup = $null) {
+    $payload = if ($Setup) { $Setup } else { @{run=$fixtureRun} }
+    $payload['phase'] = $Phase
+    $result = $payload | ConvertTo-Json -Depth 12 -Compress | & $DockerExecutable @composeArguments exec -T identity-forge app-entrypoint identity-fixture
+    if ($LASTEXITCODE -ne 0) { throw "Forge identity fixture failed: $Phase" }
+    $summary = ($result -join "`n") | ConvertFrom-Json
+    Write-Output "Identity phase $Phase passed: $($summary.checks) checks."
+}
+$created = $false
+$servers = $false
+$ownedSecrets = $false
+try {
+    if (Test-Path -LiteralPath $privateRoot) { throw 'Refusing to overwrite an existing identity fixture secret directory.' }
+    New-Item -ItemType Directory -Path $privateRoot | Out-Null
+    $ownedSecrets = $true
+    if (!$IsWindows) { & chmod 700 $privateRoot; if ($LASTEXITCODE -ne 0) { throw 'Fixture directory permission setup failed.' } }
+    # One checkout/project owns this serialized fixture. Remove only its two
+    # synthetic app servers, never the ordinary apps/databases or volumes.
+    # Configuration needs secret files to exist before Compose parses it.
+    foreach ($name in @('identity_private','identity_public','identity_status')) {
+        $path = Join-Path $privateRoot $name
+        if (!(Test-Path -LiteralPath $path)) { [IO.File]::WriteAllText($path,'fixture-not-initialized',[Text.UTF8Encoding]::new($false)) }
+    }
+    Invoke-IdentityCompose rm --stop --force identity-core identity-forge | Out-Null
+    $generate = @'
+<?php
+$key=openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]);
+openssl_pkey_export($key,$private);
+file_put_contents('/tmp/identity-spike-private.pem',$private);
+file_put_contents('/tmp/identity-spike-public.pem',openssl_pkey_get_details($key)['key']);
+file_put_contents('/tmp/identity-spike-status',bin2hex(random_bytes(32)));
+chmod('/tmp/identity-spike-private.pem',0600);
+chmod('/tmp/identity-spike-status',0600);
+'@
+    $generate | & $DockerExecutable @composeArguments exec -T core app-entrypoint php /dev/stdin
+    if ($LASTEXITCODE -ne 0) { throw 'Synthetic identity key generation failed.' }
+    $coreId = (& $DockerExecutable @composeArguments ps -q core).Trim()
+    if (!$coreId) { throw 'Ordinary Core container is unavailable.' }
+    foreach ($pair in @(@('identity-spike-private.pem','identity_private'),@('identity-spike-public.pem','identity_public'),@('identity-spike-status','identity_status'))) {
+        & $DockerExecutable cp "${coreId}:/tmp/$($pair[0])" (Join-Path $privateRoot $pair[1])
+        if ($LASTEXITCODE -ne 0) { throw 'Synthetic key mount preparation failed.' }
+        if (!$IsWindows) {
+            # Same synthetic-runner mount convention as the existing CI helper;
+            # the parent remains 0700 and the files never enter the build context.
+            & chmod 644 (Join-Path $privateRoot $pair[1])
+            if ($LASTEXITCODE -ne 0) { throw 'Synthetic mount permission setup failed.' }
+        }
+    }
+    $setupJson = Core-Fixture 'setup'
+    $setup = ($setupJson -join "`n") | ConvertFrom-Json -AsHashtable
+    $created = $true
+    Invoke-IdentityCompose up -d --wait identity-core identity-forge | Out-Null
+    $servers = $true
+    Forge-Phase 'allowed' $setup
+    Core-Fixture 'entitlement_off' | Out-Null
+    Forge-Phase 'denied'
+    Core-Fixture 'entitlement_on' | Out-Null
+    Forge-Phase 'readmit'
+    Core-Fixture 'generation' | Out-Null
+    Forge-Phase 'denied'
+    Forge-Phase 'readmit'
+    Forge-Phase 'core_logout'
+    Forge-Phase 'readmit'
+    Core-Fixture 'suspend' | Out-Null
+    Forge-Phase 'denied'
+    Core-Fixture 'activate' | Out-Null
+    Forge-Phase 'readmit'
+    Forge-Phase 'unentitled'
+    Forge-Phase 'readmit'
+    Invoke-IdentityCompose stop identity-core | Out-Null
+    Forge-Phase 'unavailable'
+    Write-Output 'Real isolated Core/Forge identity journey passed; native Git remains disabled and G2 remains pending.'
+} finally {
+    $cleanupFailed = $false
+    if ($servers) {
+        try { Forge-Phase 'cleanup' } catch { $cleanupFailed = $true; Write-Warning 'Forge fixture cleanup needs reconciliation.' }
+    }
+    if ($created) {
+        try { Core-Fixture 'cleanup' | Out-Null } catch { $cleanupFailed = $true; Write-Warning 'Core fixture cleanup needs reconciliation.' }
+    }
+    Invoke-IdentityCompose rm --stop --force identity-core identity-forge | Out-Null
+    if ($ownedSecrets) {
+        foreach ($name in @('identity_private','identity_public','identity_status')) {
+            $path = Join-Path $privateRoot $name
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+        }
+        Remove-Item -LiteralPath $privateRoot -Force
+    }
+    $env:IDENTITY_FIXTURE_RUN = $previousIdentityRun
+    $env:IDENTITY_FIXTURE_SECRET_ROOT = $previousSecretRoot
+    if ($cleanupFailed) { throw 'Synthetic identity fixture cleanup needs reconciliation.' }
+}

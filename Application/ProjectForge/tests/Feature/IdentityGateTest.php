@@ -1,0 +1,16 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class IdentityGateTest extends TestCase
+{
+    public function test_default_app_does_not_expose_identity_receivers(): void
+    {
+        foreach (['/identity/start', '/identity/session', '/api/identity'] as $path) {
+            $this->getJson($path)->assertNotFound();
+        }
+        $this->postJson('/identity/logout')->assertNotFound();
+    }
+}
