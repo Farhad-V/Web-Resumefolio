@@ -82,6 +82,7 @@ class AuthenticationConcurrencyTest extends TestCase
     {
         DB::table('password_reset_tokens')->where('email', $user->email_normalized)->delete();
         DB::table('audit_events')->where('resource_id', $user->id)->delete();
+        DB::table('profiles')->where('owner_id', $user->id)->delete();
         DB::table('users')->where('id', $user->id)->delete();
     }
 }

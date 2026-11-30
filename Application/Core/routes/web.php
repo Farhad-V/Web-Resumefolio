@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\AccountAdministrationController;
 use App\Http\Controllers\AccountInvitationController;
 use App\Http\Controllers\ActivateAccountController;
 use App\Http\Controllers\ConfirmPasswordController;
+use App\Http\Controllers\EndSessionController;
 use App\Http\Controllers\PasswordRecoveryController;
+use App\Http\Controllers\PrivateAccountController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SecondFactorController;
 use App\Http\Middleware\CurrentAccountSession;
 use App\Http\Middleware\LoginThrottle;
@@ -27,7 +31,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/two-factor-challenge', [SecondFactorController::class, 'challenge'])->name('two-factor.login');
         Route::post('/two-factor-challenge', [SecondFactorController::class, 'verify'])->middleware('throttle:two-factor')->name('two-factor.verify');
     });
-    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::post('/logout', [EndSessionController::class, 'destroy'])->middleware('throttle:10,1')->name('logout');
     Route::get('/forgot-password', fn () => Inertia::render('AuthForm', ['mode' => 'forgot']))->name('password.request');
     Route::post('/forgot-password', [PasswordRecoveryController::class, 'request'])->middleware('throttle:recovery')->name('password.email');
     Route::get('/reset-password', fn () => Inertia::render('AuthForm', ['mode' => 'reset']))->name('password.reset');
@@ -35,9 +39,16 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
 
     Route::middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class])->group(function () {
         Route::get('/workspace', fn (Request $request) => Inertia::render('Workspace', ['canInvite' => $request->user()->is_admin]))->name('workspace');
+        Route::get('/account', [PrivateAccountController::class, 'show'])->name('account.show');
+        Route::get('/accounts/{userId}', [PrivateAccountController::class, 'show'])->name('account.private');
+        Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+        Route::get('/profiles/{profileId}', [ProfileController::class, 'show'])->name('profile.private');
+        Route::patch('/profiles/{profileId}', [ProfileController::class, 'update'])->name('profile.update');
         Route::get('/user/confirm-password', fn () => Inertia::render('AuthForm', ['mode' => 'confirm']))->name('password.confirm');
         Route::post('/user/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.confirm.store');
         Route::middleware(RecentAuthentication::class)->group(function () {
+            Route::delete('/account/sessions', [PrivateAccountController::class, 'revoke'])->name('sessions.revoke-all');
+            Route::post('/account/sessions/{digest}/revoke', [PrivateAccountController::class, 'revoke'])->name('sessions.revoke');
             Route::get('/security/two-factor', [SecondFactorController::class, 'setup'])->name('two-factor.setup');
             Route::post('/user/two-factor-authentication', [SecondFactorController::class, 'enable'])->middleware('throttle:6,1')->name('two-factor.enable');
             Route::post('/user/confirmed-two-factor-authentication', [SecondFactorController::class, 'confirm'])->middleware('throttle:two-factor')->name('two-factor.confirm');
@@ -48,5 +59,9 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
     Route::middleware(['can:invite,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class])->group(function () {
         Route::get('/admin/invitations', [AccountInvitationController::class, 'create'])->name('invitations.create');
         Route::post('/admin/invitations', [AccountInvitationController::class, 'store'])->middleware('throttle:10,1')->name('invitations.store');
+    });
+    Route::middleware(['can:manageAccounts,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class])->group(function () {
+        Route::get('/admin/accounts', [AccountAdministrationController::class, 'index'])->name('accounts.manage');
+        Route::post('/admin/accounts/{userId}/{operation}', [AccountAdministrationController::class, 'change'])->whereIn('operation', ['state', 'administrator', 'revoke_sessions'])->name('accounts.change');
     });
 });

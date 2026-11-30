@@ -11,4 +11,14 @@ class UserPolicy
         return User::query()->whereKey($actor->getKey())
             ->where('state', 'active')->where('is_admin', true)->exists();
     }
+
+    public function manageAccounts(User $actor): bool
+    {
+        return $this->invite($actor);
+    }
+
+    public function viewPrivate(User $actor, User $target): bool
+    {
+        return $actor->getKey() === $target->getKey() && User::query()->whereKey($actor->getKey())->where('state', 'active')->exists();
+    }
 }

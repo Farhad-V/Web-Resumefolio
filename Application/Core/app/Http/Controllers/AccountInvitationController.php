@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\SessionContext;
 use App\Models\User;
 use App\Services\AccountInvitations;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,7 @@ class AccountInvitationController extends Controller
             'is_admin' => ['prohibited'], 'state' => ['prohibited'],
             'projectforge_entitlement' => ['prohibited'], 'user_id' => ['prohibited'],
         ]);
-        $invitations->invite($request->user(), $data['email'], (string) $request->session()->get('auth.factor', ''), (int) $request->session()->get('auth.password_confirmed_at', 0), (string) $request->session()->get('auth.password_fingerprint', ''));
+        $invitations->invite($request->user(), $data['email'], SessionContext::fromRequest($request));
 
         return back()->with('status', 'Invitation queued. Delivery has not yet been confirmed.');
     }

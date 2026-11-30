@@ -5,6 +5,6 @@ Goal: invited private access with current authorization. Accepted Sprint 02 setu
 | Item | Status | Completion evidence |
 | --- | --- | --- |
 | [#64](https://github.com/Farhad-V/Web-Resumefolio/issues/64) CI prerequisite | Done; accepted | Both builds/checks passed on a hosted runner; main requires that check. [Evidence](Evidence/CI-064.md) |
-| [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10) Invited identity and authorization | In progress: I10-T01 merged; I10-T02 candidate | [Invitation evidence](Evidence/I10-T01.md) and [login/recovery/factor evidence](Evidence/I10-T02.md); remaining ownership and full-journey checks pending |
+| [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10) Invited identity and authorization | In progress: I10-T01/T02 merged; I10-T03 candidate | [Invitation evidence](Evidence/I10-T01.md) and [login/recovery/factor evidence](Evidence/I10-T02.md), and [ownership/revocation evidence](Evidence/I10-T03.md); full-journey acceptance pending |
 
 #64 was reviewed and accepted on 2026-11-30. Work on #10 starts with administrator invitations and one-use activation; this is not completion of the whole package. Product scope and dependency/criterion definitions are unchanged. Review and Retrospective have not been held.

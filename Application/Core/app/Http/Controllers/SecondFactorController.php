@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Auth\SessionAuthentication;
+use App\Auth\SessionContext;
 use App\Models\User;
 use App\Services\SecondFactorChallenge;
 use App\Support\IdentityAudit;
@@ -116,11 +117,8 @@ class SecondFactorController extends Controller
     private function lockedAccount(Request $request): User
     {
         $user = User::query()->whereKey($request->user()->getKey())->lockForUpdate()->firstOrFail();
-        $confirmed = (int) $request->session()->get('auth.password_confirmed_at', 0);
-        abort_unless($user->state === 'active'
-            && hash_equals(hash('sha256', $user->password_hash), (string) $request->session()->get('auth.password_fingerprint', ''))
-            && $confirmed <= now()->timestamp && now()->timestamp - $confirmed < 900
-            && (! $user->hasEnabledTwoFactorAuthentication() || SessionAuthentication::hasFactor($request, $user)), 403);
+        $context = SessionContext::fromRequest($request);
+        abort_unless($context->current($user) && $context->recent() && (! $user->hasEnabledTwoFactorAuthentication() || $context->factor($user)), 403);
 
         return $user;
     }

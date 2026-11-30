@@ -2,8 +2,9 @@
 
 namespace App\Services;
 
-use App\Auth\SessionAuthentication;
+use App\Auth\SessionContext;
 use App\Jobs\SendAccountInvitation;
+use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -15,16 +16,13 @@ use Ramsey\Uuid\Uuid;
 
 class AccountInvitations
 {
-    public function invite(User $actor, string $email, string $factorProof, int $passwordConfirmedAt, string $passwordFingerprint): void
+    public function invite(User $actor, string $email, SessionContext $context): void
     {
         try {
-            DB::transaction(function () use ($actor, $email, $factorProof, $passwordConfirmedAt, $passwordFingerprint) {
+            DB::transaction(function () use ($actor, $email, $context) {
                 $currentActor = User::query()->whereKey($actor->getKey())->lockForUpdate()->firstOrFail();
                 Gate::forUser($currentActor)->authorize('invite', User::class);
-                abort_unless($currentActor->hasEnabledTwoFactorAuthentication()
-                    && hash_equals(SessionAuthentication::factorFingerprint($currentActor), $factorProof)
-                    && hash_equals(hash('sha256', $currentActor->password_hash), $passwordFingerprint)
-                    && $passwordConfirmedAt <= now()->timestamp && now()->timestamp - $passwordConfirmedAt < 900, 403);
+                abort_unless($context->administrator($currentActor), 403);
                 $email = mb_strtolower(trim($email));
                 if (User::query()->where('email_normalized', $email)->exists()) {
                     throw ValidationException::withMessages(['email' => 'An account already exists for this email.']);
@@ -70,6 +68,9 @@ class AccountInvitations
                 'is_admin' => false, 'projectforge_entitlement' => false,
             ]);
             DB::table('invitations')->where('id', $invitation->id)->update(['consumed_at' => now()->format('Y-m-d H:i:s.u')]);
+            if (! Profile::query()->where('owner_id', $user->id)->exists()) {
+                Profile::createFor(User::query()->findOrFail($user->id));
+            }
             $this->audit('account.activated', $user->id, $user->id);
         });
     }

@@ -12,10 +12,11 @@ class SessionAuthentication
         $request->session()->forget(['auth.factor', 'login']);
         $request->session()->put([
             'auth.started_at' => now()->timestamp,
+            'auth.generation' => (int) $user->session_generation,
             'auth.last_seen_at' => now()->timestamp,
             'auth.password_fingerprint' => hash('sha256', $user->password_hash),
         ]);
-        $request->session()->passwordConfirmed();
+        $request->session()->put('auth.password_confirmed_at', now()->timestamp);
     }
 
     public static function confirmFactor(Request $request, User $user): void

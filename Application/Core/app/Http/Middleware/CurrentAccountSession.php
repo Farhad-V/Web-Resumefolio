@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\SessionContext;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -14,11 +15,7 @@ class CurrentAccountSession
     {
         $user = $request->user();
         $current = $user ? User::query()->find($user->getKey()) : null;
-        $started = (int) $request->session()->get('auth.started_at', 0);
-        $lastSeen = (int) $request->session()->get('auth.last_seen_at', 0);
-        if (! $current || $current->state !== 'active' || $started > now()->timestamp || $lastSeen > now()->timestamp
-            || now()->timestamp - $started >= 43200 || now()->timestamp - $lastSeen >= 7200
-            || ! hash_equals(hash('sha256', (string) $current->password_hash), (string) $request->session()->get('auth.password_fingerprint', ''))) {
+        if (! $current || ! SessionContext::fromRequest($request)->current($current)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

@@ -58,7 +58,9 @@ class FortifyServiceProvider extends ServiceProvider
         Event::listen(TwoFactorAuthenticationChallenged::class, function (TwoFactorAuthenticationChallenged $event) {
             request()->session()->regenerate();
             request()->session()->put([
+                'login.id' => $event->user->getAuthIdentifier(),
                 'login.started_at' => now()->timestamp,
+                'login.generation' => (int) $event->user->session_generation,
                 'login.password_fingerprint' => hash('sha256', $event->user->password_hash),
             ]);
         });

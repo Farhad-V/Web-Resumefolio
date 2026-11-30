@@ -14,7 +14,7 @@ class ConfirmPasswordController extends Controller
         if (! Hash::check($input['password'], $request->user()->password_hash)) {
             throw ValidationException::withMessages(['password' => 'The password is incorrect.']);
         }
-        $request->session()->passwordConfirmed();
+        $request->session()->put('auth.password_confirmed_at', now()->timestamp);
 
         return redirect('/security/two-factor')->with('status', 'Password confirmed. You can continue your sensitive action.');
     }
