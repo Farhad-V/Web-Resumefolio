@@ -9,6 +9,7 @@ use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\PrivateAccountController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SecondFactorController;
+use App\Http\Controllers\StorageReservationController;
 use App\Http\Middleware\CurrentAccountSession;
 use App\Http\Middleware\LoginThrottle;
 use App\Http\Middleware\ProtectIdentityResponses;
@@ -40,6 +41,9 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
     Route::middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class])->group(function () {
         Route::get('/workspace', fn (Request $request) => Inertia::render('Workspace', ['canInvite' => $request->user()->is_admin]))->name('workspace');
         Route::get('/account', [PrivateAccountController::class, 'show'])->name('account.show');
+        Route::get('/account/storage-reservations', [StorageReservationController::class, 'index']);
+        Route::post('/account/storage-reservations', [StorageReservationController::class, 'store'])->middleware('throttle:20,1');
+        Route::delete('/account/storage-reservations/{id}', [StorageReservationController::class, 'destroy'])->middleware('throttle:20,1');
         Route::get('/accounts/{userId}', [PrivateAccountController::class, 'show'])->name('account.private');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::get('/profiles/{profileId}', [ProfileController::class, 'show'])->name('profile.private');
