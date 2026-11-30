@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -10,6 +11,11 @@ use Ramsey\Uuid\Uuid;
 /** @extends Factory<User> */
 class UserFactory extends Factory
 {
+    public function configure(): static
+    {
+        return $this->afterCreating(fn (User $user) => Profile::createFor($user));
+    }
+
     public function administrator(): static
     {
         return $this->state(fn () => [
@@ -24,6 +30,7 @@ class UserFactory extends Factory
     {
         return [
             'id' => Uuid::uuid7()->getBytes(),
+            'session_generation' => 1,
             'email_normalized' => fake()->unique()->safeEmail(),
             'password_hash' => Hash::make('A synthetic passphrase for tests'),
             'state' => 'active', 'is_admin' => false, 'projectforge_entitlement' => false,

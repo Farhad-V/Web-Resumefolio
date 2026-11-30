@@ -20,7 +20,7 @@ if ($input['mode'] === 'factor') {
     $user = User::query()->findOrFail(Uuid::fromString($input['userId'])->getBytes());
     $session = $app->make('session')->driver('array');
     $session->start();
-    $session->put(['login.id' => $user->getKey(), 'login.started_at' => now()->timestamp, 'login.password_fingerprint' => hash('sha256', $user->password_hash)]);
+    $session->put(['login.id' => $user->getAuthIdentifier(), 'login.generation' => (int) $user->session_generation, 'login.started_at' => now()->timestamp, 'login.password_fingerprint' => hash('sha256', $user->password_hash)]);
     $request->setLaravelSession($session);
 }
 echo "ready\n";

@@ -55,6 +55,7 @@ class InvitationConcurrencyTest extends TestCase
             }
             DB::table('invitations')->where('id', $invitationId)->delete();
             DB::table('audit_events')->where('resource_id', $userId)->delete();
+            DB::table('profiles')->where('owner_id', $userId)->delete();
             DB::table('users')->where('id', $userId)->delete();
         }
     }

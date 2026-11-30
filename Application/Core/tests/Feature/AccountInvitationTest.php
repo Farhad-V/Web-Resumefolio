@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Auth\SessionAuthentication;
 use App\Jobs\SendAccountInvitation;
 use App\Models\User;
 use App\Services\AccountInvitations;
@@ -73,7 +72,7 @@ class AccountInvitationTest extends TestCase
     {
         $email = 'invite-'.Uuid::uuid7().'@example.test';
         $admin = User::factory()->administrator()->create();
-        app(AccountInvitations::class)->invite($admin, $email, SessionAuthentication::factorFingerprint($admin), now()->timestamp, hash('sha256', $admin->password_hash));
+        app(AccountInvitations::class)->invite($admin, $email, $this->contextFor($admin));
         config(['mail.default' => 'smtp']);
         $job = Queue::connection('database')->pop();
         $this->assertNotNull($job);
@@ -182,7 +181,7 @@ class AccountInvitationTest extends TestCase
         $admin = User::factory()->administrator()->create();
         Queue::shouldReceive('connection')->once()->with('database')->andThrow(new \RuntimeException('Synthetic unavailable queue'));
         try {
-            app(AccountInvitations::class)->invite($admin, 'rollback@example.test', SessionAuthentication::factorFingerprint($admin), now()->timestamp, hash('sha256', $admin->password_hash));
+            app(AccountInvitations::class)->invite($admin, 'rollback@example.test', $this->contextFor($admin));
             $this->fail('Queue failure must not report success.');
         } catch (\RuntimeException $exception) {
             $this->assertSame('Synthetic unavailable queue', $exception->getMessage());
@@ -195,7 +194,7 @@ class AccountInvitationTest extends TestCase
     private function invitation(): array
     {
         $admin = User::factory()->administrator()->create();
-        app(AccountInvitations::class)->invite($admin, 'recipient@example.test', SessionAuthentication::factorFingerprint($admin), now()->timestamp, hash('sha256', $admin->password_hash));
+        app(AccountInvitations::class)->invite($admin, 'recipient@example.test', $this->contextFor($admin));
         $payload = json_decode(DB::table('jobs')->sole()->payload, true);
         $job = unserialize(decrypt($payload['data']['command']));
         $reflection = new \ReflectionProperty($job, 'token');

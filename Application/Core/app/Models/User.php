@@ -46,6 +46,6 @@ class User extends Authenticatable
 
     protected function casts(): array
     {
-        return ['is_admin' => 'boolean', 'projectforge_entitlement' => 'boolean', 'two_factor_confirmed_at' => 'datetime'];
+        return ['is_admin' => 'boolean', 'projectforge_entitlement' => 'boolean', 'two_factor_confirmed_at' => 'datetime', 'session_generation' => 'integer'];
     }
 }

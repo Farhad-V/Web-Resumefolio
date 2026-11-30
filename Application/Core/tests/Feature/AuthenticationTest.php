@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\SessionAuthentication;
+use App\Auth\SessionContext;
 use App\Models\User;
 use App\Services\AccountInvitations;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -226,7 +227,7 @@ class AuthenticationTest extends TestCase
                 DB::table('users')->where('id', $admin->id)->update(['password_hash' => Hash::make('Changed synthetic passphrase')]);
             }
             try {
-                app(AccountInvitations::class)->invite($admin, 'not-issued@example.test', $factor, now()->timestamp - ($failure === 'expired' ? 900 : 0), $password);
+                app(AccountInvitations::class)->invite($admin, 'not-issued@example.test', new SessionContext((int) $admin->session_generation, $password, $factor, now()->timestamp - ($failure === 'expired' ? 900 : 0), now()->timestamp, now()->timestamp));
                 $this->fail('Stale authority must not issue an invitation.');
             } catch (HttpException $exception) {
                 $this->assertSame(403, $exception->getStatusCode());
