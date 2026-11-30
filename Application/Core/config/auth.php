@@ -63,7 +63,7 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'binary-uuid',
             'model' => env('AUTH_MODEL', User::class),
         ],
 
