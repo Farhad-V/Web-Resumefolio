@@ -10,6 +10,16 @@ use Ramsey\Uuid\Uuid;
 /** @extends Factory<User> */
 class UserFactory extends Factory
 {
+    public function administrator(): static
+    {
+        return $this->state(fn () => [
+            'is_admin' => true,
+            'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
+            'two_factor_confirmed_at' => now(),
+            'two_factor_recovery_codes' => encrypt(json_encode(['synthetic-one-use-recovery-code'])),
+        ]);
+    }
+
     public function definition(): array
     {
         return [

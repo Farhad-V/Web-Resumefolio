@@ -11,5 +11,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [HandleInertiaRequests::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['token', 'password', 'password_confirmation']);
+        $exceptions->dontFlash(['token', 'password', 'password_confirmation', 'code', 'recovery_code']);
     })->create();

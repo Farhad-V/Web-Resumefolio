@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Auth\SessionAuthentication;
 use App\Jobs\SendAccountInvitation;
 use App\Models\User;
 use App\Services\AccountInvitations;
@@ -14,19 +15,20 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Ramsey\Uuid\Uuid;
+use Tests\Concerns\AuthenticatesAccounts;
 use Tests\TestCase;
 
 class AccountInvitationTest extends TestCase
 {
-    use DatabaseTransactions;
+    use AuthenticatesAccounts, DatabaseTransactions;
 
     private const PASSWORD = 'A unique synthetic passphrase 2026';
 
     public function test_administrator_invites_without_granting_privilege_and_queues_encrypted_mail(): void
     {
         $this->freezeTime();
-        $admin = User::factory()->create(['is_admin' => true]);
-        $this->actingAs($admin)->get('/admin/invitations')->assertOk()->assertInertia(fn (Assert $page) => $page->component('InviteAccount'));
+        $admin = User::factory()->administrator()->create();
+        $this->signedIn($admin, true)->get('/admin/invitations')->assertOk()->assertInertia(fn (Assert $page) => $page->component('InviteAccount'));
         $this->from('/admin/invitations')->post('/admin/invitations', ['email' => 'Invitee@Example.test'])->assertRedirect('/admin/invitations')->assertSessionHas('status');
         $user = DB::table('users')->where('email_normalized', 'invitee@example.test')->first();
         $this->assertSame('invited', $user->state);
@@ -59,8 +61,8 @@ class AccountInvitationTest extends TestCase
             $this->get('/admin/invitations')->assertForbidden();
             $this->post('/admin/invitations', ['email' => 'blocked@example.test'])->assertForbidden();
         }
-        $admin = User::factory()->create(['is_admin' => true]);
-        $this->actingAs($admin);
+        $admin = User::factory()->administrator()->create();
+        $this->signedIn($admin, true);
         DB::table('users')->where('id', $admin->id)->update(['is_admin' => false]);
         $this->post('/admin/invitations', ['email' => 'blocked@example.test'])->assertForbidden();
         $this->assertDatabaseCount('invitations', 0);
@@ -70,8 +72,8 @@ class AccountInvitationTest extends TestCase
     public function test_real_encrypted_queue_delivers_activation_to_only_the_intended_mailpit_inbox(): void
     {
         $email = 'invite-'.Uuid::uuid7().'@example.test';
-        $admin = User::factory()->create(['is_admin' => true]);
-        app(AccountInvitations::class)->invite($admin, $email);
+        $admin = User::factory()->administrator()->create();
+        app(AccountInvitations::class)->invite($admin, $email, SessionAuthentication::factorFingerprint($admin), now()->timestamp, hash('sha256', $admin->password_hash));
         config(['mail.default' => 'smtp']);
         $job = Queue::connection('database')->pop();
         $this->assertNotNull($job);
@@ -88,7 +90,7 @@ class AccountInvitationTest extends TestCase
 
     public function test_duplicate_email_and_authority_fields_are_rejected(): void
     {
-        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $this->signedIn(User::factory()->administrator()->create(), true);
         $this->post('/admin/invitations', ['email' => 'taken@example.test'])->assertSessionHasNoErrors();
         $this->post('/admin/invitations', ['email' => 'TAKEN@example.test'])->assertSessionHasErrors('email');
         foreach (['is_admin' => true, 'state' => 'active', 'projectforge_entitlement' => true, 'user_id' => 'chosen'] as $field => $value) {
@@ -107,7 +109,7 @@ class AccountInvitationTest extends TestCase
         foreach (['email' => 'other@example.test', 'user_id' => 'other', 'is_admin' => true, 'projectforge_entitlement' => true] as $field => $value) {
             $this->post('/activate', [...$data, $field => $value])->assertSessionHasErrors($field);
         }
-        $this->post('/activate', $data)->assertRedirect('/activate')->assertSessionHasNoErrors();
+        $this->post('/activate', $data)->assertRedirect('/login')->assertSessionHasNoErrors();
         $this->assertGuest();
         $user = DB::table('users')->where('id', $userId)->first();
         $this->assertSame('active', $user->state);
@@ -177,10 +179,10 @@ class AccountInvitationTest extends TestCase
 
     public function test_unavailable_queue_rolls_back_the_entire_invitation(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = User::factory()->administrator()->create();
         Queue::shouldReceive('connection')->once()->with('database')->andThrow(new \RuntimeException('Synthetic unavailable queue'));
         try {
-            app(AccountInvitations::class)->invite($admin, 'rollback@example.test');
+            app(AccountInvitations::class)->invite($admin, 'rollback@example.test', SessionAuthentication::factorFingerprint($admin), now()->timestamp, hash('sha256', $admin->password_hash));
             $this->fail('Queue failure must not report success.');
         } catch (\RuntimeException $exception) {
             $this->assertSame('Synthetic unavailable queue', $exception->getMessage());
@@ -192,8 +194,8 @@ class AccountInvitationTest extends TestCase
 
     private function invitation(): array
     {
-        $admin = User::factory()->create(['is_admin' => true]);
-        app(AccountInvitations::class)->invite($admin, 'recipient@example.test');
+        $admin = User::factory()->administrator()->create();
+        app(AccountInvitations::class)->invite($admin, 'recipient@example.test', SessionAuthentication::factorFingerprint($admin), now()->timestamp, hash('sha256', $admin->password_hash));
         $payload = json_decode(DB::table('jobs')->sole()->payload, true);
         $job = unserialize(decrypt($payload['data']['command']));
         $reflection = new \ReflectionProperty($job, 'token');
