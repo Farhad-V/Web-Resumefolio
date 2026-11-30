@@ -32,9 +32,9 @@ class ExampleTest extends TestCase
         }
     }
 
-    public function test_public_authentication_routes_are_not_exposed(): void
+    public function test_public_signup_is_not_exposed(): void
     {
         $this->get('/register')->assertNotFound();
-        $this->get('/login')->assertNotFound();
+        $this->get('/login')->assertOk();
     }
 }

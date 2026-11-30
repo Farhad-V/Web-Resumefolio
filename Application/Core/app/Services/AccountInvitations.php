@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Auth\SessionAuthentication;
 use App\Jobs\SendAccountInvitation;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -14,12 +15,16 @@ use Ramsey\Uuid\Uuid;
 
 class AccountInvitations
 {
-    public function invite(User $actor, string $email): void
+    public function invite(User $actor, string $email, string $factorProof, int $passwordConfirmedAt, string $passwordFingerprint): void
     {
         try {
-            DB::transaction(function () use ($actor, $email) {
+            DB::transaction(function () use ($actor, $email, $factorProof, $passwordConfirmedAt, $passwordFingerprint) {
                 $currentActor = User::query()->whereKey($actor->getKey())->lockForUpdate()->firstOrFail();
                 Gate::forUser($currentActor)->authorize('invite', User::class);
+                abort_unless($currentActor->hasEnabledTwoFactorAuthentication()
+                    && hash_equals(SessionAuthentication::factorFingerprint($currentActor), $factorProof)
+                    && hash_equals(hash('sha256', $currentActor->password_hash), $passwordFingerprint)
+                    && $passwordConfirmedAt <= now()->timestamp && now()->timestamp - $passwordConfirmedAt < 900, 403);
                 $email = mb_strtolower(trim($email));
                 if (User::query()->where('email_normalized', $email)->exists()) {
                     throw ValidationException::withMessages(['email' => 'An account already exists for this email.']);
