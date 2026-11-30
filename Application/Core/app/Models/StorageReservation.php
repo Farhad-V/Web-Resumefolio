@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 /** @property Carbon $expires_at */
 class StorageReservation extends Model
 {
-    protected $hidden = ['receive_token_hash'];
+    protected $hidden = ['receive_token_hash', 'payload_identity'];
 
     public $incrementing = false;
 
@@ -17,7 +17,7 @@ class StorageReservation extends Model
 
     protected function casts(): array
     {
-        return ['bytes' => 'integer', 'materialized_bytes' => 'integer', 'version' => 'integer', 'policy_version' => 'integer', 'expires_at' => 'datetime'];
+        return ['bytes' => 'integer', 'materialized_bytes' => 'integer', 'version' => 'integer', 'policy_version' => 'integer', 'expires_at' => 'datetime', 'cleanup_requested' => 'boolean', 'legacy_protected' => 'boolean'];
     }
 
     public function publicData(): array

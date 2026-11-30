@@ -41,4 +41,13 @@ class StorageReservationController extends Controller
 
         return response()->json(['reservation' => $row->publicData(), 'contentState' => 'quarantined']);
     }
+
+    public function reconciliation(Request $request, string $id, StorageReservations $reservations)
+    {
+        $apply = $request->isMethod('post');
+        abort_unless(array_diff(array_keys($request->except('_token')), $apply ? ['version'] : []) === [], 422);
+        $data = $apply ? $request->validate(['version' => ['required', 'integer', 'min:1', 'max:9007199254740991']]) : [];
+
+        return response()->json($reservations->reconcile($request->user(), SessionContext::fromRequest($request), $id, $apply ? (int) $data['version'] : null, $apply));
+    }
 }
