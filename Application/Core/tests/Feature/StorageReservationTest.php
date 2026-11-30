@@ -146,6 +146,7 @@ class StorageReservationTest extends TestCase
         DB::table('storage_reservations')->where('id', $pending->id)->update(['expires_at' => now()->subDay()]);
         $this->assertDatabaseHas('storage_accounts', ['scope' => 'global', 'reserved_bytes' => 100]);
         $this->capacity(80 * 1024 ** 3, 100 * 1024 ** 3, false);
+        Storage::disk('local')->put($pending->temporaryKey(), 'partial');
         $this->deleteJson('/account/storage-reservations/'.Uuid::fromBytes($pending->id))->assertStatus(503);
         $this->assertSame('uncertain', $pending->fresh()->state);
         $this->deleteJson('/account/storage-reservations/'.Uuid::fromBytes($pending->id))->assertConflict();

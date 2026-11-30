@@ -81,6 +81,52 @@ class StorageCapacity
         abort(429, 'Receiving slots are occupied.');
     }
 
+    /** @return array<resource> */
+    public function acquireReconciliationBarrier(): array
+    {
+        $held = [];
+        try {
+            $held[] = $this->acquireReceiver();
+            $held[] = $this->acquireReceiver();
+
+            return $held;
+        } catch (\Throwable $exception) {
+            foreach ($held as $file) {
+                fclose($file);
+            }
+            throw $exception;
+        }
+    }
+
+    /** @return array{exists: bool, identity: ?string, bytes: int} */
+    public function inspectTemporary(string $key): array
+    {
+        abort_unless(preg_match('/\Areservations\/[0-9a-f-]{36}\/payload\z/', $key) === 1, 409);
+        $this->safePath($key);
+        $root = rtrim(Storage::disk('local')->path(''), DIRECTORY_SEPARATOR);
+        abort_if(is_link($root), 409, 'Private storage is unavailable.');
+        $path = $root;
+        $parts = explode('/', $key);
+        $stat = [];
+        foreach ($parts as $index => $part) {
+            // A successful parent listing proves absence; a failed stat alone
+            // could instead mean unreadable storage and must not free capacity.
+            $entries = @scandir($path);
+            abort_unless(is_array($entries), 503, 'Private storage cannot be inspected.');
+            if (! in_array($part, $entries, true)) {
+                return ['exists' => false, 'identity' => null, 'bytes' => 0];
+            }
+            $path .= DIRECTORY_SEPARATOR.$part;
+            clearstatcache(true, $path);
+            $stat = @lstat($path);
+            abort_unless(is_array($stat), 503, 'Private storage cannot be inspected.');
+            $mode = $stat['mode'] & 0170000;
+            abort_unless($mode === ($index === count($parts) - 1 ? 0100000 : 0040000), 409, 'Private storage entry is unavailable.');
+        }
+
+        return ['exists' => true, 'identity' => hash('sha256', $stat['dev'].':'.$stat['ino'], true), 'bytes' => (int) $stat['size']];
+    }
+
     private function safePath(string $key): string
     {
         $disk = Storage::disk('local');

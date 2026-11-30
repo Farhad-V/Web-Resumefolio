@@ -11,10 +11,11 @@ use Closure;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 use stdClass;
-use Throwable;
 
 class StorageReservations
 {
+    use ReconcilesStorage;
+
     public function __construct(private StorageCapacity $capacity) {}
 
     public function reserve(User $actor, SessionContext $context, string $operationId, string $category, int $bytes): StorageReservation
@@ -69,6 +70,7 @@ class StorageReservations
             }
             $size = $this->capacity->temporarySize($row->temporaryKey());
             abort_unless($size > 0 && $size <= $row->bytes, 409, 'Temporary content does not fit its reservation.');
+            $row->payload_identity = $this->capacity->inspectTemporary($row->temporaryKey())['identity'];
             $this->adjust($global, $account, -$row->bytes, $size);
             $this->saveState($row, $row->state === 'protected' ? 'protected' : 'finalized', $size);
             IdentityAudit::record('storage.materialized', $user, null, ['reservation_id' => $id, 'bytes' => $size]);
@@ -82,6 +84,8 @@ class StorageReservations
         return $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
             $row = $this->owned($user, $id);
             abort_unless(in_array($row->state, ['reserved', 'finalized', 'protected'], true), 409);
+            $row->legacy_protected = true;
+            $row->save();
             if ($row->state !== 'protected') {
                 $this->saveState($row, 'protected', $row->materialized_bytes);
                 IdentityAudit::record('storage.protected', $user, null, ['reservation_id' => $id]);
@@ -93,34 +97,42 @@ class StorageReservations
 
     public function release(User $actor, SessionContext $context, string $id): StorageReservation
     {
-        $row = $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
-            $row = $this->owned($user, $id);
-            if ($row->state === 'released') {
-                return $row;
-            }
-            abort_unless(in_array($row->state, ['reserved', 'finalized'], true), 409, 'Protected or uncertain work cannot be released.');
-            // Never release counters merely because work failed or expired. Confirm
-            // this reservation's generated temporary file is gone first.
-            try {
-                $removed = $this->capacity->removeTemporary($row->temporaryKey());
-            } catch (Throwable) {
-                $removed = false;
-            }
-            if (! $removed) {
-                $this->saveState($row, 'uncertain', $row->materialized_bytes);
-                IdentityAudit::record('storage.cleanup_uncertain', $user, null, ['reservation_id' => $id]);
+        $this->cleanupBoundary();
+        $held = $this->capacity->acquireReconciliationBarrier();
+        try {
+            $row = $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
+                $row = $this->owned($user, $id);
+                if ($row->state === 'released') {
+                    return $row;
+                }
+                abort_unless(in_array($row->state, ['reserved', 'finalized'], true), 409, 'Protected or uncertain work cannot be released.');
+                abort_if($this->referenced($row), 409);
 
-                return $row;
+                return $this->cleanupIntent($row, $user, $id, true);
+            });
+            if ($row->state !== 'released') {
+                $row = $this->completeCleanup($actor, $context, $id);
             }
-            $this->adjust($global, $account, $row->materialized_bytes > 0 ? 0 : -$row->bytes, -$row->materialized_bytes);
-            $this->saveState($row, 'released', $row->materialized_bytes);
-            IdentityAudit::record('storage.released', $user, null, ['reservation_id' => $id]);
-
-            return $row;
-        });
+        } finally {
+            foreach ($held as $file) {
+                fclose($file);
+            }
+        }
         abort_if($row->state === 'uncertain', 503, 'Cleanup is uncertain; capacity remains held.');
 
         return $row;
+    }
+
+    public function claimReceivedPayload(User $actor, SessionContext $context, string $id, string $token, $file): void
+    {
+        $this->locked($actor, $context, function ($global, $account, $user) use ($id, $token, $file) {
+            $row = $this->receiving($user, $id, $token);
+            $stat = fstat($file);
+            $payload = $this->capacity->inspectTemporary($row->temporaryKey());
+            abort_unless(is_array($stat) && $payload['exists'] && hash_equals($payload['identity'], hash('sha256', $stat['dev'].':'.$stat['ino'], true)), 409);
+            $row->payload_identity = $payload['identity'];
+            $row->save();
+        });
     }
 
     /** @return array{reservation: StorageReservation, token: string} */
@@ -165,6 +177,8 @@ class StorageReservations
             $row = $this->receiving($user, $id, $token);
             $size = $this->capacity->temporarySize($row->temporaryKey());
             abort_unless($size > 0 && $size <= $row->bytes, 413, 'Content does not fit its reserved allowance.');
+            $identity = $this->capacity->inspectTemporary($row->temporaryKey())['identity'];
+            abort_unless(is_string($row->payload_identity) && is_string($identity) && hash_equals($row->payload_identity, $identity), 409);
             $this->adjust($global, $account, -$row->bytes, $size);
             $row->receive_token_hash = null;
             $this->saveState($row, 'finalized', $size);
@@ -176,22 +190,16 @@ class StorageReservations
 
     public function abortReceive(User $actor, string $id, string $token, bool $created): void
     {
+        $this->cleanupBoundary();
         // Cleanup may finish after account revocation, but only with the exact
         // worker receipt. It grants no read/content/administrative authority.
         $this->locked($actor, null, function ($global, $account, $user) use ($id, $token, $created) {
             $row = $this->receiving($user, $id, $token);
-            try {
-                $removed = $created && $this->capacity->removeTemporary($row->temporaryKey());
-            } catch (Throwable) {
-                $removed = false;
-            }
-            if ($removed) {
-                $this->adjust($global, $account, -$row->bytes, 0);
-            }
-            $row->receive_token_hash = null;
-            $this->saveState($row, $removed ? 'released' : 'uncertain', 0);
-            IdentityAudit::record($removed ? 'storage.receive_failed' : 'storage.cleanup_uncertain', $user, null, ['reservation_id' => $id]);
+            $this->cleanupIntent($row, $user, $id, $created);
         });
+        // The worker still owns its copy slot. Acquiring the all-slot barrier
+        // here would deadlock; its exact receipt fenced the row above instead.
+        $this->completeCleanup($actor, null, $id);
     }
 
     private function receiving(User $user, string $id, string $token): StorageReservation

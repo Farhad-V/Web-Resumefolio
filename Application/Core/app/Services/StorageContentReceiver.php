@@ -31,6 +31,7 @@ class StorageContentReceiver
         try {
             $file = $this->capacity->createTemporary($receipt['reservation']->temporaryKey());
             $created = true;
+            $this->reservations->claimReceivedPayload($actor, $context, $id, $receipt['token'], $file);
             $bytes = 0;
             $deadline = hrtime(true) + 30_000_000_000;
             while (! feof($source)) {
