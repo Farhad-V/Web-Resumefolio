@@ -22,6 +22,12 @@ case "${1:-serve}" in
     export CACHE_PREFIX="${CACHE_PREFIX}_test"
     php /app/docker-target-guard.php test
     php artisan migrate --force --no-interaction
+    # I38-T01a exercises the unmodified package schema only in the guarded
+    # synthetic Core test database. Passport auto-discovery/routes stay disabled.
+    if [ -d vendor/laravel/passport/database/migrations ]; then
+      php /app/docker-target-guard.php test
+      php artisan migrate --path=vendor/laravel/passport/database/migrations --force --no-interaction
+    fi
     php vendor/bin/phpunit
     php vendor/bin/pint --test
     php vendor/bin/phpstan analyse --memory-limit=512M --no-progress

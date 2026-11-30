@@ -1,5 +1,7 @@
 # Resumefolio Core
 
+I38-T01a adds development-only Passport compatibility probes, not SSO enablement. Passport auto-discovery is disabled; only its test class registers the provider with routes suppressed. The guarded `Check` path migrates stock package tables solely in `resumefolio_core_test`; `Up` does not add them to the development schema. Ephemeral signing keys remain in test memory. The probes document UUID/schema and lifetime/refresh adaptations, and distinguish Core OAuth access tokens from the separate Forge actor-JWT contract. See [I38-T01a evidence](../../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I38-T01a.md). Real SSO/current-status admission remains unimplemented; G2 is not passed.
+
 Independent Laravel 13 / Inertia 3 / React 19 application, derived from the MIT-licensed Laravel skeleton v13.11.0. Run through the repository's local setup tools with synthetic MySQL stores only.
 
 I10-T01 adds administrator invitations and one-use activation; I10-T02 adds Fortify password login, recovery, TOTP and recent authentication. Public signup, remember-me and unselected Fortify routes remain disabled. Package sessions use canonical UUIDs; domain identities use binary UUIDs. There is no first-user promotion, seeded administrator or public bootstrap. I10-T03 adds owner-only private profiles, account session controls and protected administrator operations.
