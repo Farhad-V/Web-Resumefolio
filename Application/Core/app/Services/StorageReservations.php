@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Services;
+
+use App\Auth\SessionContext;
+use App\Models\StorageReservation;
+use App\Models\User;
+use App\Support\DomainUuid;
+use App\Support\IdentityAudit;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use Ramsey\Uuid\Uuid;
+use stdClass;
+use Throwable;
+
+class StorageReservations
+{
+    public function __construct(private StorageCapacity $capacity) {}
+
+    public function reserve(User $actor, SessionContext $context, string $operationId, string $category, int $bytes): StorageReservation
+    {
+        $operation = DomainUuid::bytes($operationId);
+
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($operation, $category, $bytes) {
+            $existing = StorageReservation::query()->where('owner_id', $user->id)->where('operation_id', $operation)->lockForUpdate()->first();
+            if ($existing) {
+                abort_unless($existing->category === $category && $existing->bytes === $bytes, 409, 'This operation already has different reservation inputs.');
+
+                return $existing;
+            }
+            $policy = DB::table('storage_policies')->where('id', 1)->first();
+            abort_unless($policy !== null, 503, 'Storage policy is unavailable.');
+            $limits = json_decode($policy->file_bytes_json, true, flags: JSON_THROW_ON_ERROR);
+            $ceilings = config('storage_admission.file_bytes');
+            abort_unless(is_array($limits) && array_keys($limits) !== [] && is_array($ceilings), 503);
+            foreach ($ceilings as $kind => $ceiling) {
+                abort_unless(isset($limits[$kind]) && is_int($limits[$kind]) && $limits[$kind] > 0 && $limits[$kind] <= $ceiling, 503, 'Storage policy is unavailable.');
+            }
+            abort_unless(isset($ceilings[$category]) && $bytes > 0 && $bytes <= $limits[$category], 422, 'The selected file limit was exceeded.');
+            abort_unless($policy->global_bytes > 0 && $policy->global_bytes <= config('storage_admission.global_bytes')
+                && $policy->user_bytes > 0 && $policy->user_bytes <= config('storage_admission.user_bytes'), 503);
+            abort_if($global->used_bytes + $global->reserved_bytes + $bytes > $policy->global_bytes
+                || $account->used_bytes + $account->reserved_bytes + $bytes > $policy->user_bytes, 409, 'Storage allowance is unavailable.');
+            $disk = $this->capacity->snapshot();
+            $reserve = max(config('storage_admission.minimum_free_bytes'), (int) ceil($disk['total'] * config('storage_admission.minimum_free_percent') / 100));
+            // Physical free space already excludes materialized bytes. Only outstanding
+            // future reservations are subtracted, under the same global lock.
+            abort_if($reserve > $disk['free'] - $global->reserved_bytes - $bytes, 409, 'Disk reserve must be preserved.');
+            $reservation = new StorageReservation;
+            $reservation->forceFill(['id' => Uuid::uuid7()->getBytes(), 'owner_id' => $user->id, 'operation_id' => $operation,
+                'category' => $category, 'bytes' => $bytes, 'materialized_bytes' => 0, 'state' => 'reserved', 'version' => 1,
+                'policy_version' => $policy->version, 'expires_at' => now()->addHour()])->save();
+            $this->adjust($global, $account, $bytes, 0);
+            IdentityAudit::record('storage.reserved', $user, null, ['reservation_id' => (string) Uuid::fromBytes($reservation->id), 'bytes' => $bytes]);
+
+            return $reservation;
+        });
+    }
+
+    // Internal writer seam only: no HTTP route may assert that bytes are materialized
+    // or references are protected. Future producers must bound writes to the ticket.
+    public function materialize(User $actor, SessionContext $context, string $id): StorageReservation
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
+            $row = $this->owned($user, $id);
+            abort_unless(in_array($row->state, ['reserved', 'protected', 'finalized'], true), 409);
+            if ($row->materialized_bytes > 0) {
+                return $row;
+            }
+            $size = $this->capacity->temporarySize($row->temporaryKey());
+            abort_unless($size > 0 && $size <= $row->bytes, 409, 'Temporary content does not fit its reservation.');
+            $this->adjust($global, $account, -$row->bytes, $size);
+            $this->saveState($row, $row->state === 'protected' ? 'protected' : 'finalized', $size);
+            IdentityAudit::record('storage.materialized', $user, null, ['reservation_id' => $id, 'bytes' => $size]);
+
+            return $row;
+        });
+    }
+
+    public function protect(User $actor, SessionContext $context, string $id): StorageReservation
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
+            $row = $this->owned($user, $id);
+            abort_unless(in_array($row->state, ['reserved', 'finalized', 'protected'], true), 409);
+            if ($row->state !== 'protected') {
+                $this->saveState($row, 'protected', $row->materialized_bytes);
+                IdentityAudit::record('storage.protected', $user, null, ['reservation_id' => $id]);
+            }
+
+            return $row;
+        });
+    }
+
+    public function release(User $actor, SessionContext $context, string $id): StorageReservation
+    {
+        $row = $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
+            $row = $this->owned($user, $id);
+            if ($row->state === 'released') {
+                return $row;
+            }
+            abort_unless(in_array($row->state, ['reserved', 'finalized'], true), 409, 'Protected or uncertain work cannot be released.');
+            // Never release counters merely because work failed or expired. Confirm
+            // this reservation's generated temporary file is gone first.
+            try {
+                $removed = $this->capacity->removeTemporary($row->temporaryKey());
+            } catch (Throwable) {
+                $removed = false;
+            }
+            if (! $removed) {
+                $this->saveState($row, 'uncertain', $row->materialized_bytes);
+                IdentityAudit::record('storage.cleanup_uncertain', $user, null, ['reservation_id' => $id]);
+
+                return $row;
+            }
+            $this->adjust($global, $account, $row->materialized_bytes > 0 ? 0 : -$row->bytes, -$row->materialized_bytes);
+            $this->saveState($row, 'released', $row->materialized_bytes);
+            IdentityAudit::record('storage.released', $user, null, ['reservation_id' => $id]);
+
+            return $row;
+        });
+        abort_if($row->state === 'uncertain', 503, 'Cleanup is uncertain; capacity remains held.');
+
+        return $row;
+    }
+
+    private function owned(User $user, string $id): StorageReservation
+    {
+        return StorageReservation::query()->whereKey(DomainUuid::bytes($id))->where('owner_id', $user->id)->lockForUpdate()->firstOrFail();
+    }
+
+    private function saveState(StorageReservation $row, string $state, int $materialized): void
+    {
+        abort_if($row->version >= 9007199254740991, 409);
+        $row->forceFill(['state' => $state, 'materialized_bytes' => $materialized, 'version' => $row->version + 1])->save();
+    }
+
+    private function adjust(stdClass $global, stdClass $account, int $reserved, int $used): void
+    {
+        foreach ([$global, $account] as $row) {
+            $nextReserved = (int) $row->reserved_bytes + $reserved;
+            $nextUsed = (int) $row->used_bytes + $used;
+            abort_if($nextReserved < 0 || $nextUsed < 0 || $nextReserved + $nextUsed > 9007199254740991 || $row->version >= 9007199254740991, 409);
+            DB::table('storage_accounts')->where('scope', $row->scope)->where('subject_key', $row->subject_key)
+                ->update(['reserved_bytes' => $nextReserved, 'used_bytes' => $nextUsed, 'version' => $row->version + 1]);
+        }
+    }
+
+    /** @template T
+     * @param  Closure(stdClass, stdClass, User): T  $effect
+     * @return T
+     */
+    private function locked(User $actor, SessionContext $context, Closure $effect): mixed
+    {
+        return DB::transaction(function () use ($actor, $context, $effect) {
+            $global = DB::table('storage_accounts')->where('scope', 'global')->where('subject_key', 'core')->lockForUpdate()->first();
+            abort_unless($global !== null, 503, 'Storage ledger is unavailable.');
+            $user = User::query()->whereKey($actor->id)->lockForUpdate()->firstOrFail();
+            abort_unless($context->admitted($user), 403);
+            DB::table('storage_accounts')->insertOrIgnore(['scope' => 'user', 'subject_key' => $user->getAuthIdentifier()]);
+            $account = DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $user->getAuthIdentifier())->lockForUpdate()->first();
+            abort_unless($account !== null, 503);
+
+            return $effect($global, $account, $user);
+        });
+    }
+}
