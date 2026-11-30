@@ -49,6 +49,10 @@ cd Web-Resumefolio
 
 Use `./tools/docker-local.ps1 Down` to stop services while retaining database volumes. Private configuration is generated under ignored `.local/`; never commit credentials. See [Docker setup](docker/README.md) for rebuilds, troubleshooting prerequisites and optional Resend configuration.
 
+## Continuous integration
+
+[GitHub Actions](https://github.com/Farhad-V/Web-Resumefolio/actions/workflows/ci.yml) builds and checks both applications on pull requests and main pushes using the same Docker commands. The check must pass before merging to `main`. CI uses synthetic data and Mailpit; external email and deployment are excluded.
+
 ## Project references
 
 - [Project management and documentation](Docs/SDLC/01-Project-Planning/02-Project-Management-Plan.md)

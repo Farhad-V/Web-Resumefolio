@@ -167,6 +167,8 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 ## Sprint 03: Invited private access with current authorization
 
+**Engineering prerequisite:** [#64](https://github.com/Farhad-V/Web-Resumefolio/issues/64) adds required pull-request CI before #10 implementation. See [Sprint 03 planning](Sprints/Sprint-03/01-Sprint-Planning.md).
+
 **Status:** proposed; all implementation checks not executed. Candidate slices are defined below; refine exact fixtures, steps and calibrated scope before starting this group.
 
 **Entry:** [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37), [#5](https://github.com/Farhad-V/Web-Resumefolio/issues/5) supply the required accepted dependency evidence.
