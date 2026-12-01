@@ -4,6 +4,11 @@ Date: 2026-12-01. Base: PR #81 merge `baf8b4577a138a68558d47113caf048bdeb4f500`.
 Related #41/#38. This candidate versions the observed host boundary and implements
 its disabled-by-default broker continuation; it does not enable public Git.
 
+The [native recovery refinement](I41-Native-Recovery.md) supersedes the original
+launcher/hook assumptions: verify hook executability before Git, use the fixed
+loader compatible with ioctl denial, and consume/revoke a durable one-use launch
+permit. The initial `/run` fixture hook was skipped on noexec; see corrected evidence.
+
 ## Observed boundary and mandatory correction
 
 The approved volume is identified by its provider ID and filesystem UUID, never by

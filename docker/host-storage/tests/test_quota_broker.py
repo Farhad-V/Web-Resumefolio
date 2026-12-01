@@ -28,6 +28,7 @@ class Backend:
  def usage(self,t): self.event('usage'); return self.used
  def hard_limit(self,t): self.event('readback'); return self.hard
  def limit(self,t,amount): self.event('quota'); self.hard=amount
+ def main_ref(self,t): return None
  def boot_id(self): return 'known-boot'
  def durable(self,t): self.event('fsync')
  def launch(self,t,body,lockfd):
@@ -41,6 +42,8 @@ class QuotaBrokerTests(unittest.TestCase):
   self.directory=tempfile.TemporaryDirectory(); self.addCleanup(self.directory.cleanup)
   self.backend=Backend(); self.journal=b.Journal(self.directory.name)
   self.broker=b.Broker(KEY,self.journal,self.backend,clock=lambda:100)
+  line=('0'*40+' '+'d'*40+' refs/heads/main\0report-status\n').encode()
+  self.body=('%04x'%(len(line)+4)).encode()+line+b'0000PACK'
   self.ticket={'v':1,'kind':'receive','operationId':str(uuid.uuid4()),'repositoryId':str(uuid.uuid4()),
    'filesystemUuid':str(uuid.uuid4()),'epoch':str(uuid.uuid4()),'projectId':900041,
    'beforeBytes':1024,'growthBytes':4096,'expiresAt':220,'nonce':'b'*64}
@@ -50,7 +53,7 @@ class QuotaBrokerTests(unittest.TestCase):
   self.assertEqual(e['signature'],b.hmac.new(KEY,raw,b.hashlib.sha256).hexdigest())
   return json.loads(raw)
  def test_valid_reservation_sets_and_verifies_quota_before_one_native_launch(self):
-  result=self.broker.receive(self.signed(),b'0000')
+  result=self.broker.receive(self.signed(),self.body)
   self.assertEqual('closed',self.receipt(result)['state']); self.assertTrue(self.receipt(result)['fenced'])
   self.assertEqual(2048,self.receipt(result)['afterBytes'])
   self.assertLess(self.backend.events.index('quota'),self.backend.events.index('launch'))
@@ -58,9 +61,9 @@ class QuotaBrokerTests(unittest.TestCase):
   self.assertEqual(2048,self.backend.hard)
   row=list(self.journal.records())[0]; self.assertEqual('closed',row['phase']); self.assertEqual('known-boot',row['bootId'])
  def test_replay_is_denied_even_by_a_fresh_broker_instance(self):
-  envelope=self.signed(); self.broker.receive(envelope,b'0000')
+  envelope=self.signed(); self.broker.receive(envelope,self.body)
   reopened=b.Broker(KEY,b.Journal(self.directory.name),self.backend,clock=lambda:101)
-  with self.assertRaises(b.Denied): reopened.receive(envelope,b'0000')
+  with self.assertRaises(b.Denied): reopened.receive(envelope,self.body)
   self.assertEqual(1,self.backend.events.count('launch'))
   events=list(self.backend.events); receipt=reopened.inspect(self.ticket['operationId'])
   self.assertEqual('closed',json.loads(base64.b64decode(receipt['payload']))['state'])
@@ -72,16 +75,16 @@ class QuotaBrokerTests(unittest.TestCase):
    self.signed({'projectId':True}),self.signed({'nonce':'bad'})]
   for envelope in envelopes:
    with self.subTest(envelope=envelope):
-    with self.assertRaises(b.Denied): self.broker.receive(envelope,b'0000')
+    with self.assertRaises(b.Denied): self.broker.receive(envelope,self.body)
   self.assertEqual([],self.backend.events); self.assertEqual([],list(self.journal.records()))
  def test_duplicate_json_fields_are_refused(self):
   raw=b'{"v":1,"v":1}'
   envelope={'payload':base64.b64encode(raw).decode(),'signature':b.hmac.new(KEY,raw,b.hashlib.sha256).hexdigest()}
-  with self.assertRaises(b.Denied): self.broker.receive(envelope,b'0000')
+  with self.assertRaises(b.Denied): self.broker.receive(envelope,self.body)
   self.assertEqual([],self.backend.events)
  def test_baseline_drift_refuses_quota_changes(self):
   self.backend.used=2048
-  with self.assertRaises(b.Denied): self.broker.receive(self.signed(),b'0000')
+  with self.assertRaises(b.Denied): self.broker.receive(self.signed(),self.body)
   self.assertNotIn('quota',self.backend.events); self.assertEqual([],list(self.journal.records()))
  def test_quota_fault_and_launch_fault_remain_durably_uncertain(self):
   for stage in ['quota','readback','launch','fsync']:
@@ -89,17 +92,17 @@ class QuotaBrokerTests(unittest.TestCase):
     self.backend=Backend(); self.backend.fail=stage
     with tempfile.TemporaryDirectory() as path:
      broker=b.Broker(KEY,b.Journal(path),self.backend,clock=lambda:100)
-     self.assertEqual('uncertain',self.receipt(broker.receive(self.signed(),b'0000'))['state'])
+     self.assertEqual('uncertain',self.receipt(broker.receive(self.signed(),self.body))['state'])
      row=list(b.Journal(path).records())[0]; self.assertEqual('uncertain',row['phase'])
-     with self.assertRaises(b.Denied): broker.receive(self.signed({'operationId':str(uuid.uuid4())}),b'0000')
+     with self.assertRaises(b.Denied): broker.receive(self.signed({'operationId':str(uuid.uuid4())}),self.body)
      if stage in ('quota','readback'): self.assertNotIn('launch',self.backend.events)
  def test_quota_readback_mismatch_never_launches(self):
   self.backend.hard_limit=lambda t:1024
-  self.assertEqual('uncertain',self.receipt(self.broker.receive(self.signed(),b'0000'))['state'])
+  self.assertEqual('uncertain',self.receipt(self.broker.receive(self.signed(),self.body))['state'])
   self.assertNotIn('launch',self.backend.events)
  def test_journal_failure_before_side_effects_prevents_native_start(self):
   with patch.object(self.journal,'save',side_effect=OSError('fsync failed')):
-   with self.assertRaises(OSError): self.broker.receive(self.signed(),b'0000')
+   with self.assertRaises(OSError): self.broker.receive(self.signed(),self.body)
   self.assertNotIn('quota',self.backend.events); self.assertNotIn('launch',self.backend.events)
  def test_closed_record_failure_cannot_return_a_fenced_receipt(self):
   original=self.journal.save
@@ -107,16 +110,16 @@ class QuotaBrokerTests(unittest.TestCase):
    if row['phase']=='closed': raise OSError('closing fsync failed')
    original(row)
   with patch.object(self.journal,'save',side_effect=save):
-   value=self.receipt(self.broker.receive(self.signed(),b'0000'))
+   value=self.receipt(self.broker.receive(self.signed(),self.body))
   self.assertEqual('uncertain',value['state']); self.assertFalse(value['fenced'])
  def test_zero_usage_never_selects_an_unlimited_xfs_limit(self):
   def launch(t,body,fd): self.backend.events.append('launch'); self.backend.used=0; return {'exitCode':0,'output':''}
   self.backend.launch=launch
-  self.assertEqual('closed',self.receipt(self.broker.receive(self.signed(),b'0000'))['state'])
+  self.assertEqual('closed',self.receipt(self.broker.receive(self.signed(),self.body))['state'])
   self.assertEqual(1024,self.backend.hard)
  def test_real_repository_lock_excludes_a_competing_broker(self):
   with self.journal.lock(self.ticket['repositoryId']):
-   with self.assertRaises(b.Denied): self.broker.receive(self.signed(),b'0000')
+   with self.assertRaises(b.Denied): self.broker.receive(self.signed(),self.body)
   self.assertEqual([],self.backend.events)
  def test_native_output_overflow_stops_only_the_fixed_unit_and_reaps_client(self):
   with self.journal.lock(self.ticket['repositoryId']) as descriptor:
@@ -132,7 +135,7 @@ class QuotaBrokerTests(unittest.TestCase):
   args=launch.call_args.args[0]
   for required in ['SystemCallFilter=~ioctl','NoNewPrivileges=yes','CapabilityBoundingSet=',
                    'ExitType=cgroup','RuntimeMaxSec=30','TemporaryFileSystem='+str(path.parent)+':ro',
-                   'BindPaths='+str(path),'ReadWritePaths='+str(path),'receive-pack','--stateless-rpc']:
+                   'BindPaths='+str(path),'ReadWritePaths='+str(path),str(ROOT/'native_worker.py')]:
    self.assertIn(required,args)
   self.assertEqual('-i',args[args.index('/usr/bin/env')+1])
   self.assertEqual(7,launch.call_args.args[2])

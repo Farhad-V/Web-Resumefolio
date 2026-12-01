@@ -46,6 +46,15 @@ integrated production Git, backup/restore or G2/G5.
 
 ## Disabled native admission broker
 
+**Correction:** the original live broker fixture put its hook on noexec `/run`;
+Git skipped it. Those runs do not prove hook/runtime checks. The current native
+wrapper checks the actual namespace, credentials, ioctl denial and hook access
+before starting Git. Hooks use an executable root-owned shell entry point and a
+fixed Python `-c` loader: Python file startup itself uses blocked FIOCLEX on the
+observed host. No ioctl restriction is relaxed. The manual fixture now places
+positive-case hooks on the executable root filesystem, with a separate noexec
+negative case. Historical source hashes for the deployed guard/drop-in are unchanged.
+
 `quota_broker.py` is a root-only local command, with no listener or installer.
 `quota-broker.disabled.example.json` deliberately disables it. It requires a
 separate purpose signing key, root-owned immutable store mappings, reviewed hook
@@ -59,6 +68,12 @@ then starts one bounded native receive. The launcher hides every other repositor
 denies ioctl, removes capabilities, scrubs the environment and limits writable
 paths to the charged repository. Its root-owned pre-receive hook checks the actual
 sandbox and permits one non-deleting main-ref update. No application key reaches Git.
+
+Immediately before native ExecStart, a root-only ExecCondition consumes a durable
+one-use launch permit. It checks boot, phase and admission deadline under the same
+per-operation lock used to persist recovery revocation. A queued/restarted unit
+cannot pass after consumption or revocation; native Git never gains root privileges.
+Only this fixed root condition bypasses the native unit's privilege restrictions.
 
 After the native cgroup exits, syncfs, measurement and a read-back frozen quota
 precede the durable closed record and signed settlement receipt. Only that receipt
@@ -76,3 +91,20 @@ process. Cleanup requires matching fixture identity, inactive unit and free lock
 Secrets travel through stdin, not command arguments or local files. A failed
 partial setup deliberately requires attributed operator cleanup; never rerun by
 deleting an unidentified lease. This test does not install the production broker.
+
+The explicit root `reconcile <operation UUID>` command accounts interrupted work
+without deleting payloads or replaying Git. It requires the new launch fence and
+the same boot/store identity, durably revokes the permit, confirms no native job,
+PID or populated cgroup remains, then syncs, observes main, measures all allocation
+and freezes/readbacks quota before a closed receipt. Main must match the admitted
+baseline or target; any other value stays charged. Leftover objects, quarantine and
+locks remain charged as used bytes; this does not certify repository health or
+authorize their removal. Missing/legacy journals and changed boots/epochs need
+separate reviewed recovery. Receipt inspection remains read-only.
+
+Manual tests accept `-RecoveryScenario pre-ref`, `post-ref` or `hook-denied`.
+They prove held SQL reservations/retry denial before reconciliation and exactly-once
+settlement afterward. The interrupted tests seed an existing committed baseline
+and compare every stored file's content before/after recovery. A delayed synthetic
+unit explicitly bypasses the broker in the root fixture to prove the actual root
+condition denies its revoked permit. No production service is installed.

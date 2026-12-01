@@ -4,6 +4,15 @@ Date: 2026-12-01. Candidate: this revision on `feat/41-storage-boundary-broker`.
 Base: merged PR #81, `baf8b4577a138a68558d47113caf048bdeb4f500`. Related #41/#38.
 Exact submitted head and hosted CI are attached to the PR/issues.
 
+**Evidence correction discovered in the recovery continuation:** the initial live
+broker fixture stored its hook under `/run`, mounted noexec. Git silently skipped
+it. The quota/SQL/receipt measurements below remain observed, but those initial
+runs did **not** establish native hook execution, runtime hook assertions or hook
+ref-policy enforcement. The earlier review missed this. The
+[recovery evidence](I41-Native-Recovery.md) records the reproduced warning, syscall
+diagnosis, fail-closed wrapper and corrected executable-hook crash/negative tests.
+Public Git remained disabled and the production broker was never installed.
+
 The committed readiness script, worker drop-in, verifier unit and fstab fragment
 match the deployed 2026-12-01 configuration. `docker/host-storage/observed-host.json`
 records exact source hashes and actual host measurements. No credential, provider
@@ -44,8 +53,8 @@ checks, not a claim of thirteen separate test methods.
 The normal path committed a real SQL allocated-byte reservation, verified its signed
 ticket against the matching root store mapping, installed/read back the XFS hard
 limit and performed native Git receive-pack with a valid three-object pack. The
-native hook checked the runtime ioctl denial, credentials and private single-store
-namespace; another synthetic same-UID repository remained hidden. The main ref was
+initial test intended to check the hook's runtime ioctl denial, credentials and
+single-store namespace, but the hook was skipped as corrected above. The main ref was
 accepted; the quota was frozen to measured allocation before the closed receipt.
 A fresh broker facade denied replay and inspect returned the same receipt without
 native execution. Submitting the receipt twice settled exactly once: allocated

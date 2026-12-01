@@ -7,10 +7,20 @@ import uuid
 assert str(uuid.UUID(run))==run and str(uuid.UUID(repo))==repo and str(uuid.UUID(epoch))==epoch
 assert project==900061
 base=Path('/run')/('rf-native-broker-'+run)
+hooks=Path('/usr/local/libexec')/('.rf-native-broker-'+run)
 lease=Path('/run/rf-native-broker-project-900061.lease')
 journal=M/('.verification-broker-'+run)
 path=M/'repositories'/(repo+'.git')
 other=M/'repositories'/('.private-fixture-'+run)
+scenario=INPUT.get('recoveryScenario','none')
+assert scenario in ('none','pre-ref','post-ref','hook-denied')
+if scenario=='hook-denied': hooks=base/'hooks'
+def oid(kind,data): return hashlib.sha1(kind+b' '+str(len(data)).encode()+b'\0'+data).hexdigest()
+blob=b'Native SQL/quota broker fixture\n'; blobid=oid(b'blob',blob)
+tree=b'100644 README\0'+bytes.fromhex(blobid); treeid=oid(b'tree',tree)
+identity=('author Fixture <fixture@invalid.test> 1700000000 +0000\ncommitter Fixture <fixture@invalid.test> 1700000000 +0000\n\n')
+seed=('tree '+treeid+'\n'+identity+'Retained baseline\n').encode(); seedid=oid(b'commit',seed)
+commit=('tree '+treeid+'\nparent '+seedid+'\n'+identity+'Synthetic broker admission\n').encode(); commitid=oid(b'commit',commit)
 
 def command(args):
  return subprocess.check_output(args,stderr=subprocess.DEVNULL,text=True,timeout=45).strip()
@@ -24,15 +34,19 @@ def quota(allow_absent=False):
 action=INPUT['action']
 assert command(['/usr/bin/findmnt','-rn','-M',str(M),'-o','UUID'])=='e80ea97a-36a7-4111-894b-f57e97e2eb63'
 if action=='setup':
- assert not base.exists() and not journal.exists() and not path.exists()
+ assert not base.exists() and not journal.exists() and not path.exists() and not hooks.exists()
  assert quota(allow_absent=True)==(0,0), 'Synthetic project is already allocated or limited'
  with lease.open('x') as owned: owned.write(run)
- base.mkdir(mode=0o755); (base/'code').mkdir(mode=0o755); (base/'hooks').mkdir(mode=0o755)
+ base.mkdir(mode=0o755); (base/'code').mkdir(mode=0o755); hooks.mkdir(mode=0o755)
  (base/'private').mkdir(mode=0o700); (base/'empty').mkdir(mode=0o755)
  for name,encoded in INPUT['sources'].items():
-  assert name in ('quota_broker.py','launch_fence.py','pre-receive')
-  target=base/('hooks' if name=='pre-receive' else 'code')/name
+  assert name in ('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','pre-receive','pre-receive.py')
+  target=(hooks if name.startswith('pre-receive') else base/'code')/name
   target.write_bytes(base64.b64decode(encoded)); target.chmod(0o755 if name=='pre-receive' else 0o644)
+ if scenario=='pre-ref':
+  # Test-only barrier follows all actual policy checks. Production hook unchanged.
+  with (hooks/'pre-receive.py').open('a') as hook:
+   hook.write("\nimport time\n(repo/'.fixture-hook-ready').touch()\ntime.sleep(120)\n")
  journal.mkdir(mode=0o700); path.mkdir(mode=0o700); os.chown(path,10003,10003)
  other.mkdir(mode=0o700); os.chown(other,10003,10003)
  (other/'canary').write_text('Synthetic other repository; must be hidden from native namespace.')
@@ -41,28 +55,74 @@ if action=='setup':
  command(['/usr/bin/setpriv','--reuid=10003','--regid=10003','--clear-groups','--no-new-privs',
   '/usr/bin/env','-i','PATH=/usr/bin:/bin','HOME=/nonexistent','GIT_CONFIG_NOSYSTEM=1','GIT_CONFIG_GLOBAL=/dev/null',
   '/usr/bin/git','init','--bare','--initial-branch=main','--template='+str(base/'empty'),str(path)])
+ # Fixed trusted seed data, not a client pack interpreted by root.
+ for kind,data in [(b'blob',blob),(b'tree',tree),(b'commit',seed)]:
+  value=oid(kind,data); location=path/'objects'/value[:2]/value[2:]
+  location.parent.mkdir(exist_ok=True)
+  location.write_bytes(zlib.compress(kind+b' '+str(len(data)).encode()+b'\0'+data))
+ (path/'refs/heads/main').write_text(seedid+'\n')
+ if scenario=='pre-ref': (path/'.fixture-interrupt-before').touch()
+ for item in path.rglob('*'): os.chown(item,10003,10003)
  fd=os.open(path,os.O_DIRECTORY); assert ctypes.CDLL(None,use_errno=True).syncfs(fd)==0; os.close(fd)
  before,_=quota()
  command(['/usr/sbin/xfs_quota','-x','-c',f'limit -p bsoft={max(1024,before)} bhard={max(1024,before)} {project}',str(M)])
  (base/'private'/'identity.json').write_text(json.dumps({'repositoryId':repo,'epoch':epoch,'projectId':project}))
- print(json.dumps({'beforeBytes':before,'filesystemUuid':'e80ea97a-36a7-4111-894b-f57e97e2eb63'}))
-elif action in ('execute','execute-crash','inspect'):
+ print(json.dumps({'beforeBytes':before,'filesystemUuid':'e80ea97a-36a7-4111-894b-f57e97e2eb63','scenario':scenario}))
+elif action in ('execute','execute-crash','inspect','execute-pre-ref','execute-post-ref','execute-hook-denied','pending','reconcile'):
  assert lease.read_text()==run
  identity=json.loads((base/'private'/'identity.json').read_text()); assert identity=={'repositoryId':repo,'epoch':epoch,'projectId':project}
  keyfile=base/'private'/'key'
- if action=='inspect': key=keyfile.read_bytes()
+ if action in ('inspect','pending','reconcile'): key=keyfile.read_bytes()
  else:
   key=INPUT['key'].encode(); assert len(key)==64
   keyfile.write_bytes(key); keyfile.chmod(0o600)
  spec=importlib.util.spec_from_file_location('fixture_quota_broker',base/'code'/'quota_broker.py')
  b=importlib.util.module_from_spec(spec); spec.loader.exec_module(b)
- config={'enabled':True,'mount':str(M),'journal':str(journal),'keyFile':str(keyfile),'hooksPath':str(base/'hooks'),
-  'hookSha256':hashlib.sha256((base/'hooks'/'pre-receive').read_bytes()).hexdigest(),
+ config={'enabled':True,'mount':str(M),'journal':str(journal),'keyFile':str(keyfile),'hooksPath':str(hooks),
+  'hookSha256':hashlib.sha256((hooks/'pre-receive').read_bytes()).hexdigest(),
+  'hookProgramSha256':hashlib.sha256((hooks/'pre-receive.py').read_bytes()).hexdigest(),
   'fenceSha256':hashlib.sha256((base/'code'/'launch_fence.py').read_bytes()).hexdigest(),
+  'gateSha256':hashlib.sha256((base/'code'/'native_gate.py').read_bytes()).hexdigest(),
+  'workerSha256':hashlib.sha256((base/'code'/'native_worker.py').read_bytes()).hexdigest(),
   'stores':{repo:{'filesystemUuid':'e80ea97a-36a7-4111-894b-f57e97e2eb63','epoch':epoch,'projectId':project}}}
- if action=='inspect':
+ if action in ('inspect','pending','reconcile'):
   operation=(base/'private'/'operation').read_text()
   broker=b.Broker(key,b.Journal(journal),b.XfsBackend(config))
+  if action=='pending':
+   receipt=broker.inspect(operation)
+   assert json.loads(base64.b64decode(receipt['payload']))['state']=='uncertain'
+   assert b.XfsBackend(config).main_ref({'repositoryId':repo,**config['stores'][repo]})==commitid
+   print(json.dumps({'receipt':receipt,'interrupted':True})); sys.exit(0)
+  if action=='reconcile':
+   def snapshot(): return {str(p.relative_to(path)):hashlib.sha256(p.read_bytes()).hexdigest() for p in path.rglob('*') if p.is_file()}
+   before_snapshot=snapshot()
+   receipt=broker.reconcile(operation); value=json.loads(base64.b64decode(receipt['payload']))
+   assert value['state']=='closed' and value['fenced']
+   expected='unchanged' if scenario in ('pre-ref','hook-denied') else 'target-ref-observed'
+   assert value['recoveryOutcome']==expected and value['refBefore']==seedid
+   assert value['refAfter']==(seedid if scenario in ('pre-ref','hook-denied') else commitid)
+   assert snapshot()==before_snapshot, 'Recovery modified retained refs or payloads'
+   # Exercise a late queued unit through the actual ExecCondition, deliberately
+   # bypassing Broker.receive in this root-owned test only. Its permit is revoked.
+   original=b.bounded_native
+   def delayed(args,body,fd,op):
+    args=[('--unit=rf-git-delayed-'+op) if arg=='--unit=rf-git-'+op else arg for arg in args]
+    return original(args,body,fd,'delayed-'+op)
+   row=broker.journal.load(operation)
+   captured=bytearray(); original_read=os.read
+   def observe(fd,size):
+    chunk=original_read(fd,size); captured.extend(chunk)
+    assert len(captured)<=262144
+    return chunk
+   with broker.journal.lock(repo) as fd:
+    b.bounded_native=delayed; os.read=observe
+    try: denied=b.XfsBackend(config).launch(row,(base/'private'/'request').read_bytes(),fd)
+    finally: b.bounded_native=original; os.read=original_read
+   assert denied['exitCode']==1 and denied['output']=='' and b'Native start permit denied.' in captured, 'Late start was not denied by its root gate'
+   assert snapshot()==before_snapshot
+   assert broker.reconcile(operation)==receipt
+   used,hard=quota(); assert used==value['afterBytes'] and hard==max(1024,used)
+   print(json.dumps({'receipt':receipt,'afterBytes':used,'nativeChecks':12,'recoveryOutcome':expected,'lateStartDenied':True})); sys.exit(0)
   receipt=broker.inspect(operation)
   value=json.loads(base64.b64decode(receipt['payload'])); assert value['state']=='closed' and value['fenced']
   assert (path/'refs/heads/main').read_text().strip()==(base/'private'/'expected-commit').read_text()
@@ -73,11 +133,6 @@ elif action in ('execute','execute-crash','inspect'):
  ticket=INPUT['ticket']; payload=json.loads(base64.b64decode(ticket['payload'])); operation=payload['operationId']
  (base/'private'/'operation').write_text(operation)
  # Three real objects and a standard receive command for one synthetic main ref.
- def oid(kind,data): return hashlib.sha1(kind+b' '+str(len(data)).encode()+b'\0'+data).hexdigest()
- blob=b'Native SQL/quota broker fixture\n'; blobid=oid(b'blob',blob)
- tree=b'100644 README\0'+bytes.fromhex(blobid); treeid=oid(b'tree',tree)
- commit=('tree '+treeid+'\nauthor Fixture <fixture@invalid.test> 1700000000 +0000\ncommitter Fixture <fixture@invalid.test> 1700000000 +0000\n\nSynthetic broker admission\n').encode()
- commitid=oid(b'commit',commit)
  (base/'private'/'expected-commit').write_text(commitid)
  raw=bytearray(b'PACK'+struct.pack('>II',2,3))
  for kind,data in [(3,blob),(2,tree),(1,commit)]:
@@ -87,9 +142,56 @@ elif action in ('execute','execute-crash','inspect'):
    part=size&127; size>>=7; raw.append(part|(128 if size else 0))
   raw.extend(zlib.compress(data))
  raw.extend(hashlib.sha1(raw).digest())
- line=('0'*40+' '+commitid+' refs/heads/main\0report-status\n').encode()
+ line=(seedid+' '+commitid+' refs/heads/main\0report-status\n').encode()
  body=('%04x'%(len(line)+4)).encode()+line+b'0000'+bytes(raw)
  broker=b.Broker(key,b.Journal(journal),b.XfsBackend(config))
+ (base/'private'/'request').write_bytes(body)
+ if action=='execute-hook-denied':
+  assert not os.access(hooks/'pre-receive',os.X_OK), 'Expected noexec fixture hook'
+  before_snapshot={str(p.relative_to(path)):hashlib.sha256(p.read_bytes()).hexdigest() for p in path.rglob('*') if p.is_file()}
+  result=broker.receive(ticket,body)
+  assert result['native']['exitCode']==1 and result['native']['output']==''
+  assert json.loads(base64.b64decode(result['receipt']['payload']))['state']=='uncertain'
+  assert {str(p.relative_to(path)):hashlib.sha256(p.read_bytes()).hexdigest() for p in path.rglob('*') if p.is_file()}==before_snapshot
+  print(json.dumps({'receipt':result['receipt'],'hookDeniedBeforeGit':True})); sys.exit(0)
+ if action=='execute-post-ref':
+  original=broker.backend.launch
+  def lose_ack(ticket,body,fd):
+   result=original(ticket,body,fd)
+   assert result['exitCode']==0 and b'ok refs/heads/main' in base64.b64decode(result['output'])
+   os._exit(74)  # Actual receive exited; no sync/measure/close receipt yet.
+  broker.backend.launch=lose_ack
+ if action=='execute-pre-ref':
+  assert scenario=='pre-ref', 'Wrong fixture scenario: '+scenario
+  import signal
+  child=os.fork()
+  if child==0:
+   unexpected=broker.receive(ticket,body)
+   (base/'private'/'unexpected-result').write_text(json.dumps(unexpected['native']))
+   os._exit(1)
+  try:
+   deadline=time.monotonic()+10
+   while not (path/'.fixture-hook-ready').exists() and time.monotonic()<deadline: time.sleep(.02)
+   if not (path/'.fixture-hook-ready').exists():
+    resultfile=base/'private'/'unexpected-result'
+    if resultfile.exists(): print('Fixture native result: '+resultfile.read_text()[:2000],file=sys.stderr)
+    raise AssertionError('Native pre-ref barrier absent')
+   os.kill(child,signal.SIGKILL); os.waitpid(child,0); child=None
+   try: broker.reconcile(operation)
+   except b.Denied: pass
+   else: raise AssertionError('Live launch fence did not block recovery')
+   assert (path/'refs/heads/main').read_text().strip()==seedid
+  finally:
+   if child is not None: os.kill(child,signal.SIGKILL); os.waitpid(child,0)
+   subprocess.run(['/usr/bin/systemctl','stop','rf-git-'+operation+'.service'],check=False,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=15)
+  deadline=time.monotonic()+5
+  while True:
+   try:
+    with broker.journal.lock(repo): pass
+    break
+   except b.Denied:
+    assert time.monotonic()<deadline; time.sleep(.02)
+  print(json.dumps({'receipt':broker.inspect(operation),'interrupted':True,'liveRecoveryDenied':True})); sys.exit(0)
  result=broker.receive(ticket,body)
  receipt=json.loads(base64.b64decode(result['receipt']['payload']))
  if action=='execute-crash' and receipt['state']=='closed': os._exit(73)
@@ -115,11 +217,15 @@ elif action=='cleanup':
   operation=(base/'private'/'operation').read_text(); assert str(uuid.UUID(operation))==operation
   active=subprocess.run(['/usr/bin/systemctl','is-active','--quiet','rf-git-'+operation+'.service']).returncode
   assert active!=0
+  assert subprocess.run(['/usr/bin/systemctl','is-active','--quiet','rf-git-delayed-'+operation+'.service']).returncode!=0
  lock=journal/(repo+'.lock')
  with lock.open('a') as f: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
  assert path.resolve()==path and path.stat().st_dev==M.stat().st_dev
  assert other.is_dir() and not other.is_symlink() and (other/'canary').read_text()=='Synthetic other repository; must be hidden from native namespace.'
- shutil.rmtree(path); shutil.rmtree(other); shutil.rmtree(journal); shutil.rmtree(base)
+ assert hooks.is_dir() and not hooks.is_symlink() and (hooks.parent==Path('/usr/local/libexec') or hooks==base/'hooks') and hooks.stat().st_uid==0
+ shutil.rmtree(path); shutil.rmtree(other); shutil.rmtree(journal)
+ if hooks.parent==Path('/usr/local/libexec'): shutil.rmtree(hooks)
+ shutil.rmtree(base)
  command(['/usr/sbin/xfs_quota','-x','-c',f'limit -p bsoft=0 bhard=0 {project}',str(M)])
  command(['/usr/local/libexec/projectforge-verify-storage'])
  lease.unlink()
