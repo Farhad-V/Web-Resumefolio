@@ -194,7 +194,7 @@ try {
         }
         must($http->post($forge.'/identity/git-credentials', ['json' => ['access' => 'write']])->getStatusCode() === 419, 'PAT issuance enforces real CSRF');
         must(call('POST', $forge.'/identity/git-credentials', ['json' => ['access' => 'write', 'userId' => $context['users'][1]['id']]])->getStatusCode() === 422, 'PAT owner cannot be supplied by caller');
-        foreach (['read', 'write', 'expired', 'revoked', 'inflight'] as $name) {
+        foreach (['read', 'write', 'expired', 'revoked', 'inflight', 'native-revocable'] as $name) {
             $r = call('POST', $forge.'/identity/git-credentials', ['json' => ['access' => $name === 'read' ? 'read' : 'write']]);
             must($r->getStatusCode() === 201, 'PAT issued through actual admitted browser '.$name);
             $data = json_decode((string) $r->getBody(), true, flags: JSON_THROW_ON_ERROR)['data'];
@@ -212,6 +212,34 @@ try {
         must(DB::table('git_credentials')->where('id', Uuid::fromString($negative['id'])->getBytes())->value('revoked_at') === null, 'Cross-user denial leaves credential live');
         must(call('GET', $forge.'/identity/git-credentials')->getStatusCode() === 405, 'No PAT list/reveal receiver');
         must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Browser logout before native PAT journey');
+    } elseif ($phase === 'native_setup') {
+        $repository = Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes();
+        must(config('git_broker.enabled') && strlen(config('git_broker.signing_key')) === 64, 'Native fixture key configured');
+        must(! DB::table('git_storage_accounts')->where('repository_id', $repository)->exists(), 'Native fixture starts without a ledger account');
+        DB::table('git_native_stores')->insert(['repository_id' => $repository,
+            'filesystem_uuid' => Uuid::fromString('11111111-1111-4111-8111-111111111141')->getBytes(),
+            'epoch' => Uuid::fromString('22222222-2222-4222-8222-222222222241')->getBytes(), 'project_id' => 900041, 'enabled' => true]);
+    } elseif ($phase === 'native_export') {
+        echo json_encode(['tokens' => $context['git']['tokens'], 'ledgerSecret' => config('git_storage.service_secret'),
+            'nativeKey' => config('git_broker.signing_key')], JSON_THROW_ON_ERROR);
+        exit;
+    } elseif ($phase === 'native_verify') {
+        $repository = Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes();
+        DB::transaction(function () use ($repository, $input) {
+            $global = DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->sole();
+            $account = DB::table('git_storage_accounts')->where('repository_id', $repository)->sole();
+            $operations = DB::table('git_storage_operations')->where('repository_id', $repository)->get();
+            must($operations->count() === $input['operations'] && $operations->every(fn ($row) => $row->state === 'settled'), 'Every native transport operation settled');
+            must(DB::table('git_native_admissions')->whereIn('operation_id', $operations->pluck('id'))->count() === $input['operations'], 'SQL native bindings retained for each receive');
+            must($account->measurement_kind === 'allocated' && (int) $account->used_bytes === $input['bytes'], 'SQL charge matches independent allocated observation');
+            must((int) $account->reserved_bytes === 0 && (int) $global->reserved_bytes === 0 && ! $global->blocked, 'No unresolved native transport reservations');
+            // End only this completed synthetic suite; no live/uncertain rows.
+            DB::table('git_native_admissions')->whereIn('operation_id', $operations->pluck('id'))->delete();
+            DB::table('git_storage_operations')->where('repository_id', $repository)->delete();
+            DB::table('git_storage_accounts')->where('repository_id', $repository)->delete();
+            DB::table('git_native_stores')->where('repository_id', $repository)->delete();
+            DB::table('git_storage_global')->where('id', 1)->update(['used_bytes' => $global->used_bytes - $account->used_bytes]);
+        });
     } elseif ($phase === 'quota_setup') {
         login();
         admitted();
@@ -251,10 +279,10 @@ try {
             }
         } elseif (array_key_exists('write', $change)) {
             DB::table('repository_grants')->where('repository_id', $repository)->where('user_id', $actor)->update(['role' => $change['write'] ? 'owner' : 'reader']);
-        } elseif (isset($change['revoke_writer']) || isset($change['revoke_inflight'])) {
+        } elseif (isset($change['revoke_writer']) || isset($change['revoke_inflight']) || isset($change['revoke_native'])) {
             login();
             admitted();
-            $name = isset($change['revoke_inflight']) ? 'inflight' : 'write';
+            $name = isset($change['revoke_native']) ? 'native-revocable' : (isset($change['revoke_inflight']) ? 'inflight' : 'write');
             must(call('DELETE', $forge.'/identity/git-credentials/'.$context['git']['ids'][$name])->getStatusCode() === 204, 'Previously admitted PAT revoked through owner receiver');
         } else {
             throw new IdentityFixtureFailure('Unsupported Git control');
@@ -289,8 +317,11 @@ try {
             $global = DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->sole();
             $accounts = DB::table('git_storage_accounts')->whereIn('repository_id', $repos)->get();
             DB::table('git_storage_global')->where('id', 1)->update(['used_bytes' => $global->used_bytes - $accounts->sum('used_bytes'), 'reserved_bytes' => $global->reserved_bytes - $accounts->sum('reserved_bytes')]);
+            $operations = DB::table('git_storage_operations')->whereIn('repository_id', $repos)->pluck('id');
+            DB::table('git_native_admissions')->whereIn('operation_id', $operations)->delete();
             DB::table('git_storage_operations')->whereIn('repository_id', $repos)->delete();
             DB::table('git_storage_accounts')->whereIn('repository_id', $repos)->delete();
+            DB::table('git_native_stores')->whereIn('repository_id', $repos)->delete();
         });
         DB::table('git_credentials')->whereIn('user_id', $ids)->delete();
         DB::table('repository_grants')->whereIn('repository_id', $repos)->delete();

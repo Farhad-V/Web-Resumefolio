@@ -22,6 +22,22 @@ elif action == 'ledger-setup':
 elif action == 'ledger-reconcile':
     import gateway
     print(json.dumps({'reconciled': gateway.reconcile()}))
+elif action == 'native-setup':
+    values = json.load(sys.stdin)
+    if any((ROOT / name).exists() for name in ('ledger-secret', 'native-key', 'native-journal')):
+        sys.exit(2)
+    for field, name in [('ledgerSecret', 'ledger-secret'), ('nativeKey', 'native-key')]:
+        value = values[field]
+        if not __import__('re').fullmatch('[a-f0-9]{64}', value):
+            sys.exit(2)
+        (ROOT / name).write_text(value)
+        (ROOT / name).chmod(0o600)
+    (ROOT / 'native-journal').mkdir(mode=0o700)
+elif action == 'native-inspect':
+    rows = [json.loads(path.read_text()) for path in (ROOT / 'native-journal').glob('*.json')]
+    if not rows or any(row['phase'] != 'closed' for row in rows):
+        sys.exit(2)
+    print(json.dumps({'operations': len(rows), 'allClosed': True}))
 elif action == 'setup':
     policy = read_policy()
     if policy['tokens']:
@@ -117,6 +133,7 @@ elif action == 'inspect':
                       'reservedBytes': sum(row['bytes'] for row in current['leases'].values()),
                       'isolationChecked': len(isolation), 'isolationPassed': bool(isolation) and all(all(row.values()) for row in isolation),
                       'storedBytes': __import__('worker').measure(),
+                      'allocatedBytes': sum(item.stat().st_blocks * 512 for item in [ROOT / 'repos' / (REPO + '.git'), *(ROOT / 'repos' / (REPO + '.git')).rglob('*')]),
                       'hookExecuted': (ROOT / 'untrusted-hook-ran').exists()}))
 else:
     sys.exit(2)

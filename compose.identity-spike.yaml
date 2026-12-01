@@ -54,6 +54,8 @@ services:
       CACHE_PREFIX: identity_forge_${IDENTITY_FIXTURE_RUN}_
       GIT_AUTHORITY_ENABLED: "true"
       GIT_LEDGER_SECRET_FILE: /run/secrets/git_ledger
+      GIT_BROKER_ENABLED: "true"
+      GIT_BROKER_SIGNING_KEY_FILE: /run/secrets/native_broker
       IDENTITY_PRIVATE_KEY_FILE: ""
     secrets:
       - {source: forge_test_key, target: test_key}
@@ -63,6 +65,7 @@ services:
       - {source: identity_public, target: identity_public}
       - {source: identity_status, target: identity_status}
       - {source: git_ledger, target: git_ledger}
+      - {source: native_broker, target: native_broker}
     networks: [forge, identity-spike]
     healthcheck: *identity-health
     cap_drop: [ALL]
@@ -78,3 +81,5 @@ secrets:
     file: "${IDENTITY_FIXTURE_SECRET_ROOT}/identity_status"
   git_ledger:
     file: "${IDENTITY_FIXTURE_SECRET_ROOT}/git_ledger"
+  native_broker:
+    file: "${IDENTITY_FIXTURE_SECRET_ROOT}/native_broker"

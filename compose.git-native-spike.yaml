@@ -1,0 +1,5 @@
+# Isolated signed-admission transport test. Not a deployment or XFS adapter.
+services:
+  git-server:
+    environment:
+      GIT_NATIVE_FIXTURE: "true"
