@@ -1,0 +1,221 @@
+<?php
+
+use App\Models\IdentityActor;
+use GuzzleHttp\Client;
+use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Psr\Http\Message\ResponseInterface;
+use Ramsey\Uuid\Uuid;
+use Tests\Support\IdentityFixtureFailure;
+
+require __DIR__.'/../../vendor/autoload.php';
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+if (! $app->environment('testing') || DB::selectOne('SELECT DATABASE() AS name')->name !== 'projectforge_test') {
+    exit(2);
+}
+$input = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
+$run = $input['run'] ?? '';
+if (! is_string($run) || ! Uuid::isValid($run)) {
+    exit(2);
+}
+$file = '/tmp/identity-journey-'.$run.'.json';
+$phase = $input['phase'] ?? '';
+$context = file_exists($file) ? json_decode(Crypt::decryptString(file_get_contents($file)), true, flags: JSON_THROW_ON_ERROR) : $input;
+$checks = 0;
+function must(bool $ok, string $label): void
+{
+    global $checks;
+    $checks++;
+    if (! $ok) {
+        throw new IdentityFixtureFailure($label);
+    }
+}
+$jar = new CookieJar(false, $context['cookies'] ?? []);
+$http = new Client(['cookies' => $jar, 'allow_redirects' => false, 'http_errors' => false, 'connect_timeout' => 2, 'timeout' => 5, 'headers' => ['User-Agent' => 'I38-fixture-'.$run]]);
+$core = 'http://identity-core:8000';
+$forge = 'http://identity-forge:8000';
+function call(string $method, string $url, array $options = []): ResponseInterface
+{
+    global $http,$jar;
+    if ($method === 'POST') {
+        foreach ($jar->toArray() as $cookie) {
+            if ($cookie['Name'] === 'XSRF-TOKEN' && $cookie['Domain'] === parse_url($url, PHP_URL_HOST)) {
+                $options['headers']['X-XSRF-TOKEN'] = rawurldecode($cookie['Value']);
+            }
+        }
+    }
+
+    return $http->request($method, $url, $options);
+}
+function login(int $index = 0): void
+{
+    global $core,$context;
+    call('GET', $core.'/login');
+    call('POST', $core.'/logout');
+    call('GET', $core.'/login');
+    $r = call('POST', $core.'/login', ['headers' => ['Accept' => 'application/json'], 'form_params' => ['email' => $context['users'][$index]['email'], 'password' => $context['password']]]);
+    must(in_array($r->getStatusCode(), [200, 204, 302], true), 'Core password login status '.$r->getStatusCode());
+}
+function flow(): array
+{
+    global $forge,$core,$context;
+    $start = call('GET', $forge.'/identity/start');
+    must($start->getStatusCode() === 302, 'Forge SSO start');
+    $url = $start->getHeaderLine('Location');
+    parse_str(parse_url($url, PHP_URL_QUERY), $query);
+    $context['states'][] = hash('sha256', $query['state']);
+    must(str_starts_with($url, $core.'/identity/authorize?'), 'Pinned authorize endpoint');
+    must(($query['code_challenge_method'] ?? null) === 'S256', 'S256 only');
+    $authorized = call('GET', $url);
+
+    return [$authorized, $query];
+}
+function admitted(): void
+{
+    global $forge,$core,$context,$jar;
+    [$authorized,$query] = flow();
+    must($authorized->getStatusCode() === 302, 'Core authorized real UUID');
+    $callback = $authorized->getHeaderLine('Location');
+    must(str_starts_with($callback, $forge.'/identity/callback?'), 'Pinned callback');
+    $binding = DB::table('identity_attempts')->where('state_hash', hash('sha256', $query['state'], true))->sole()->binding_hash;
+    $r = call('GET', $callback);
+    must($r->getStatusCode() === 302, 'Callback exchanged real code');
+    $session = call('GET', $forge.'/identity/session');
+    must($session->getStatusCode() === 200, 'Forge session admitted');
+    $data = json_decode((string) $session->getBody(), true, flags: JSON_THROW_ON_ERROR);
+    must(($data['data']['userId'] ?? null) === $context['users'][0]['id'], 'Immutable Core subject only');
+    must(! str_contains((string) $session->getBody(), 'access_token'), 'No OAuth token in response');
+    $row = DB::table('identity_sessions')->where('actor_id', Uuid::fromString($data['data']['actorId'])->getBytes())->orderByDesc('expires_at')->first();
+    must(! hash_equals($binding, $row->session_hash), 'Callback regenerates native session identity');
+    $access = Crypt::decryptString($row->access_token);
+    must($row->access_token !== $access, 'OAuth access encrypted in Forge store');
+    must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$access]])->getStatusCode() === 401, 'Core OAuth token is not an actor JWT');
+    must(call('GET', $core.'/api/identity/user-info?userId='.$context['users'][1]['id'], ['headers' => ['Authorization' => 'Bearer '.$access]])->getStatusCode() === 422, 'User-info rejects a caller-selected subject');
+    must(call('POST', $core.'/api/identity/actor-token', ['headers' => ['Authorization' => 'Bearer '.$access], 'json' => ['scope' => 'repository:write']])->getStatusCode() === 422, 'Core cannot mint an unselected actor scope');
+    must(call('GET', $core.'/api/identity/user-info', ['headers' => ['Authorization' => 'Bearer '.config('identity.status_secret')]])->getStatusCode() === 401, 'Status credential grants no user-info access');
+    $actor = call('POST', $core.'/api/identity/actor-token', ['headers' => ['Authorization' => 'Bearer '.$access], 'json' => ['scope' => 'identity:inspect']]);
+    must($actor->getStatusCode() === 200, 'Core actor JWT issued');
+    $context['jwt'] = json_decode((string) $actor->getBody(), true, flags: JSON_THROW_ON_ERROR)['token'];
+    $context['callback'] = $callback;
+    $api = call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt'], 'X-Core-User' => $context['users'][1]['id']]]);
+    must($api->getStatusCode() === 200, 'Actor API with current Core status');
+    must(json_decode((string) $api->getBody(), true)['data']['userId'] === $context['users'][0]['id'], 'API subject not header override');
+}
+try {
+    if ($phase === 'allowed') {
+        call('GET', $core.'/login');
+        must($http->post($core.'/login', ['headers' => ['Accept' => 'application/json'], 'form_params' => ['email' => $context['users'][0]['email'], 'password' => $context['password']]])->getStatusCode() === 419, 'Real HTTP CSRF is enforced');
+        login();
+        admitted();
+        $csrf = $http->post($forge.'/identity/logout', ['headers' => ['Accept' => 'application/json']]);
+        must($csrf->getStatusCode() === 419, 'Forge web CSRF enforced');
+        $problem = json_decode((string) $csrf->getBody(), false, flags: JSON_THROW_ON_ERROR);
+        must(($problem->error->code ?? null) === 'forbidden' && $problem->error->fields instanceof stdClass, 'Stable safe identity error envelope');
+        must(is_string($problem->correlationId ?? null) && Uuid::isValid($problem->correlationId), 'Server-generated correlation identity');
+        foreach ($context['variants'] as $name => $jwt) {
+            $r = call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$jwt]]);
+            must(in_array($r->getStatusCode(), [401, 403], true), 'Denied JWT '.$name);
+        }
+        must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.config('identity.status_secret')]])->getStatusCode() === 401, 'Status credential grants no actor API scope');
+        must(call('GET', $forge.'/api/identity')->getStatusCode() === 401, 'Anonymous API denied');
+        $wrong = substr($context['jwt'], 0, -5).'aaaaa';
+        must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$wrong]])->getStatusCode() === 401, 'Forged JWT denied');
+        must(call('GET', $context['callback'])->getStatusCode() === 401, 'Callback replay denied');
+        must(call('GET', $forge.'/identity/session')->getStatusCode() === 401, 'Failed callback leaves no context');
+        admitted();
+        foreach (['wrong_state', 'other_browser', 'expired_state', 'wrong_code', 'plain', 'redirect', 'missing_pkce', 'array_pkce'] as $case) {
+            if (in_array($case, ['plain', 'redirect', 'missing_pkce', 'array_pkce'], true)) {
+                $start = call('GET', $forge.'/identity/start');
+                parse_str(parse_url($start->getHeaderLine('Location'), PHP_URL_QUERY), $query);
+                $context['states'][] = hash('sha256', $query['state']);
+                if ($case === 'plain') {
+                    $query['code_challenge_method'] = 'plain';
+                }
+                if ($case === 'redirect') {
+                    $query['redirect_uri'] = 'https://attacker.invalid/callback';
+                }
+                if ($case === 'missing_pkce') {
+                    unset($query['code_challenge']);
+                }
+                if ($case === 'array_pkce') {
+                    $query['code_challenge'] = ['untrusted', 'array'];
+                }
+                must(call('GET', $core.'/identity/authorize?'.http_build_query($query))->getStatusCode() === 400, 'Receiving denial '.$case);
+            } else {
+                [$r,$query] = flow();
+                must($r->getStatusCode() === 302, 'Negative-case Core code');
+                $callback = $r->getHeaderLine('Location');
+                if ($case === 'wrong_code') {
+                    parse_str(parse_url($callback, PHP_URL_QUERY), $parameters);
+                    $parameters['code'] = 'forged';
+                    $callback = $forge.'/identity/callback?'.http_build_query($parameters);
+                }
+                if ($case === 'wrong_state') {
+                    parse_str(parse_url($callback, PHP_URL_QUERY), $parameters);
+                    $parameters['state'] = str_repeat('z', 40);
+                    $callback = $forge.'/identity/callback?'.http_build_query($parameters);
+                }
+                if ($case === 'expired_state') {
+                    DB::table('identity_attempts')->where('state_hash', hash('sha256', $query['state'], true))->update(['expires_at' => now()->subSecond()]);
+                }
+                $r = $case === 'other_browser' ? (new Client(['http_errors' => false, 'allow_redirects' => false, 'headers' => ['User-Agent' => 'I38-fixture-'.$run]]))->get($callback) : call('GET', $callback);
+                must($r->getStatusCode() === 401, 'Callback denial '.$case);
+            }
+        }
+        admitted();
+        $oldCookies = $jar->toArray();
+        must(call('POST', $forge.'/identity/logout')->getStatusCode() === 204, 'Forge logout');
+        $old = new Client(['cookies' => new CookieJar(false, $oldCookies), 'allow_redirects' => false, 'http_errors' => false, 'headers' => ['User-Agent' => 'I38-fixture-'.$run]]);
+        must($old->get($forge.'/identity/session')->getStatusCode() === 401, 'Revoked Forge session cannot be restored');
+        admitted();
+    } elseif ($phase === 'denied') {
+        must(call('GET', $forge.'/identity/session')->getStatusCode() === 403, 'Current browser denial');
+        must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt']]])->getStatusCode() === 403, 'Current API denial');
+    } elseif ($phase === 'readmit') {
+        login();
+        admitted();
+    } elseif ($phase === 'core_logout') {
+        must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Core logout');
+        must(call('GET', $forge.'/identity/session')->getStatusCode() === 403, 'Core logout denies Forge browser');
+        must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt']]])->getStatusCode() === 403, 'Core logout denies actor JWT');
+    } elseif ($phase === 'unentitled') {
+        call('POST', $core.'/logout');
+        login(1);
+        [$r] = flow();
+        must($r->getStatusCode() === 403, 'Unentitled Core identity cannot authorize');
+        must(call('GET', $forge.'/identity/session')->getStatusCode() === 401, 'No Forge login from denied flow');
+    } elseif ($phase === 'unavailable') {
+        $r = call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt']]]);
+        must($r->getStatusCode() === 503, 'Unavailable status fails closed');
+        must(call('GET', $forge.'/identity/session')->getStatusCode() === 503, 'Unavailable user-info fails closed');
+    } elseif ($phase === 'cleanup') {
+        DB::table('sessions')->where('user_agent', 'I38-fixture-'.$run)->delete();
+        $ids = IdentityActor::query()->where('issuer', $core)->whereIn('core_subject', array_column($context['users'], 'id'))->pluck('id')->all();
+        DB::table('identity_sessions')->whereIn('actor_id', $ids)->delete();
+        DB::table('identity_actors')->whereIn('id', $ids)->delete();
+        foreach ($context['states'] ?? [] as $hash) {
+            DB::table('identity_attempts')->where('state_hash', hex2bin($hash))->delete();
+        }
+        if (file_exists($file)) {
+            unlink($file);
+        }
+        echo json_encode(['phase' => $phase, 'checks' => $checks]);
+        exit;
+    } else {
+        throw new IdentityFixtureFailure('Unknown fixture phase');
+    }
+    $context['cookies'] = $jar->toArray();
+    file_put_contents($file, Crypt::encryptString(json_encode($context, JSON_THROW_ON_ERROR)));
+    chmod($file, 0600);
+    echo json_encode(['phase' => $phase, 'checks' => $checks], JSON_THROW_ON_ERROR);
+} catch (Throwable $e) {
+    $context['cookies'] = $jar->toArray();
+    file_put_contents($file, Crypt::encryptString(json_encode($context, JSON_THROW_ON_ERROR)));
+    chmod($file, 0600);
+    // Fixture diagnostics never echo response bodies, tokens, cookies or credentials.
+    fwrite(STDERR, 'Identity journey failed: '.($e instanceof IdentityFixtureFailure ? $e->getMessage() : get_class($e))."\n");
+    exit(1);
+}

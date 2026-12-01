@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Identity\CoreIdentity;
+use App\Identity\IdentityFailure;
+use App\Models\IdentityActor;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Ramsey\Uuid\Uuid;
+use Throwable;
+
+class IdentityController extends Controller
+{
+    private function forget(Request $request): void
+    {
+        DB::table('identity_attempts')->where('binding_hash', hash('sha256', $request->session()->getId(), true))->update(['consumed' => true]);
+        DB::table('identity_sessions')->where('session_hash', hash('sha256', $request->session()->getId(), true))->delete();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+    }
+
+    private function safe(callable $action)
+    {
+        try {
+            return $action();
+        } catch (Throwable $e) {
+            return IdentityFailure::response($e);
+        }
+    }
+
+    public function start(Request $request, CoreIdentity $core)
+    {
+        return $this->safe(function () use ($request, $core) {
+            abort_unless($request->all() === [], 422);
+            $this->forget($request);
+            $provider = $core->provider();
+            $url = $provider->getAuthorizationUrl(['scope' => ['identity']]);
+            DB::table('identity_attempts')->where('expires_at', '<', now()->subDay())->limit(100)->delete();
+            DB::table('identity_attempts')->insert(['state_hash' => hash('sha256', $provider->getState(), true),
+                'binding_hash' => hash('sha256', $request->session()->getId(), true), 'verifier' => Crypt::encryptString($provider->getPkceCode()),
+                'expires_at' => now()->addMinutes(5), 'created_at' => now(), 'consumed' => false]);
+
+            return redirect()->away($url)->withHeaders(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer']);
+        });
+    }
+
+    public function callback(Request $request, CoreIdentity $core)
+    {
+        return $this->safe(function () use ($request, $core) {
+            try {
+                abort_unless(array_diff(array_keys($request->all()), ['state', 'code']) === [], 422);
+                $state = $request->query('state');
+                $code = $request->query('code');
+                abort_unless(is_string($state) && preg_match('/\A[A-Za-z0-9_-]{32,128}\z/', $state) && is_string($code) && strlen($code) <= 8192 && $code !== '', 401);
+                $verifier = DB::transaction(function () use ($request, $state) {
+                    $row = DB::table('identity_attempts')->where('state_hash', hash('sha256', $state, true))->lockForUpdate()->first();
+                    abort_unless($row && ! $row->consumed && now()->lt($row->expires_at)
+                        && hash_equals($row->binding_hash, hash('sha256', $request->session()->getId(), true)), 401);
+                    DB::table('identity_attempts')->where('state_hash', $row->state_hash)->update(['consumed' => true]);
+
+                    return Crypt::decryptString($row->verifier);
+                });
+                $provider = $core->provider();
+                $provider->setPkceCode($verifier);
+                $token = $provider->getAccessToken('authorization_code', ['code' => $code]);
+                abort_unless($token->getExpires() !== null && $token->getExpires() > time() && $token->getExpires() <= time() + 300 && ! $token->getRefreshToken(), 503);
+                $subject = $core->userInfo($token->getToken());
+                $this->forget($request);
+                DB::transaction(function () use ($request, $token, $subject) {
+                    $actor = IdentityActor::query()->where('issuer', config('identity.issuer'))->where('core_subject', $subject)->lockForUpdate()->first();
+                    if (! $actor) {
+                        $actor = new IdentityActor;
+                        $actor->id = Uuid::uuid7()->getBytes();
+                        $actor->issuer = config('identity.issuer');
+                        $actor->core_subject = $subject;
+                        $actor->active = true;
+                    }
+                    abort_unless($actor->active, 403);
+                    $actor->save();
+                    DB::table('identity_sessions')->insert(['session_hash' => hash('sha256', $request->session()->getId(), true),
+                        'actor_id' => $actor->id, 'expires_at' => Carbon::createFromTimestamp($token->getExpires()), 'access_token' => Crypt::encryptString($token->getToken())]);
+                    $request->session()->put('identity.actor', (string) Uuid::fromBytes($actor->id));
+                });
+
+                return redirect('/identity/session')->withHeaders(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer']);
+            } catch (Throwable $e) {
+                $this->forget($request);
+                throw $e;
+            }
+        });
+    }
+
+    public function session(Request $request, CoreIdentity $core)
+    {
+        return $this->safe(function () use ($request, $core) {
+            try {
+                $id = $request->session()->get('identity.actor');
+                abort_unless(is_string($id) && Uuid::isValid($id), 401);
+                $session = DB::table('identity_sessions')->where('session_hash', hash('sha256', $request->session()->getId(), true))->first();
+                abort_unless($session && now()->lt($session->expires_at) && hash_equals($session->actor_id, Uuid::fromString($id)->getBytes()), 401);
+                $actor = IdentityActor::query()->whereKey($session->actor_id)->first();
+                abort_unless($actor && $actor->active, 401);
+                $core->settings();
+                $core->userInfo(Crypt::decryptString($session->access_token), $actor->core_subject);
+
+                return response()->json(['data' => ['actorId' => $id, 'userId' => $actor->core_subject]])->header('Cache-Control', 'no-store');
+            } catch (Throwable $e) {
+                $this->forget($request);
+                throw $e;
+            }
+        });
+    }
+
+    public function api(Request $request, CoreIdentity $core)
+    {
+        return $this->safe(function () use ($request, $core) {
+            abort_unless($request->all() === [], 422);
+            $claims = $core->claims((string) $request->bearerToken());
+            $actor = IdentityActor::query()->where('issuer', $claims->iss)->where('core_subject', $claims->sub)->first();
+            abort_unless($actor && $actor->active, 404);
+            $core->status($claims);
+
+            return response()->json(['data' => ['userId' => $claims->sub]])->header('Cache-Control', 'no-store');
+        });
+    }
+
+    public function logout(Request $request)
+    {
+        $this->forget($request);
+
+        return response()->noContent()->header('Cache-Control', 'no-store');
+    }
+}

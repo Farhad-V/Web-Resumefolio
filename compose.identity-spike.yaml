@@ -1,0 +1,75 @@
+# Synthetic identity interoperability fixture only. Never a deployment override.
+services:
+  identity-core:
+    image: ${COMPOSE_PROJECT_NAME}-core
+    command: ["identity-serve"]
+    environment: &identity-common
+      APP_ENV: testing
+      APP_DEBUG: "false"
+      DB_CONNECTION: mysql
+      DB_PORT: "3306"
+      DB_HOST: core-db
+      TEST_DB_DATABASE: resumefolio_core_test
+      TEST_DB_USERNAME: rf_core_test
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: "true"
+      SESSION_SECURE_COOKIE: "false"
+      SESSION_COOKIE: identity_core_test
+      CACHE_STORE: database
+      CACHE_PREFIX: identity_core_${IDENTITY_FIXTURE_RUN}_
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: error
+      IDENTITY_ENABLED: "true"
+      IDENTITY_CORE_ISSUER: http://identity-core:8000
+      IDENTITY_FORGE_REDIRECT: http://identity-forge:8000/identity/callback
+      IDENTITY_CLIENT_ID: 11111111-1111-4111-8111-111111111138
+      IDENTITY_PRIVATE_KEY_FILE: /run/secrets/identity_private
+      IDENTITY_PUBLIC_KEY_FILE: /run/secrets/identity_public
+      IDENTITY_STATUS_SECRET_FILE: /run/secrets/identity_status
+    secrets:
+      - {source: core_test_key, target: test_key}
+      - {source: core_test_password, target: test_password}
+      - {source: core_test_key, target: app_key}
+      - {source: core_test_password, target: db_password}
+      - {source: identity_private, target: identity_private}
+      - {source: identity_public, target: identity_public}
+      - {source: identity_status, target: identity_status}
+    networks: [core, identity-spike]
+    healthcheck: &identity-health
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  identity-forge:
+    image: ${COMPOSE_PROJECT_NAME}-forge
+    command: ["identity-serve"]
+    environment:
+      <<: *identity-common
+      DB_HOST: forge-db
+      TEST_DB_DATABASE: projectforge_test
+      TEST_DB_USERNAME: rf_forge_test
+      SESSION_COOKIE: identity_forge_test
+      CACHE_PREFIX: identity_forge_${IDENTITY_FIXTURE_RUN}_
+      IDENTITY_PRIVATE_KEY_FILE: ""
+    secrets:
+      - {source: forge_test_key, target: test_key}
+      - {source: forge_test_password, target: test_password}
+      - {source: forge_test_key, target: app_key}
+      - {source: forge_test_password, target: db_password}
+      - {source: identity_public, target: identity_public}
+      - {source: identity_status, target: identity_status}
+    networks: [forge, identity-spike]
+    healthcheck: *identity-health
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  identity-spike: {internal: true}
+secrets:
+  identity_private:
+    file: "${IDENTITY_FIXTURE_SECRET_ROOT}/identity_private"
+  identity_public:
+    file: "${IDENTITY_FIXTURE_SECRET_ROOT}/identity_public"
+  identity_status:
+    file: "${IDENTITY_FIXTURE_SECRET_ROOT}/identity_status"

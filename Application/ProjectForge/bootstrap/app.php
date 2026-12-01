@@ -2,16 +2,23 @@
 
 use App\Http\Middleware\GuardNativeGit;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Identity\IdentityFailure;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
-    ->withRouting(web: __DIR__.'/../routes/web.php', commands: __DIR__.'/../routes/console.php', health: '/up')
+    ->withRouting(web: __DIR__.'/../routes/web.php', api: __DIR__.'/../routes/api.php', commands: __DIR__.'/../routes/console.php', health: '/up')
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(GuardNativeGit::class);
         $middleware->web(append: [HandleInertiaRequests::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Application-specific exception contracts are implemented in later slices.
+        $exceptions->dontFlash(['code', 'state', 'code_verifier', 'token', 'access_token']);
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if ($request->is('identity/*', 'api/identity')) {
+                return IdentityFailure::response($e);
+            }
+        });
     })->create();
