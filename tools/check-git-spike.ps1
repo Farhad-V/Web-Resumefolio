@@ -1,13 +1,17 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param([string]$DockerExecutable = 'docker', [Parameter(Mandatory)][ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName,
-    [hashtable]$AuthoritySetup, [scriptblock]$AuthorityControl)
+    [hashtable]$AuthoritySetup, [scriptblock]$AuthorityControl, [switch]$LedgerMode)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $compose = @('compose','--project-directory',$root,'--file',(Join-Path $root 'compose.git-spike.yaml'),'--project-name',"$ProjectName-git")
 if ($AuthoritySetup) {
     if (!$AuthorityControl -or !$env:GIT_AUTHORITY_NETWORK) { throw 'Real authority fixture configuration missing.' }
     $compose += @('--file',(Join-Path $root 'compose.git-authority-spike.yaml'))
+}
+if ($LedgerMode) {
+    if (!$AuthoritySetup) { throw 'Ledger mode requires real authority.' }
+    $compose += @('--file',(Join-Path $root 'compose.git-ledger-spike.yaml'))
 }
 function Invoke-GitCompose {
     & $DockerExecutable @compose @args
@@ -19,7 +23,7 @@ function Set-Policy($Change) {
     if ($LASTEXITCODE -ne 0) { throw 'Synthetic Git policy control failed.' }
 }
 function Get-Observation {
-    $result = Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py inspect
+    $result = Invoke-GitCompose exec -T git-worker python3 /opt/git-spike/control.py inspect
     return ($result -join "`n") | ConvertFrom-Json
 }
 function Invoke-Phase([string]$Phase, $Payload = @{}) {
@@ -35,7 +39,7 @@ function Concurrency-Phase([string]$Phase) {
     Write-Output "Native concurrency phase $Phase passed: $($summary.checks) checks."
 }
 function Native-Control {
-    Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py @args
+    Invoke-GitCompose exec -T git-worker python3 /opt/git-spike/control.py @args
 }
 function Test-NativeConcurrency {
     if ($AuthoritySetup) { & $AuthorityControl @{reset_limits=$true} }
@@ -54,7 +58,7 @@ function Test-NativeConcurrency {
     Native-Control arm 1 2
     Concurrency-Phase 'inflight-start'
     Native-Control await 1 | Out-Null
-    if ($AuthoritySetup) { & $AuthorityControl @{revoke_inflight=$true} } else { Native-Control revoke-inflight }
+    if ($AuthoritySetup) { & $AuthorityControl @{revoke_inflight=$true} } else { Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py revoke-inflight | Out-Null }
     Native-Control release
     Concurrency-Phase 'inflight-result'
     Native-Control await-idle
@@ -100,6 +104,32 @@ try {
     $setupJson = Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py setup
     $setup = ($setupJson -join "`n") | ConvertFrom-Json -AsHashtable
     if ($AuthoritySetup) { $setup['tokens'] = $AuthoritySetup['tokens'] }
+    if ($LedgerMode) {
+        @{secret=$AuthoritySetup['ledgerSecret']} | ConvertTo-Json -Compress | & $DockerExecutable @compose exec -T git-server python3 /opt/git-spike/control.py ledger-setup
+        if ($LASTEXITCODE -ne 0) { throw 'Gateway-only ledger credential setup failed.' }
+        $setup | ConvertTo-Json -Depth 10 -Compress | & $DockerExecutable @compose exec -T git-client python3 /opt/git-spike/ledger-client.py setup
+        if ($LASTEXITCODE -ne 0) { throw 'Ledger client setup failed.' }
+        Concurrency-Phase 'crash-prepare'
+        Native-Control arm 1 1
+        Concurrency-Phase 'crash-start'
+        Native-Control await 1 | Out-Null
+        Native-Control kill
+        Concurrency-Phase 'crash-result'
+        Native-Control await-uncertain
+        Concurrency-Phase 'crash-blocked'
+        & $AuthorityControl @{quota_state='uncertain'}
+        Native-Control reconcile
+        $reconciled = (Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py ledger-reconcile | Out-String) | ConvertFrom-Json
+        if ($reconciled.reconciled -ne 1) { throw 'Durable reservation recovery was not exercised.' }
+        Native-Control reset
+        Concurrency-Phase 'crash-retry'
+        Native-Control await-idle
+        $final = Get-Observation
+        if ($final.reservations -ne 0 -or !$final.isolationPassed) { throw 'Ledger worker isolation/cleanup missing.' }
+        & $AuthorityControl @{quota_state='settled';bytes=$final.storedBytes}
+        Write-Output 'Durable SQL ledger: native receive, uncertain charge, blocked retry, confirmed cleanup and retry passed.'
+        return
+    }
     Invoke-Phase 'allowed' $setup
     Test-NativeConcurrency
     $baseline = Get-Observation

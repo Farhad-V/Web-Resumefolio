@@ -14,5 +14,6 @@ class IdentityGateTest extends TestCase
         $this->postJson('/identity/logout')->assertNotFound();
         $this->postJson('/identity/git-credentials', ['access' => 'write'])->assertNotFound();
         $this->postJson('/api/git/authorize')->assertNotFound();
+        $this->postJson('/api/git/storage')->assertNotFound();
     }
 }

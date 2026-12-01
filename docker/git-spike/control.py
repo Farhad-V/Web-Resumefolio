@@ -13,6 +13,15 @@ import concurrency
 action = sys.argv[1]
 if action == 'health':
     sys.exit(0 if (ROOT / 'ready').exists() else 1)
+elif action == 'ledger-setup':
+    secret = json.load(sys.stdin)['secret']
+    if len(secret) != 64 or (ROOT / 'ledger-secret').exists():
+        sys.exit(2)
+    (ROOT / 'ledger-secret').write_text(secret)
+    (ROOT / 'ledger-secret').chmod(0o600)
+elif action == 'ledger-reconcile':
+    import gateway
+    print(json.dumps({'reconciled': gateway.reconcile()}))
 elif action == 'setup':
     policy = read_policy()
     if policy['tokens']:
@@ -107,6 +116,7 @@ elif action == 'inspect':
     print(json.dumps({'refs': refs, 'invocations': current['invocations'], 'receiveStarts': current['receives'], 'reservations': len(current['leases']),
                       'reservedBytes': sum(row['bytes'] for row in current['leases'].values()),
                       'isolationChecked': len(isolation), 'isolationPassed': bool(isolation) and all(all(row.values()) for row in isolation),
+                      'storedBytes': __import__('worker').measure(),
                       'hookExecuted': (ROOT / 'untrusted-hook-ran').exists()}))
 else:
     sys.exit(2)
