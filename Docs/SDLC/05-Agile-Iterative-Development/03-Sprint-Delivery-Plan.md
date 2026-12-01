@@ -206,6 +206,12 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 ### Development order 10: PBI-034 / #41
 
+**Current assessment (2026-12-01):** Core T01–T03 slices and bounded native ledger/
+broker work are merged; actual host persistence evidence is merged in PR #85 with
+passing post-merge CI. Package acceptance remains pending for runtime/proxy and
+combined-capacity validation, inode/journal policy and retained-lock/quarantine
+handling. Current SRS/RTM withdrawals supersede frozen baseline gate wording.
+
 **Proposed group:** Sprint 04. **Owner:** Farhad. **Prerequisites:** [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2), [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37).
 
 **Observable outcome:** Implement selected per-file/user/global quotas including temporary/quarantine bytes, disk reserve and concurrent reservations; bound Git requests/processes and deny exhaustion safely without losing committed data.
@@ -221,6 +227,13 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 <a id="issue-38"></a>
 
 ### Development order 11: PBI-031 / #38
+
+**Next executable slice:** I38-T02 — complete the isolated HTTPS Smart HTTP/PAT
+client matrix against the current native broker: clone/fetch/push allowed paths,
+read-only and wrong/revoked credential denial, ref restrictions, anonymous/dumb
+HTTP denial and request/resource exhaustion. Record the exact revision/configuration
+and real client results for I38-T03/G2; keep public Git disabled until acceptance.
+Both parent cards remain Sprint 04 / In Progress.
 
 **Proposed group:** Sprint 04. **Owner:** Farhad. **Prerequisites:** [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2), [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37), [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10).
 

@@ -67,8 +67,8 @@ PowerShell invocation shape (use the actual existing private-key path locally):
 
 This procedure can demonstrate full-host mount/quota/service persistence for a
 fsynced native-owned probe. It does **not** make an old closed receipt current,
-adopt a restored epoch, reconstruct lost journals, restore production authority,
-replay Git or accept independent disaster backup/key recovery. Those boundaries
+adopt a restored epoch, reconstruct lost journals, restore production authority
+or replay Git. Uncertain native-operation boundaries
 retain their charges/gates. No production broker or public Git is enabled by it.
 The approved 2026-12-01 execution and actual changed-boot verification are recorded
 in [live reboot evidence](../../05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I41-Backup-Reboot-Verification.md#approved-live-reboot--2026-12-01).

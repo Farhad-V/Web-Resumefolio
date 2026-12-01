@@ -94,8 +94,9 @@ and rejects generic completion for allocated accounts. A process lost after the
 closed record can recover via read-only inspect; an unknown outcome cannot become
 a closed receipt through this path. No automated unknown-ref cleanup is implemented.
 
-Remaining rollout gates include full reboot and backup/restore/epoch handling,
-unknown-worker/ref reconciliation, production inode/metadata/journal retention
+The full-host mount/quota/service reboot check was demonstrated in merged PR #85.
+Remaining rollout gates cover unknown-worker/ref reconciliation, fail-closed
+epoch/journal handling, production inode/metadata/journal retention
 policy and combined-capacity acceptance. The current root metadata walk is bounded
 at 100,000 inodes as an initial fail-closed engineering limit, not a production
 inode policy. Journal overhead is root-owned on the reserved filesystem; its
