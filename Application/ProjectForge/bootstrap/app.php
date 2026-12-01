@@ -15,9 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [HandleInertiaRequests::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'state', 'code_verifier', 'token', 'access_token']);
+        $exceptions->dontFlash(['code', 'state', 'code_verifier', 'token', 'access_token', 'payload', 'signature', 'nonce']);
         $exceptions->render(function (Throwable $e, Request $request) {
-            if ($request->is('identity/*', 'api/identity', 'api/git/authorize', 'api/git/storage')) {
+            if ($request->is('identity/*', 'api/identity', 'api/git/authorize', 'api/git/storage', 'api/git/broker/*')) {
                 return IdentityFailure::response($e);
             }
         });

@@ -52,3 +52,47 @@ measured allocated bytes with the current SQL version. Unknown/running/stale wor
 stays held; no blind replay or automatic expiration sweep is allowed. A stale
 measurement or a policy hash alone is insufficient proof. Current public Git guard
 and normal authority/broker defaults stay closed throughout this continuation.
+
+## Implemented candidate
+
+The Forge migration adds `measurement_kind`, operator-owned `git_native_stores`
+and immutable digest/store bindings in `git_native_admissions`. All reservations
+serialize under the existing global SQL lock. Mixed logical/allocated inventories
+are denied; historical filesystem/project/epoch changes require reviewed migration.
+The service-authenticated admission endpoint also checks the current PAT, grant
+and Core account status. The separate HMAC key is read from a file and is never
+inherited by native Git. Admission and finish routes remain disabled by default;
+the public Git middleware still returns 503.
+
+The root adapter uses fixed paths/commands, an atomic fsynced journal and a real
+per-repository flock. A root-verified helper retains the same open-description lock
+while systemd-run is queued/running, even after the broker parent is killed.
+Native descendants do not inherit that descriptor. A consumed intent remains a
+tombstone. Unknown operations block that repository and retain their SQL slot.
+An admission deadline is checked again immediately before the launching record;
+it is never a capacity lease or permission to replay.
+
+The fixed native service has a 30-second runtime, cgroup exit semantics, 256-MiB
+memory/32-task/64-descriptor limits, no capabilities, NoNewPrivileges, denied ioctl,
+restricted address families and a read-only system. A private mount namespace hides
+the repositories parent and binds back only the selected store. TMPDIR/HOME point
+there; other temporary/application/secret/journal paths are inaccessible. Input is
+bounded to 64 MiB and aggregate output to 256 KiB. Git configuration is scrubbed;
+root-owned hooks replace repository-controlled hooks. The hook verifies actual
+UID/capabilities/seccomp, an EPERM ioctl probe and single-store namespace before
+allowing exactly one non-deleting `refs/heads/main` update. Non-fast-forwards are denied.
+
+Successful cgroup exit is followed by syncfs, allocated measurement, a nonzero
+frozen hard limit, readback, another syncfs/measurement and a durable closed record.
+The signed receipt binds the original ticket digest. SQL settlement is idempotent
+and rejects generic completion for allocated accounts. A process lost after the
+closed record can recover via read-only inspect; an unknown outcome cannot become
+a closed receipt through this path. No automated unknown-ref cleanup is implemented.
+
+Remaining rollout gates include full reboot and backup/restore/epoch handling,
+unknown-worker/ref reconciliation, production inode/metadata/journal retention
+policy and combined-capacity acceptance. The current root metadata walk is bounded
+at 100,000 inodes as an initial fail-closed engineering limit, not a production
+inode policy. Journal overhead is root-owned on the reserved filesystem; its
+retention/scale needs acceptance before enablement. The broker is not installed
+on the host by this change. G2/G5 and issues #38/#41 remain open.

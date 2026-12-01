@@ -49,15 +49,17 @@ class GitStorageLedger
         return $global;
     }
 
-    public function reserve(string $operation, string $repository, int $before, int $growth): array
+    public function reserve(string $operation, string $repository, int $before, int $growth, string $measurement = 'logical'): array
     {
         abort_unless(Uuid::isValid($operation) && Uuid::isValid($repository) && $before >= 0
-            && $before <= 512 * 1024 ** 2 && $growth > 0 && $growth <= 512 * 1024 ** 2, 422);
+            && $before <= 512 * 1024 ** 2 && $growth > 0 && $growth <= 512 * 1024 ** 2
+            && in_array($measurement, ['logical', 'allocated'], true), 422);
         $id = Uuid::fromString($operation)->getBytes();
         $repo = Uuid::fromString($repository)->getBytes();
 
-        return DB::transaction(function () use ($id, $repo, $before, $growth) {
+        return DB::transaction(function () use ($id, $repo, $before, $growth, $measurement) {
             $global = $this->global();
+            abort_if(DB::table('git_storage_accounts')->where('measurement_kind', '!=', $measurement)->exists(), 409, 'Inventory and reconcile the old measurement basis first.');
             $existing = DB::table('git_storage_operations')->where('id', $id)->lockForUpdate()->first();
             if ($existing) {
                 abort_unless(hash_equals($existing->repository_id, $repo) && (int) $existing->before_bytes === $before
@@ -75,7 +77,7 @@ class GitStorageLedger
             abort_if($before + $growth > config('git_storage.repository_bytes')
                 || $global->used_bytes + $global->reserved_bytes + $newUsed + $growth > config('git_storage.global_bytes'), 507, 'Git storage allowance is unavailable.');
             if (! $account) {
-                DB::table('git_storage_accounts')->insert(['repository_id' => $repo, 'used_bytes' => $before]);
+                DB::table('git_storage_accounts')->insert(['repository_id' => $repo, 'used_bytes' => $before, 'measurement_kind' => $measurement]);
             }
             DB::table('git_storage_accounts')->where('repository_id', $repo)->update(['reserved_bytes' => $growth]);
             DB::table('git_storage_global')->where('id', 1)->update(['used_bytes' => $global->used_bytes + $newUsed, 'reserved_bytes' => $global->reserved_bytes + $growth]);
@@ -101,22 +103,23 @@ class GitStorageLedger
         });
     }
 
-    public function settle(string $operation, int $version, int $after, bool $cleanupConfirmed): array
+    public function settle(string $operation, int $version, int $after, bool $cleanupConfirmed, bool $nativeReceiptVerified = false): array
     {
         abort_unless($after >= 0 && $after <= 3 * 1024 ** 3, 422);
 
-        return DB::transaction(function () use ($operation, $version, $after, $cleanupConfirmed) {
+        return DB::transaction(function () use ($operation, $version, $after, $cleanupConfirmed, $nativeReceiptVerified) {
             // Reconciliation may be needed after a capacity trip, so do not
             // discard the retained journal merely because admission is blocked.
             $global = DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->sole();
             $row = $this->operation($operation);
+            $account = DB::table('git_storage_accounts')->where('repository_id', $row->repository_id)->lockForUpdate()->sole();
+            abort_unless($account->measurement_kind !== 'allocated' || ($nativeReceiptVerified && $after % 1024 === 0), 403, 'A verified fenced native receipt is required.');
             if ($row->state === 'settled') {
                 abort_unless((int) $row->after_bytes === $after, 409);
 
                 return $this->projection($row, false);
             }
             abort_unless(in_array($row->state, ['reserved', 'uncertain'], true) && (int) $row->version === $version && $cleanupConfirmed, 409, 'Cleanup is not confirmed or the operation changed.');
-            $account = DB::table('git_storage_accounts')->where('repository_id', $row->repository_id)->lockForUpdate()->sole();
             abort_unless((int) $account->used_bytes === (int) $row->before_bytes && (int) $account->reserved_bytes === (int) $row->reserved_bytes, 409);
             if ($after > $row->before_bytes + $row->reserved_bytes) {
                 DB::table('git_storage_global')->where('id', 1)->update(['blocked' => true]);

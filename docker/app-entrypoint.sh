@@ -4,7 +4,7 @@ set -eu
 export APP_KEY="$(cat /run/secrets/app_key)"
 export DB_PASSWORD="$(cat /run/secrets/db_password)"
 case "${1:-serve}" in
-  identity-serve|identity-fixture)
+  identity-serve|identity-fixture|native-broker-fixture)
     export APP_ENV=testing
     export APP_KEY="$(cat /run/secrets/test_key)"
     export DB_DATABASE="$TEST_DB_DATABASE"
@@ -12,6 +12,10 @@ case "${1:-serve}" in
     export DB_PASSWORD="$(cat /run/secrets/test_password)"
     export MAIL_MAILER=array
     php /app/docker-target-guard.php test
+    if [ "$1" = native-broker-fixture ]; then
+      [ -f tests/Support/native-broker-fixture.php ] || exit 2
+      exec php tests/Support/native-broker-fixture.php
+    fi
     if [ "$1" = identity-serve ]; then
       exec php artisan serve --host=0.0.0.0 --port=8000
     fi
