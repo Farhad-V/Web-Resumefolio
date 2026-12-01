@@ -2,6 +2,7 @@
 
 /** Guarded synthetic bridge for a manually supervised XFS experiment, never CI SSH. */
 use App\Services\GitNativeAdmission;
+use App\Services\GitRecoveryInventory;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +41,55 @@ if ($input['action'] === 'setup') {
 }
 $context = json_decode(Crypt::decryptString(file_get_contents($file)), true, flags: JSON_THROW_ON_ERROR);
 config(['git_broker.enabled' => true, 'git_broker.signing_key' => $context['key']]);
-if ($input['action'] === 'hold') {
+if ($input['action'] === 'backup') {
+    $context['backup'] = DB::transaction(function () use ($context) {
+        DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->sole();
+        $repo = Uuid::fromString($context['repo'])->getBytes();
+        $queries = [
+            'identity_actors' => ['id', Uuid::fromString($context['actor'])->getBytes()],
+            'repositories' => ['id', $repo], 'git_native_stores' => ['repository_id', $repo],
+            'git_storage_accounts' => ['repository_id', $repo], 'git_storage_operations' => ['repository_id', $repo],
+            'git_native_admissions' => ['operation_id', Uuid::fromString($context['operation'])->getBytes()],
+        ];
+        $rows = [];
+        foreach ($queries as $table => [$column, $id]) {
+            $rows[$table] = DB::table($table)->where($column, $id)->get()->map(fn ($row) => array_map(
+                fn ($value) => is_string($value) ? ['base64' => base64_encode($value)] : $value, (array) $row))->all();
+        }
+
+        return ['rows' => $rows, 'inventory' => app(GitRecoveryInventory::class)->inspect($context['repo'])];
+    });
+    file_put_contents($file, Crypt::encryptString(json_encode($context, JSON_THROW_ON_ERROR)));
+    echo json_encode(['inventory' => $context['backup']['inventory']], JSON_THROW_ON_ERROR);
+} elseif ($input['action'] === 'restore') {
+    $inventory = DB::transaction(function () use ($context) {
+        $before = (array) DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->sole();
+        $repo = Uuid::fromString($context['repo'])->getBytes();
+        // Only this synthetic fixture's rows. Global used/reserved counters are
+        // retained throughout the transaction; no temporary credit is granted.
+        DB::table('git_native_admissions')->where('operation_id', Uuid::fromString($context['operation'])->getBytes())->delete();
+        DB::table('git_storage_operations')->where('repository_id', $repo)->delete();
+        DB::table('git_storage_accounts')->where('repository_id', $repo)->delete();
+        DB::table('git_native_stores')->where('repository_id', $repo)->delete();
+        DB::table('repositories')->where('id', $repo)->delete();
+        DB::table('identity_actors')->where('id', Uuid::fromString($context['actor'])->getBytes())->delete();
+        foreach ($context['backup']['rows'] as $table => $rows) {
+            if (! in_array($table, ['identity_actors', 'repositories', 'git_native_stores', 'git_storage_accounts', 'git_storage_operations', 'git_native_admissions'], true)) {
+                throw new RuntimeException('Unexpected fixture table.');
+            }
+            foreach ($rows as $row) {
+                DB::table($table)->insert(array_map(fn ($value) => is_array($value) ? base64_decode($value['base64'], true) : $value, $row));
+            }
+        }
+        $restored = app(GitRecoveryInventory::class)->inspect($context['repo']);
+        if ($restored !== $context['backup']['inventory'] || $before !== (array) DB::table('git_storage_global')->where('id', 1)->sole()) {
+            throw new RuntimeException('Fixture restore changed its captured inventory or global charge.');
+        }
+
+        return $restored;
+    });
+    echo json_encode(['inventory' => $inventory, 'rowsRestored' => true, 'globalChargeRetained' => true], JSON_THROW_ON_ERROR);
+} elseif ($input['action'] === 'hold') {
     $first = app(GitNativeAdmission::class)->finish($input['receipt']);
     $again = app(GitNativeAdmission::class)->finish($input['receipt']);
     $row = DB::table('git_storage_accounts')->where('repository_id', Uuid::fromString($context['repo'])->getBytes())->sole();
