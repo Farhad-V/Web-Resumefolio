@@ -65,13 +65,16 @@ reconciliation/settlement still happens through the existing authenticated proto
 no diagnostic finding itself releases the reservation. Attributed copied state and
 temporary limits are cleaned after inactive-unit/identity checks.
 
-## Boundaries still pending
+## Current acceptance boundary
 
-Same-volume copies cannot recover loss of that volume. No production backup provider,
-independent protected destination, schedule/retention, key-recovery process, RPO/RTO
-or full multi-store capture has been selected or accepted by this slice. This fixture
-does not restore production identities/grants/sessions or reconcile external effects.
+This document records the completed diagnostic fixture, not an operating-service
+requirement. Current SRS/RTM dispositions and ADR-006's owner amendment govern
+completion; withdrawn requirements are neither pending gates nor passing tests.
+The fixture does not establish production identities/grants/sessions or reconcile
+external effects.
 Changed-epoch adoption, missing/rolled-back journal recovery and cross-boot native
-settlement remain denied by the broker pending a reviewed authoritative protocol.
+settlement remain denied by the broker; retained charges and denied admission must
+be demonstrated at those boundaries. A repair/adoption facility is not an exit
+condition for this scoped admission work.
 Use the [live reboot procedure](I41-Reboot-Procedure.md) for the separate mount/quota/
 service persistence check. Public Git, production broker rollout and G2/G5 remain gated.

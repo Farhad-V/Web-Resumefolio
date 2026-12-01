@@ -80,9 +80,11 @@ the reservation uncertain until explicit recovery.
 
 ## Remaining gates
 
-This same-boot accounting path does not accept full host reboot, database/store
-restart or backup/restore, journal loss/rollback, legacy unknown operations, automatic
-lock/quarantine cleanup, provisioner/inode/retention policy, runtime/proxy deployment
-or combined workload capacity. Restoring a store on the same running boot still
-requires an independently reviewed epoch transition; the protocol does not detect
-an operator rollback that falsely retains the old epoch. G2/G5 remain unaccepted.
+The host mount/quota/service reboot check was demonstrated in merged PR #85.
+Remaining admission gates cover safe denial after journal loss/rollback or changed
+boot/store identity, legacy unknown operations, retained-lock/quarantine handling,
+provisioner/inode/journal policy, runtime/proxy validation and combined workload
+capacity. An uncertain operation must remain charged and unable to launch; providing
+an automated repair or authoritative epoch-adoption mechanism is not required to
+prove that denial. An operator rollback that falsely retains the old epoch remains
+outside this protocol's detection guarantee. G2/G5 remain unaccepted.
