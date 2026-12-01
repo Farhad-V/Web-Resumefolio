@@ -3,3 +3,5 @@ docker/Dockerfile text eol=lf
 compose.yaml text eol=lf
 tools/*.ps1 text eol=lf
 tools/*.sh text eol=lf
+docker/git-spike/** text eol=lf
+compose.git-spike.yaml text eol=lf
