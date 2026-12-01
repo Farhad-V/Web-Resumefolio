@@ -1,0 +1,16 @@
+[Unit]
+Description=Verify the approved Forge XFS mount and quota state (does not enable Git)
+RequiresMountsFor=/srv/projectforge-git
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/projectforge-verify-storage
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/projectforge-git
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

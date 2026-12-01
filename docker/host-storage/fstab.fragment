@@ -1,0 +1,1 @@
+UUID=e80ea97a-36a7-4111-894b-f57e97e2eb63 /srv/projectforge-git xfs defaults,nofail,nodev,nosuid,noexec,uquota,prjquota,x-systemd.device-timeout=30s 0 0
