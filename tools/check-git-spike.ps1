@@ -29,12 +29,79 @@ function Invoke-Phase([string]$Phase, $Payload = @{}) {
     $summary = ($result -join "`n") | ConvertFrom-Json
     Write-Output "HTTPS Git phase $Phase passed: $($summary.checks) checks."
 }
+function Concurrency-Phase([string]$Phase) {
+    $result = Invoke-GitCompose exec -T git-client python3 /opt/git-spike/concurrency-client.py $Phase
+    $summary = ($result -join "`n") | ConvertFrom-Json
+    Write-Output "Native concurrency phase $Phase passed: $($summary.checks) checks."
+}
+function Native-Control {
+    Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py @args
+}
+function Test-NativeConcurrency {
+    if ($AuthoritySetup) { & $AuthorityControl @{reset_limits=$true} }
+    Concurrency-Phase 'race-prepare'
+    Native-Control arm 2 2
+    Concurrency-Phase 'race-start'
+    $barriers = (Native-Control await 2 | Out-String) | ConvertFrom-Json
+    $held = Get-Observation
+    if ($barriers.ready -ne 2 -or !$barriers.sameOldDistinctNew -or $held.reservations -ne 2 -or $held.reservedBytes -ne 8388608) { throw 'Ref race was not simultaneously held with the same old ref.' }
+    Native-Control release
+    Concurrency-Phase 'race-result'
+    Native-Control await-idle
+    Native-Control reset
+
+    Concurrency-Phase 'inflight-prepare'
+    Native-Control arm 1 2
+    Concurrency-Phase 'inflight-start'
+    Native-Control await 1 | Out-Null
+    if ($AuthoritySetup) { & $AuthorityControl @{revoke_inflight=$true} } else { Native-Control revoke-inflight }
+    Native-Control release
+    Concurrency-Phase 'inflight-result'
+    Native-Control await-idle
+    Native-Control reset
+
+    Concurrency-Phase 'quota-prepare'
+    Native-Control arm 2 1
+    Concurrency-Phase 'quota-start'
+    Native-Control await 1 | Out-Null
+    Concurrency-Phase 'quota-wait'
+    $held = Get-Observation
+    if ($held.reservations -ne 1 -or $held.reservedBytes -ne 4194304) { throw 'Fixture temporary reservations oversubscribed.' }
+    Native-Control release
+    Concurrency-Phase 'quota-result'
+    Native-Control await-idle
+    Native-Control reset
+    Concurrency-Phase 'quota-retry'
+    Native-Control await-idle
+
+    Concurrency-Phase 'crash-prepare'
+    Native-Control arm 1 1
+    Concurrency-Phase 'crash-start'
+    Native-Control await 1 | Out-Null
+    Native-Control kill
+    Concurrency-Phase 'crash-result'
+    Native-Control await-uncertain
+    $before = Get-Observation
+    if ($before.reservations -ne 1 -or $before.reservedBytes -ne 4194304) { throw 'Killed receive falsely released its reservation.' }
+    Concurrency-Phase 'crash-blocked'
+    $after = Get-Observation
+    if ($after.receiveStarts -ne $before.receiveStarts) { throw 'Uncertain reservation admitted another receive.' }
+    Native-Control reconcile
+    Native-Control reset
+    Concurrency-Phase 'crash-retry'
+    Native-Control await-idle
+    $final = Get-Observation
+    if ($final.reservations -ne 0 -or !$final.isolationPassed -or $final.isolationChecked -lt 4) { throw 'Native isolation or cleanup evidence missing.' }
+    Write-Output 'Native isolation: actual receive-hook UID/environment/mount and Core/Forge canary permission checks passed.'
+    if ($AuthoritySetup) { & $AuthorityControl @{reset_limits=$true} }
+}
 try {
     Invoke-GitCompose up --build -d --wait | Out-Null
     $setupJson = Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py setup
     $setup = ($setupJson -join "`n") | ConvertFrom-Json -AsHashtable
     if ($AuthoritySetup) { $setup['tokens'] = $AuthoritySetup['tokens'] }
     Invoke-Phase 'allowed' $setup
+    Test-NativeConcurrency
     $baseline = Get-Observation
     if ($baseline.hookExecuted -or $baseline.refs.Count -ne 1) { throw 'Unexpected synthetic native ref or hook outcome.' }
     foreach ($case in @(@{active=$false},@{entitled=$false},@{read=$false},@{available=$false})) {
@@ -71,5 +138,5 @@ try {
     }
 } finally {
     # Standalone fixture project only; no ordinary application containers/volumes.
-    Invoke-GitCompose down --remove-orphans | Out-Null
+    Invoke-GitCompose down --volumes --remove-orphans | Out-Null
 }

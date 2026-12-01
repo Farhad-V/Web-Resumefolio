@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import os
+import signal
 import re
 import ssl
 import subprocess
@@ -10,8 +11,9 @@ import tempfile
 import time
 import urllib.request
 import urllib.error
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from common import ROOT, REPO, CLEAN, native, read_policy, write_policy
+import concurrency
 
 
 def authorize_external(authorization, operation):
@@ -65,6 +67,7 @@ def prepare():
     untrusted.chmod(0o755)
     write_policy({'active': True, 'entitled': True, 'available': True, 'read': True, 'write': True, 'tokens': {}})
     (ROOT / 'invocations').write_text('0')
+    concurrency.initialize()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -137,15 +140,27 @@ class Handler(BaseHTTPRequestHandler):
                'QUERY_STRING': 'service=' + service if discovery else '', 'REQUEST_METHOD': self.command,
                'CONTENT_TYPE': 'application/x-' + service + '-request', 'CONTENT_LENGTH': str(len(body)),
                'REMOTE_USER': 'synthetic-pat-actor'}
-        (ROOT / 'invocations').write_text(str(int((ROOT / 'invocations').read_text()) + 1))
+        lease = None
+        if not discovery and service == 'git-receive-pack':
+            lease = concurrency.reserve()
+            if lease is None:
+                return self.fail(429)
+            env.update(RF_SPIKE_REQUEST=lease[0], RF_SPIKE_HOLD='1' if lease[1] else '0')
+        concurrency.invoked()
+        killed = False
+        process = None
         try:
             with tempfile.TemporaryFile(dir=ROOT) as output:
-                result = subprocess.run(['/usr/bin/timeout', '--kill-after=1', '10', '/usr/bin/prlimit', '--as=134217728',
+                process = subprocess.Popen(['/usr/bin/timeout', '--kill-after=1', '20', '/usr/bin/prlimit', '--as=134217728',
                                          '--fsize=4194304', '--nofile=64', '--', '/usr/bin/git', 'http-backend'],
-                                        input=body, stdout=output, stderr=subprocess.DEVNULL, env=env, timeout=12)
+                                        stdin=subprocess.PIPE, stdout=output, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
+                if lease:
+                    concurrency.started(lease[0], process.pid)
+                process.communicate(body, timeout=23)
+                killed = process.returncode != 0
                 output.seek(0)
                 raw = output.read(4194305)
-            if result.returncode or len(raw) > 4194304:
+            if process.returncode or len(raw) > 4194304:
                 return self.fail(503)
             header, data = raw.split(b'\r\n\r\n', 1)
             headers = dict(line.decode('ascii').split(': ', 1) for line in header.split(b'\r\n'))
@@ -156,7 +171,14 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
         except (OSError, ValueError, subprocess.TimeoutExpired):
+            if process and process.poll() is None:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait(timeout=3)
+                killed = True
             self.fail(503)
+        finally:
+            if lease:
+                concurrency.finished(lease[0], killed)
 
 
 if __name__ == '__main__':
@@ -164,7 +186,7 @@ if __name__ == '__main__':
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain('/work/server.crt', '/work/server.key')
-    server = HTTPServer(('0.0.0.0', 8443), Handler)
+    server = ThreadingHTTPServer(('0.0.0.0', 8443), Handler)
     server.socket = context.wrap_socket(server.socket, server_side=True)
     (ROOT / 'ready').touch()
     server.serve_forever()

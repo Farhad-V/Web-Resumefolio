@@ -84,7 +84,10 @@ chmod('/tmp/identity-spike-status',0600);
     $env:GIT_AUTHORITY_NETWORK = "${ProjectName}_identity-spike"
     $authorityControl = {
         param($change)
-        if ($change.ContainsKey('active')) {
+        if ($change.ContainsKey('reset_limits')) {
+            Core-Fixture 'reset_limits' | Out-Null
+            Forge-Phase 'reset_limits'
+        } elseif ($change.ContainsKey('active')) {
             Core-Fixture $(if ($change['active']) {'activate'} else {'suspend'}) | Out-Null
         } elseif ($change.ContainsKey('entitled')) {
             Core-Fixture $(if ($change['entitled']) {'entitlement_on'} else {'entitlement_off'}) | Out-Null

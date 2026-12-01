@@ -3,9 +3,15 @@
 import os
 import subprocess
 import sys
+sys.path.insert(0, '/opt/git-spike')
+from concurrency import isolation, pause_hook
+
+isolation()
+updates = []
 
 for line in sys.stdin:
     old, new, ref = line.strip().split(' ')
+    updates.append([old, new, ref])
     if ref not in ('refs/heads/main', 'refs/heads/topic') or set(new) == {'0'}:
         sys.exit(1)
     if set(old) != {'0'}:
@@ -17,3 +23,6 @@ for line in sys.stdin:
     # object validation; no HTTP header becomes an environment variable.
     if not os.environ.get('GIT_QUARANTINE_PATH'):
         sys.exit(1)
+
+if os.environ.get('RF_SPIKE_HOLD') == '1':
+    pause_hook(os.environ['RF_SPIKE_REQUEST'], updates)

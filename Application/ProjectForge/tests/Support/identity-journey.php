@@ -194,7 +194,7 @@ try {
         }
         must($http->post($forge.'/identity/git-credentials', ['json' => ['access' => 'write']])->getStatusCode() === 419, 'PAT issuance enforces real CSRF');
         must(call('POST', $forge.'/identity/git-credentials', ['json' => ['access' => 'write', 'userId' => $context['users'][1]['id']]])->getStatusCode() === 422, 'PAT owner cannot be supplied by caller');
-        foreach (['read', 'write', 'expired', 'revoked'] as $name) {
+        foreach (['read', 'write', 'expired', 'revoked', 'inflight'] as $name) {
             $r = call('POST', $forge.'/identity/git-credentials', ['json' => ['access' => $name === 'read' ? 'read' : 'write']]);
             must($r->getStatusCode() === 201, 'PAT issued through actual admitted browser '.$name);
             $data = json_decode((string) $r->getBody(), true, flags: JSON_THROW_ON_ERROR)['data'];
@@ -226,10 +226,11 @@ try {
             }
         } elseif (array_key_exists('write', $change)) {
             DB::table('repository_grants')->where('repository_id', $repository)->where('user_id', $actor)->update(['role' => $change['write'] ? 'owner' : 'reader']);
-        } elseif (isset($change['revoke_writer'])) {
+        } elseif (isset($change['revoke_writer']) || isset($change['revoke_inflight'])) {
             login();
             admitted();
-            must(call('DELETE', $forge.'/identity/git-credentials/'.$context['git']['ids']['write'])->getStatusCode() === 204, 'Previously successful writer PAT revoked through owner receiver');
+            $name = isset($change['revoke_inflight']) ? 'inflight' : 'write';
+            must(call('DELETE', $forge.'/identity/git-credentials/'.$context['git']['ids'][$name])->getStatusCode() === 204, 'Previously admitted PAT revoked through owner receiver');
         } else {
             throw new IdentityFixtureFailure('Unsupported Git control');
         }
