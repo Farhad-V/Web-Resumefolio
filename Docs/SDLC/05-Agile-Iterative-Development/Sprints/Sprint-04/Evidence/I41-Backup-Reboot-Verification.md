@@ -1,4 +1,4 @@
-# Backup consistency, isolated restore and reboot preparation evidence
+# Backup consistency, isolated restore and live reboot evidence
 
 Date: 2026-12-01. Candidate: this revision on `feat/41-store-recovery-verification`.
 Base: PR #83 merge `0b06160eedf4b31677b8d719e799aa2728ef76f0`. Exact submitted head,
@@ -77,7 +77,7 @@ corrected the oracle. PHPStan found a nullable-row boolean guard, corrected with
 an explicit null check. Final style/static and full rebuilt local/hosted results
 are attached to the PR after execution; failures are not counted as passes.
 
-## Live reboot preflight and pending action
+## Historical preparation before maintenance approval
 
 Read-only remote preflight observed nginx/mysql/php8.3-fpm active and enabled,
 storage verification enabled, no pending systemd jobs, passing exact-mount/quota/
@@ -102,8 +102,57 @@ establishes quota/create-reservation causality on the observed XFS instance, not
 minimum-size benchmark. The reviewed probe now uses a bounded 1-MiB cap and records
 the observed soft/hard limits explicitly. The failed preparation is not a reboot Pass.
 
-Remaining: actual full-host reboot result, cross-boot native settlement/authoritative
+Remaining at that checkpoint: actual full-host reboot result, cross-boot native settlement/authoritative
 epoch adoption, lost/rolled-back journal recovery, independent protected backup
 destination/key recovery/schedule/retention/RPO/RTO, multi-store and current-authority
 recovery, production rollout and combined capacity. Public Git stays disabled;
 #38/#41/G2/G5 remain open / In Progress.
+
+## Approved live reboot — 2026-12-01
+
+The owner approved immediate maintenance with “let's go” after the specific proposed
+reboot, website interruption and verification steps were presented. Executed against
+merged PR #84 revision `75cc96463481a0dc3eb53773d1be33c4ba393389`; its tree equals
+reviewed head `c05e79adcb612724211d329d743fc754576128c7`.
+[Merged-revision CI](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/46749925463)
+passed before maintenance. No application deployment or schema change occurred.
+
+Target: `resume-demo-server`, 178.104.218.211. Probe RunId:
+`2c5a7b8a-4885-48fd-9632-e6a30c6ede19`; program SHA-256:
+`fde5474be1687f958496bac94a8f50e79e95cd70ab63a6493825bab912296a40`.
+All helper phases used those same identities and strict SSH host-key checking.
+
+| Criterion / risk | Direct observation | Result |
+| --- | --- | --- |
+| Fresh preflight | At 21:52:09 UTC, same-boot Verify matched content/quota; nginx/mysql/php8.3-fpm active/enabled, TLS HEAD 302, exact storage guard passed, no systemd jobs | Pass |
+| Single orderly reboot | One `systemctl reboot` requested at 21:52:31.300 UTC (22:52:31 Europe/Berlin); SSH request exited zero | Request accepted; success determined below |
+| Actual new boot | Before `c1f13ee4-67ce-47d7-be74-e3e754589315`; after `54bc77c9-bb3f-4a68-9d7a-33db49ed8b7a`; SSH returned at 21:52:55 UTC | Pass; real host reboot, not a simulated boot seam |
+| Persistent mount and enforcement | XFS UUID `e80ea97a-36a7-4111-894b-f57e97e2eb63`, mount `/srv/projectforge-git`; rw/nosuid/nodev/noexec/usrquota/prjquota; deployed guard passed | Pass |
+| Preserved native-owned probe | Verify reported contentPreserved/quotaPreserved true; project 900063 allocation 4,096 bytes and soft/hard limits 1,048,576 bytes retained; native owner and project inheritance verified | Pass |
+| Current-boot readiness verifier | Result success, ExecMainStartTimestamp 21:52:53 UTC, ExecMainStartTimestampMonotonic 17001121 | Pass |
+| Host service and website recovery | At 21:53:16 UTC, nginx/mysql/php8.3-fpm active/enabled, TLS-verified HEAD 302; no failed units or pending jobs | Pass |
+| Attributed teardown | First Cleanup denied completion after removing the canary; retained manifest/lease. Follow-up showed directory absent, native allocation zero and project quota output empty with exit zero. The same source/run Cleanup then completed; manifest/lease/directory absent, guard passed and website HEAD 302 | Pass after inspected retry; initial denial retained below |
+
+SSH was unreachable on the first bounded reconnect attempt and returned about 24
+seconds after the reboot request. This is a sampled recovery interval, not a measured
+website outage duration or availability SLA; no continuous external HTTP monitor ran.
+Before reboot, seven failed transient units belonged to historical native-fixture and
+diagnostic runs, including absent fixture paths. Live baseline services were healthy.
+After reboot, the failed-unit list was empty. These historical records were not reset
+to manufacture a preflight pass.
+
+The initial cleanup denial occurred after canary removal and project-limit reset,
+before manifest/lease removal. Delayed quota accounting is consistent with the later
+zero-usage observation, but the helper emits only a generic denial, so the exact failed
+postcondition was not established. No broad deletion, force-mount, source change or
+second reboot was used. Reinspection preceded the identical, successful scoped retry.
+Final native-user allocation was zero; available bytes 20,963,876,864, minimum reserve
+10 GiB and aggregate hard limit 3 GiB. Probe project limits were cleared. Public Git
+remained disabled throughout.
+
+**Acceptance:** the actual full-host mount/quota/probe/service persistence check is
+demonstrated on the merged revision. This does not establish cross-boot native
+operation settlement, current-authority/epoch adoption, journal-loss/rollback repair,
+independent disaster backups/key recovery/retention/RPO/RTO, multi-store recovery,
+production application workflows or combined capacity. Those G2/G5 requirements
+remain open; #38/#41 stay Sprint 04 / In Progress. This evidence PR requires review.
