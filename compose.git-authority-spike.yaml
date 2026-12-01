@@ -1,0 +1,10 @@
+# Optional test-only bridge: only the Git server reaches Forge's authorization receiver.
+services:
+  git-server:
+    environment:
+      GIT_AUTHORITY_URL: http://identity-forge:8000/api/git/authorize
+    networks: [git-spike, authority-peer]
+networks:
+  authority-peer:
+    external: true
+    name: ${GIT_AUTHORITY_NETWORK}

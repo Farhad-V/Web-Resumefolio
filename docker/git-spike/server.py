@@ -1,13 +1,36 @@
 """Private test harness, NOT a production Git ingress or Core authority."""
 import base64
 import hashlib
+import json
+import os
 import re
 import ssl
 import subprocess
 import tempfile
 import time
+import urllib.request
+import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from common import ROOT, REPO, CLEAN, native, read_policy, write_policy
+
+
+def authorize_external(authorization, operation):
+    url = os.environ.get('GIT_AUTHORITY_URL')
+    if url != 'http://identity-forge:8000/api/git/authorize':
+        return 503
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *_):
+            return None
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    request = urllib.request.Request(url, data=json.dumps({'repositoryId': REPO, 'operation': operation}).encode(),
+                                     headers={'Authorization': authorization, 'Content-Type': 'application/json', 'Accept': 'application/json'})
+    try:
+        with opener.open(request, timeout=3) as response:
+            return 204 if response.status == 204 and response.read(1) == b'' else 503
+    except urllib.error.HTTPError as error:
+        return error.code if error.code in (401, 403, 404) else 503
+    except (OSError, ValueError):
+        return 503
 
 
 def prepare():
@@ -82,16 +105,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(401)
         except (ValueError, UnicodeError):
             return self.fail(401)
-        policy = read_policy()
-        token = policy['tokens'].get(hashlib.sha256(credential[4:].encode()).hexdigest())
-        if not token or token['revoked'] or token['expires'] <= time.time():
-            return self.fail(401)
-        if not policy['available']:
-            return self.fail(503)
-        if not policy['active'] or not policy['entitled'] or token['repository'] != REPO or not policy['read']:
-            return self.fail(403)
-        if service == 'git-receive-pack' and (not token['write'] or not policy['write']):
-            return self.fail(403)
+        if os.environ.get('GIT_AUTHORITY_URL'):
+            status = authorize_external(authorization[0], 'write' if service == 'git-receive-pack' else 'read')
+            if status != 204:
+                return self.fail(status)
+        else:
+            policy = read_policy()
+            token = policy['tokens'].get(hashlib.sha256(credential[4:].encode()).hexdigest())
+            if not token or token['revoked'] or token['expires'] <= time.time():
+                return self.fail(401)
+            if not policy['available']:
+                return self.fail(503)
+            if not policy['active'] or not policy['entitled'] or token['repository'] != REPO or not policy['read']:
+                return self.fail(403)
+            if service == 'git-receive-pack' and (not token['write'] or not policy['write']):
+                return self.fail(403)
         body = b''
         if not discovery:
             lengths = self.headers.get_all('Content-Length', [])

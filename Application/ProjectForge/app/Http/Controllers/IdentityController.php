@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Identity\BrowserIdentity;
 use App\Identity\CoreIdentity;
 use App\Identity\IdentityFailure;
 use App\Models\IdentityActor;
@@ -97,14 +98,8 @@ class IdentityController extends Controller
     {
         return $this->safe(function () use ($request, $core) {
             try {
-                $id = $request->session()->get('identity.actor');
-                abort_unless(is_string($id) && Uuid::isValid($id), 401);
-                $session = DB::table('identity_sessions')->where('session_hash', hash('sha256', $request->session()->getId(), true))->first();
-                abort_unless($session && now()->lt($session->expires_at) && hash_equals($session->actor_id, Uuid::fromString($id)->getBytes()), 401);
-                $actor = IdentityActor::query()->whereKey($session->actor_id)->first();
-                abort_unless($actor && $actor->active, 401);
-                $core->settings();
-                $core->userInfo(Crypt::decryptString($session->access_token), $actor->core_subject);
+                [$actor] = app(BrowserIdentity::class)->current($request, $core);
+                $id = (string) Uuid::fromBytes($actor->id);
 
                 return response()->json(['data' => ['actorId' => $id, 'userId' => $actor->core_subject]])->header('Cache-Control', 'no-store');
             } catch (Throwable $e) {

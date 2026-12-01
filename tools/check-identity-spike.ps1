@@ -7,6 +7,7 @@ $fixtureRun = [Guid]::NewGuid().ToString()
 $privateRoot = Join-Path $projectRoot ('.local/docker-secrets/identity-fixture-' + $fixtureRun)
 $previousIdentityRun = $env:IDENTITY_FIXTURE_RUN
 $previousSecretRoot = $env:IDENTITY_FIXTURE_SECRET_ROOT
+$previousGitNetwork = $env:GIT_AUTHORITY_NETWORK
 $env:IDENTITY_FIXTURE_RUN = $fixtureRun
 $env:IDENTITY_FIXTURE_SECRET_ROOT = $privateRoot
 $composeArguments = @('compose','--project-directory',$projectRoot,'--file',(Join-Path $projectRoot 'compose.yaml'),'--file',(Join-Path $projectRoot 'compose.identity-spike.yaml'),'--project-name',$ProjectName)
@@ -72,6 +73,39 @@ chmod('/tmp/identity-spike-status',0600);
     Invoke-IdentityCompose up -d --wait identity-core identity-forge | Out-Null
     $servers = $true
     Forge-Phase 'allowed' $setup
+    # These are independent suites with a run-specific cache prefix. Reset only
+    # their own limiter records at suite boundaries, never global cache/policy.
+    Core-Fixture 'reset_limits' | Out-Null
+    Forge-Phase 'reset_limits'
+    Forge-Phase 'git_setup'
+    $exported = @{run=$fixtureRun;phase='git_export'} | ConvertTo-Json -Compress | & $DockerExecutable @composeArguments exec -T identity-forge app-entrypoint identity-fixture
+    if ($LASTEXITCODE -ne 0) { throw 'Real Git credential fixture export failed.' }
+    $gitSetup = ($exported -join "`n") | ConvertFrom-Json -AsHashtable
+    $env:GIT_AUTHORITY_NETWORK = "${ProjectName}_identity-spike"
+    $authorityControl = {
+        param($change)
+        if ($change.ContainsKey('active')) {
+            Core-Fixture $(if ($change['active']) {'activate'} else {'suspend'}) | Out-Null
+        } elseif ($change.ContainsKey('entitled')) {
+            Core-Fixture $(if ($change['entitled']) {'entitlement_on'} else {'entitlement_off'}) | Out-Null
+        } elseif ($change.ContainsKey('available')) {
+            if ($change['available']) { Invoke-IdentityCompose up -d --wait identity-core | Out-Null } else { Invoke-IdentityCompose stop identity-core | Out-Null }
+        } elseif ($change.ContainsKey('generation')) {
+            Core-Fixture 'generation' | Out-Null
+        } else {
+            $request = @{run=$fixtureRun;phase='git_control';change=$change}
+            $result = $request | ConvertTo-Json -Depth 6 -Compress | & $DockerExecutable @composeArguments exec -T identity-forge app-entrypoint identity-fixture
+            if ($LASTEXITCODE -ne 0) { throw 'Real Forge authority fixture control failed.' }
+            $controlSummary = ($result -join "`n") | ConvertFrom-Json
+            Write-Output "Forge authority control passed: $($controlSummary.checks) checks."
+        }
+    }
+    & (Join-Path $PSScriptRoot 'check-git-spike.ps1') -DockerExecutable $DockerExecutable -ProjectName $ProjectName -AuthoritySetup $gitSetup -AuthorityControl $authorityControl
+    Core-Fixture 'reset_limits' | Out-Null
+    Forge-Phase 'reset_limits'
+    # The Git generation-denial phase intentionally invalidated the old identity
+    # contexts. Re-establish current SSO before the existing revocation journey.
+    Forge-Phase 'readmit'
     Core-Fixture 'entitlement_off' | Out-Null
     Forge-Phase 'denied'
     Core-Fixture 'entitlement_on' | Out-Null
@@ -108,5 +142,6 @@ chmod('/tmp/identity-spike-status',0600);
     }
     $env:IDENTITY_FIXTURE_RUN = $previousIdentityRun
     $env:IDENTITY_FIXTURE_SECRET_ROOT = $previousSecretRoot
+    $env:GIT_AUTHORITY_NETWORK = $previousGitNetwork
     if ($cleanupFailed) { throw 'Synthetic identity fixture cleanup needs reconciliation.' }
 }

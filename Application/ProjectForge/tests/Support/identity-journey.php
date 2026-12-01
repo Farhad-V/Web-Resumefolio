@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\IdentityActor;
+use App\Services\GitAuthority;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Contracts\Console\Kernel;
@@ -40,7 +41,7 @@ $forge = 'http://identity-forge:8000';
 function call(string $method, string $url, array $options = []): ResponseInterface
 {
     global $http,$jar;
-    if ($method === 'POST') {
+    if (in_array($method, ['POST', 'DELETE'], true)) {
         foreach ($jar->toArray() as $cookie) {
             if ($cookie['Name'] === 'XSRF-TOKEN' && $cookie['Domain'] === parse_url($url, PHP_URL_HOST)) {
                 $options['headers']['X-XSRF-TOKEN'] = rawurldecode($cookie['Value']);
@@ -171,6 +172,67 @@ try {
         $old = new Client(['cookies' => new CookieJar(false, $oldCookies), 'allow_redirects' => false, 'http_errors' => false, 'headers' => ['User-Agent' => 'I38-fixture-'.$run]]);
         must($old->get($forge.'/identity/session')->getStatusCode() === 401, 'Revoked Forge session cannot be restored');
         admitted();
+    } elseif ($phase === 'reset_limits') {
+        $prefix = 'identity_forge_'.$run.'_';
+        must(config('cache.prefix') === $prefix, 'Fixture-only limiter prefix');
+        DB::table('cache')->whereRaw('LEFT(`key`, ?) = ?', [strlen($prefix), $prefix])->delete();
+    } elseif ($phase === 'git_setup') {
+        login();
+        admitted();
+        $actor = IdentityActor::query()->where('issuer', $core)->where('core_subject', $context['users'][0]['id'])->sole();
+        $other = new IdentityActor;
+        $other->id = Uuid::uuid7()->getBytes();
+        $other->issuer = $core;
+        $other->core_subject = $context['users'][1]['id'];
+        $other->active = true;
+        $other->save();
+        $context['git'] = ['tokens' => [], 'ids' => [], 'actor' => bin2hex($actor->id)];
+        foreach (['11111111-1111-4111-8111-111111111138', '22222222-2222-4222-8222-222222222238'] as $index => $repository) {
+            DB::table('repositories')->insert(['id' => Uuid::fromString($repository)->getBytes(), 'owner_id' => $index ? $other->id : $actor->id,
+                'display_name' => 'I38 synthetic repository', 'storage_key' => $run.'-'.$repository, 'state' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('repository_grants')->insert(['repository_id' => Uuid::fromString($repository)->getBytes(), 'user_id' => $index ? $other->id : $actor->id, 'role' => 'owner']);
+        }
+        must($http->post($forge.'/identity/git-credentials', ['json' => ['access' => 'write']])->getStatusCode() === 419, 'PAT issuance enforces real CSRF');
+        must(call('POST', $forge.'/identity/git-credentials', ['json' => ['access' => 'write', 'userId' => $context['users'][1]['id']]])->getStatusCode() === 422, 'PAT owner cannot be supplied by caller');
+        foreach (['read', 'write', 'expired', 'revoked'] as $name) {
+            $r = call('POST', $forge.'/identity/git-credentials', ['json' => ['access' => $name === 'read' ? 'read' : 'write']]);
+            must($r->getStatusCode() === 201, 'PAT issued through actual admitted browser '.$name);
+            $data = json_decode((string) $r->getBody(), true, flags: JSON_THROW_ON_ERROR)['data'];
+            $context['git']['tokens'][$name] = $data['token'];
+            $context['git']['ids'][$name] = $data['id'];
+            $row = DB::table('git_credentials')->where('id', Uuid::fromString($data['id'])->getBytes())->sole();
+            must(strlen($data['token']) === 64 && hash_equals($row->token_hash, hash('sha256', $data['token'], true)), 'Only PAT digest persisted');
+            must(now()->diffInDays($row->expires_at, false) > 89 && now()->diffInDays($row->expires_at, false) <= 90, 'Ninety-day PAT bound');
+        }
+        DB::table('git_credentials')->where('id', Uuid::fromString($context['git']['ids']['expired'])->getBytes())->update(['expires_at' => now()->subSecond()]);
+        must(call('DELETE', $forge.'/identity/git-credentials/'.$context['git']['ids']['revoked'])->getStatusCode() === 204, 'Owner revokes PAT via real receiver');
+        $negative = app(GitAuthority::class)->issue($other, 1, 'write');
+        $context['git']['tokens']['other'] = $negative['token'];
+        must(call('DELETE', $forge.'/identity/git-credentials/'.$negative['id'])->getStatusCode() === 404, 'Cross-user PAT revocation denied');
+        must(DB::table('git_credentials')->where('id', Uuid::fromString($negative['id'])->getBytes())->value('revoked_at') === null, 'Cross-user denial leaves credential live');
+        must(call('GET', $forge.'/identity/git-credentials')->getStatusCode() === 405, 'No PAT list/reveal receiver');
+        must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Browser logout before native PAT journey');
+    } elseif ($phase === 'git_export') {
+        echo json_encode(['tokens' => $context['git']['tokens']], JSON_THROW_ON_ERROR);
+        exit;
+    } elseif ($phase === 'git_control') {
+        $change = $input['change'];
+        $repository = Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes();
+        $actor = hex2bin($context['git']['actor']);
+        if (array_key_exists('read', $change)) {
+            DB::table('repository_grants')->where('repository_id', $repository)->where('user_id', $actor)->delete();
+            if ($change['read']) {
+                DB::table('repository_grants')->insert(['repository_id' => $repository, 'user_id' => $actor, 'role' => 'owner']);
+            }
+        } elseif (array_key_exists('write', $change)) {
+            DB::table('repository_grants')->where('repository_id', $repository)->where('user_id', $actor)->update(['role' => $change['write'] ? 'owner' : 'reader']);
+        } elseif (isset($change['revoke_writer'])) {
+            login();
+            admitted();
+            must(call('DELETE', $forge.'/identity/git-credentials/'.$context['git']['ids']['write'])->getStatusCode() === 204, 'Previously successful writer PAT revoked through owner receiver');
+        } else {
+            throw new IdentityFixtureFailure('Unsupported Git control');
+        }
     } elseif ($phase === 'denied') {
         must(call('GET', $forge.'/identity/session')->getStatusCode() === 403, 'Current browser denial');
         must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt']]])->getStatusCode() === 403, 'Current API denial');
@@ -192,8 +254,14 @@ try {
         must($r->getStatusCode() === 503, 'Unavailable status fails closed');
         must(call('GET', $forge.'/identity/session')->getStatusCode() === 503, 'Unavailable user-info fails closed');
     } elseif ($phase === 'cleanup') {
+        $prefix = 'identity_forge_'.$run.'_';
+        DB::table('cache')->whereRaw('LEFT(`key`, ?) = ?', [strlen($prefix), $prefix])->delete();
         DB::table('sessions')->where('user_agent', 'I38-fixture-'.$run)->delete();
         $ids = IdentityActor::query()->where('issuer', $core)->whereIn('core_subject', array_column($context['users'], 'id'))->pluck('id')->all();
+        $repos = DB::table('repositories')->whereIn('owner_id', $ids)->pluck('id')->all();
+        DB::table('git_credentials')->whereIn('user_id', $ids)->delete();
+        DB::table('repository_grants')->whereIn('repository_id', $repos)->delete();
+        DB::table('repositories')->whereIn('id', $repos)->delete();
         DB::table('identity_sessions')->whereIn('actor_id', $ids)->delete();
         DB::table('identity_actors')->whereIn('id', $ids)->delete();
         foreach ($context['states'] ?? [] as $hash) {

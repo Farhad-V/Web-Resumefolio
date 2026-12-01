@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['code', 'state', 'code_verifier', 'token', 'access_token']);
         $exceptions->render(function (Throwable $e, Request $request) {
-            if ($request->is('identity/*', 'api/identity')) {
+            if ($request->is('identity/*', 'api/identity', 'api/git/authorize')) {
                 return IdentityFailure::response($e);
             }
         });
