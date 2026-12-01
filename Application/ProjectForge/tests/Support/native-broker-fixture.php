@@ -6,6 +6,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
@@ -22,7 +23,8 @@ if ($input['action'] === 'setup') {
     if (file_exists($file)) {
         exit(2);
     }
-    $context = ['actor' => (string) Uuid::uuid7(), 'repo' => $input['repositoryId'], 'operation' => (string) Uuid::uuid7(), 'key' => bin2hex(random_bytes(32))];
+    $context = ['actor' => (string) Uuid::uuid7(), 'repo' => $input['repositoryId'], 'operation' => (string) Uuid::uuid7(), 'key' => bin2hex(random_bytes(32)),
+        'beforeBytes' => $input['beforeBytes'], 'growthBytes' => $input['growthBytes']];
     $actor = Uuid::fromString($context['actor'])->getBytes();
     $repo = Uuid::fromString($context['repo'])->getBytes();
     DB::table('identity_actors')->insert(['id' => $actor, 'issuer' => 'https://native-fixture.invalid', 'core_subject' => (string) Uuid::uuid7(), 'active' => true]);
@@ -38,7 +40,23 @@ if ($input['action'] === 'setup') {
 }
 $context = json_decode(Crypt::decryptString(file_get_contents($file)), true, flags: JSON_THROW_ON_ERROR);
 config(['git_broker.enabled' => true, 'git_broker.signing_key' => $context['key']]);
-if ($input['action'] === 'finish') {
+if ($input['action'] === 'hold') {
+    $first = app(GitNativeAdmission::class)->finish($input['receipt']);
+    $again = app(GitNativeAdmission::class)->finish($input['receipt']);
+    $row = DB::table('git_storage_accounts')->where('repository_id', Uuid::fromString($context['repo'])->getBytes())->sole();
+    if ($first !== $again || $first['state'] !== 'uncertain' || (int) $row->used_bytes !== $context['beforeBytes'] || (int) $row->reserved_bytes !== $context['growthBytes']) {
+        exit(1);
+    }
+    try {
+        app(GitNativeAdmission::class)->issue((string) Uuid::uuid7(), $context['repo'], $context['beforeBytes'], $context['growthBytes']);
+        exit(1);
+    } catch (HttpException $error) {
+        if ($error->getStatusCode() !== 429) {
+            exit(1);
+        }
+    }
+    echo json_encode(['reservationRetained' => true, 'retryDenied' => true]);
+} elseif ($input['action'] === 'finish') {
     $first = app(GitNativeAdmission::class)->finish($input['receipt']);
     $again = app(GitNativeAdmission::class)->finish($input['receipt']);
     $row = DB::table('git_storage_accounts')->where('repository_id', Uuid::fromString($context['repo'])->getBytes())->sole();

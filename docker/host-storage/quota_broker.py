@@ -72,6 +72,15 @@ def verify(envelope, key, now):
     require(isinstance(ticket['nonce'],str) and re.fullmatch('[a-f0-9]{64}',ticket['nonce']),'Invalid nonce')
     return ticket,hashlib.sha256(raw).hexdigest()
 
+def receive_ref(body):
+    """Bind the sole native command, never interpret or unpack client objects."""
+    require(len(body)>=8 and re.fullmatch(b'[a-fA-F0-9]{4}',body[:4]),'Missing native command')
+    length=int(body[:4],16)
+    require(4<length<=4096 and body[length:length+4]==b'0000','Exactly one bounded ref command is required')
+    match=re.fullmatch(rb'([a-f0-9]{40}) ([a-f0-9]{40}) refs/heads/main(?:\x00[\x20-\x7e]*)?\n?',body[4:length])
+    require(match is not None and match[2]!=b'0'*40,'Only a non-deleting main update is admitted')
+    return (None if match[1]==b'0'*40 else match[1].decode()),match[2].decode()
+
 class Journal:
     """The caller supplies a root-verified directory; no client chooses a path."""
     def __init__(self, path):
@@ -86,7 +95,22 @@ class Journal:
     def records(self):
         for path in self.path.glob('*.json'):
             yield parse(path.read_bytes())
+    def load(self,operation):
+        require(canonical_uuid(operation),'Invalid operation')
+        path=self.path/(operation+'.json')
+        require(path.is_file(),'Unknown operation')
+        row=parse(path.read_bytes())
+        require(row['operationId']==operation,'Journal identity differs')
+        return row
+    @contextlib.contextmanager
+    def gate_lock(self,operation):
+        with (self.path/(operation+'.gate.lock')).open('a') as lock:
+            os.chmod(lock.name,0o600)
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            yield
     def save(self, row):
+        with self.gate_lock(row['operationId']): self.save_locked(row)
+    def save_locked(self,row):
         final=self.path/(row['operationId']+'.json')
         fd, temporary=tempfile.mkstemp(prefix='.intent-',dir=self.path)
         try:
@@ -105,13 +129,16 @@ class Broker:
     def receive(self, envelope, body):
         require(isinstance(body,bytes) and len(body)<=MAX_BODY,'Native input bound exceeded')
         ticket,digest=verify(envelope,self.key,int(self.clock()))
+        before_ref,target=receive_ref(body)
         with self.journal.lock(ticket['repositoryId']) as lockfd:
             rows=list(self.journal.records())
             require(not any(row['operationId']==ticket['operationId'] for row in rows),'Operation is consumed; inspect instead of replaying')
             require(not any(row['repositoryId']==ticket['repositoryId'] and row['phase']!='closed' for row in rows),'Repository has unresolved native ownership')
             self.backend.verify(ticket)
             require(self.backend.usage(ticket)==ticket['beforeBytes'],'Allocated baseline drift')
-            row={**ticket,'ticketDigest':digest,'phase':'intent','bootId':self.backend.boot_id()}
+            require(self.backend.main_ref(ticket)==before_ref,'Native ref baseline drift')
+            row={**ticket,'ticketDigest':digest,'phase':'intent','bootId':self.backend.boot_id(),
+                 'launchFenceVersion':1,'refBefore':before_ref,'refTarget':target}
             self.journal.save(row)  # Durable before quota or native side effects.
             result=None
             try:
@@ -142,6 +169,8 @@ class Broker:
         value={'v':1,'kind':'receipt','operationId':row['operationId'],'ticketDigest':row['ticketDigest'],
                'state':'closed' if closed else 'uncertain','fenced':closed}
         if closed: value['afterBytes']=row['afterBytes']
+        if 'recoveryOutcome' in row:
+            value.update(recoveryOutcome=row['recoveryOutcome'],refBefore=row['refBefore'],refAfter=row['refAfter'])
         return sign(value,self.key)
     def inspect(self, operation):
         require(canonical_uuid(operation),'Invalid operation')
@@ -149,6 +178,36 @@ class Broker:
         require(len(rows)==1,'Unknown operation')
         # Never launches, changes quotas, cleans payloads or frees SQL charges.
         return self.receipt(rows[0])
+    def reconcile(self,operation):
+        row=self.journal.load(operation)
+        require(canonical_uuid(row['repositoryId']),'Invalid journal repository')
+        with self.journal.lock(row['repositoryId']):
+            row=self.journal.load(operation)
+            if row['phase']=='closed': return self.receipt(row)
+            require(row.get('launchFenceVersion')==1 and row.get('bootId')==self.backend.boot_id(),
+                    'Legacy launch or changed boot requires reviewed recovery')
+            require(row['phase'] in ('intent','launching','running','uncertain','reconciling'), 'Unknown native phase')
+            require(row.get('refBefore') is None or re.fullmatch('[a-f0-9]{40}',row['refBefore']), 'Missing ref baseline')
+            require(re.fullmatch('[a-f0-9]{40}',row.get('refTarget','')), 'Missing target ref')
+            # Serialized with the root ExecCondition: no queued or restarted
+            # launch can consume a permit after this durable transition.
+            row['phase']='reconciling'; self.journal.save(row)
+            self.backend.quiesce(row)
+            self.backend.verify(row)
+            self.backend.durable(row)
+            current=self.backend.main_ref(row)
+            require(current in (row['refBefore'],row['refTarget']),'Unexpected ref; preserve and investigate')
+            after=self.backend.usage(row)
+            require(0<=after<=row['beforeBytes']+row['growthBytes'] and after%1024==0,'Unreconciled allocation')
+            frozen=max(1024,after)
+            self.backend.limit(row,frozen)
+            require(self.backend.hard_limit(row)==frozen,'Recovery quota readback differs')
+            self.backend.durable(row)
+            require(self.backend.usage(row)==after and self.backend.main_ref(row)==current,'Store changed during recovery')
+            row.update(phase='closed',afterBytes=after,refAfter=current,
+                       recoveryOutcome='unchanged' if current==row['refBefore'] else 'target-ref-observed')
+            self.journal.save(row)
+            return self.receipt(row)
 
 # Production adapter: all configuration/mappings are root-owned; neither paths,
 # commands, units, quota IDs nor secrets are supplied by an HTTP/native caller.
@@ -184,10 +243,16 @@ class XfsBackend:
         self.project_tree(path,ticket['projectId'])
         helper=private_file(Path(__file__).with_name('launch_fence.py'))
         require(hashlib.sha256(helper.read_bytes()).hexdigest()==self.config['fenceSha256'],'Launch fence helper differs')
+        gate=private_file(Path(__file__).with_name('native_gate.py'))
+        require(hashlib.sha256(gate.read_bytes()).hexdigest()==self.config['gateSha256'],'Native start gate differs')
+        worker=private_file(Path(__file__).with_name('native_worker.py'))
+        require(hashlib.sha256(worker.read_bytes()).hexdigest()==self.config['workerSha256'],'Native wrapper differs')
         hook=private_file(self.config['hooksPath'])
         require(hook.is_dir(),'Image-owned hook directory missing')
         content=private_file(hook/'pre-receive').read_bytes()
         require(hashlib.sha256(content).hexdigest()==self.config['hookSha256'],'Image-owned ref hook differs')
+        program=private_file(hook/'pre-receive.py').read_bytes()
+        require(hashlib.sha256(program).hexdigest()==self.config['hookProgramSha256'],'Image-owned ref policy differs')
     def project_tree(self,path,project):
         import struct
         expected_device=os.stat(self.mount).st_dev
@@ -229,13 +294,59 @@ class XfsBackend:
                 raise OSError(ctypes.get_errno(),'Native filesystem flush failed')
         finally: os.close(fd)
     def boot_id(self): return Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    def main_ref(self,ticket):
+        path=self.store(ticket)
+        def bounded(file,maximum):
+            try: fd=os.open(file,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            except FileNotFoundError: return None
+            try:
+                require(stat.S_ISREG(os.fstat(fd).st_mode),'Invalid ref inode')
+                with os.fdopen(fd,'rb',closefd=False) as stream: raw=stream.read(maximum+1)
+                require(len(raw)<=maximum,'Ref metadata bound exceeded')
+                return raw
+            finally: os.close(fd)
+        # Parent directories were verified by the bounded project walk after
+        # native quiescence. Root never executes Git or repository configuration.
+        loose=bounded(path/'refs/heads/main',128)
+        if loose is not None:
+            require(re.fullmatch(b'[a-f0-9]{40}\n?',loose),'Invalid loose main ref')
+            return loose.strip().decode()
+        packed=bounded(path/'packed-refs',1024*1024)
+        result=None
+        for line in (packed or b'').splitlines():
+            if line.startswith((b'#',b'^')): continue
+            match=re.fullmatch(rb'([a-f0-9]{40}) refs/heads/main',line)
+            require(match is not None and result is None,'Unexpected packed refs require review')
+            result=match[1].decode()
+        return result
+    def quiesce(self,ticket):
+        unit='rf-git-'+ticket['operationId']+'.service'
+        stopped=subprocess.run(['/usr/bin/systemctl','stop',unit],timeout=15,check=False,
+                               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        observed=subprocess.run(['/usr/bin/systemctl','show',unit,'--property=LoadState,ActiveState,SubState,MainPID,ControlPID,ControlGroup,Job'],
+                                timeout=10,check=False,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+        require(observed.returncode in (0,4),'Native unit observation failed')
+        fields=dict(line.split('=',1) for line in observed.stdout.splitlines() if '=' in line)
+        require(fields.get('LoadState') in ('loaded','not-found') and fields.get('ActiveState') in ('inactive','failed')
+                and fields.get('MainPID')=='0' and fields.get('ControlPID')=='0'
+                and fields.get('Job') in ('','0'),'Native worker or job remains')
+        require(stopped.returncode==0 or fields.get('LoadState')=='not-found','Native stop was not confirmed')
+        group=fields.get('ControlGroup')
+        require(group is not None,'Missing cgroup observation')
+        if group:
+            root=Path('/sys/fs/cgroup'); directory=root/group.lstrip('/')
+            require(directory.resolve().is_relative_to(root),'Invalid native cgroup')
+            if directory.exists():
+                events=dict(line.split() for line in (directory/'cgroup.events').read_text().splitlines())
+                require(events.get('populated')=='0','Native descendants remain')
     def launch(self,ticket,body,lockfd):
         path=self.store(ticket)
         # A separate helper holds the inherited open-file-description lock
         # while systemd-run is queued/running, even if this broker is SIGKILLed.
         args=[sys.executable,str(Path(__file__).with_name('launch_fence.py')),str(lockfd),'/usr/bin/systemd-run','--quiet','--wait','--pipe',
               '--unit=rf-git-'+ticket['operationId'],'--service-type=exec','--uid=10003','--gid=10003']
-        properties=['ExitType=cgroup','KillMode=control-group','RuntimeMaxSec=30','TimeoutStopSec=5',
+        gate='ExecCondition=+/usr/bin/python3 '+str(Path(__file__).with_name('native_gate.py'))+' '+self.config['journal']+' '+ticket['operationId']
+        properties=[gate,'Restart=no','TimeoutStartSec=10','ExitType=cgroup','KillMode=control-group','RuntimeMaxSec=30','TimeoutStopSec=5',
                     'MemoryMax=268435456','TasksMax=32','LimitNOFILE=64','NoNewPrivileges=yes','CapabilityBoundingSet=',
                     'SystemCallFilter=~ioctl','SystemCallErrorNumber=EPERM','ProtectSystem=strict','ProtectHome=yes',
                     'PrivateDevices=yes','RestrictAddressFamilies=AF_UNIX',
@@ -245,9 +356,8 @@ class XfsBackend:
         for value in properties: args.extend(['-p',value])
         args.extend(['/usr/bin/env','-i','PATH=/usr/bin:/bin','LANG=C','HOME='+str(path),
                      'TMPDIR='+str(path),'GIT_CONFIG_NOSYSTEM=1','GIT_CONFIG_GLOBAL=/dev/null',
-                     '/usr/bin/git','-c','core.hooksPath='+self.config['hooksPath'],'-c','core.fsmonitor=false',
-                     '-c','gc.auto=0','-c','receive.denyDeletes=true','-c','receive.denyNonFastForwards=true',
-                     'receive-pack','--stateless-rpc',str(path)])
+                     '/usr/bin/python3','-I','-c','import sys; p=sys.argv.pop(1); exec(compile(open(p,"rb").read(),p,"exec"))',
+                     str(Path(__file__).with_name('native_worker.py')),self.config['hooksPath'],str(path)])
         # Native output is streamed with a hard aggregate bound; no root temp
         # file or unbounded communicate() capture can bypass allocation budgets.
         return bounded_native(args,body,lockfd,ticket['operationId'])
@@ -308,8 +418,8 @@ def main():
     directory=private_file(config['journal'])
     require(directory.is_dir() and not directory.stat().st_mode&0o077,'Native journal is not private')
     broker=Broker(key,Journal(directory),XfsBackend(config))
-    if len(sys.argv)==3 and sys.argv[1]=='inspect':
-        result=broker.inspect(sys.argv[2])
+    if len(sys.argv)==3 and sys.argv[1] in ('inspect','reconcile'):
+        result=getattr(broker,sys.argv[1])(sys.argv[2])
     else:
         require(len(sys.argv)==1,'No command/path overrides are accepted')
         envelope=sys.stdin.buffer.readline(8193)

@@ -5,6 +5,9 @@
   "keyFile": "/etc/projectforge/quota-broker.key",
   "hooksPath": "/usr/local/libexec/projectforge-quota-hooks",
   "fenceSha256": "REQUIRES_REVIEWED_FENCE_SHA256",
+  "gateSha256": "REQUIRES_REVIEWED_NATIVE_GATE_SHA256",
+  "workerSha256": "REQUIRES_REVIEWED_NATIVE_WRAPPER_SHA256",
   "hookSha256": "REQUIRES_REVIEWED_HOOK_SHA256",
+  "hookProgramSha256": "REQUIRES_REVIEWED_REF_POLICY_SHA256",
   "stores": {}
 }
