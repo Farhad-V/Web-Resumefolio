@@ -24,8 +24,8 @@ commit=('tree '+treeid+'\nparent '+seedid+'\n'+identity+'Synthetic broker admiss
 
 def command(args):
  return subprocess.check_output(args,stderr=subprocess.DEVNULL,text=True,timeout=45).strip()
-def quota(allow_absent=False):
- text=command(['/usr/sbin/xfs_quota','-x','-c',f'quota -p -b -v {project}',str(M)])
+def quota(allow_absent=False,project_id=project):
+ text=command(['/usr/sbin/xfs_quota','-x','-c',f'quota -p -b -v {project_id}',str(M)])
  if allow_absent and not text: return (0,0)
  rows=[line.split() for line in text.splitlines() if line.startswith('/') and line.split()[-1]==str(M)]
  assert len(rows)==1
@@ -40,7 +40,7 @@ if action=='setup':
  base.mkdir(mode=0o755); (base/'code').mkdir(mode=0o755); hooks.mkdir(mode=0o755)
  (base/'private').mkdir(mode=0o700); (base/'empty').mkdir(mode=0o755)
  for name,encoded in INPUT['sources'].items():
-  assert name in ('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','pre-receive','pre-receive.py')
+  assert name in ('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','recovery_audit.py','pre-receive','pre-receive.py')
   target=(hooks if name.startswith('pre-receive') else base/'code')/name
   target.write_bytes(base64.b64decode(encoded)); target.chmod(0o755 if name=='pre-receive' else 0o644)
  if scenario=='pre-ref':
@@ -71,11 +71,11 @@ if action=='setup':
  command(['/usr/sbin/xfs_quota','-x','-c',f'limit -p bsoft={max(1024,before)} bhard={max(1024,before)} {project}',str(M)])
  (base/'private'/'identity.json').write_text(json.dumps({'repositoryId':repo,'epoch':epoch,'projectId':project}))
  print(json.dumps({'beforeBytes':before,'filesystemUuid':'e80ea97a-36a7-4111-894b-f57e97e2eb63','scenario':scenario}))
-elif action in ('execute','execute-crash','inspect','execute-pre-ref','execute-post-ref','execute-hook-denied','pending','reconcile'):
+elif action in ('execute','execute-crash','inspect','execute-pre-ref','execute-post-ref','execute-hook-denied','pending','reconcile','backup-rehearsal'):
  assert lease.read_text()==run
  identity=json.loads((base/'private'/'identity.json').read_text()); assert identity=={'repositoryId':repo,'epoch':epoch,'projectId':project}
  keyfile=base/'private'/'key'
- if action in ('inspect','pending','reconcile'): key=keyfile.read_bytes()
+ if action in ('inspect','pending','reconcile','backup-rehearsal'): key=keyfile.read_bytes()
  else:
   key=INPUT['key'].encode(); assert len(key)==64
   keyfile.write_bytes(key); keyfile.chmod(0o600)
@@ -88,6 +88,90 @@ elif action in ('execute','execute-crash','inspect','execute-pre-ref','execute-p
   'gateSha256':hashlib.sha256((base/'code'/'native_gate.py').read_bytes()).hexdigest(),
   'workerSha256':hashlib.sha256((base/'code'/'native_worker.py').read_bytes()).hexdigest(),
   'stores':{repo:{'filesystemUuid':'e80ea97a-36a7-4111-894b-f57e97e2eb63','epoch':epoch,'projectId':project}}}
+ if action=='backup-rehearsal':
+  assert scenario=='post-ref' and INPUT['inventory']==INPUT['backupInventory']
+  operation=(base/'private'/'operation').read_text()
+  broker=b.Broker(key,b.Journal(journal),b.XfsBackend(config)); row=broker.journal.load(operation)
+  directory=M/('.verification-backup-'+run); restored=M/'repositories'/('.restore-fixture-'+run)
+  assert not directory.exists() and not restored.exists() and quota(allow_absent=True,project_id=900062)==(0,0)
+  directory.mkdir(mode=0o700)
+  # This is a fixed, tiny, attributed test restore. It is not a production
+  # restore command, archive extractor, backup destination or retention policy.
+  try:
+   audit_spec=importlib.util.spec_from_file_location('fixture_recovery_audit',base/'code'/'recovery_audit.py')
+   audit=importlib.util.module_from_spec(audit_spec); audit_spec.loader.exec_module(audit)
+   with broker.journal.lock(repo):
+    broker.backend.quiesce(row); broker.backend.verify(row); broker.backend.durable(row)
+    observed={**config['stores'][repo],'bootId':broker.backend.boot_id(),'allocatedBytes':quota()[0]}
+    point=audit.capture(INPUT['inventory'],path,journal,observed,INPUT['revision'])
+    assert point['captureFindings']==[] and point['pendingOperations']==1
+    assert sum(value.get('size',0) for value in point['files'].values())<=1048576
+    original=audit.audit(point,INPUT['inventory'],path,journal,observed)
+    assert original['consistencyMatched'] and not original['admissionReady']
+    shutil.copytree(path,directory/'repository',copy_function=shutil.copyfile)
+    shutil.copytree(journal,directory/'journal')
+    for name,value in [('manifest',point),('inventory',INPUT['inventory']),('observed',observed)]:
+     target=directory/(name+'.json'); target.write_bytes(audit.canonical(value)); target.chmod(0o600)
+    manifest_sha=hashlib.sha256((directory/'manifest.json').read_bytes()).hexdigest()
+    restored.mkdir(mode=0o700)
+    command(['/usr/sbin/xfs_quota','-x','-c',f'project -s -p {restored} 900062','-c','limit -p bsoft=1m bhard=1m 900062',str(M)])
+    shutil.copytree(directory/'repository',restored,dirs_exist_ok=True,copy_function=shutil.copyfile)
+    for relative,metadata in point['files'].items():
+     target=restored/relative
+     assert target.resolve().is_relative_to(restored) and not target.is_symlink()
+     os.chown(target,metadata['uid'],metadata['gid']); os.chmod(target,metadata['mode'])
+    broker.backend.project_tree(restored,900062)
+    fd=os.open(restored,os.O_DIRECTORY); assert ctypes.CDLL(None,use_errno=True).syncfs(fd)==0; os.close(fd)
+    current={**observed,'epoch':str(uuid.uuid4()),'projectId':900062,'allocatedBytes':quota(project_id=900062)[0]}
+    (directory/'restored-observed.json').write_bytes(audit.canonical(current))
+    def cli(observation,pin=manifest_sha):
+     args=['/usr/bin/python3','-I',str(base/'code'/'recovery_audit.py'),'audit','--inventory',str(directory/'inventory.json'),
+      '--store',str(restored),'--journal',str(directory/'journal'),'--observed',str(observation),
+      '--manifest',str(directory/'manifest.json'),'--expected-sha256',pin]
+     result=subprocess.run(args,capture_output=True,text=True,timeout=30)
+     return result.returncode,(json.loads(result.stdout) if result.stdout else None)
+    status,result=cli(directory/'restored-observed.json')
+    assert status==2 and result['storedContentMatched'] and result['sqlSnapshotMatched'] and result['journalSnapshotMatched']
+    assert 'observed_store_identity_mismatch' in result['findings'] and not result['admissionReady']
+    # Actual Git integrity/usability runs unprivileged in a read-only namespace.
+    args=['/usr/bin/systemd-run','--quiet','--wait','--pipe','--unit=rf-restore-verify-'+run,'--service-type=exec','--uid=10003','--gid=10003']
+    for prop in ['NoNewPrivileges=yes','CapabilityBoundingSet=','SystemCallFilter=~ioctl','SystemCallErrorNumber=EPERM',
+     'ProtectSystem=strict','ProtectHome=yes','PrivateDevices=yes','RestrictAddressFamilies=AF_UNIX',
+     'MemoryMax=268435456','TasksMax=32','RuntimeMaxSec=30','TimeoutStopSec=5','ExitType=cgroup','KillMode=control-group',
+     'TemporaryFileSystem='+str(restored.parent)+':ro','BindReadOnlyPaths='+str(restored),'WorkingDirectory='+str(restored),
+     'InaccessiblePaths=/tmp /var/tmp /dev/shm /var/www /var/lib/mysql /etc/ssl/private -/run/secrets']:
+     args.extend(['-p',prop])
+    args.extend(['/usr/bin/env','-i','PATH=/usr/bin:/bin','HOME='+str(restored),'GIT_CONFIG_NOSYSTEM=1',
+     'GIT_CONFIG_GLOBAL=/dev/null','GIT_OPTIONAL_LOCKS=0','/usr/bin/git','-c','core.hooksPath=/dev/null',
+     '-c','core.fsmonitor=false','-c','gc.auto=0','fsck','--full','--no-reflogs'])
+    command(args)
+    assert audit.tree(restored)==point['files'] and (restored/'refs/heads/main').read_text().strip()==commitid
+    missing=directory/'journal'/(operation+'.json'); saved=missing.read_bytes(); missing.unlink()
+    _,negative=cli(directory/'restored-observed.json'); assert 'missing_operation_journal' in negative['findings']
+    missing.write_bytes(saved)
+    trap=restored/'pathlib.py'; trap.write_bytes(b'corrupted fixture')
+    _,negative=cli(directory/'restored-observed.json'); assert 'stored_content_mismatch' in negative['findings']
+    trap.write_bytes(b'')
+    changed_boot={**observed,'bootId':'simulated-other-boot'}
+    (directory/'other-boot.json').write_bytes(audit.canonical(changed_boot))
+    _,negative=cli(directory/'other-boot.json'); assert 'boot_changed' in negative['findings']
+    status,negative=cli(directory/'restored-observed.json','0'*64); assert status==1 and negative is None
+    assert audit.tree(path)==point['files'] and broker.journal.load(operation)==row
+    assert audit.tree(restored)==point['files']
+    proof={'backupRehearsalPassed':True,'sourceUnchanged':True,'restoredGitFsckPassed':True,'epochMismatchDenied':True,
+     'lostJournalDenied':True,'wrongPinDenied':True,'changedBootSimulatedOnly':True,'admissionReady':False,
+     'sourceAllocatedBytes':observed['allocatedBytes'],'restoredAllocatedBytes':current['allocatedBytes']}
+   print(json.dumps(proof))
+  finally:
+   assert directory.is_dir() and not directory.is_symlink() and directory.parent==M
+   if restored.exists():
+    assert not restored.is_symlink() and restored.parent==M/'repositories' and restored.stat().st_dev==M.stat().st_dev
+    assert subprocess.run(['/usr/bin/systemctl','is-active','--quiet','rf-restore-verify-'+run+'.service']).returncode!=0
+    shutil.rmtree(restored)
+   shutil.rmtree(directory)
+   command(['/usr/sbin/xfs_quota','-x','-c','limit -p bsoft=0 bhard=0 900062',str(M)])
+   command(['/usr/local/libexec/projectforge-verify-storage'])
+  sys.exit(0)
  if action in ('inspect','pending','reconcile'):
   operation=(base/'private'/'operation').read_text()
   broker=b.Broker(key,b.Journal(journal),b.XfsBackend(config))

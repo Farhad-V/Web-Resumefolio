@@ -108,3 +108,46 @@ settlement afterward. The interrupted tests seed an existing committed baseline
 and compare every stored file's content before/after recovery. A delayed synthetic
 unit explicitly bypasses the broker in the root fixture to prove the actual root
 condition denies its revoked permit. No production service is installed.
+
+## Backup diagnostics and isolated rehearsal
+
+`recovery_audit.py` reads an explicitly supplied recovery inventory, bounded native
+tree and journal, plus independently observed filesystem/epoch/project/boot/allocation.
+It captures or compares content hashes, directory/owner/mode metadata, SQL versions,
+reservation totals and ticket/store bindings. Audit requires an externally pinned
+manifest SHA-256. It rejects symlinks, hardlinks, special inodes and budget overruns.
+The initial limits are 512 MiB of logical file content, 100,000 inodes, 1,000 operations
+and a 16-MiB manifest; they are fail-closed engineering bounds, not capacity acceptance.
+
+The tool performs no restore, SQL/quota write, native launch or settlement. Even a
+matching point always returns `admissionReady: false`, `actionsApplied: false` and
+`requiresIndependentReview: true`. Caller-supplied identity and manifest pin are not
+freshness, authenticity, quiescence or current-authority proof. Keep these diagnostic
+artifacts private. A missing journal, changed epoch/boot, uncovered native allocation
+or mismatched bytes/metadata must not be bypassed by editing the expected manifest.
+
+The explicitly guarded local/test command
+`git:inspect-reservations <repository> --recovery --environment=testing --database=projectforge_test`
+exports native bindings/versions without ticket signatures, signing keys or credentials.
+The default inspection projection and production-target denial remain unchanged.
+
+The manual host tool supports `-RecoveryScenario post-ref -BackupRestoreRehearsal`.
+`-RestartTestDatabase` additionally restarts only the named local Forge database
+container. The rehearsal restores only its synthetic SQL rows with global charges
+held, copies its private Git/journal fixture into a separate bounded XFS project,
+reapplies metadata, and runs unprivileged read-only Git fsck. Changed-epoch and
+missing-journal/corruption/wrong-pin controls must remain denied. It cleans only
+attributed test state. These same-volume temporary copies are not disaster backups;
+no destination, schedule, retention, encryption/key recovery or production restore
+has been configured by this work.
+
+## Live reboot probe
+
+`tools/check-host-reboot.ps1` supports only Prepare, Verify and Cleanup. It never
+executes reboot. It records a private root manifest and fsynced disposable native-owned
+file in project 900063 (1-MiB cap), checks actual quotas/services/TLS status, and
+requires a changed boot ID plus successful current-boot verifier execution for a
+reboot Pass. Same-boot Verify is explicitly pending. Cleanup refuses mismatched
+source/run identity, unexpected files or changed content. Use the same pinned source
+for all phases. See the [reboot procedure](../../Docs/SDLC/04-System-Design/03-Low-Level-Design/I41-Reboot-Procedure.md)
+before the separate maintenance decision; the existing website will be interrupted.

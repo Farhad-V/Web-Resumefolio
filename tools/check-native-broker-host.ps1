@@ -7,10 +7,14 @@ param(
  [ValidateRange(1,65535)][int]$Port=22,
  [switch]$CrashAfterClose,
  [ValidateSet('none','pre-ref','post-ref','hook-denied')][string]$RecoveryScenario='none',
+ [switch]$BackupRestoreRehearsal,
+ [switch]$RestartTestDatabase,
  [switch]$DisposableXfsVerification
 )
 if (!$DisposableXfsVerification) { throw 'Explicitly opt in to disposable writes on the identified provisioned XFS volume.' }
 if ($CrashAfterClose -and $RecoveryScenario -ne 'none') { throw 'Select exactly one process-loss scenario.' }
+if ($BackupRestoreRehearsal -and ($RecoveryScenario -ne 'post-ref' -or $CrashAfterClose)) { throw 'The backup rehearsal requires the post-ref uncertain fixture.' }
+if ($RestartTestDatabase -and !$BackupRestoreRehearsal) { throw 'Test database restart requires an isolated backup rehearsal.' }
 if ($env:DOCKER_HOST -or $env:DOCKER_CONTEXT) { throw 'Docker endpoint overrides are not supported.' }
 $endpoint=docker context inspect --format '{{.Endpoints.docker.Host}}'
 if ($LASTEXITCODE -ne 0 -or $endpoint -notmatch '^(npipe://|unix://)') { throw 'Only the local test Docker engine is permitted.' }
@@ -40,7 +44,7 @@ function Sql-Phase($action,$data=@{}) {
 $hostCreated=$false; $sqlAttempted=$false
 try {
  $sources=@{}
- foreach ($name in @('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py')) { $sources[$name]=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root "docker/host-storage/$name"))) }
+ foreach ($name in @('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','recovery_audit.py')) { $sources[$name]=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root "docker/host-storage/$name"))) }
  $sources['pre-receive']=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root 'docker/host-storage/hooks/pre-receive')))
  $sources['pre-receive.py']=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root 'docker/host-storage/hooks/pre-receive.py')))
  $before=Host-Phase setup @{sources=$sources}; $hostCreated=$true
@@ -55,6 +59,28 @@ try {
   }
   $held=Sql-Phase hold @{receipt=$interrupted.receipt}
   if (!$held.reservationRetained) { throw 'Interrupted reservation was not retained' }
+  if ($BackupRestoreRehearsal) {
+   $backup=Sql-Phase backup
+   if ($RestartTestDatabase) {
+    docker restart "${ProjectName}-forge-db-1" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Isolated test database restart failed.' }
+    $deadline=(Get-Date).AddSeconds(45)
+    do {
+     $healthy=docker inspect --format '{{.State.Health.Status}}' "${ProjectName}-forge-db-1"
+     if ($LASTEXITCODE -ne 0) { throw 'Test database health observation failed.' }
+     if ($healthy -eq 'healthy') { break }
+     if ((Get-Date) -ge $deadline) { throw 'Test database recovery timed out.' }
+     Start-Sleep -Seconds 1
+    } while ($true)
+   }
+   $restored=Sql-Phase restore
+   if (!$restored.rowsRestored -or !$restored.globalChargeRetained) { throw 'Attributable SQL restore did not retain its charge.' }
+   $revision=git -C $root rev-parse HEAD
+   if ($LASTEXITCODE -ne 0) { throw 'Source revision lookup failed.' }
+   $proof=Host-Phase backup-rehearsal @{inventory=$restored.inventory;backupInventory=$backup.inventory;revision=$revision}
+   if (!$proof.backupRehearsalPassed -or $proof.admissionReady) { throw 'Isolated restore diagnostics failed.' }
+   Write-Output "Isolated restore passed: SQL rows/global charge retained; native fsck passed; source bytes $($proof.sourceAllocatedBytes); restored bytes $($proof.restoredAllocatedBytes); lost journal/epoch/pin/corruption denied; test database restarted: $RestartTestDatabase. Live host reboot remains unverified."
+  }
   $actual=Host-Phase reconcile
  } elseif ($CrashAfterClose) {
   $crash=Host-Phase execute-crash @{key=$ticket.key;ticket=$ticket.ticket}

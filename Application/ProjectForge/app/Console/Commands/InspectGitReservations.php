@@ -2,17 +2,18 @@
 
 namespace App\Console\Commands;
 
+use App\Services\GitRecoveryInventory;
 use App\Services\GitStorageLedger;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 class InspectGitReservations extends Command
 {
-    protected $signature = 'git:inspect-reservations {repository} {--environment=} {--database=}';
+    protected $signature = 'git:inspect-reservations {repository} {--environment=} {--database=} {--recovery}';
 
     protected $description = 'Read one repository ledger on an explicitly matching local/test Forge target; never apply cleanup';
 
-    public function handle(GitStorageLedger $ledger): int
+    public function handle(GitStorageLedger $ledger, GitRecoveryInventory $recovery): int
     {
         $connection = config('database.connections.mysql');
         $testing = app()->environment('testing');
@@ -29,7 +30,8 @@ class InspectGitReservations extends Command
 
             return self::FAILURE;
         }
-        $this->line(json_encode($ledger->inspectRepository($this->argument('repository')), JSON_THROW_ON_ERROR));
+        $result = $this->option('recovery') ? $recovery->inspect($this->argument('repository')) : $ledger->inspectRepository($this->argument('repository'));
+        $this->line(json_encode($result, JSON_THROW_ON_ERROR));
 
         return self::SUCCESS;
     }
