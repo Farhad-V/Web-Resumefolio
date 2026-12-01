@@ -77,6 +77,9 @@ try:
         git(['fetch', 'origin'], token='read', cwd=ROOT / 'reader')
         must(git(['rev-parse', 'origin/main'], token='read', cwd=ROOT / 'reader').stdout.strip() == head, 'Fetch exact pushed ref')
         must(git(['show', 'origin/main:README.txt'], token='read', cwd=ROOT / 'reader').stdout == (ROOT / 'writer/README.txt').read_bytes(), 'Fetch exact pushed bytes')
+        git(['pull', '--ff-only', 'origin', 'main'], token='read', cwd=ROOT / 'reader')
+        must(git(['rev-parse', 'HEAD'], token='read', cwd=ROOT / 'reader').stdout.strip() == head, 'Pull integrates the exact pushed commit')
+        must((ROOT / 'reader/README.txt').read_bytes() == (ROOT / 'writer/README.txt').read_bytes(), 'Pull working tree matches exact pushed bytes')
         for service in ('info/refs?service=git-receive-pack', 'git-receive-pack'):
             must(request(base + '/' + service, 'read', method='GET' if service.startswith('info') else 'POST',
                          headers={'Content-Type': 'application/x-git-receive-pack-request'}, body=None if service.startswith('info') else b'0000') == 403, 'Read PAT cannot receive')
@@ -112,6 +115,11 @@ try:
     elif phase == 'deny':
         deny_surfaces('write', incoming['status'])
         git(['ls-remote', url], success=False)
+    elif phase == 'native_pat_before':
+        must(manifest['head'].encode() + b'\trefs/heads/main' in git(['ls-remote', url], token='native-revocable').stdout, 'Live PAT admitted before owner revocation')
+    elif phase == 'native_pat_after':
+        deny_surfaces('native-revocable', 401)
+        git(['ls-remote', url], token='native-revocable', success=False)
     elif phase == 'generation':
         deny_surfaces('read', 403)
         git(['ls-remote', url], token='read', success=False)

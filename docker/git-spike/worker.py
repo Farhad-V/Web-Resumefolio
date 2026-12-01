@@ -59,7 +59,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(404)
         with concurrency.locked():
             idle = not concurrency.state()['leases']
-            value = {'bytes': measure(), 'cleanupConfirmed': idle}
+            repo = ROOT / 'repos' / (REPO + '.git')
+            allocated = sum(item.stat().st_blocks * 512 for item in [repo, *repo.rglob('*')])
+            value = {'bytes': measure(), 'allocatedBytes': allocated, 'cleanupConfirmed': idle,
+                     'mainRef': (repo / 'refs/heads/main').read_text().strip()}
         data = json.dumps(value).encode()
         self.send_response(200)
         self.send_header('Content-Length', str(len(data)))

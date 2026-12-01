@@ -68,6 +68,9 @@ def reconcile():
 
 
 def execute(handler, discovery, service, body, authorization):
+    if os.environ.get('GIT_NATIVE_FIXTURE') == 'true' and not discovery and service == 'git-receive-pack':
+        from native_gateway import execute as native_execute
+        return native_execute(handler, body, authorization)
     operation = None
     row = None
     native_started = False

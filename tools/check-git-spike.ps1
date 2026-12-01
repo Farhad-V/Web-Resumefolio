@@ -1,7 +1,7 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param([string]$DockerExecutable = 'docker', [Parameter(Mandatory)][ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName,
-    [hashtable]$AuthoritySetup, [scriptblock]$AuthorityControl, [switch]$LedgerMode)
+    [hashtable]$AuthoritySetup, [scriptblock]$AuthorityControl, [switch]$LedgerMode, [switch]$NativeMode)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $compose = @('compose','--project-directory',$root,'--file',(Join-Path $root 'compose.git-spike.yaml'),'--project-name',"$ProjectName-git")
@@ -12,6 +12,10 @@ if ($AuthoritySetup) {
 if ($LedgerMode) {
     if (!$AuthoritySetup) { throw 'Ledger mode requires real authority.' }
     $compose += @('--file',(Join-Path $root 'compose.git-ledger-spike.yaml'))
+}
+if ($NativeMode) {
+    if (!$AuthoritySetup -or $LedgerMode) { throw 'Native mode requires real authority and a separate fixture run.' }
+    $compose += @('--file',(Join-Path $root 'compose.git-native-spike.yaml'))
 }
 function Invoke-GitCompose {
     & $DockerExecutable @compose @args
@@ -104,6 +108,10 @@ try {
     $setupJson = Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py setup
     $setup = ($setupJson -join "`n") | ConvertFrom-Json -AsHashtable
     if ($AuthoritySetup) { $setup['tokens'] = $AuthoritySetup['tokens'] }
+    if ($NativeMode) {
+        @{ledgerSecret=$AuthoritySetup['ledgerSecret'];nativeKey=$AuthoritySetup['nativeKey']} | ConvertTo-Json -Compress | & $DockerExecutable @compose exec -T git-server python3 /opt/git-spike/control.py native-setup
+        if ($LASTEXITCODE -ne 0) { throw 'Gateway-only native broker key setup failed.' }
+    }
     if ($LedgerMode) {
         @{secret=$AuthoritySetup['ledgerSecret']} | ConvertTo-Json -Compress | & $DockerExecutable @compose exec -T git-server python3 /opt/git-spike/control.py ledger-setup
         if ($LASTEXITCODE -ne 0) { throw 'Gateway-only ledger credential setup failed.' }
@@ -131,7 +139,7 @@ try {
         return
     }
     Invoke-Phase 'allowed' $setup
-    Test-NativeConcurrency
+    if (!$NativeMode) { Test-NativeConcurrency }
     $baseline = Get-Observation
     if ($baseline.hookExecuted -or $baseline.refs.Count -ne 1) { throw 'Unexpected synthetic native ref or hook outcome.' }
     foreach ($case in @(@{active=$false},@{entitled=$false},@{read=$false},@{available=$false})) {
@@ -150,6 +158,20 @@ try {
     Invoke-Phase 'read_only'
     Set-Policy @{write=$true}
     Invoke-Phase 'restored'
+    if ($NativeMode) {
+        Invoke-Phase 'native_pat_before'
+        & $AuthorityControl @{revoke_native=$true}
+        $before = Get-Observation
+        Invoke-Phase 'native_pat_after'
+        $after = Get-Observation
+        if ($after.invocations -ne $before.invocations -or ($after.refs -join "`n") -ne ($baseline.refs -join "`n")) { throw 'Revoked native PAT started Git or changed refs.' }
+        $native = (Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py native-inspect | Out-String) | ConvertFrom-Json
+        $actual = Get-Observation
+        if ($native.operations -ne 2 -or !$native.allClosed -or !$actual.isolationPassed) { throw 'Native transport evidence is incomplete.' }
+        & $AuthorityControl @{native_verify=$true;bytes=$actual.allocatedBytes;operations=$native.operations}
+        Write-Output 'Signed admission HTTPS matrix passed with real SQL/native Git; quota backend is a controlled transport seam, not XFS.'
+        return
+    }
     $before = Get-Observation
     if ($AuthoritySetup) { & $AuthorityControl @{revoke_writer=$true} } else { Invoke-GitCompose exec -T git-server python3 /opt/git-spike/control.py revoke-writer | Out-Null }
     Invoke-Phase 'deny' @{status=401}

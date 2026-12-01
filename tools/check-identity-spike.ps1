@@ -38,7 +38,7 @@ try {
     # One checkout/project owns this serialized fixture. Remove only its two
     # synthetic app servers, never the ordinary apps/databases or volumes.
     # Configuration needs secret files to exist before Compose parses it.
-    foreach ($name in @('identity_private','identity_public','identity_status','git_ledger')) {
+    foreach ($name in @('identity_private','identity_public','identity_status','git_ledger','native_broker')) {
         $path = Join-Path $privateRoot $name
         if (!(Test-Path -LiteralPath $path)) { [IO.File]::WriteAllText($path,'fixture-not-initialized',[Text.UTF8Encoding]::new($false)) }
     }
@@ -54,12 +54,14 @@ chmod('/tmp/identity-spike-private.pem',0600);
 chmod('/tmp/identity-spike-status',0600);
 file_put_contents('/tmp/git-ledger-secret',bin2hex(random_bytes(32)));
 chmod('/tmp/git-ledger-secret',0600);
+file_put_contents('/tmp/native-broker-secret',bin2hex(random_bytes(32)));
+chmod('/tmp/native-broker-secret',0600);
 '@
     $generate | & $DockerExecutable @composeArguments exec -T core app-entrypoint php /dev/stdin
     if ($LASTEXITCODE -ne 0) { throw 'Synthetic identity key generation failed.' }
     $coreId = (& $DockerExecutable @composeArguments ps -q core).Trim()
     if (!$coreId) { throw 'Ordinary Core container is unavailable.' }
-    foreach ($pair in @(@('identity-spike-private.pem','identity_private'),@('identity-spike-public.pem','identity_public'),@('identity-spike-status','identity_status'),@('git-ledger-secret','git_ledger'))) {
+    foreach ($pair in @(@('identity-spike-private.pem','identity_private'),@('identity-spike-public.pem','identity_public'),@('identity-spike-status','identity_status'),@('git-ledger-secret','git_ledger'),@('native-broker-secret','native_broker'))) {
         & $DockerExecutable cp "${coreId}:/tmp/$($pair[0])" (Join-Path $privateRoot $pair[1])
         if ($LASTEXITCODE -ne 0) { throw 'Synthetic key mount preparation failed.' }
         if (!$IsWindows) {
@@ -86,7 +88,9 @@ chmod('/tmp/git-ledger-secret',0600);
     $env:GIT_AUTHORITY_NETWORK = "${ProjectName}_identity-spike"
     $authorityControl = {
         param($change)
-        if ($change.ContainsKey('quota_state')) {
+        if ($change.ContainsKey('native_verify')) {
+            Forge-Phase 'native_verify' @{run=$fixtureRun;bytes=$change['bytes'];operations=$change['operations']}
+        } elseif ($change.ContainsKey('quota_state')) {
             Forge-Phase 'quota_verify' @{run=$fixtureRun;state=$change['quota_state'];bytes=$change['bytes']}
         } elseif ($change.ContainsKey('reset_limits')) {
             Core-Fixture 'reset_limits' | Out-Null
@@ -107,6 +111,13 @@ chmod('/tmp/git-ledger-secret',0600);
             Write-Output "Forge authority control passed: $($controlSummary.checks) checks."
         }
     }
+    Forge-Phase 'native_setup'
+    $exported = @{run=$fixtureRun;phase='native_export'} | ConvertTo-Json -Compress | & $DockerExecutable @composeArguments exec -T identity-forge app-entrypoint identity-fixture
+    if ($LASTEXITCODE -ne 0) { throw 'Native broker fixture export failed.' }
+    $nativeSetup = ($exported -join "`n") | ConvertFrom-Json -AsHashtable
+    & (Join-Path $PSScriptRoot 'check-git-spike.ps1') -DockerExecutable $DockerExecutable -ProjectName $ProjectName -AuthoritySetup $nativeSetup -AuthorityControl $authorityControl -NativeMode
+    Core-Fixture 'reset_limits' | Out-Null
+    Forge-Phase 'reset_limits'
     & (Join-Path $PSScriptRoot 'check-git-spike.ps1') -DockerExecutable $DockerExecutable -ProjectName $ProjectName -AuthoritySetup $gitSetup -AuthorityControl $authorityControl
     Core-Fixture 'reset_limits' | Out-Null
     Forge-Phase 'reset_limits'
@@ -148,7 +159,7 @@ chmod('/tmp/git-ledger-secret',0600);
     }
     Invoke-IdentityCompose rm --stop --force identity-core identity-forge | Out-Null
     if ($ownedSecrets) {
-        foreach ($name in @('identity_private','identity_public','identity_status','git_ledger')) {
+        foreach ($name in @('identity_private','identity_public','identity_status','git_ledger','native_broker')) {
             $path = Join-Path $privateRoot $name
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
         }
