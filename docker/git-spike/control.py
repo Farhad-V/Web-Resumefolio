@@ -4,7 +4,11 @@ import json
 import secrets
 import sys
 import time
+import os
+import shutil
+from pathlib import Path
 from common import ROOT, REPO, OTHER, native, read_policy, write_policy
+import concurrency
 
 action = sys.argv[1]
 if action == 'health':
@@ -13,12 +17,13 @@ elif action == 'setup':
     policy = read_policy()
     if policy['tokens']:
         sys.exit(2)
-    tokens = {name: secrets.token_hex(32) for name in ('read', 'write', 'expired', 'revoked', 'other')}
+    tokens = {name: secrets.token_hex(32) for name in ('read', 'write', 'expired', 'revoked', 'other', 'inflight')}
     for name, value in tokens.items():
         policy['tokens'][hashlib.sha256(value.encode()).hexdigest()] = {
             'expires': int(time.time()) + (-1 if name == 'expired' else 3600),
             'revoked': name == 'revoked', 'repository': OTHER if name == 'other' else REPO,
-            'write': name == 'write'}
+            'name': name,
+            'write': name in ('write', 'inflight')}
     write_policy(policy)
     print(json.dumps({'tokens': tokens, 'certificate': (ROOT / 'ca.crt').read_text(), 'repo': REPO, 'other': OTHER}))
 elif action == 'state':
@@ -34,9 +39,74 @@ elif action == 'revoke-writer':
         if token['write']:
             token['revoked'] = True
     write_policy(policy)
+elif action == 'revoke-inflight':
+    policy = read_policy()
+    for token in policy['tokens'].values():
+        if token['name'] == 'inflight':
+            token['revoked'] = True
+    write_policy(policy)
+elif action == 'arm':
+    count = int(sys.argv[2])
+    if count not in (1, 2):
+        sys.exit(2)
+    with concurrency.locked():
+        current = concurrency.state()
+        if current['leases']:
+            raise RuntimeError('Cannot arm while reservations exist')
+        current.update(hold=count, capacity=int(sys.argv[3]) * concurrency.GROWTH)
+        concurrency.save(current)
+elif action == 'await':
+    identifiers = concurrency.await_ready(int(sys.argv[2]))
+    records = [json.loads((ROOT / ('ready-' + key)).read_text())['updates'] for key in identifiers]
+    comparison = len(records) == 2 and all(len(updates) == 1 and updates[0][2] == 'refs/heads/main' for updates in records)
+    comparison = comparison and records[0][0][0] == records[1][0][0] and records[0][0][1] != records[1][0][1]
+    print(json.dumps({'ready': len(identifiers), 'sameOldDistinctNew': comparison}))
+elif action == 'release':
+    concurrency.release()
+elif action == 'reset':
+    with concurrency.locked():
+        current = concurrency.state()
+        if current['leases']:
+            raise RuntimeError('Cannot discard outstanding reservations')
+        current.update(hold=0, capacity=2 * concurrency.GROWTH)
+        concurrency.save(current)
+elif action in ('await-idle', 'await-uncertain'):
+    deadline = time.monotonic() + 4
+    while True:
+        with concurrency.locked():
+            leases = concurrency.state()['leases']
+        if (action == 'await-idle' and not leases) or (action == 'await-uncertain' and len(leases) == 1 and all(row['state'] == 'uncertain' for row in leases.values())):
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Native reservation lifecycle did not settle')
+        time.sleep(0.02)
+elif action == 'kill':
+    concurrency.kill_held()
+elif action == 'reconcile':
+    with concurrency.locked():
+        current = concurrency.state()
+        for key, lease in list(current['leases'].items()):
+            if lease['state'] != 'uncertain' or os.path.exists('/proc/' + str(lease['pid'])):
+                raise RuntimeError('Cannot reclaim a live or unattributed receive')
+            record = json.loads((ROOT / ('ready-' + key)).read_text())
+            path = ROOT / 'repos' / (REPO + '.git') / 'objects'
+            target = path / os.path.basename(record['quarantine'])
+            if path.is_symlink() or path.parent.is_symlink() or target.is_symlink() or not target.name.startswith('tmp_objdir-incoming-') or not os.path.isabs(record['quarantine']) or target.resolve() != Path(record['quarantine']).resolve() or target.resolve().parent != path.resolve():
+                raise RuntimeError('Unowned quarantine target')
+            if target.exists():
+                shutil.rmtree(target)
+            if target.exists():
+                raise RuntimeError('Cleanup not confirmed')
+            del current['leases'][key]
+        concurrency.save(current)
 elif action == 'inspect':
     refs = native(['git', '--git-dir=/work/repos/' + REPO + '.git', 'show-ref']).decode().splitlines()
-    print(json.dumps({'refs': refs, 'invocations': int((ROOT / 'invocations').read_text()),
+    with concurrency.locked():
+        current = concurrency.state()
+    isolation = [json.loads(line) for line in (ROOT / 'isolation.jsonl').read_text().splitlines()] if (ROOT / 'isolation.jsonl').exists() else []
+    print(json.dumps({'refs': refs, 'invocations': current['invocations'], 'receiveStarts': current['receives'], 'reservations': len(current['leases']),
+                      'reservedBytes': sum(row['bytes'] for row in current['leases'].values()),
+                      'isolationChecked': len(isolation), 'isolationPassed': bool(isolation) and all(all(row.values()) for row in isolation),
                       'hookExecuted': (ROOT / 'untrusted-hook-ran').exists()}))
 else:
     sys.exit(2)
