@@ -70,7 +70,9 @@ fsynced native-owned probe. It does **not** make an old closed receipt current,
 adopt a restored epoch, reconstruct lost journals, restore production authority,
 replay Git or accept independent disaster backup/key recovery. Those boundaries
 retain their charges/gates. No production broker or public Git is enabled by it.
-Actual reboot/downtime and post-reboot success are pending until directly observed;
-a prepared probe or simulated boot-change test cannot close that check.
+The approved 2026-12-01 execution and actual changed-boot verification are recorded
+in [live reboot evidence](../../05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I41-Backup-Reboot-Verification.md#approved-live-reboot--2026-12-01).
+Future executions still require fresh approval/preflight; a prepared probe or simulated
+boot-change test cannot close a new execution's check.
 Service/TLS observations are the existing host baseline, not a restored-owner,
 private-profile or production native-Git workflow acceptance test.
