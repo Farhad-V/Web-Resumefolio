@@ -48,6 +48,8 @@ Each fixture seeded a real existing commit using fixed trusted data. The target
 was a valid descendant commit in a three-object native pack. Root did not unpack
 client input. The pre-ref barrier was appended only to the fixture's root-owned
 policy after all real runtime/ref checks; production policy has no pause.
+The final fixture also places an empty untrusted `pathlib.py` in the repository;
+positive native/ hook execution proves the isolated loaders ignore that import path.
 
 | Scenario | Expected | Observed result |
 | --- | --- | --- |

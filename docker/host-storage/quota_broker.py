@@ -356,7 +356,7 @@ class XfsBackend:
         for value in properties: args.extend(['-p',value])
         args.extend(['/usr/bin/env','-i','PATH=/usr/bin:/bin','LANG=C','HOME='+str(path),
                      'TMPDIR='+str(path),'GIT_CONFIG_NOSYSTEM=1','GIT_CONFIG_GLOBAL=/dev/null',
-                     '/usr/bin/python3','-c','import sys; p=sys.argv.pop(1); exec(compile(open(p,"rb").read(),p,"exec"))',
+                     '/usr/bin/python3','-I','-c','import sys; p=sys.argv.pop(1); exec(compile(open(p,"rb").read(),p,"exec"))',
                      str(Path(__file__).with_name('native_worker.py')),self.config['hooksPath'],str(path)])
         # Native output is streamed with a hard aggregate bound; no root temp
         # file or unbounded communicate() capture can bypass allocation budgets.

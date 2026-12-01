@@ -61,6 +61,9 @@ if action=='setup':
   location.parent.mkdir(exist_ok=True)
   location.write_bytes(zlib.compress(kind+b' '+str(len(data)).encode()+b'\0'+data))
  (path/'refs/heads/main').write_text(seedid+'\n')
+ # An untrusted empty module would shadow pathlib and break the trusted helpers
+ # if their -c loaders did not exclude the repository from Python import paths.
+ (path/'pathlib.py').touch()
  if scenario=='pre-ref': (path/'.fixture-interrupt-before').touch()
  for item in path.rglob('*'): os.chown(item,10003,10003)
  fd=os.open(path,os.O_DIRECTORY); assert ctypes.CDLL(None,use_errno=True).syncfs(fd)==0; os.close(fd)

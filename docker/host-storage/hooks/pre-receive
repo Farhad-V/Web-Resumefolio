@@ -1,3 +1,3 @@
 #!/bin/sh
 # Keep Git stdin. The fixed loader avoids Python file startup FIOCLEX.
-exec /usr/bin/python3 -c 'import sys; p=sys.argv[1]+".py"; sys.argv=[p]; exec(compile(open(p,"rb").read(),p,"exec"))' "$0"
+exec /usr/bin/python3 -I -c 'import sys; p=sys.argv[1]+".py"; sys.argv=[p]; exec(compile(open(p,"rb").read(),p,"exec"))' "$0"

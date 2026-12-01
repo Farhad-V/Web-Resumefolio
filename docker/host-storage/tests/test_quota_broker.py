@@ -138,6 +138,7 @@ class QuotaBrokerTests(unittest.TestCase):
                    'BindPaths='+str(path),'ReadWritePaths='+str(path),str(ROOT/'native_worker.py')]:
    self.assertIn(required,args)
   self.assertEqual('-i',args[args.index('/usr/bin/env')+1])
+  self.assertEqual('-I',args[args.index(str(ROOT/'native_worker.py'))-3])
   self.assertEqual(7,launch.call_args.args[2])
  def test_child_launch_fence_survives_parent_process_death(self):
   # The same inherited-open-description helper used by the production

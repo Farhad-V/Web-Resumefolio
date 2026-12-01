@@ -73,6 +73,8 @@ that startup fail. A fixed `-c` loader opens only the root-owned program with no
 O_CLOEXEC file access. The executable shell hook preserves Git stdin and uses the
 same loader for its root-owned Python policy. No ioctl restriction is weakened,
 and positive-case fixture hooks now reside on an executable root filesystem.
+Both unprivileged loaders use Python isolated mode (`-I`) so a repository module,
+PYTHONPATH or user site cannot replace their trusted imports before verification.
 The negative noexec case must deny before Git, preserve all store contents and keep
 the reservation uncertain until explicit recovery.
 
