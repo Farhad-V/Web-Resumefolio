@@ -20,6 +20,12 @@ if (trim(fgets(STDIN)) !== 'go') {
 }
 try {
     $result = app(GitStorageLedger::class)->reserve($input['operation'], $input['repository'], 0, 100);
+    if ($input['hold'] ?? false) {
+        echo "committed\n";
+        fflush(STDOUT);
+        fgets(STDIN); // Parent kills this process; there is no cleanup finally.
+        exit(2);
+    }
     echo json_encode(['status' => 200, 'created' => $result['created']], JSON_THROW_ON_ERROR);
 } catch (HttpException $e) {
     echo json_encode(['status' => $e->getStatusCode()]);

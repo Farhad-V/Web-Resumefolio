@@ -8,6 +8,33 @@ use Ramsey\Uuid\Uuid;
 /** Trusted native-store adapter only. HTTP clients cannot assert stored bytes. */
 class GitStorageLedger
 {
+    /** Read-only recovery inventory; observation never grants cleanup authority. */
+    public function inspectRepository(string $repository): array
+    {
+        abort_unless(Uuid::isValid($repository), 422);
+        $id = Uuid::fromString($repository)->getBytes();
+
+        return DB::transaction(function () use ($id, $repository) {
+            // Same lock order as mutation, but allow inspection of a tripped
+            // ledger and archived repository. Neither condition frees bytes.
+            $global = DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->sole();
+            abort_unless(DB::table('repositories')->where('id', $id)->exists(), 404);
+            $account = DB::table('git_storage_accounts')->where('repository_id', $id)->first();
+            $pending = DB::table('git_storage_operations')->where('repository_id', $id)
+                ->whereIn('state', ['reserved', 'uncertain'])->orderBy('id')->get();
+
+            return ['repositoryId' => (string) Uuid::fromString($repository), 'admissionBlocked' => (bool) $global->blocked,
+                'usedBytes' => $account ? (int) $account->used_bytes : null,
+                'reservedBytes' => $account ? (int) $account->reserved_bytes : 0,
+                'pendingOperations' => $pending->map(fn ($row) => [
+                    'operationId' => (string) Uuid::fromBytes($row->id), 'state' => $row->state,
+                    'version' => (int) $row->version, 'beforeBytes' => (int) $row->before_bytes,
+                    'reservedBytes' => (int) $row->reserved_bytes,
+                    'afterBytes' => $row->after_bytes === null ? null : (int) $row->after_bytes,
+                ])->all()];
+        });
+    }
+
     private function global(): object
     {
         $global = DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->first();
