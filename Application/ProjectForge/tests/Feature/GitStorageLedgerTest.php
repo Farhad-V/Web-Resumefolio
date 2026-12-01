@@ -49,6 +49,7 @@ class GitStorageLedgerTest extends TestCase
         $this->assertSame(250, (int) DB::table('git_storage_global')->value('used_bytes'));
         $this->assertSame(0, (int) DB::table('git_storage_global')->value('reserved_bytes'));
         $this->assertSame($row, $ledger->settle($operation, 1, 250, true));
+        $this->assertSame([], $ledger->inspectRepository($repository)['pendingOperations']);
         $this->denied(fn () => $ledger->settle($operation, 2, 251, true), 409);
     }
 
@@ -123,5 +124,35 @@ class GitStorageLedgerTest extends TestCase
         $this->denied(fn () => $ledger->reserve((string) Uuid::uuid7(), $repository, 151, 100), 409);
         $this->assertSame(150, (int) DB::table('git_storage_global')->value('used_bytes'));
         $this->assertSame(0, (int) DB::table('git_storage_global')->value('reserved_bytes'));
+    }
+
+    public function test_recovery_inventory_is_scoped_read_only_and_available_during_a_capacity_trip(): void
+    {
+        $repository = $this->repository();
+        $other = $this->repository();
+        $ledger = app(GitStorageLedger::class);
+        $operation = (string) Uuid::uuid7();
+        $ledger->reserve($operation, $repository, 100, 50);
+        $ledger->settle($operation, 1, 151, true);
+        DB::table('repositories')->where('id', Uuid::fromString($repository)->getBytes())->update(['state' => 'archived']);
+        $before = [DB::table('git_storage_global')->get()->all(), DB::table('git_storage_accounts')->get()->all(), DB::table('git_storage_operations')->get()->all()];
+        $inventory = $ledger->inspectRepository($repository);
+        $this->assertTrue($inventory['admissionBlocked']);
+        $this->assertSame(100, $inventory['usedBytes']);
+        $this->assertSame(50, $inventory['reservedBytes']);
+        $this->assertSame([['operationId' => $operation, 'state' => 'uncertain', 'version' => 2,
+            'beforeBytes' => 100, 'reservedBytes' => 50, 'afterBytes' => 151]], $inventory['pendingOperations']);
+        $this->assertSame([], $ledger->inspectRepository($other)['pendingOperations']);
+        $this->assertNull($ledger->inspectRepository($other)['usedBytes']);
+        $this->assertEquals($before, [DB::table('git_storage_global')->get()->all(), DB::table('git_storage_accounts')->get()->all(), DB::table('git_storage_operations')->get()->all()]);
+    }
+
+    public function test_operator_inventory_refuses_implicit_mismatched_and_production_targets(): void
+    {
+        $repository = $this->repository();
+        $this->artisan('git:inspect-reservations', ['repository' => $repository])->assertFailed();
+        $this->artisan('git:inspect-reservations', ['repository' => $repository, '--environment' => 'testing', '--database' => 'other'])->assertFailed();
+        config(['app.env' => 'production']);
+        $this->artisan('git:inspect-reservations', ['repository' => $repository, '--environment' => 'production', '--database' => 'projectforge_dev'])->assertFailed();
     }
 }
