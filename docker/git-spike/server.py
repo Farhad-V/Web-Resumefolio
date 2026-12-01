@@ -3,17 +3,13 @@ import base64
 import hashlib
 import json
 import os
-import signal
 import re
 import ssl
-import subprocess
-import tempfile
 import time
 import urllib.request
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from common import ROOT, REPO, CLEAN, native, read_policy, write_policy
-import concurrency
+from common import ROOT, REPO, native, read_policy, write_policy
 
 
 def authorize_external(authorization, operation):
@@ -36,8 +32,6 @@ def authorize_external(authorization, operation):
 
 
 def prepare():
-    (ROOT / 'repos').mkdir(mode=0o700)
-    (ROOT / 'template').mkdir(mode=0o700)
     native(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
             '-subj', '/CN=I38 synthetic CA', '-addext', 'basicConstraints=critical,CA:TRUE',
             '-keyout', '/work/ca.key', '-out', '/work/ca.crt'])
@@ -48,26 +42,7 @@ def prepare():
             '-CAkey', '/work/ca.key', '-CAcreateserial', '-days', '1', '-extfile', '/work/extensions', '-out', '/work/server.crt'])
     (ROOT / 'ca.key').chmod(0o600)
     (ROOT / 'server.key').chmod(0o600)
-    repo = '/work/repos/' + REPO + '.git'
-    native(['git', 'init', '--bare', '--initial-branch=main', '--template=/work/template', repo])
-    native(['git', 'init', '--initial-branch=main', '--template=/work/template', '/work/seed'])
-    (ROOT / 'seed/README.txt').write_bytes(b'I38 synthetic native Git fixture\n')
-    native(['git', 'add', 'README.txt'], cwd=ROOT / 'seed')
-    native(['git', '-c', 'user.name=I38 Fixture', '-c', 'user.email=fixture@invalid.test', 'commit', '-m', 'Synthetic seed'], cwd=ROOT / 'seed')
-    native(['git', 'push', repo, 'HEAD:refs/heads/main'], cwd=ROOT / 'seed')
-    for key, value in {'http.getanyfile': 'false', 'http.uploadpack': 'true', 'http.receivepack': 'true',
-                       'receive.denyNonFastForwards': 'true', 'receive.denyDeletes': 'true',
-                       'core.hooksPath': '/opt/git-spike/hooks', 'receive.maxInputSize': '1048576'}.items():
-        native(['git', '--git-dir=' + repo, 'config', key, value])
-    (ROOT / 'repos' / (REPO + '.git') / 'git-daemon-export-ok').touch()
-    hooks = ROOT / 'repos' / (REPO + '.git') / 'hooks'
-    hooks.mkdir()
-    untrusted = hooks / 'pre-receive'
-    untrusted.write_text('#!/bin/sh\ntouch /work/untrusted-hook-ran\nexit 0\n')
-    untrusted.chmod(0o755)
     write_policy({'active': True, 'entitled': True, 'available': True, 'read': True, 'write': True, 'tokens': {}})
-    (ROOT / 'invocations').write_text('0')
-    concurrency.initialize()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -136,49 +111,8 @@ class Handler(BaseHTTPRequestHandler):
             body = self.rfile.read(length)
             if len(body) != length:
                 return self.fail(400)
-        env = {**CLEAN, 'GIT_PROJECT_ROOT': '/work/repos', 'PATH_INFO': '/' + REPO + '.git/' + ('info/refs' if discovery else service),
-               'QUERY_STRING': 'service=' + service if discovery else '', 'REQUEST_METHOD': self.command,
-               'CONTENT_TYPE': 'application/x-' + service + '-request', 'CONTENT_LENGTH': str(len(body)),
-               'REMOTE_USER': 'synthetic-pat-actor'}
-        lease = None
-        if not discovery and service == 'git-receive-pack':
-            lease = concurrency.reserve()
-            if lease is None:
-                return self.fail(429)
-            env.update(RF_SPIKE_REQUEST=lease[0], RF_SPIKE_HOLD='1' if lease[1] else '0')
-        concurrency.invoked()
-        killed = False
-        process = None
-        try:
-            with tempfile.TemporaryFile(dir=ROOT) as output:
-                process = subprocess.Popen(['/usr/bin/timeout', '--kill-after=1', '20', '/usr/bin/prlimit', '--as=134217728',
-                                         '--fsize=4194304', '--nofile=64', '--', '/usr/bin/git', 'http-backend'],
-                                        stdin=subprocess.PIPE, stdout=output, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
-                if lease:
-                    concurrency.started(lease[0], process.pid)
-                process.communicate(body, timeout=23)
-                killed = process.returncode != 0
-                output.seek(0)
-                raw = output.read(4194305)
-            if process.returncode or len(raw) > 4194304:
-                return self.fail(503)
-            header, data = raw.split(b'\r\n\r\n', 1)
-            headers = dict(line.decode('ascii').split(': ', 1) for line in header.split(b'\r\n'))
-            self.send_response(int(headers.get('Status', '200').split()[0]))
-            self.send_header('Content-Type', headers.get('Content-Type', 'application/octet-stream'))
-            self.send_header('Content-Length', str(len(data)))
-            self.send_header('Cache-Control', 'no-store')
-            self.end_headers()
-            self.wfile.write(data)
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            if process and process.poll() is None:
-                os.killpg(process.pid, signal.SIGKILL)
-                process.wait(timeout=3)
-                killed = True
-            self.fail(503)
-        finally:
-            if lease:
-                concurrency.finished(lease[0], killed)
+        from gateway import execute
+        execute(self, discovery, service, body, authorization[0])
 
 
 if __name__ == '__main__':

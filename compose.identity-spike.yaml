@@ -53,6 +53,7 @@ services:
       SESSION_COOKIE: identity_forge_test
       CACHE_PREFIX: identity_forge_${IDENTITY_FIXTURE_RUN}_
       GIT_AUTHORITY_ENABLED: "true"
+      GIT_LEDGER_SECRET_FILE: /run/secrets/git_ledger
       IDENTITY_PRIVATE_KEY_FILE: ""
     secrets:
       - {source: forge_test_key, target: test_key}
@@ -61,6 +62,7 @@ services:
       - {source: forge_test_password, target: db_password}
       - {source: identity_public, target: identity_public}
       - {source: identity_status, target: identity_status}
+      - {source: git_ledger, target: git_ledger}
     networks: [forge, identity-spike]
     healthcheck: *identity-health
     cap_drop: [ALL]
@@ -74,3 +76,5 @@ secrets:
     file: "${IDENTITY_FIXTURE_SECRET_ROOT}/identity_public"
   identity_status:
     file: "${IDENTITY_FIXTURE_SECRET_ROOT}/identity_status"
+  git_ledger:
+    file: "${IDENTITY_FIXTURE_SECRET_ROOT}/git_ledger"

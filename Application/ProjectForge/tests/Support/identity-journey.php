@@ -212,6 +212,31 @@ try {
         must(DB::table('git_credentials')->where('id', Uuid::fromString($negative['id'])->getBytes())->value('revoked_at') === null, 'Cross-user denial leaves credential live');
         must(call('GET', $forge.'/identity/git-credentials')->getStatusCode() === 405, 'No PAT list/reveal receiver');
         must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Browser logout before native PAT journey');
+    } elseif ($phase === 'quota_setup') {
+        login();
+        admitted();
+        $r = call('POST', $forge.'/identity/git-credentials', ['json' => ['access' => 'write']]);
+        must($r->getStatusCode() === 201, 'Current-generation quota PAT issued');
+        $context['quota_token'] = json_decode((string) $r->getBody(), true, flags: JSON_THROW_ON_ERROR)['data']['token'];
+        $payload = ['action' => 'settle', 'operationId' => (string) Uuid::uuid7(), 'expectedVersion' => 1, 'afterBytes' => 0, 'cleanupConfirmed' => true];
+        must(call('POST', $forge.'/api/git/storage', ['json' => $payload])->getStatusCode() === 401, 'Browser cannot assert native cleanup');
+        must(call('POST', $forge.'/api/git/storage', ['json' => $payload, 'headers' => ['Authorization' => 'Basic '.base64_encode('git:'.$context['quota_token'])]])->getStatusCode() === 401, 'PAT cannot assert native cleanup');
+        must(call('POST', $forge.'/api/git/storage', ['json' => $payload, 'headers' => ['X-Git-Ledger-Service' => str_repeat('x', 64)]])->getStatusCode() === 401, 'Wrong broker identity denied');
+    } elseif ($phase === 'quota_export') {
+        echo json_encode(['tokens' => ['write' => $context['quota_token']], 'ledgerSecret' => config('git_storage.service_secret')], JSON_THROW_ON_ERROR);
+        exit;
+    } elseif ($phase === 'quota_verify') {
+        $repository = Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes();
+        $account = DB::table('git_storage_accounts')->where('repository_id', $repository)->sole();
+        $global = DB::table('git_storage_global')->where('id', 1)->sole();
+        if ($input['state'] === 'uncertain') {
+            must(DB::table('git_storage_operations')->where('repository_id', $repository)->where('state', 'uncertain')->count() === 1, 'Killed native receive persists SQL uncertainty');
+            must((int) $account->reserved_bytes === 4194304 && (int) $global->reserved_bytes === 4194304, 'Global and repository retain identical uncertain charge');
+        } else {
+            must(DB::table('git_storage_operations')->where('repository_id', $repository)->where('state', 'settled')->count() === 2, 'Killed and retried receive each settled exactly once');
+            must((int) $account->used_bytes === $input['bytes'] && (int) $global->used_bytes === $input['bytes'], 'Durable used bytes equal independent native measurement');
+            must((int) $account->reserved_bytes === 0 && (int) $global->reserved_bytes === 0 && ! $global->blocked, 'Confirmed cleanup releases reservations without capacity trip');
+        }
     } elseif ($phase === 'git_export') {
         echo json_encode(['tokens' => $context['git']['tokens']], JSON_THROW_ON_ERROR);
         exit;
@@ -260,6 +285,13 @@ try {
         DB::table('sessions')->where('user_agent', 'I38-fixture-'.$run)->delete();
         $ids = IdentityActor::query()->where('issuer', $core)->whereIn('core_subject', array_column($context['users'], 'id'))->pluck('id')->all();
         $repos = DB::table('repositories')->whereIn('owner_id', $ids)->pluck('id')->all();
+        DB::transaction(function () use ($repos) {
+            $global = DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->sole();
+            $accounts = DB::table('git_storage_accounts')->whereIn('repository_id', $repos)->get();
+            DB::table('git_storage_global')->where('id', 1)->update(['used_bytes' => $global->used_bytes - $accounts->sum('used_bytes'), 'reserved_bytes' => $global->reserved_bytes - $accounts->sum('reserved_bytes')]);
+            DB::table('git_storage_operations')->whereIn('repository_id', $repos)->delete();
+            DB::table('git_storage_accounts')->whereIn('repository_id', $repos)->delete();
+        });
         DB::table('git_credentials')->whereIn('user_id', $ids)->delete();
         DB::table('repository_grants')->whereIn('repository_id', $repos)->delete();
         DB::table('repositories')->whereIn('id', $repos)->delete();

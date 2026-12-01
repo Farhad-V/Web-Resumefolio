@@ -115,11 +115,11 @@ def kill_held():
 
 def isolation():
     status = Path('/proc/self/status').read_text()
-    checks = {'uid': os.geteuid() == 10001, 'environment': not any(os.environ.get(key) for key in (
-        'APP_KEY', 'DB_PASSWORD', 'IDENTITY_STATUS_SECRET', 'IDENTITY_PRIVATE_KEY_FILE')),
+    checks = {'uid': os.geteuid() == 10003, 'environment': not any(os.environ.get(key) for key in (
+        'APP_KEY', 'DB_PASSWORD', 'IDENTITY_STATUS_SECRET', 'IDENTITY_PRIVATE_KEY_FILE', 'GIT_LEDGER_URL', 'GIT_LEDGER_SECRET_FILE', 'GIT_AUTHORITY_URL')),
         'capabilities': 'CapEff:\t0000000000000000' in status, 'noNewPrivileges': 'NoNewPrivs:\t1' in status,
-        'mounts': not any(Path(path).exists() for path in ('/run/secrets/app_key', '/run/secrets/db_password', '/run/secrets/identity_status'))}
-    for name, uid in [('core', 11001), ('forge', 11002)]:
+        'mounts': not any(Path(path).exists() for path in ('/run/secrets/app_key', '/run/secrets/db_password', '/run/secrets/identity_status', '/work/server.key', '/work/ca.key', '/work/ledger-secret', '/run/secrets/git_ledger'))}
+    for name, uid in [('core', 11001), ('forge', 11002), ('gateway', 10001)]:
         directory = Path('/canaries') / name
         checks[name + 'Owner'] = directory.stat().st_uid == uid
         try:

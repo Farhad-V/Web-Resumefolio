@@ -3,7 +3,7 @@ import os
 import secrets
 from pathlib import Path
 
-for name, uid in [('core', 11001), ('forge', 11002)]:
+for name, uid in [('core', 11001), ('forge', 11002), ('gateway', 10001)]:
     directory = Path('/canaries') / name
     directory.mkdir(mode=0o700)
     secret = directory / 'private-key-canary'

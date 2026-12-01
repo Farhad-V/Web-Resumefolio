@@ -1,0 +1,5 @@
+# Purpose-only broker identity, present only in this test gateway.
+services:
+  git-server:
+    environment:
+      GIT_LEDGER_URL: http://identity-forge:8000/api/git/storage
