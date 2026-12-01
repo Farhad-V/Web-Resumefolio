@@ -1,6 +1,6 @@
 # I38-T01b — Bounded independent identity seam
 
-Date: 2026-12-01. Implementation candidate on `feat/38-core-forge-identity`, based on merged PR #74 (`0dc3c6faba7e08ea294db25ad516417390c85a3e`). Review pending. This implements the synthetic continuation of the [compatibility refinement](I38-T01a-Compatibility-Refinement.md); it does not accept G2 or authorize deployment/native Git.
+Date: 2026-12-01. Reviewed and merged in [PR #75](https://github.com/Farhad-V/Web-Resumefolio/pull/75) as `73083c80adf43962c5845be80389fab789f252c0`, based on merged PR #74 (`0dc3c6faba7e08ea294db25ad516417390c85a3e`). Review accepts the bounded synthetic I38-T01 seam. This implements the synthetic continuation of the [compatibility refinement](I38-T01a-Compatibility-Refinement.md); it does not accept G2 or authorize deployment/native Git.
 
 ## Credential and storage boundaries
 
