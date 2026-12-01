@@ -131,4 +131,21 @@ class IdentityController extends Controller
             return response()->json(['token' => $jwt, 'tokenType' => 'Bearer'])->header('Cache-Control', 'no-store');
         });
     }
+
+    public function accountStatus(Request $request, string $subject)
+    {
+        $this->settings();
+        abort_unless(is_string($request->bearerToken()) && hash_equals(config('identity.status_secret'), $request->bearerToken()), 401);
+        abort_unless(array_keys($request->all()) === ['generation'] && Uuid::isValid($subject)
+            && (string) Uuid::fromString($subject) === $subject, 422);
+        $request->validate(['generation' => 'required|integer|min:1|max:9007199254740991']);
+
+        return DB::transaction(function () use ($request, $subject) {
+            $user = User::query()->whereKey(DomainUuid::bytes($subject))->lockForUpdate()->first();
+
+            return response()->json(['userId' => $subject,
+                'active' => $user && $user->state === 'active' && (int) $user->session_generation === (int) $request->input('generation'),
+                'entitled' => $user ? (bool) $user->projectforge_entitlement : false])->header('Cache-Control', 'no-store');
+        });
+    }
 }

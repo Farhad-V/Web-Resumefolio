@@ -112,6 +112,9 @@ try:
     elif phase == 'deny':
         deny_surfaces('write', incoming['status'])
         git(['ls-remote', url], success=False)
+    elif phase == 'generation':
+        deny_surfaces('read', 403)
+        git(['ls-remote', url], token='read', success=False)
     elif phase == 'read_only':
         must(request(base + '/info/refs?service=git-upload-pack') == 200, 'Current read grant retained')
         must(request(base + '/info/refs?service=git-receive-pack') == 403, 'Revoked write grant denies discovery')

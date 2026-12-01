@@ -52,6 +52,7 @@ services:
       TEST_DB_USERNAME: rf_forge_test
       SESSION_COOKIE: identity_forge_test
       CACHE_PREFIX: identity_forge_${IDENTITY_FIXTURE_RUN}_
+      GIT_AUTHORITY_ENABLED: "true"
       IDENTITY_PRIVATE_KEY_FILE: ""
     secrets:
       - {source: forge_test_key, target: test_key}

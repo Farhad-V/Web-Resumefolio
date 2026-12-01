@@ -65,6 +65,14 @@ if (! file_exists($path)) {
 }
 $fixture = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
 $ids = array_map(fn ($u) => Uuid::fromString($u['id'])->getBytes(), $fixture['users']);
+if (in_array($action, ['reset_limits', 'cleanup'], true)) {
+    $prefix = 'identity_core_'.$run.'_';
+    DB::table('cache')->whereRaw('LEFT(`key`, ?) = ?', [strlen($prefix), $prefix])->delete();
+}
+if ($action === 'reset_limits') {
+    echo '{}';
+    exit;
+}
 if ($action === 'cleanup') {
     DB::transaction(function () use ($ids, $fixture, $run) {
         $uuids = array_column($fixture['users'], 'id');

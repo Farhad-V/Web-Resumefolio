@@ -120,4 +120,36 @@ class CoreIdentity
         abort_unless(is_array($data), 503);
         $this->identity($data, $claims->sub);
     }
+
+    public function issuanceContext(string $access, string $subject): object
+    {
+        $this->settings();
+        try {
+            $response = $this->client()->post(config('identity.issuer').'/api/identity/actor-token', [
+                'headers' => ['Authorization' => 'Bearer '.$access, 'Accept' => 'application/json'], 'json' => ['scope' => 'identity:inspect']]);
+            $data = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            abort(503, 'Identity authority unavailable.');
+        }
+        abort_unless(is_array($data) && is_string($data['token'] ?? null), 503);
+        $claims = $this->claims($data['token']);
+        abort_unless($claims->sub === $subject, 503);
+
+        return $claims;
+    }
+
+    public function accountStatus(string $subject, int $generation): void
+    {
+        $this->settings();
+        try {
+            $response = $this->client()->get(config('identity.issuer').'/api/identity/account-status/'.$subject, [
+                'headers' => ['Authorization' => 'Bearer '.config('identity.status_secret'), 'Accept' => 'application/json'],
+                'query' => ['generation' => $generation]]);
+            $data = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            abort(503, 'Identity authority unavailable.');
+        }
+        abort_unless(is_array($data), 503);
+        $this->identity($data, $subject);
+    }
 }
