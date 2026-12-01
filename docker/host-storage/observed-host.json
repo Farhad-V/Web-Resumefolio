@@ -1,0 +1,99 @@
+{
+  "checked_at_utc": "2026-12-01T15:02:41Z",
+  "status": "storage foundation provisioned; Git remains disabled",
+  "volume": {
+    "id": 107707120,
+    "name": "projectforge-git",
+    "console_server": "resume-demo-server",
+    "advertised_size_gb": 20,
+    "device_bytes": 21474836480,
+    "device_link": "/dev/disk/by-id/scsi-0HC_Volume_107707120",
+    "resolved_device_at_provisioning": "/dev/sdb",
+    "filesystem": "xfs",
+    "uuid": "e80ea97a-36a7-4111-894b-f57e97e2eb63",
+    "mount": "/srv/projectforge-git"
+  },
+  "mount_options": [
+    "nofail",
+    "nodev",
+    "nosuid",
+    "noexec",
+    "uquota",
+    "prjquota",
+    "x-systemd.device-timeout=30s"
+  ],
+  "native_identity": {
+    "name": "rf-git",
+    "uid": 10003,
+    "gid": 10003,
+    "shell": "/usr/sbin/nologin",
+    "home": "/nonexistent"
+  },
+  "aggregate_user_hard_bytes": 3221225472,
+  "allocated_user_bytes_after_cleanup": 0,
+  "available_filesystem_bytes_after_cleanup": 20963880960,
+  "minimum_physical_reserve_bytes": 10737418240,
+  "tools": {
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "xfsprogs": "6.6.0",
+    "kernel": "6.8.0-124-generic"
+  },
+  "quota_suite": {
+    "checks": 32,
+    "native_pack_quota_denial": true,
+    "existing_commit_ref_preserved": true,
+    "sandboxed_project_id_change_denied": true,
+    "inode_test_created_files": 31,
+    "inode_project_hard_count": 32,
+    "project_block_hard_bytes_tested": 536870912,
+    "project_denials": 7,
+    "successful_file_allocation_bytes": 3154116608,
+    "kernel_user_allocated_bytes_at_exhaustion": 3170701312,
+    "aggregate_denial_on_other_empty_project": true,
+    "all_fixture_payloads_removed": true,
+    "test_project_limits_cleared_after_cleanup": true
+  },
+  "recovery_checks": {
+    "disabled_project_quota_denied": true,
+    "wrong_expected_uuid_denied": true,
+    "unmounted_volume_denied": true,
+    "bare_mode_000_mountpoint_denied_native_write": true,
+    "fsynced_native_file_survived_remount": true,
+    "identity_marker_survived_remount": true,
+    "user_quota_survived_remount": true,
+    "storage_verifier_systemd_result": "success",
+    "storage_verifier_enabled_at_boot": true,
+    "systemd_unit_static_verification": "pass"
+  },
+  "services": {
+    "nginx": "active",
+    "mysql": "active",
+    "php8.3-fpm": "active",
+    "website_tls_verified_head_status": 302,
+    "git_worker": "not installed/running"
+  },
+  "security_finding": "On this host, inode ownership plus zero capabilities did NOT prevent project-ID mutation. The revised native sandbox must deny ioctl, return EPERM, and retain NoNewPrivileges/capability removal. The passing suite used that actual seccomp filter.",
+  "configuration_sha256": {
+    "/etc/fstab": "e5070fe62cf3c3d707c5fd380e262bc55e366cd17ceddcd176cc3002e67a7ef4",
+    "/etc/fstab.rf-git-before-107707120": "2f8800355065afe0f598f6b7cf25ac522313c581b64a4e544a0caebd9c380439",
+    "/usr/local/libexec/projectforge-verify-storage": "04a508bcf98b1139278ca9ab2de877349ce2b246b7866307ff4ae914498fc218",
+    "/etc/systemd/system/projectforge-storage-verify.service": "1acda9945e4ae6f536247b62aa5a0aa14a7abfad6aabb626d586cf933ae35e99",
+    "/etc/systemd/system/projectforge-git-worker.service.d/storage-boundary.conf": "0215f4653d6807095d1bcd1cb0f37de343bba15a91c01e27a7aa7d37452c3113"
+  },
+  "not_executed": [
+    "full host reboot",
+    "backup/restore",
+    "host application deployment or PHP upgrade",
+    "SQL reservation/quota-broker integration",
+    "late-start fencing and unknown-ref reconciliation",
+    "production per-repository provisioning or inode-policy selection",
+    "Git enablement",
+    "G2/G5 acceptance"
+  ],
+  "verification_history": [
+    "First guard unit made the mount read-only in its own ProtectSystem=strict namespace; adding only the intended mount to ReadWritePaths corrected the observed failure.",
+    "XFS project quota denial was ENOSPC, not the initial EDQUOT expectation. Identical pack succeeded after increasing only its test quota from 16 to 64 MiB; an extra inode succeeded after increasing only its test inode cap. Linux XFS source documents project quota ENOSPC.",
+    "UID-only project-ID escape was reproduced. Passing assertions require the revised ioctl-denying sandbox; ownership-only isolation is not accepted."
+  ]
+}

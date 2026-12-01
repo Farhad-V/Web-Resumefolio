@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "mount": "/srv/projectforge-git",
+  "journal": "/srv/projectforge-git/.broker-journal",
+  "keyFile": "/etc/projectforge/quota-broker.key",
+  "hooksPath": "/usr/local/libexec/projectforge-quota-hooks",
+  "fenceSha256": "REQUIRES_REVIEWED_FENCE_SHA256",
+  "hookSha256": "REQUIRES_REVIEWED_HOOK_SHA256",
+  "stores": {}
+}

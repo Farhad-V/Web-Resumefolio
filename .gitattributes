@@ -6,3 +6,4 @@ tools/*.sh text eol=lf
 docker/git-spike/** text eol=lf
 compose.git-spike.yaml text eol=lf
 compose.git-authority-spike.yaml text eol=lf
+docker/host-storage/** text eol=lf
