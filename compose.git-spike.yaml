@@ -1,0 +1,36 @@
+# Standalone synthetic transport fixture: no application networks, secrets or volumes.
+services:
+  git-server:
+    build:
+      context: .
+      dockerfile: docker/git-spike/Dockerfile
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/work:uid=10001,gid=10001,mode=0700,size=64m"]
+    networks:
+      git-spike:
+        aliases: [wrong-host]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 48
+    healthcheck:
+      test: [CMD, python3, /opt/git-spike/control.py, health]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  git-client:
+    build:
+      context: .
+      dockerfile: docker/git-spike/Dockerfile
+    user: "10002:10002"
+    command: [sleep, infinity]
+    read_only: true
+    tmpfs: ["/work:uid=10002,gid=10002,mode=0700,size=64m"]
+    networks: [git-spike]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 32
+networks:
+  git-spike: {internal: true}
