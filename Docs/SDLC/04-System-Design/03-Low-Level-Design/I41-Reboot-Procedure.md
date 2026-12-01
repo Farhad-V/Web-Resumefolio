@@ -25,7 +25,7 @@ are time-bound and must be repeated at the actual maintenance boundary.
    pending jobs. Stop on unexpected drift and preserve evidence.
 2. Run the reviewed helper with Prepare and explicit target/key path. It requires
    root, exact mounted filesystem readiness, active/enabled baseline services and
-   TLS 302. It reserves unused test project 900063 with a 64-KiB hard/soft cap,
+   TLS 302. It reserves unused test project 900063 with a 1-MiB hard/soft cap,
    creates a root-private uniquely attributed directory and native-owned probe,
    fsyncs file/directory/filesystem, and records the before boot ID, source hash,
    file hash, allocated bytes, limits and baseline health under `/root` mode 0600.
@@ -52,7 +52,7 @@ PowerShell invocation shape (use the actual existing private-key path locally):
    inspect boot/service evidence. Do not reinstall, reformat or force-mount as a retry.
 3. Run Verify with the same RunId/source. It requires a changed boot ID, the exact
    UUID/options/user+project enforcement/reserve/policy guard, preserved canary bytes,
-   native owner/project inheritance and the same project allocation/64-KiB limits.
+   native owner/project inheritance and the same project allocation/1-MiB limits.
    It also requires nginx/mysql/php8.3-fpm active/enabled, successful execution of the
    boot verifier during the current boot and TLS HEAD 302. Any mismatch denies the
    result and retains probe state; do not broaden cleanup to make it pass.

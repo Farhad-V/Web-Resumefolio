@@ -145,7 +145,7 @@ has been configured by this work.
 
 `tools/check-host-reboot.ps1` supports only Prepare, Verify and Cleanup. It never
 executes reboot. It records a private root manifest and fsynced disposable native-owned
-file in project 900063 (64-KiB cap), checks actual quotas/services/TLS status, and
+file in project 900063 (1-MiB cap), checks actual quotas/services/TLS status, and
 requires a changed boot ID plus successful current-boot verifier execution for a
 reboot Pass. Same-boot Verify is explicitly pending. Cleanup refuses mismatched
 source/run identity, unexpected files or changed content. Use the same pinned source

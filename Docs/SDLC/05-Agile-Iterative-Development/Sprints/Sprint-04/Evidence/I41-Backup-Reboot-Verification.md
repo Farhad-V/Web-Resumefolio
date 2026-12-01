@@ -94,6 +94,14 @@ followed by changed-boot, canary/quota, current-boot verifier, service and TLS c
 in the [reviewable procedure](../../../../04-System-Design/03-Low-Level-Design/I41-Reboot-Procedure.md).
 It awaits a specific maintenance decision because the existing website is interrupted.
 
+Initial actual preparation denied file creation with ENOSPC at an empty project's
+64-KiB cap, despite free space and unlimited project inodes. Increasing only that
+disposable project's cap to 1 MiB allowed the identical create; the empty diagnostic
+file and attributed partial probe were then removed and its limit cleared. This
+establishes quota/create-reservation causality on the observed XFS instance, not a
+minimum-size benchmark. The reviewed probe now uses a bounded 1-MiB cap and records
+the observed soft/hard limits explicitly. The failed preparation is not a reboot Pass.
+
 Remaining: actual full-host reboot result, cross-boot native settlement/authoritative
 epoch adoption, lost/rolled-back journal recovery, independent protected backup
 destination/key recovery/schedule/retention/RPO/RTO, multi-store and current-authority

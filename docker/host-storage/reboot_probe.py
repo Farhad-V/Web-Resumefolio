@@ -15,7 +15,7 @@ import uuid
 MOUNT=Path('/srv/projectforge-git')
 FILESYSTEM='e80ea97a-36a7-4111-894b-f57e97e2eb63'
 PROJECT=900063
-LIMIT=65536
+LIMIT=1048576
 CONTENT=b'ProjectForge disposable reboot persistence probe\n'
 SERVICES=['nginx','mysql','php8.3-fpm']
 
@@ -106,7 +106,8 @@ class Probe:
         self.kernel.sync(directory)
         self.kernel.attributes(directory,True); self.kernel.attributes(directory/'probe')
         used,soft,hard=self.kernel.quota(); require(soft==LIMIT and hard==LIMIT and 0<used<=LIMIT)
-        value.update(phase='prepared',allocatedBytes=used,contentSha256=hashlib.sha256(CONTENT).hexdigest(),health=health)
+        value.update(phase='prepared',allocatedBytes=used,softLimitBytes=soft,hardLimitBytes=hard,
+                     contentSha256=hashlib.sha256(CONTENT).hexdigest(),health=health)
         self.write(path,value)
         return value
     def verify(self,run,source_sha):
@@ -124,6 +125,7 @@ class Probe:
         health=self.kernel.healthy(after=changed)
         return {'run':run,'rebootObserved':changed,'beforeBootId':value['beforeBootId'],'afterBootId':after,
                 'filesystemUuid':FILESYSTEM,'projectId':PROJECT,'allocatedBytes':value['allocatedBytes'],
+                'softLimitBytes':LIMIT,'hardLimitBytes':LIMIT,
                 'contentPreserved':True,'quotaPreserved':True,'health':health,'gitEnabled':False}
     def cleanup(self,run,source_sha):
         directory,path,lease,value=self.state(run,source_sha)
