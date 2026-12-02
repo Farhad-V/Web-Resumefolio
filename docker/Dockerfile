@@ -10,9 +10,9 @@ COPY ${APP_PATH}/vite.config.ts ${APP_PATH}/tsconfig.json ./
 RUN npm run types:check && npm run build
 
 FROM php:8.4.28-cli-bookworm@sha256:93a0fed307238c5645ccff9d4b87625bd5b96fdfa987e243dab531fd6140bac8 AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends git unzip util-linux coreutils libicu-dev libzip-dev libonig-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j2 pdo_mysql mbstring intl zip gd bcmath pcntl \
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip util-linux coreutils libicu-dev libzip-dev libonig-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j2 pdo_mysql mbstring intl zip gd exif bcmath pcntl \
     && rm -rf /var/lib/apt/lists/*
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer

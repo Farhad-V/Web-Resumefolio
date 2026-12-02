@@ -15,6 +15,7 @@ use stdClass;
 
 class StorageReservations
 {
+    use AdmitsImages;
     use ReconcilesStorage;
 
     public function __construct(private StorageCapacity $capacity) {}
@@ -209,9 +210,9 @@ class StorageReservations
         });
     }
 
-    public function finishReceive(User $actor, SessionContext $context, string $id, string $token): StorageReservation
+    public function finishReceive(User $actor, SessionContext $context, string $id, string $token, ?Closure $complete = null): StorageReservation
     {
-        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $token) {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $token, $complete) {
             $row = $this->receiving($user, $id, $token);
             $size = $this->capacity->temporarySize($row->temporaryKey());
             abort_unless($size > 0 && $size <= $row->bytes, 413, 'Content does not fit its reserved allowance.');
@@ -221,6 +222,11 @@ class StorageReservations
             $row->receive_token_hash = null;
             $this->saveState($row, 'finalized', $size);
             IdentityAudit::record('storage.received', $user, null, ['reservation_id' => $id, 'bytes' => $size]);
+            // Trusted internal completion commits artifact protection before any
+            // finalized output can be observed by a concurrent cleanup request.
+            if ($complete !== null) {
+                $complete($row, $user);
+            }
 
             return $row;
         });
