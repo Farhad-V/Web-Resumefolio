@@ -17,6 +17,7 @@ class StorageReservations
 {
     use AdmitsImages;
     use ReconcilesStorage;
+    use RetiresArtifacts;
 
     public function __construct(private StorageCapacity $capacity) {}
 

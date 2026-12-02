@@ -5,7 +5,7 @@ import { primaryButton, textControl } from '../components/ResumeForms';
 
 type Ticket = { id: string; version: number; category: 'text' | 'image'; state: string; bytes: number; materializedBytes: number };
 type Artifact = { id: string; name: string; sizeBytes: number; detectedMime: string; locale: 'en' | 'de' | null; state: string; width: number | null; height: number | null };
-type Props = { artifacts: Artifact[]; pending: Ticket[]; pendingCount: number; imageAttempts: Artifact[]; imageAttemptCount: number; pagination: { previous: string | null; next: string | null }; textLimitBytes: number; imageLimitBytes: number; csrfToken: string };
+type Props = { artifacts: Artifact[]; pending: Ticket[]; pendingCount: number; imageAttempts: Artifact[]; imageAttemptCount: number; retirements: Artifact[]; pagination: { previous: string | null; next: string | null }; textLimitBytes: number; imageLimitBytes: number; csrfToken: string };
 const size = (bytes: number) => bytes < 1024 ? `${bytes} bytes` : `${new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(bytes / 1024)} KiB`;
 
 async function request(csrfToken: string, path: string, method: string, body?: BodyInit, contentType = 'application/json') {
@@ -16,11 +16,60 @@ async function request(csrfToken: string, path: string, method: string, body?: B
     return data;
 }
 
+const cleanupMessage: Record<string, string> = {
+    eligible: 'This interrupted upload can be discarded. Its attributable bytes will be removed.',
+    held_reference: 'This upload is protected by saved work and cannot be discarded.',
+    held_not_due: 'This upload is not eligible for cleanup yet.',
+    held_completed: 'This upload completed. Use its saved file controls or discard the pending upload.',
+    held_unproven_payload: 'Ownership of these bytes cannot be confirmed. They remain unavailable and charged.',
+    held_unobservable: 'Storage could not be inspected. Capacity remains held.',
+    held_cleanup_uncertain: 'Cleanup could not be confirmed. Capacity remains held. Check the saved state before retrying.',
+    released: 'This upload has been removed.',
+};
+
+function RetirementControls({ artifact, csrfToken, onSaved }: { artifact: Artifact; csrfToken: string; onSaved: (message: string) => void }) {
+    const [review, setReview] = useState<{ outcome: string; requestedVersion: number; copies?: number } | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    async function act(apply: boolean) {
+        setBusy(true); setError('');
+        try {
+            const result = await request(csrfToken, `/media/${artifact.id}/retirement`, apply ? 'POST' : 'GET', apply ? JSON.stringify({ expectedVersion: review?.requestedVersion }) : undefined);
+            setReview(result);
+            if (apply) onSaved(result.outcome === 'deleted' ? 'The file was permanently removed. Its confirmed storage allocation was released.' : 'The file is unavailable while cleanup remains pending. Unconfirmed bytes still count toward your allowance.');
+        } catch (failure) { setReview(null); setError(failure instanceof Error ? failure.message : 'The removal result could not be confirmed. Check the saved library state.'); }
+        finally { setBusy(false); }
+    }
+    if (artifact.state === 'deleted') return <p className="mt-3 text-sm text-muted">Removal completed. This file cannot be opened or selected.</p>;
+    return <div className="mt-3 space-y-3">
+        <button type="button" disabled={busy} onClick={() => void act(false)} className="min-h-11 underline underline-offset-4 disabled:opacity-60" aria-label={`Check removal for ${artifact.name}`}>{busy ? 'Checking…' : artifact.state === 'deleting' ? 'Check pending cleanup' : 'Check file removal'}</button>
+        {error && <div role="alert" className="space-y-3 text-danger"><p>{error}</p><Link href="/workspace/media" className="inline-flex min-h-11 items-center underline underline-offset-4">Reload library</Link></div>}
+        {review && <div className="space-y-3 text-sm" role="status">
+            {review.outcome === 'held_reference' ? <p>This file is still selected or protected by saved work. Remove eligible draft selections first. Historical and uncertain references remain protected.</p>
+                : review.outcome === 'eligible' ? <p>Permanently delete “{artifact.name}” and its original/processed copies ({review.copies} remaining storage {review.copies === 1 ? 'allocation' : 'allocations'})? This cannot be undone. Saved references are checked again before removal.</p>
+                : review.outcome === 'cleanup_pending' ? <p>This file is already unavailable. Cleanup has not been confirmed; its remaining allocation stays charged. Retrying uses the same removal request.</p>
+                : <p>This file cannot be removed in its current state. Reload to check the saved result.</p>}
+            {['eligible', 'cleanup_pending'].includes(review.outcome) && <button type="button" disabled={busy} onClick={() => void act(true)} className="min-h-11 font-medium text-danger underline underline-offset-4 disabled:opacity-60">{review.outcome === 'eligible' ? 'Permanently delete this file' : 'Retry pending cleanup'}</button>}
+            <button type="button" disabled={busy} onClick={() => setReview(null)} className="ml-5 min-h-11 underline underline-offset-4">Cancel</button>
+        </div>}
+    </div>;
+}
+
 function PendingUpload({ ticket, onSaved, csrfToken }: { ticket: Ticket; onSaved: (message: string) => void; csrfToken: string }) {
     const [name, setName] = useState('');
     const [locale, setLocale] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [cleanup, setCleanup] = useState<{ outcome: string; reservation: Ticket } | null>(null);
+    async function reconcile(apply: boolean) {
+        setBusy(true); setError('');
+        try {
+            const result = await request(csrfToken, `/account/storage-reservations/${ticket.id}/reconciliation`, apply ? 'POST' : 'GET', apply ? JSON.stringify({ version: cleanup?.reservation.version }) : undefined);
+            setCleanup(result);
+            if (apply) onSaved(cleanupMessage[result.outcome] ?? 'Check the saved cleanup state.');
+        } catch (failure) { setCleanup(null); setError(failure instanceof Error ? failure.message : 'Cleanup could not be confirmed. Reload to check the saved state.'); }
+        finally { setBusy(false); }
+    }
     async function act(event: FormEvent, discard = false) {
         event.preventDefault(); setBusy(true); setError('');
         try {
@@ -44,10 +93,11 @@ function PendingUpload({ ticket, onSaved, csrfToken }: { ticket: Ticket; onSaved
             <button disabled={busy} className={primaryButton}>{busy ? 'Checking…' : 'Validate and save private file'}</button>
         </fieldset></form>}
         {['reserved', 'finalized'].includes(ticket.state) && <button type="button" disabled={busy} onClick={event => void act(event, true)} className="mt-3 min-h-11 underline underline-offset-4 disabled:opacity-60">Discard pending upload</button>}
+        {['receiving', 'uncertain'].includes(ticket.state) && <div className="mt-3 space-y-3"><button type="button" disabled={busy} onClick={() => void reconcile(false)} className="min-h-11 underline underline-offset-4 disabled:opacity-60">Check interrupted upload</button>{cleanup && <div role="status" className="space-y-3"><p className="text-sm text-muted">{cleanupMessage[cleanup.outcome] ?? 'This upload remains unavailable. Its allowance is still held.'}</p>{cleanup.outcome === 'eligible' && <button type="button" disabled={busy} onClick={() => void reconcile(true)} className="min-h-11 text-danger underline underline-offset-4 disabled:opacity-60">Discard interrupted upload</button>}</div>}</div>}
     </li>;
 }
 
-export default function MediaLibrary({ artifacts, pending, pendingCount, imageAttempts, imageAttemptCount, pagination, textLimitBytes, imageLimitBytes, csrfToken }: Props) {
+export default function MediaLibrary({ artifacts, pending, pendingCount, imageAttempts, imageAttemptCount, retirements, pagination, textLimitBytes, imageLimitBytes, csrfToken }: Props) {
     const [file, setFile] = useState<File | null>(null);
     const [locale, setLocale] = useState('');
     const [busy, setBusy] = useState(false);
@@ -57,7 +107,7 @@ export default function MediaLibrary({ artifacts, pending, pendingCount, imageAt
     const [inputKey, setInputKey] = useState(0);
     function saved(text: string) {
         setMessage(text);
-        router.reload({ only: ['artifacts', 'pending', 'pendingCount', 'pagination', 'imageAttempts', 'imageAttemptCount'] });
+        router.reload({ only: ['artifacts', 'pending', 'pendingCount', 'pagination', 'imageAttempts', 'imageAttemptCount', 'retirements'] });
     }
     async function upload(event: FormEvent) {
         event.preventDefault();
@@ -79,7 +129,7 @@ export default function MediaLibrary({ artifacts, pending, pendingCount, imageAt
             saved('Your validated file was saved privately. It has not been published or shared.');
         } catch (failure) {
             setError(failure instanceof Error ? failure.message : 'The upload result could not be confirmed.');
-            router.reload({ only: ['artifacts', 'pending', 'pendingCount', 'pagination', 'imageAttempts', 'imageAttemptCount'] });
+            router.reload({ only: ['artifacts', 'pending', 'pendingCount', 'pagination', 'imageAttempts', 'imageAttemptCount', 'retirements'] });
         } finally { setBusy(false); setPhase(''); }
     }
     return <>
@@ -103,10 +153,11 @@ export default function MediaLibrary({ artifacts, pending, pendingCount, imageAt
             </section>
             <section aria-labelledby="saved-files" className="mt-12 border-t border-control pt-8">
                 <h2 id="saved-files" className="text-xl font-semibold">Saved private files</h2>
-                {artifacts.length === 0 ? <p className="mt-4 text-muted">No validated files on this page.</p> : <ul className="mt-4 divide-y divide-control">{artifacts.map(artifact => <li key={artifact.id} className="py-5"><h3 className="break-words font-medium">{artifact.name}</h3><p className="mt-2 text-sm text-muted">{size(artifact.sizeBytes)} · {artifact.width && artifact.height ? `${artifact.detectedMime.replace('image/', '').toUpperCase()} image · ${artifact.width} × ${artifact.height} pixels` : 'Plain UTF-8 text'} · {artifact.locale === 'en' ? 'English' : artifact.locale === 'de' ? 'German' : 'Language not specified'} · Private</p><div className="mt-2 flex flex-wrap gap-x-6"><a href={`/media/${artifact.id}/content`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4" aria-label={`Open ${artifact.name}`}>Open file</a><a href={`/media/${artifact.id}/content?download=1`} className="inline-flex min-h-11 items-center underline underline-offset-4" aria-label={`Download ${artifact.name}`}>Download</a></div></li>)}</ul>}
+                {artifacts.length === 0 ? <p className="mt-4 text-muted">No validated files on this page.</p> : <ul className="mt-4 divide-y divide-control">{artifacts.map(artifact => <li key={artifact.id} className="py-5"><h3 className="break-words font-medium">{artifact.name}</h3><p className="mt-2 text-sm text-muted">{size(artifact.sizeBytes)} · {artifact.width && artifact.height ? `${artifact.detectedMime.replace('image/', '').toUpperCase()} image · ${artifact.width} × ${artifact.height} pixels` : 'Plain UTF-8 text'} · {artifact.locale === 'en' ? 'English' : artifact.locale === 'de' ? 'German' : 'Language not specified'} · Private</p><div className="mt-2 flex flex-wrap gap-x-6"><a href={`/media/${artifact.id}/content`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4" aria-label={`Open ${artifact.name}`}>Open file</a><a href={`/media/${artifact.id}/content?download=1`} className="inline-flex min-h-11 items-center underline underline-offset-4" aria-label={`Download ${artifact.name}`}>Download</a></div><RetirementControls artifact={artifact} csrfToken={csrfToken} onSaved={saved} /></li>)}</ul>}
                 {(pagination.previous || pagination.next) && <nav aria-label="File pages" className="mt-4 flex gap-6">{pagination.previous && <Link className="min-h-11 underline underline-offset-4" href={pagination.previous}>Previous files</Link>}{pagination.next && <Link className="min-h-11 underline underline-offset-4" href={pagination.next}>Next files</Link>}</nav>}
             </section>
-            {imageAttempts.length > 0 && <section aria-labelledby="image-validation" className="mt-12 border-t border-control pt-8"><h2 id="image-validation" className="text-xl font-semibold">Unavailable image validations</h2><p className="mt-3 text-muted">{imageAttemptCount} unavailable. Showing the latest {imageAttempts.length}. These images are not usable. An uncertain validation is not automatically repeated.</p><ul className="mt-4 divide-y divide-control">{imageAttempts.map(image => <li key={image.id} className="py-5"><h3 className="break-words font-medium">{image.name}</h3><p className="mt-2 text-sm text-muted">{image.state === 'failed' ? 'Validation did not complete successfully.' : 'The validation result has not been confirmed.'} This image remains private and unavailable.</p></li>)}</ul></section>}
+            {imageAttempts.length > 0 && <section aria-labelledby="image-validation" className="mt-12 border-t border-control pt-8"><h2 id="image-validation" className="text-xl font-semibold">Unavailable image validations</h2><p className="mt-3 text-muted">{imageAttemptCount} unavailable. Showing the latest {imageAttempts.length}. These images are not usable. An uncertain validation is not automatically repeated.</p><ul className="mt-4 divide-y divide-control">{imageAttempts.map(image => <li key={image.id} className="py-5"><h3 className="break-words font-medium">{image.name}</h3><p className="mt-2 text-sm text-muted">{image.state === 'failed' ? 'Validation did not complete successfully.' : 'The validation result has not been confirmed.'} This image remains private and unavailable.</p><RetirementControls artifact={image} csrfToken={csrfToken} onSaved={saved} /></li>)}</ul></section>}
+            {retirements.length > 0 && <section aria-labelledby="retirement-state" className="mt-12 border-t border-control pt-8"><h2 id="retirement-state" className="text-xl font-semibold">Recent file removals</h2><p className="mt-3 text-muted">Showing the latest {retirements.length}. Pending removal keeps unconfirmed storage charged. Removed files cannot be restored.</p><ul className="mt-4 divide-y divide-control">{retirements.map(artifact => <li key={artifact.id} className="py-5"><h3 className="break-words font-medium">{artifact.name}</h3><RetirementControls artifact={artifact} csrfToken={csrfToken} onSaved={saved} /></li>)}</ul></section>}
             {pendingCount > 0 && <section aria-labelledby="pending-files" className="mt-12 border-t border-control pt-8"><h2 id="pending-files" className="text-xl font-semibold">Pending uploads</h2><p className="mt-3 text-muted">{pendingCount} pending. Showing the latest {pending.length}. These are not usable files. Discarding a pending upload removes its received bytes.</p><ul className="mt-4 divide-y divide-control">{pending.map(ticket => <PendingUpload key={ticket.id} ticket={ticket} onSaved={saved} csrfToken={csrfToken} />)}</ul></section>}
         </main>
     </>;

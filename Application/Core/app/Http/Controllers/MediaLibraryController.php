@@ -12,6 +12,15 @@ use Inertia\Inertia;
 
 class MediaLibraryController extends Controller
 {
+    public function retirement(Request $request, StorageReservations $reservations, string $artifactId)
+    {
+        $apply = $request->isMethod('post');
+        abort_unless(array_diff(array_keys($request->except('_token')), $apply ? ['expectedVersion'] : []) === [], 422);
+        $data = $apply ? $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740989']]) : [];
+
+        return response()->json($reservations->retireArtifact($request->user(), SessionContext::fromRequest($request), $artifactId, $apply ? (int) $data['expectedVersion'] : null, $apply));
+    }
+
     public function index(Request $request)
     {
         $owner = $request->user()->getKey();
@@ -19,12 +28,14 @@ class MediaLibraryController extends Controller
         $pending = StorageReservation::query()->where('owner_id', $owner)->whereIn('category', ['text', 'image'])->whereIn('state', ['reserved', 'receiving', 'finalized', 'uncertain'])
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('image_admissions')->whereColumn('output_reservation_id', 'storage_reservations.id'));
         $images = Artifact::query()->where('owner_id', $owner)->whereIn('state', ['quarantined', 'failed'])->where('detected_mime', 'like', 'image/%');
+        $retirements = Artifact::query()->where('owner_id', $owner)->whereIn('state', ['deleting', 'deleted'])->orderByDesc('updated_at')->limit(20)->get();
 
         return Inertia::render('MediaLibrary', ['artifacts' => $page->getCollection()->map->publicData(),
             'csrfToken' => Inertia::always(fn () => csrf_token()),
             'pagination' => ['previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl()],
             'pendingCount' => (clone $pending)->count(), 'pending' => $pending->orderByDesc('id')->limit(20)->get()->map->publicData(),
             'imageAttemptCount' => (clone $images)->count(), 'imageAttempts' => $images->orderByDesc('id')->limit(20)->get()->map->publicData(),
+            'retirements' => $retirements->map->publicData(),
             'imageLimitBytes' => config('storage_admission.file_bytes.image'), 'textLimitBytes' => config('storage_admission.file_bytes.text')]);
     }
 
