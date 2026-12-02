@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Auth\SessionContext;
+use App\Models\Artifact;
 use App\Models\StorageReservation;
 use App\Models\User;
 use App\Support\DomainUuid;
@@ -17,6 +18,43 @@ class StorageReservations
     use ReconcilesStorage;
 
     public function __construct(private StorageCapacity $capacity) {}
+
+    /** Internal bounded text consumer: validation and its durable reference commit together. */
+    public function admitText(User $actor, SessionContext $context, string $id, int $version, string $name, ?string $locale): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $version, $name, $locale) {
+            $row = $this->owned($user, $id);
+            $existing = Artifact::query()->where('reservation_id', $row->id)->where('owner_id', $user->id)->lockForUpdate()->first();
+            if ($existing) {
+                abort_unless($existing->name === $name && $existing->locale === $locale && (int) $existing->reservation_version === $version, 409, 'This upload already has different admission inputs.');
+
+                return ['artifact' => $existing->publicData(), 'created' => false];
+            }
+            abort_unless($row->state === 'finalized' && ! $row->cleanup_requested && $row->version === $version, 409, 'Upload bytes are incomplete, changed or unavailable.');
+            abort_unless($row->category === 'text' && $row->materialized_bytes > 0 && $row->materialized_bytes <= config('storage_admission.file_bytes.text'), 422, 'This admission accepts only text uploads within the selected limit.');
+            abort_unless(is_string($row->payload_identity), 409);
+            $file = $this->capacity->readTemporary($row->temporaryKey(), $row->payload_identity);
+            try {
+                $body = stream_get_contents($file, config('storage_admission.file_bytes.text') + 1);
+                abort_unless(is_string($body) && strlen($body) === $row->materialized_bytes, 409, 'Quarantined bytes changed or are incomplete.');
+                abort_unless(mb_check_encoding($body, 'UTF-8') && preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', $body) === 0, 422, 'Only plain UTF-8 text is supported.');
+                $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($body);
+                // libmagic labels very short plain text as application/octet-stream.
+                abort_unless($mime === 'text/plain' || (strlen($body) < 4 && $mime === 'application/octet-stream'), 422, 'The detected file type is not plain text.');
+                $artifact = new Artifact;
+                $artifact->forceFill(['id' => Uuid::uuid7()->getBytes(), 'owner_id' => $user->id, 'reservation_id' => $row->id, 'reservation_version' => $version,
+                    'name' => $name, 'storage_key' => $row->temporaryKey(), 'sha256' => hash('sha256', $body, true), 'size_bytes' => strlen($body),
+                    'detected_mime' => 'text/plain', 'locale' => $locale, 'state' => 'usable', 'version' => 1])->save();
+                DB::table('storage_references')->insert(['reservation_id' => $row->id, 'owner_id' => $user->id, 'consumer_type' => 'artifact', 'consumer_id' => $artifact->id, 'created_at' => now()]);
+                $this->saveState($row, 'protected', $row->materialized_bytes);
+                IdentityAudit::record('storage.text_admitted', $user, null, ['artifact_id' => (string) Uuid::fromBytes($artifact->id), 'bytes' => strlen($body)]);
+
+                return ['artifact' => $artifact->publicData(), 'created' => true];
+            } finally {
+                fclose($file);
+            }
+        });
+    }
 
     public function reserve(User $actor, SessionContext $context, string $operationId, string $category, int $bytes): StorageReservation
     {

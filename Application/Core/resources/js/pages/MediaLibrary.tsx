@@ -1,0 +1,110 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
+import WorkspaceShell from '../components/WorkspaceShell';
+import { primaryButton, textControl } from '../components/ResumeForms';
+
+type Ticket = { id: string; version: number; state: string; bytes: number; materializedBytes: number };
+type Artifact = { id: string; name: string; sizeBytes: number; detectedMime: string; locale: 'en' | 'de' | null; state: string };
+type Props = { artifacts: Artifact[]; pending: Ticket[]; pendingCount: number; pagination: { previous: string | null; next: string | null }; textLimitBytes: number; csrfToken: string };
+const size = (bytes: number) => `${new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(bytes / 1024)} KiB`;
+
+async function request(csrfToken: string, path: string, method: string, body?: BodyInit, contentType = 'application/json') {
+    const response = await fetch(path, { method, credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': contentType, 'X-CSRF-TOKEN': csrfToken }, body });
+    if (response.redirected || !response.headers.get('Content-Type')?.includes('application/json')) throw new Error('The saved result could not be confirmed. Reload the library and sign in again if required.');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'The requested change was not confirmed. Reload the library to check its state.');
+    return data;
+}
+
+function PendingUpload({ ticket, onSaved, csrfToken }: { ticket: Ticket; onSaved: (message: string) => void; csrfToken: string }) {
+    const [name, setName] = useState('');
+    const [locale, setLocale] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    async function act(event: FormEvent, discard = false) {
+        event.preventDefault(); setBusy(true); setError('');
+        try {
+            if (discard) {
+                await request(csrfToken, `/account/storage-reservations/${ticket.id}`, 'DELETE', '{}');
+                onSaved('The pending upload was discarded.');
+            } else {
+                await request(csrfToken, '/media/text', 'POST', JSON.stringify({ reservationId: ticket.id, expectedVersion: ticket.version, name, locale: locale || null }));
+                onSaved('The validated text file was saved privately.');
+            }
+        } catch (failure) { setError(failure instanceof Error ? failure.message : 'The result could not be confirmed. Reload to check the library.'); }
+        finally { setBusy(false); }
+    }
+    return <li className="py-6">
+        <h3 className="font-medium">Pending text upload · {size(ticket.materializedBytes || ticket.bytes)}</h3>
+        <p className="mt-2 text-sm text-muted">{ticket.state === 'finalized' ? 'Bytes received in quarantine. This upload is not yet a usable library file.' : ticket.state === 'receiving' ? 'Receiving bytes. This upload is not usable yet.' : ticket.state === 'reserved' ? 'The upload is incomplete. No usable file has been saved.' : 'The upload needs its saved state checked. It is not usable.'}</p>
+        {error && <p role="alert" className="mt-4 text-danger">{error}</p>}
+        {ticket.state === 'finalized' && <form className="mt-4 space-y-4" onSubmit={event => void act(event)}><fieldset disabled={busy} className="space-y-4"><legend className="sr-only">Validate pending text</legend>
+            <label className="block text-sm font-medium">File name ending in .txt or .md<input required maxLength={120} value={name} onChange={event => setName(event.target.value)} className={textControl} /></label>
+            <label className="block text-sm font-medium">Content language<select value={locale} onChange={event => setLocale(event.target.value)} className={textControl}><option value="">Not specified</option><option value="en">English</option><option value="de">German</option></select></label>
+            <button disabled={busy} className={primaryButton}>{busy ? 'Checking…' : 'Validate and save private text'}</button>
+        </fieldset></form>}
+        {['reserved', 'finalized'].includes(ticket.state) && <button type="button" disabled={busy} onClick={event => void act(event, true)} className="mt-3 min-h-11 underline underline-offset-4 disabled:opacity-60">Discard pending upload</button>}
+    </li>;
+}
+
+export default function MediaLibrary({ artifacts, pending, pendingCount, pagination, textLimitBytes, csrfToken }: Props) {
+    const [file, setFile] = useState<File | null>(null);
+    const [locale, setLocale] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+    const [phase, setPhase] = useState('');
+    const [inputKey, setInputKey] = useState(0);
+    function saved(text: string) {
+        setMessage(text);
+        router.reload({ only: ['artifacts', 'pending', 'pendingCount', 'pagination'] });
+    }
+    async function upload(event: FormEvent) {
+        event.preventDefault();
+        if (!file || busy || error) return;
+        setMessage(''); setError(''); setBusy(true);
+        try {
+            if (file.size < 1 || file.size > textLimitBytes || !/^[^/\\\x00-\x1f\x7f]+\.(txt|md)$/iu.test(file.name) || file.name.length > 120) throw new Error('Choose a nonempty .txt or .md file within 2 MiB, with a file name of up to 120 characters.');
+            setPhase('Reserving space…');
+            const reserved = await request(csrfToken, '/account/storage-reservations', 'POST', JSON.stringify({ operationId: crypto.randomUUID(), category: 'text', bytes: file.size }));
+            const ticket = reserved.reservation as Ticket;
+            if (ticket.state !== 'reserved') throw new Error('Check the saved upload state before trying another upload.');
+            setPhase('Uploading into private quarantine…');
+            const received = await request(csrfToken, `/account/storage-reservations/${ticket.id}/content`, 'PUT', file, 'application/octet-stream');
+            setPhase('Validating text…');
+            await request(csrfToken, '/media/text', 'POST', JSON.stringify({ reservationId: ticket.id, expectedVersion: received.reservation.version, name: file.name, locale: locale || null }));
+            setFile(null); setInputKey(key => key + 1);
+            saved('Your validated text file was saved privately. It has not been published or shared.');
+        } catch (failure) {
+            setError(failure instanceof Error ? failure.message : 'The upload result could not be confirmed.');
+            router.reload({ only: ['artifacts', 'pending', 'pendingCount', 'pagination'] });
+        } finally { setBusy(false); setPhase(''); }
+    }
+    return <>
+        <Head title="My Files" />
+        <main className="mx-auto w-full max-w-3xl px-6 py-10 sm:px-8 sm:py-14">
+            <h1 className="text-3xl font-semibold">My Files</h1>
+            <p className="mt-4 text-muted">Keep supporting material in your private library. Uploading never publishes or adds it to a resume.</p>
+            <p className="mt-3 text-sm text-muted">This first upload slice accepts plain UTF-8 TXT and Markdown, up to 2 MiB. Image, audio, video, PDF and YouTube tools are not available yet. File preview, download and resume selection will follow.</p>
+            {message && <p role="status" className="mt-6">{message}</p>}
+            <section aria-labelledby="upload-text" className="mt-10">
+                <h2 id="upload-text" className="text-xl font-semibold">Add a private text file</h2>
+                <form onSubmit={event => void upload(event)} className="mt-6 space-y-5"><fieldset disabled={busy} className="space-y-5"><legend className="sr-only">Upload text</legend>
+                    <label className="block font-medium">Text file<input key={inputKey} type="file" accept=".txt,.md,text/plain,text/markdown" required onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); }} className={`${textControl} text-sm`} /></label>
+                    <label className="block font-medium">Content language<select value={locale} onChange={event => setLocale(event.target.value)} className={textControl}><option value="">Not specified</option><option value="en">English</option><option value="de">German</option></select></label>
+                    <p className="text-sm text-muted">File names do not prove the file type. Validation inspects the actual bytes. Markdown is kept as text; it is not executed or rendered as HTML.</p>
+                    <button className={primaryButton} disabled={busy || !file || !!error}>{busy ? phase : 'Upload and validate private text'}</button>
+                </fieldset></form>
+                {error && <div role="alert" className="mt-5 space-y-3 text-danger"><p>{error}</p><p>Check saved files and pending uploads before another attempt. Pending bytes still count toward your allowance.</p><Link href="/workspace/media" className="inline-flex min-h-11 items-center underline underline-offset-4">Reload library</Link></div>}
+            </section>
+            <section aria-labelledby="saved-files" className="mt-12 border-t border-control pt-8">
+                <h2 id="saved-files" className="text-xl font-semibold">Saved private files</h2>
+                {artifacts.length === 0 ? <p className="mt-4 text-muted">No validated files on this page.</p> : <ul className="mt-4 divide-y divide-control">{artifacts.map(artifact => <li key={artifact.id} className="py-5"><h3 className="break-words font-medium">{artifact.name}</h3><p className="mt-2 text-sm text-muted">{size(artifact.sizeBytes)} · Plain UTF-8 text · {artifact.locale === 'en' ? 'English' : artifact.locale === 'de' ? 'German' : 'Language not specified'} · Private</p></li>)}</ul>}
+                {(pagination.previous || pagination.next) && <nav aria-label="File pages" className="mt-4 flex gap-6">{pagination.previous && <Link className="min-h-11 underline underline-offset-4" href={pagination.previous}>Previous files</Link>}{pagination.next && <Link className="min-h-11 underline underline-offset-4" href={pagination.next}>Next files</Link>}</nav>}
+            </section>
+            {pendingCount > 0 && <section aria-labelledby="pending-files" className="mt-12 border-t border-control pt-8"><h2 id="pending-files" className="text-xl font-semibold">Pending uploads</h2><p className="mt-3 text-muted">{pendingCount} pending. Showing the latest {pending.length}. These are not usable files. Discarding a pending upload removes its received bytes.</p><ul className="mt-4 divide-y divide-control">{pending.map(ticket => <PendingUpload key={ticket.id} ticket={ticket} onSaved={saved} csrfToken={csrfToken} />)}</ul></section>}
+        </main>
+    </>;
+}
+
+MediaLibrary.layout = WorkspaceShell;

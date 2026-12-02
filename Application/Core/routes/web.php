@@ -6,6 +6,7 @@ use App\Http\Controllers\ActivateAccountController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\EndSessionController;
 use App\Http\Controllers\IdentityController;
+use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\PrivateAccountController;
 use App\Http\Controllers\ProfileController;
@@ -49,13 +50,15 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
     Route::middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class, ShareWorkspace::class])->group(function () {
         Route::get('/workspace', [WorkspaceController::class, 'index'])->name('workspace');
         Route::get('/workspace/resumes', [ResumeDraftController::class, 'index'])->name('resumes.index');
+        Route::get('/workspace/media', [MediaLibraryController::class, 'index'])->name('media.index');
+        Route::post('/media/text', [MediaLibraryController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/resumes', [ResumeDraftController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/resumes/{id}/drafts', [ResumeDraftController::class, 'variant'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'show']);
         Route::patch('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'update']);
         Route::get('/resumes/{id}/drafts/{locale}/source', [ResumeDraftController::class, 'preview']);
         Route::post('/resumes/{id}/drafts/{locale}/apply', [ResumeDraftController::class, 'apply']);
-        Route::get('/workspace/{section}', [WorkspaceController::class, 'section'])->whereIn('section', ['media', 'applications', 'projectforge'])->name('workspace.section');
+        Route::get('/workspace/{section}', [WorkspaceController::class, 'section'])->whereIn('section', ['applications', 'projectforge'])->name('workspace.section');
         Route::get('/account', [PrivateAccountController::class, 'show'])->name('account.show');
         Route::get('/account/storage-reservations', [StorageReservationController::class, 'index']);
         Route::post('/account/storage-reservations', [StorageReservationController::class, 'store'])->middleware('throttle:20,1');

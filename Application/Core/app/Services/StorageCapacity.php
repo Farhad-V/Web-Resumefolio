@@ -48,6 +48,22 @@ class StorageCapacity
     }
 
     /** @return resource */
+    public function readTemporary(string $key, string $identity)
+    {
+        $observed = $this->inspectTemporary($key);
+        abort_unless($observed['exists'] && is_string($observed['identity']) && hash_equals($identity, $observed['identity']), 409, 'Quarantined content is unavailable.');
+        $file = @fopen($this->safePath($key), 'rb');
+        abort_unless(is_resource($file), 503, 'Quarantined content cannot be read.');
+        $stat = fstat($file);
+        if (! is_array($stat) || ($stat['mode'] & 0170000) !== 0100000 || ! hash_equals($identity, hash('sha256', $stat['dev'].':'.$stat['ino'], true))) {
+            fclose($file);
+            abort(409, 'Quarantined content changed.');
+        }
+
+        return $file;
+    }
+
+    /** @return resource */
     public function createTemporary(string $key)
     {
         $path = $this->safePath($key);
