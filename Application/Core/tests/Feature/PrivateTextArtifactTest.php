@@ -57,7 +57,7 @@ class PrivateTextArtifactTest extends TestCase
         $this->assertDatabaseCount('storage_references', 1);
         $this->assertSame(hash('sha256', $body, true), DB::table('artifacts')->sole()->sha256);
         $this->get('/storage/'.$id)->assertNotFound();
-        $this->get('/media/'.$id.'/content')->assertNotFound();
+        $this->get('/media/'.$id.'/content')->assertOk()->assertContent($body);
     }
 
     public function test_invalid_binary_html_extension_and_locale_never_become_usable(): void
