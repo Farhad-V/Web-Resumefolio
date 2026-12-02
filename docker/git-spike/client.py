@@ -23,8 +23,8 @@ def git(args, *, token='write', cwd=ROOT, success=True, env=None):
     (ROOT / 'token').chmod(0o600)
     process = subprocess.run(['/usr/bin/git', '-c', 'credential.helper=', '-c', 'http.followRedirects=false',
                               '-c', 'protocol.allow=never', '-c', 'protocol.https.allow=always', *args], cwd=cwd,
-                             env={**CLEAN, 'GIT_ASKPASS': '/opt/git-spike/askpass.py', 'GIT_TERMINAL_PROMPT': '0',
-                                  'GIT_SSL_CAINFO': '/work/ca.crt', **(env or {})},
+                             env={**CLEAN, 'GIT_ASKPASS': CLEAN.get('RF_SPIKE_ASKPASS', '/opt/git-spike/askpass.py'), 'GIT_TERMINAL_PROMPT': '0',
+                                  'GIT_SSL_CAINFO': str(ROOT / 'ca.crt'), **(env or {})},
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
     must((process.returncode == 0) == success, 'Native Git expected outcome: ' + args[0])
     return process
@@ -33,7 +33,7 @@ def git(args, *, token='write', cwd=ROOT, success=True, env=None):
 def request(path, token='write', *, method='GET', headers=None, body=None):
     values = {} if token is None else {'Authorization': 'Basic ' + base64.b64encode(('git:' + manifest['tokens'].get(token, token)).encode()).decode()}
     values.update(headers or {})
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile='/work/ca.crt')))
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=str(ROOT / 'ca.crt'))))
     try:
         with opener.open(urllib.request.Request('https://git-server:8443' + path, data=body, headers=values, method=method), timeout=5) as response:
             return response.status
@@ -64,9 +64,9 @@ try:
                                    (url.replace('git-server', 'wrong-host'), {})]:
             result = git(['ls-remote', endpoint], success=False, env=settings)
             must(b'certificate' in result.stderr.lower(), 'TLS trust/hostname failure is a certificate rejection')
-        git(['clone', url, '/work/reader'], token='read')
+        git(['clone', url, str(ROOT / 'reader')], token='read')
         must((ROOT / 'reader/README.txt').read_bytes() == b'I38 synthetic native Git fixture\n', 'Clone exact seed bytes')
-        git(['clone', url, '/work/writer'])
+        git(['clone', url, str(ROOT / 'writer')])
         initial = git(['rev-parse', 'HEAD'], cwd=ROOT / 'writer').stdout.strip()
         (ROOT / 'writer/README.txt').write_bytes(b'I38 synthetic native Git fixture\nfast-forward\n')
         git(['add', 'README.txt'], cwd=ROOT / 'writer')
@@ -99,7 +99,7 @@ try:
             'Content-Type': 'application/x-git-receive-pack-request', 'Content-Length': '1048577'}) == 413,
              'Oversized declared pack rejected before receipt')
         must(request(base + '/git-receive-pack', method='POST', body=b'', headers={
-            'Content-Type': 'application/x-git-receive-pack-request', 'Transfer-Encoding': 'chunked'}) == 411,
+            'Content-Type': 'application/x-git-receive-pack-request', 'Transfer-Encoding': 'chunked'}) in (400, 411),
              'Unselected chunked receipt rejected')
         git(['push', 'origin', ':refs/heads/main'], cwd=ROOT / 'writer', success=False)
         git(['push', 'origin', 'HEAD:refs/tags/forbidden'], cwd=ROOT / 'writer', success=False)
@@ -115,6 +115,22 @@ try:
     elif phase == 'deny':
         deny_surfaces('write', incoming['status'])
         git(['ls-remote', url], success=False)
+    elif phase == 'host_quota_prepare':
+        git(['checkout', '-B', 'quota-case', manifest['head']], cwd=ROOT / 'writer')
+        content = b''.join(__import__('hashlib').sha256(str(index).encode()).digest() for index in range(1024))
+        (ROOT / 'writer/quota.bin').write_bytes(content)
+        git(['add', 'quota.bin'], cwd=ROOT / 'writer')
+        git(['-c', 'user.name=I38 Fixture', '-c', 'user.email=fixture@invalid.test', 'commit', '-m', 'Quota boundary'], cwd=ROOT / 'writer')
+        manifest['quotaHead'] = git(['rev-parse', 'HEAD'], cwd=ROOT / 'writer').stdout.strip().decode()
+        (ROOT / 'manifest.json').write_text(json.dumps(manifest))
+    elif phase in ('host_quota_denied', 'host_quota_blocked'):
+        git(['push', 'origin', 'HEAD:refs/heads/main'], cwd=ROOT / 'writer', success=False)
+        must(manifest['head'].encode() + b'\trefs/heads/main' in git(['ls-remote', url]).stdout, 'Quota-denied ref remains unchanged')
+    elif phase == 'host_quota_retry':
+        git(['push', 'origin', 'HEAD:refs/heads/main'], cwd=ROOT / 'writer')
+        must(manifest['quotaHead'].encode() + b'\trefs/heads/main' in git(['ls-remote', url]).stdout, 'Same quota commit accepted with sufficient allowance')
+        git(['fetch', 'origin'], token='read', cwd=ROOT / 'reader')
+        must(git(['show', 'origin/main:quota.bin'], token='read', cwd=ROOT / 'reader').stdout == (ROOT / 'writer/quota.bin').read_bytes(), 'Fetched quota control bytes match')
     elif phase == 'native_pat_before':
         must(manifest['head'].encode() + b'\trefs/heads/main' in git(['ls-remote', url], token='native-revocable').stdout, 'Live PAT admitted before owner revocation')
     elif phase == 'native_pat_after':

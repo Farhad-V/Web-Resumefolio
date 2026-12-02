@@ -1,0 +1,9 @@
+# Explicit supervised host verification only; ordinary Compose has no such port.
+services:
+  identity-forge:
+    networks: [forge, identity-spike, host-authority]
+    ports:
+      - "127.0.0.1:18481:8000"
+networks:
+  host-authority:
+    internal: false

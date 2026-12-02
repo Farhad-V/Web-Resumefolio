@@ -1,6 +1,7 @@
 #requires -Version 7.4
 [CmdletBinding()]
-param([string]$DockerExecutable = 'docker', [Parameter(Mandatory)][ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName)
+param([string]$DockerExecutable = 'docker', [Parameter(Mandatory)][ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName,
+    [switch]$HostNative, [string]$SshTarget, [string]$IdentityFile, [switch]$DisposableXfsVerification)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $fixtureRun = [Guid]::NewGuid().ToString()
@@ -11,6 +12,13 @@ $previousGitNetwork = $env:GIT_AUTHORITY_NETWORK
 $env:IDENTITY_FIXTURE_RUN = $fixtureRun
 $env:IDENTITY_FIXTURE_SECRET_ROOT = $privateRoot
 $composeArguments = @('compose','--project-directory',$projectRoot,'--file',(Join-Path $projectRoot 'compose.yaml'),'--file',(Join-Path $projectRoot 'compose.identity-spike.yaml'),'--project-name',$ProjectName)
+if ($HostNative) {
+    if (!$DisposableXfsVerification -or !$SshTarget -or !$IdentityFile) { throw 'Host mode needs explicit disposable scope and SSH target/key path.' }
+    if ($env:DOCKER_HOST -or $env:DOCKER_CONTEXT) { throw 'Host verification refuses Docker endpoint overrides.' }
+    $endpoint=& $DockerExecutable context inspect --format '{{.Endpoints.docker.Host}}'
+    if ($LASTEXITCODE -ne 0 -or $endpoint -notmatch '^(npipe://|unix://)') { throw 'Host verification requires the local test Docker engine.' }
+    $composeArguments += @('--file',(Join-Path $projectRoot 'compose.identity-host-native.yaml'))
+}
 function Invoke-IdentityCompose {
     & $DockerExecutable @composeArguments @args
     if ($LASTEXITCODE -ne 0) { throw 'Isolated identity fixture operation failed.' }
@@ -30,6 +38,7 @@ function Forge-Phase([string]$Phase, $Setup = $null) {
 $created = $false
 $servers = $false
 $ownedSecrets = $false
+$retainHostFixture = $false
 try {
     if (Test-Path -LiteralPath $privateRoot) { throw 'Refusing to overwrite an existing identity fixture secret directory.' }
     New-Item -ItemType Directory -Path $privateRoot | Out-Null
@@ -88,7 +97,11 @@ chmod('/tmp/native-broker-secret',0600);
     $env:GIT_AUTHORITY_NETWORK = "${ProjectName}_identity-spike"
     $authorityControl = {
         param($change)
-        if ($change.ContainsKey('native_verify')) {
+        if ($change.ContainsKey('native_uncertain')) {
+            Forge-Phase 'native_uncertain' @{run=$fixtureRun;beforeBytes=$change['beforeBytes']}
+        } elseif ($change.ContainsKey('native_receipt')) {
+            Forge-Phase 'native_receipt' @{run=$fixtureRun;receipt=$change['receipt'];bytes=$change['bytes']}
+        } elseif ($change.ContainsKey('native_verify')) {
             Forge-Phase 'native_verify' @{run=$fixtureRun;bytes=$change['bytes'];operations=$change['operations']}
         } elseif ($change.ContainsKey('quota_state')) {
             Forge-Phase 'quota_verify' @{run=$fixtureRun;state=$change['quota_state'];bytes=$change['bytes']}
@@ -111,11 +124,22 @@ chmod('/tmp/native-broker-secret',0600);
             Write-Output "Forge authority control passed: $($controlSummary.checks) checks."
         }
     }
-    Forge-Phase 'native_setup'
-    $exported = @{run=$fixtureRun;phase='native_export'} | ConvertTo-Json -Compress | & $DockerExecutable @composeArguments exec -T identity-forge app-entrypoint identity-fixture
-    if ($LASTEXITCODE -ne 0) { throw 'Native broker fixture export failed.' }
-    $nativeSetup = ($exported -join "`n") | ConvertFrom-Json -AsHashtable
-    & (Join-Path $PSScriptRoot 'check-git-spike.ps1') -DockerExecutable $DockerExecutable -ProjectName $ProjectName -AuthoritySetup $nativeSetup -AuthorityControl $authorityControl -NativeMode
+    if ($HostNative) {
+        $setupAuthority = {
+            param($store)
+            Forge-Phase 'native_setup' @{run=$fixtureRun;host=$store} | Out-Host
+            $exported = @{run=$fixtureRun;phase='native_export'} | ConvertTo-Json -Compress | & $DockerExecutable @composeArguments exec -T identity-forge app-entrypoint identity-fixture
+            if ($LASTEXITCODE -ne 0) { throw 'Host native broker fixture export failed.' }
+            return (($exported -join "`n") | ConvertFrom-Json -AsHashtable)
+        }
+        & (Join-Path $PSScriptRoot 'check-host-https.ps1') -SshTarget $SshTarget -IdentityFile $IdentityFile -DisposableXfsVerification -SetupAuthority $setupAuthority -AuthorityControl $authorityControl
+    } else {
+        Forge-Phase 'native_setup'
+        $exported = @{run=$fixtureRun;phase='native_export'} | ConvertTo-Json -Compress | & $DockerExecutable @composeArguments exec -T identity-forge app-entrypoint identity-fixture
+        if ($LASTEXITCODE -ne 0) { throw 'Native broker fixture export failed.' }
+        $nativeSetup = ($exported -join "`n") | ConvertFrom-Json -AsHashtable
+        & (Join-Path $PSScriptRoot 'check-git-spike.ps1') -DockerExecutable $DockerExecutable -ProjectName $ProjectName -AuthoritySetup $nativeSetup -AuthorityControl $authorityControl -NativeMode
+    }
     Core-Fixture 'reset_limits' | Out-Null
     Forge-Phase 'reset_limits'
     & (Join-Path $PSScriptRoot 'check-git-spike.ps1') -DockerExecutable $DockerExecutable -ProjectName $ProjectName -AuthoritySetup $gitSetup -AuthorityControl $authorityControl
@@ -149,7 +173,11 @@ chmod('/tmp/native-broker-secret',0600);
     Invoke-IdentityCompose stop identity-core | Out-Null
     Forge-Phase 'unavailable'
     Write-Output 'Real isolated Core/Forge identity journey passed; native Git remains disabled and G2 remains pending.'
+} catch {
+    $retainHostFixture = $_.Exception.Data.Contains('RetainHostFixture')
+    throw
 } finally {
+    if ($retainHostFixture) { throw 'Host quiescence unconfirmed: preserve the attributed identity containers, SQL context and private fixture keys for inspection.' }
     $cleanupFailed = $false
     if ($servers) {
         try { Forge-Phase 'cleanup' } catch { $cleanupFailed = $true; Write-Warning 'Forge fixture cleanup needs reconciliation.' }
