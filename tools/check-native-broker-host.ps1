@@ -6,6 +6,7 @@ param(
  [Parameter(Mandatory)][string]$IdentityFile,
  [ValidateRange(1,65535)][int]$Port=22,
  [switch]$CrashAfterClose,
+ [switch]$RetainedArtifacts,
  [ValidateSet('none','pre-ref','post-ref','hook-denied')][string]$RecoveryScenario='none',
  [switch]$BackupRestoreRehearsal,
  [switch]$RestartTestDatabase,
@@ -13,6 +14,7 @@ param(
 )
 if (!$DisposableXfsVerification) { throw 'Explicitly opt in to disposable writes on the identified provisioned XFS volume.' }
 if ($CrashAfterClose -and $RecoveryScenario -ne 'none') { throw 'Select exactly one process-loss scenario.' }
+if ($RetainedArtifacts -and $RecoveryScenario -ne 'pre-ref') { throw 'Retained artifact check requires pre-ref interruption.' }
 if ($BackupRestoreRehearsal -and ($RecoveryScenario -ne 'post-ref' -or $CrashAfterClose)) { throw 'The backup rehearsal requires the post-ref uncertain fixture.' }
 if ($RestartTestDatabase -and !$BackupRestoreRehearsal) { throw 'Test database restart requires an isolated backup rehearsal.' }
 if ($env:DOCKER_HOST -or $env:DOCKER_CONTEXT) { throw 'Docker endpoint overrides are not supported.' }
@@ -44,7 +46,7 @@ function Sql-Phase($action,$data=@{}) {
 $hostCreated=$false; $sqlAttempted=$false
 try {
  $sources=@{}
- foreach ($name in @('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','recovery_audit.py')) { $sources[$name]=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root "docker/host-storage/$name"))) }
+ foreach ($name in @('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','recovery_audit.py','projectforge-native.apparmor')) { $sources[$name]=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root "docker/host-storage/$name"))) }
  $sources['pre-receive']=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root 'docker/host-storage/hooks/pre-receive')))
  $sources['pre-receive.py']=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root 'docker/host-storage/hooks/pre-receive.py')))
  $before=Host-Phase setup @{sources=$sources}; $hostCreated=$true
@@ -81,7 +83,7 @@ try {
    if (!$proof.backupRehearsalPassed -or $proof.admissionReady) { throw 'Isolated restore diagnostics failed.' }
    Write-Output "Isolated restore passed: SQL rows/global charge retained; native fsck passed; source bytes $($proof.sourceAllocatedBytes); restored bytes $($proof.restoredAllocatedBytes); lost journal/epoch/pin/corruption denied; test database restarted: $RestartTestDatabase. Live host reboot remains unverified."
   }
-  $actual=Host-Phase reconcile
+  $actual=Host-Phase reconcile @{retainedArtifacts=[bool]$RetainedArtifacts}
  } elseif ($CrashAfterClose) {
   $crash=Host-Phase execute-crash @{key=$ticket.key;ticket=$ticket.ticket}
   if (!$crash.crashObserved) { throw 'Broker process-loss barrier was not reached' }

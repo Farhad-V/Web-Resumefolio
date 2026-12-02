@@ -21,6 +21,9 @@ import uuid
 
 MAX_REPOSITORY = 512 * 1024**2
 MAX_BODY = 64 * 1024**2
+MAX_JOURNAL_RECORDS = 1000
+MAX_JOURNAL_RECORD_BYTES = 16384
+MAX_REPOSITORY_INODES = 100000
 TICKET_FIELDS = {'v','kind','operationId','repositoryId','filesystemUuid','epoch','projectId',
                  'beforeBytes','growthBytes','expiresAt','nonce'}
 
@@ -68,7 +71,8 @@ def verify(envelope, key, now):
             and 1024<=ticket['growthBytes']<=MAX_REPOSITORY
             and (ticket['beforeBytes']+ticket['growthBytes'])<=MAX_REPOSITORY
             and ticket['beforeBytes']%1024==0 and ticket['growthBytes']%1024==0,'Unbounded allocation')
-    require(now<ticket['expiresAt']<=now+120,'Admission deadline expired or clock differs')
+    require(now<ticket['expiresAt']<=now+120,
+            'Admission deadline expired or clock differs (remaining seconds: '+str(ticket['expiresAt']-now)+')')
     require(isinstance(ticket['nonce'],str) and re.fullmatch('[a-f0-9]{64}',ticket['nonce']),'Invalid nonce')
     return ticket,hashlib.sha256(raw).hexdigest()
 
@@ -93,13 +97,18 @@ class Journal:
             except BlockingIOError as error: raise Denied('Native owner or launch client still holds the fence') from error
             yield lock.fileno()
     def records(self):
-        for path in self.path.glob('*.json'):
-            yield parse(path.read_bytes())
+        for count,path in enumerate(self.path.glob('*.json'),1):
+            require(count<=MAX_JOURNAL_RECORDS,'Journal inventory capacity exceeded')
+            yield self.read_record(path)
+    def read_record(self,path):
+        with path.open('rb') as stream: raw=stream.read(MAX_JOURNAL_RECORD_BYTES+1)
+        require(len(raw)<=MAX_JOURNAL_RECORD_BYTES,'Journal record size exceeded')
+        return parse(raw)
     def load(self,operation):
         require(canonical_uuid(operation),'Invalid operation')
         path=self.path/(operation+'.json')
         require(path.is_file(),'Unknown operation')
-        row=parse(path.read_bytes())
+        row=self.read_record(path)
         require(row['operationId']==operation,'Journal identity differs')
         return row
     @contextlib.contextmanager
@@ -111,11 +120,13 @@ class Journal:
     def save(self, row):
         with self.gate_lock(row['operationId']): self.save_locked(row)
     def save_locked(self,row):
+        raw=json.dumps(row,separators=(',',':')).encode()
+        require(len(raw)<=MAX_JOURNAL_RECORD_BYTES,'Journal record size exceeded')
         final=self.path/(row['operationId']+'.json')
         fd, temporary=tempfile.mkstemp(prefix='.intent-',dir=self.path)
         try:
             with os.fdopen(fd,'wb') as output:
-                output.write(json.dumps(row,separators=(',',':')).encode()); output.flush(); os.fsync(output.fileno())
+                output.write(raw); output.flush(); os.fsync(output.fileno())
             os.replace(temporary,final)
             directory=os.open(self.path,os.O_DIRECTORY)
             try: os.fsync(directory)
@@ -131,15 +142,20 @@ class Broker:
         ticket,digest=verify(envelope,self.key,int(self.clock()))
         before_ref,target=receive_ref(body)
         with self.journal.lock(ticket['repositoryId']) as lockfd:
-            rows=list(self.journal.records())
-            require(not any(row['operationId']==ticket['operationId'] for row in rows),'Operation is consumed; inspect instead of replaying')
-            require(not any(row['repositoryId']==ticket['repositoryId'] and row['phase']!='closed' for row in rows),'Repository has unresolved native ownership')
-            self.backend.verify(ticket)
-            require(self.backend.usage(ticket)==ticket['beforeBytes'],'Allocated baseline drift')
-            require(self.backend.main_ref(ticket)==before_ref,'Native ref baseline drift')
-            row={**ticket,'ticketDigest':digest,'phase':'intent','bootId':self.backend.boot_id(),
-                 'launchFenceVersion':1,'refBefore':before_ref,'refTarget':target}
-            self.journal.save(row)  # Durable before quota or native side effects.
+            # Serialize only inventory admission/intent persistence across repos.
+            # Existing receipts and reconciliation remain usable at the limit.
+            with self.journal.gate_lock('admission'):
+                rows=list(self.journal.records())
+                require(not any(row['operationId']==ticket['operationId'] for row in rows),'Operation is consumed; inspect instead of replaying')
+                require(len(rows)<MAX_JOURNAL_RECORDS,'Journal admission capacity reached; preserve records and review capacity')
+                require(not any(row['repositoryId']==ticket['repositoryId'] and row['phase']!='closed' for row in rows),'Repository has unresolved native ownership')
+                self.backend.verify(ticket)
+                self.backend.receive_ready(ticket)
+                require(self.backend.usage(ticket)==ticket['beforeBytes'],'Allocated baseline drift')
+                require(self.backend.main_ref(ticket)==before_ref,'Native ref baseline drift')
+                row={**ticket,'ticketDigest':digest,'phase':'intent','bootId':self.backend.boot_id(),
+                     'launchFenceVersion':1,'refBefore':before_ref,'refTarget':target}
+                self.journal.save(row)  # Durable before quota or native side effects.
             result=None
             try:
                 ceiling=ticket['beforeBytes']+ticket['growthBytes']
@@ -241,6 +257,7 @@ class XfsBackend:
         path=self.store(ticket)
         require(path.lstat().st_uid==10003,'Wrong native owner')
         self.project_tree(path,ticket['projectId'])
+        self.verify_inode_limit(ticket)
         helper=private_file(Path(__file__).with_name('launch_fence.py'))
         require(hashlib.sha256(helper.read_bytes()).hexdigest()==self.config['fenceSha256'],'Launch fence helper differs')
         gate=private_file(Path(__file__).with_name('native_gate.py'))
@@ -260,7 +277,7 @@ class XfsBackend:
         def observe(fd,is_directory):
             nonlocal count
             count+=1
-            require(count<=100000,'Native metadata scan bound exceeded')
+            require(count<=MAX_REPOSITORY_INODES,'Native metadata scan bound exceeded')
             require(os.fstat(fd).st_dev==expected_device,'Repository crosses a filesystem boundary')
             attributes=bytearray(28)
             fcntl.ioctl(fd,0x801c581f,attributes,True)
@@ -275,11 +292,23 @@ class XfsBackend:
                 fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=rootfd)
                 try: observe(fd,False)
                 finally: os.close(fd)
+    def receive_ready(self,ticket):
+        path=self.store(ticket)
+        # A measured, closed accounting operation is not a repository repair.
+        # Keep ambiguous bytes and deny a new writer until reviewed remediation.
+        require(not any(path.rglob('*.lock')) and not any((path/'objects').glob('incoming-*')),
+                'Retained lock or quarantine requires reviewed repair')
     def quota(self,ticket):
         text=self.command(['/usr/sbin/xfs_quota','-x','-c',f'quota -p -b -v {ticket["projectId"]}',self.mount])
         rows=[line.split() for line in text.splitlines() if line.startswith('/') and line.split()[-1]==self.mount]
         require(len(rows)==1,'Project quota observation failed')
         return rows[0]
+    def verify_inode_limit(self,ticket):
+        text=self.command(['/usr/sbin/xfs_quota','-x','-c',f'quota -p -i -v {ticket["projectId"]}',self.mount])
+        rows=[line.split() for line in text.splitlines() if line.startswith('/') and line.split()[-1]==self.mount]
+        require(len(rows)==1,'Project inode observation failed')
+        used,hard=int(rows[0][1].rstrip('*')),int(rows[0][3])
+        require(0<hard<=MAX_REPOSITORY_INODES and used<=hard,'Required bounded inode quota missing or exceeded')
     def usage(self,ticket): return int(self.quota(ticket)[1].rstrip('*'))*1024
     def hard_limit(self,ticket): return int(self.quota(ticket)[3])*1024
     def limit(self,ticket,amount):
@@ -349,7 +378,7 @@ class XfsBackend:
         properties=[gate,'Restart=no','TimeoutStartSec=10','ExitType=cgroup','KillMode=control-group','RuntimeMaxSec=30','TimeoutStopSec=5',
                     'MemoryMax=268435456','TasksMax=32','LimitNOFILE=64','NoNewPrivileges=yes','CapabilityBoundingSet=',
                     'SystemCallFilter=~ioctl','SystemCallErrorNumber=EPERM','ProtectSystem=strict','ProtectHome=yes',
-                    'PrivateDevices=yes','RestrictAddressFamilies=AF_UNIX',
+                    'PrivateDevices=yes','RestrictAddressFamilies=AF_UNIX','AppArmorProfile=projectforge-native-peer-isolation',
                     'InaccessiblePaths=/tmp /var/tmp /dev/shm /var/www /var/lib/mysql /etc/ssl/private '+self.config['journal'],
                     'TemporaryFileSystem='+str(path.parent)+':ro','BindPaths='+str(path),
                     'ReadWritePaths='+str(path),'WorkingDirectory='+str(path)]

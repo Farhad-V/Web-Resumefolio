@@ -166,7 +166,7 @@ class NativeRecoveryTests(unittest.TestCase):
   directory=Path(self.tmp.name)/'namespace/repo'; directory.mkdir(parents=True)
   hook=Path(self.tmp.name)/'hooks'; hook.mkdir(); (hook/'pre-receive').touch()
   status='CapEff:\t0000000000000000\nNoNewPrivs:\t1\nSeccomp:\t2\n'
-  with patch.object(worker.os,'geteuid',return_value=10003),patch.object(Path,'read_text',return_value=status), \
+  with patch.object(worker.os,'geteuid',return_value=10003),patch.object(Path,'read_text',return_value=status), patch.object(worker,'verify_peer_policy'), \
        patch.object(Path,'cwd',return_value=directory),patch.object(Path,'lstat',return_value=types.SimpleNamespace(st_mode=stat.S_IFREG|0o755,st_uid=0)), \
        patch.object(worker.os,'access',return_value=False),patch.object(worker.os,'open') as opened:
    with self.assertRaisesRegex(ValueError,'cannot execute'): worker.verify(str(hook),str(directory))

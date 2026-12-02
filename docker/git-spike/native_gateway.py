@@ -44,6 +44,7 @@ class TransportBackend:
             raise Denied('Fixture binding differs')
 
     def usage(self, _): return observation()['allocatedBytes']
+    def receive_ready(self, _): observation()  # Fixture requires confirmed cleanup; host policy is separate.
     def main_ref(self, _): return observation()['mainRef']
     def boot_id(self): return 'transport-fixture-boot'
     def limit(self, _, value): self.ceiling = value

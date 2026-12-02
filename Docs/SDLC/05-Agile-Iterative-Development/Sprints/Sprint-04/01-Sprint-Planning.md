@@ -4,7 +4,11 @@ Goal: bounded storage admission and evidence for the future ProjectForge trust b
 
 | Item | Status | Completion evidence |
 | --- | --- | --- |
-| [#41](https://github.com/Farhad-V/Web-Resumefolio/issues/41) Storage reservations and bounded Git/media admission | In progress: scoped T01–T03 deliveries merged | [Reservation evidence](Evidence/I41-T01.md), [receiving/process limits](Evidence/I41-T02.md), [Core reconciliation](Evidence/I41-T03.md); native Git remains gated by #38/#39/#20; G2/G5 and production capacity remain unaccepted |
-| [#38](https://github.com/Farhad-V/Web-Resumefolio/issues/38) ProjectForge SSO/native Git security spike | In progress: T02c merged in PR #78; T02d native race/isolation candidate | [Current authority](Evidence/I38-T02c.md), [race/isolation/recovery and in-flight revocation finding](Evidence/I38-T02d.md); G2, production accounting/isolation and running-operation policy disposition remain pending |
+| [#41](https://github.com/Farhad-V/Web-Resumefolio/issues/41) Storage reservations and bounded Git/media admission | T01–T03 implemented; final acceptance candidate | [Final admission/reconciliation evidence](Evidence/S04-Final-Acceptance.md), including inode/journal bounds and retained-state denial; exact merged closure recorded on #41 |
+| [#38](https://github.com/Farhad-V/Web-Resumefolio/issues/38) ProjectForge SSO/native Git security spike | T01–T03 implemented; final G2 acceptance candidate | [Final peer-isolation correction and G2 evidence](Evidence/S04-Final-Acceptance.md); exact merged closure recorded on #38 |
 
-Core and Forge remain independent stores. This Sprint's status does not authorize production writes, capacity increases or deployment. Review and Retrospective have not been held.
+Core and Forge remain independent stores. [Engineering review](02-Sprint-Review.md)
+and [retrospective](03-Sprint-Retrospective.md) record the completed foundation and
+the scope of its evidence. PR review/CI and issue closure are the final acceptance
+record. Production integration remains #39/#20; G5 remains a release gate. No
+capacity increase or deployment is authorized by this Sprint record.

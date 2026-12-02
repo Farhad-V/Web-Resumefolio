@@ -31,7 +31,7 @@ function Observe { return (Host-Call 'host_http_fixture.py' 'observe') }
 $created=$false; $httpAttempted=$false; $tunnel=$null; $safe=$true
 try {
  $sources=@{}
- foreach ($name in @('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','recovery_audit.py')) {
+ foreach ($name in @('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','recovery_audit.py','projectforge-native.apparmor')) {
   $sources[$name]=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root "docker/host-storage/$name")))
  }
  foreach ($name in @('pre-receive','pre-receive.py')) { $sources[$name]=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $root "docker/host-storage/hooks/$name"))) }

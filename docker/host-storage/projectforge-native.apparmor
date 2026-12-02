@@ -1,0 +1,10 @@
+# Additional peer-process boundary; filesystem/capability/resource isolation is
+# still supplied by the fixed systemd launcher. No profile transitions allowed.
+profile projectforge-native-peer-isolation flags=(attach_disconnected) {
+  file,
+  network,
+  capability,
+  signal,
+  ptrace (readby, tracedby) peer=unconfined,
+  deny ptrace (read, trace),
+}

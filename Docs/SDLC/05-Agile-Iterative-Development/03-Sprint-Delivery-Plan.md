@@ -196,7 +196,9 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 ## Sprint 04: Bounded admission and proven identity/native Git boundary
 
-**Status:** proposed; all implementation checks not executed. Candidate slices are defined below; refine exact fixtures, steps and calibrated scope before starting this group.
+**Status:** implementation and engineering verification complete; final PR review,
+CI and merged closure recorded on #38/#41. See the [Sprint review](Sprints/Sprint-04/02-Sprint-Review.md)
+and [final evidence](Sprints/Sprint-04/Evidence/S04-Final-Acceptance.md).
 
 **Entry:** [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2), [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37), [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10) supply the required accepted dependency evidence.
 
@@ -206,11 +208,12 @@ The numeric Development order shown on the GitHub Sprint Backlog (when present) 
 
 ### Development order 10: PBI-034 / #41
 
-**Current assessment (2026-12-01):** Core T01–T03 slices and bounded native ledger/
-broker work are merged; actual host persistence evidence is merged in PR #85 with
-passing post-merge CI. Package acceptance remains pending for runtime/proxy and
-combined-capacity validation, inode/journal policy and retained-lock/quarantine
-handling. Current SRS/RTM withdrawals supersede frozen baseline gate wording.
+**Current assessment (2026-12-02):** Core/Forge bounded admission and reconciliation
+are implemented. Final evidence adds enforced peer isolation, kernel inode-policy
+readback, bounded journal admission and retained-lock/quarantine preservation and
+new-writer denial. Production integration remains #20/#39; G5 remains a release
+gate against the eventual consuming workflows. Those requirements remain open and
+are not claims of unfinished consumers being implemented by this foundation.
 
 **Proposed group:** Sprint 04. **Owner:** Farhad. **Prerequisites:** [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2), [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37).
 
@@ -218,22 +221,21 @@ handling. Current SRS/RTM withdrawals supersede frozen baseline gate wording.
 
 **Implementation/checklist slices:**
 
-- [ ] **I41-T01: Implement atomic reservations.** Deliver: Persist selected file/user/global quotas, temporary/quarantine accounting and disk reserve under concurrent admission. Acceptance/verification: Boundary and concurrent requests cannot over-admit; failed work releases only its attributable unprotected reservation.
-- [ ] **I41-T02: Bound expensive work.** Deliver: Apply selected Git/media process, request and resource limits at receiving boundaries. Acceptance/verification: Exhaustion is denied safely with no committed data loss or bypass through another entry.
-- [ ] **I41-T03: Prove reconciliation.** Deliver: Reconcile interrupted reservations and protected references. Acceptance/verification: Retries/crashes do not double-count or delete retained bytes; recorded measurements distinguish assumptions from observed limits.
+- [x] **I41-T01: Implement atomic reservations.** Deliver: Persist selected file/user/global quotas, temporary/quarantine accounting and disk reserve under concurrent admission. Acceptance/verification: Boundary and concurrent requests cannot over-admit; failed work releases only its attributable unprotected reservation.
+- [x] **I41-T02: Bound expensive work.** Deliver: Apply selected Git/media process, request and resource limits at receiving boundaries. Acceptance/verification: Exhaustion is denied safely with no committed data loss or bypass through another entry.
+- [x] **I41-T03: Prove reconciliation.** Deliver: Reconcile interrupted reservations and protected references. Acceptance/verification: Retries/crashes do not double-count or delete retained bytes; recorded measurements distinguish assumptions from observed limits.
 
-**Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
+**Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. Checked items link to the final Sprint evidence; exact package closure is recorded on GitHub.
 
 <a id="issue-38"></a>
 
 ### Development order 11: PBI-031 / #38
 
-**Next executable slice:** I38-T02 — complete the isolated HTTPS Smart HTTP/PAT
-client matrix against the current native broker: clone/fetch/push allowed paths,
-read-only and wrong/revoked credential denial, ref restrictions, anonymous/dumb
-HTTP denial and request/resource exhaustion. Record the exact revision/configuration
-and real client results for I38-T03/G2; keep public Git disabled until acceptance.
-Both parent cards remain Sprint 04 / In Progress.
+**Current assessment:** the isolated HTTPS/native client matrix passes. The final
+same-UID procfs negative check reproduced a bypass, which the required enforced
+AppArmor policy corrects. G2 is assessed on that tested configuration; preserve its
+runtime policy in later integration. Exact review/merge/CI and card closure are on
+#38. Public Git remains disabled pending the production integration stories.
 
 **Proposed group:** Sprint 04. **Owner:** Farhad. **Prerequisites:** [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2), [#37](https://github.com/Farhad-V/Web-Resumefolio/issues/37), [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10).
 
@@ -241,11 +243,11 @@ Both parent cards remain Sprint 04 / In Progress.
 
 **Implementation/checklist slices:**
 
-- [ ] **I38-T01: Prove independent identity seam.** Deliver: Build a bounded synthetic Core/Forge SSO/status/API spike under selected issuer/audience/PKCE/current-status contracts. Acceptance/verification: Wrong/reused/expired identity, missing scope, revoked entitlement and unavailable status fail closed.
-- [ ] **I38-T02: Prove real native Git.** Deliver: Exercise actual HTTPS Smart HTTP/PAT clone/fetch/push against private test repositories. Acceptance/verification: Verify read/write separation, ref restrictions, no anonymous/dumb HTTP and denied non-fast-forward/deletion cases.
-- [ ] **I38-T03: Record G2 disposition.** Deliver: Capture exact configuration, commands, allowed/denied evidence and compatibility findings. Acceptance/verification: Dependent Forge enablement is blocked until mandatory G2 is satisfied; a mock cannot pass this gate.
+- [x] **I38-T01: Prove independent identity seam.** Deliver: Build a bounded synthetic Core/Forge SSO/status/API spike under selected issuer/audience/PKCE/current-status contracts. Acceptance/verification: Wrong/reused/expired identity, missing scope, revoked entitlement and unavailable status fail closed.
+- [x] **I38-T02: Prove real native Git.** Deliver: Exercise actual HTTPS Smart HTTP/PAT clone/fetch/push against private test repositories. Acceptance/verification: Verify read/write separation, ref restrictions, no anonymous/dumb HTTP and denied non-fast-forward/deletion cases.
+- [x] **I38-T03: Record G2 disposition.** Deliver: Capture exact configuration, commands, allowed/denied evidence and compatibility findings. Acceptance/verification: Dependent Forge enablement is blocked until mandatory G2 is satisfied; a mock cannot pass this gate.
 
-**Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
+**Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. Checked items link to the final Sprint evidence; exact package closure is recorded on GitHub.
 
 <a id="sprint-05"></a>
 
