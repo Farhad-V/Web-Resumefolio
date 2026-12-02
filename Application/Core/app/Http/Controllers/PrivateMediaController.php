@@ -30,7 +30,7 @@ class PrivateMediaController extends Controller
         $etag = '"'.bin2hex($artifact->sha256).'"';
         $fallback = preg_replace('/[^\x20-\x7e]|[%\\\\\/]/', '_', $artifact->name);
         $headers = ['Content-Type' => $artifact->detected_mime === 'text/plain' ? 'text/plain; charset=UTF-8' : $artifact->detected_mime,
-            'Content-Disposition' => HeaderUtils::makeDisposition($request->query('download') === '1' ? 'attachment' : 'inline', $artifact->name, $fallback),
+            'Content-Disposition' => HeaderUtils::makeDisposition($artifact->detected_mime === 'application/pdf' || $request->query('download') === '1' ? 'attachment' : 'inline', $artifact->name, $fallback),
             'Content-Length' => (string) $size, 'Accept-Ranges' => 'bytes', 'ETag' => $etag, 'Content-Security-Policy' => "default-src 'none'; sandbox"];
         if ($request->isMethod('HEAD')) {
             return response('', 200, $headers);

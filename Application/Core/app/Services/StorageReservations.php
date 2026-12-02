@@ -16,6 +16,7 @@ use stdClass;
 class StorageReservations
 {
     use AdmitsImages;
+    use AdmitsPdfs;
     use ReconcilesStorage;
     use RetiresArtifacts;
 

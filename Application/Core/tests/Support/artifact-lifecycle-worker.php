@@ -24,9 +24,13 @@ echo "ready\n";
 fflush(STDOUT);
 fgets(STDIN);
 try {
-    if ($input['action'] === 'stage') {
-        $slot = app(StorageCapacity::class)->acquireImageProcessor();
-        $service->beginImage($owner, $context, $input['source'], $input['sourceVersion'], 'interrupted.png', null);
+    if (in_array($input['action'], ['stage', 'pdf-stage'], true)) {
+        $slot = $input['action'] === 'stage' ? app(StorageCapacity::class)->acquireImageProcessor() : app(StorageCapacity::class)->acquirePdfProcessor();
+        if ($input['action'] === 'stage') {
+            $service->beginImage($owner, $context, $input['source'], $input['sourceVersion'], 'interrupted.png', null);
+        } else {
+            $service->beginPdf($owner, $context, $input['source'], $input['sourceVersion'], 'interrupted.pdf', null);
+        }
         echo "crash-point\n";
         fflush(STDOUT);
         fgets(STDIN);

@@ -16,6 +16,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\AuthenticatesAccounts;
+use Tests\Support\PdfFixture;
 use Tests\TestCase;
 
 // Real commits and separate processes: transaction-wrapped fixtures cannot prove this boundary.
@@ -38,6 +39,11 @@ class ArtifactRetirementDurabilityTest extends TestCase
         $this->exercise('race');
     }
 
+    public function test_pdf_stage_is_committed_and_a_killed_parent_can_be_retired_without_restarting_validation(): void
+    {
+        $this->exercise('pdf-stage');
+    }
+
     private function exercise(string $action): void
     {
         $this->assertSame('resumefolio_core_test', DB::selectOne('SELECT DATABASE() AS name')->name);
@@ -58,6 +64,9 @@ class ArtifactRetirementDurabilityTest extends TestCase
         $disk->put($unrelated, 'Retain unrelated bytes');
         try {
             $body = 'Crash fixture bytes';
+            if ($action === 'pdf-stage') {
+                $body = PdfFixture::body();
+            }
             if ($action === 'stage') {
                 $image = imagecreatetruecolor(8, 5);
                 ob_start();
@@ -65,7 +74,7 @@ class ArtifactRetirementDurabilityTest extends TestCase
                 $body = ob_get_clean();
                 imagedestroy($image);
             }
-            $source = $service->reserve($owner, $context, (string) Uuid::uuid7(), $action === 'stage' ? 'image' : 'text', strlen($body));
+            $source = $service->reserve($owner, $context, (string) Uuid::uuid7(), $action === 'pdf-stage' ? 'pdf' : ($action === 'stage' ? 'image' : 'text'), strlen($body));
             $sourceId = (string) Uuid::fromBytes($source->id);
             $input = fopen('php://memory', 'w+b');
             fwrite($input, $body);
@@ -73,7 +82,7 @@ class ArtifactRetirementDurabilityTest extends TestCase
             $source = app(StorageContentReceiver::class)->receive($owner, $context, $sourceId, $input, strlen($body));
             fclose($input);
             $artifactId = null;
-            if ($action !== 'stage') {
+            if (! in_array($action, ['stage', 'pdf-stage'], true)) {
                 $artifactId = $service->admitText($owner, $context, $sourceId, $source->version, 'crash-fixture.txt', null)['artifact']['id'];
             }
             $profile = Profile::query()->where('owner_id', $owner->id)->sole();
@@ -129,7 +138,7 @@ class ArtifactRetirementDurabilityTest extends TestCase
                     } catch (HttpException $exception) {
                         $this->assertSame(429, $exception->getStatusCode());
                     }
-                    $this->assertSame('preparing', DB::table('image_admissions')->where('owner_id', $owner->id)->sole()->state);
+                    $this->assertSame('preparing', DB::table($action === 'pdf-stage' ? 'pdf_admissions' : 'image_admissions')->where('owner_id', $owner->id)->sole()->state);
                 }
                 $process->signal(9);
                 $process->wait();
@@ -161,6 +170,7 @@ class ArtifactRetirementDurabilityTest extends TestCase
                 DB::table('resume_drafts')->where('owner_id', $owner->id)->delete();
                 DB::table('resumes')->where('owner_id', $owner->id)->delete();
                 DB::table('storage_references')->where('owner_id', $owner->id)->delete();
+                DB::table('pdf_admissions')->where('owner_id', $owner->id)->delete();
                 DB::table('image_admissions')->where('owner_id', $owner->id)->delete();
                 DB::table('artifacts')->where('owner_id', $owner->id)->delete();
                 DB::table('storage_reservations')->where('owner_id', $owner->id)->delete();
