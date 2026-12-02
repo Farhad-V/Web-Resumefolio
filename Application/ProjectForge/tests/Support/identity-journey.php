@@ -2,6 +2,7 @@
 
 use App\Models\IdentityActor;
 use App\Services\GitAuthority;
+use App\Services\GitNativeAdmission;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Contracts\Console\Kernel;
@@ -214,15 +215,31 @@ try {
         must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Browser logout before native PAT journey');
     } elseif ($phase === 'native_setup') {
         $repository = Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes();
+        $host = $input['host'] ?? null;
+        if ($host !== null) {
+            must(($host['filesystemUuid'] ?? null) === 'e80ea97a-36a7-4111-894b-f57e97e2eb63' && ($host['projectId'] ?? null) === 900061
+                && Uuid::isValid($host['epoch'] ?? ''), 'Explicit disposable host store identity');
+        }
         must(config('git_broker.enabled') && strlen(config('git_broker.signing_key')) === 64, 'Native fixture key configured');
         must(! DB::table('git_storage_accounts')->where('repository_id', $repository)->exists(), 'Native fixture starts without a ledger account');
         DB::table('git_native_stores')->insert(['repository_id' => $repository,
-            'filesystem_uuid' => Uuid::fromString('11111111-1111-4111-8111-111111111141')->getBytes(),
-            'epoch' => Uuid::fromString('22222222-2222-4222-8222-222222222241')->getBytes(), 'project_id' => 900041, 'enabled' => true]);
+            'filesystem_uuid' => Uuid::fromString($host['filesystemUuid'] ?? '11111111-1111-4111-8111-111111111141')->getBytes(),
+            'epoch' => Uuid::fromString($host['epoch'] ?? '22222222-2222-4222-8222-222222222241')->getBytes(), 'project_id' => $host['projectId'] ?? 900041, 'enabled' => true]);
     } elseif ($phase === 'native_export') {
         echo json_encode(['tokens' => $context['git']['tokens'], 'ledgerSecret' => config('git_storage.service_secret'),
             'nativeKey' => config('git_broker.signing_key')], JSON_THROW_ON_ERROR);
         exit;
+    } elseif ($phase === 'native_uncertain') {
+        $repository = Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes();
+        $account = DB::table('git_storage_accounts')->where('repository_id', $repository)->sole();
+        $global = DB::table('git_storage_global')->where('id', 1)->sole();
+        must(DB::table('git_storage_operations')->where('repository_id', $repository)->where('state', 'uncertain')->count() === 1, 'Kernel denial remains uncertain');
+        must((int) $account->reserved_bytes === 1024 && (int) $global->reserved_bytes === 1024, 'Denied native reservation remains charged');
+        must((int) $account->used_bytes === $input['beforeBytes'], 'Uncertainty does not replace the previous measured charge');
+    } elseif ($phase === 'native_receipt') {
+        $result = app(GitNativeAdmission::class)->finish($input['receipt']);
+        must($result['state'] === 'settled', 'Scoped host reconciliation receipt authenticated');
+        must((int) DB::table('git_storage_accounts')->where('repository_id', Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes())->value('used_bytes') === $input['bytes'], 'Reconciled allocation matches host');
     } elseif ($phase === 'native_verify') {
         $repository = Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes();
         DB::transaction(function () use ($repository, $input) {
