@@ -63,7 +63,7 @@ function Editor({ draft, media }: { draft: Draft; media: Media }) {
                                 <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-40" disabled={index === 0} onClick={() => moveFile(index, -1)} aria-label={`Move selected file ${index + 1} up`}>Move up</button>
                                 <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-40" disabled={index === form.data.selectedArtifactIds.length - 1} onClick={() => moveFile(index, 1)} aria-label={`Move selected file ${index + 1} down`}>Move down</button>
                                 <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => form.setData('selectedArtifactIds', form.data.selectedArtifactIds.filter(value => value !== id))} aria-label={`Remove selected file ${index + 1}`}>Remove</button>
-                                {draft.selectedArtifactIds?.includes(id) && file?.state === 'usable' && <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/media/${id}/content`} target="_blank" rel="noopener noreferrer">Open saved file</a>}
+                                {draft.selectedArtifactIds?.includes(id) && file?.state === 'usable' && <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/media/${id}/content`} target="_blank" rel="noopener noreferrer">{file.detectedMime === 'application/pdf' ? 'Download saved PDF' : 'Open saved file'}</a>}
                             </div>
                         </li>;
                     })}</ol>}

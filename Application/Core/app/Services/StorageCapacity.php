@@ -132,6 +132,24 @@ class StorageCapacity
         }
     }
 
+    /** @return resource */
+    public function acquirePdfProcessor()
+    {
+        $key = 'pdf-processing/slot.lock';
+        $path = $this->safePath($key);
+        abort_unless(is_dir(dirname($path)) || @mkdir(dirname($path), 0700, true) || is_dir(dirname($path)), 503);
+        $this->safePath($key);
+        abort_if(is_link($path), 503);
+        $file = @fopen($path, 'c+b');
+        abort_unless(is_resource($file), 503, 'PDF validation is unavailable.');
+        if (! flock($file, LOCK_EX | LOCK_NB)) {
+            fclose($file);
+            abort(429, 'A PDF is already being validated.');
+        }
+
+        return $file;
+    }
+
     /** @return array{exists: bool, identity: ?string, bytes: int} */
     public function inspectTemporary(string $key): array
     {

@@ -19,10 +19,11 @@ trait RetiresArtifacts
         if ($apply) {
             $this->cleanupBoundary();
         }
-        // Same order as image conversion: processor -> receiving barrier -> SQL.
+        // Processor slots -> receiving barrier -> SQL; parsers cannot race retirement.
         // Age never proves that a live worker has stopped writing.
         $held = [$this->capacity->acquireImageProcessor()];
         try {
+            $held[] = $this->capacity->acquirePdfProcessor();
             array_push($held, ...$this->capacity->acquireReconciliationBarrier());
             $result = $this->locked($actor, $context, function ($global, $account, $user) use ($id, $expectedVersion, $apply) {
                 $artifact = Artifact::query()->whereKey(DomainUuid::bytes($id))->where('owner_id', $user->id)->lockForUpdate()->firstOrFail();
@@ -32,6 +33,7 @@ trait RetiresArtifacts
                     return ['artifact' => $artifact->publicData(), 'outcome' => 'deleted', 'requestedVersion' => (int) $receipt->requested_version];
                 }
                 $attempt = DB::table('image_admissions')->where('artifact_id', $artifact->id)->where('owner_id', $user->id)->lockForUpdate()->first();
+                $pdf = DB::table('pdf_admissions')->where('artifact_id', $artifact->id)->where('owner_id', $user->id)->lockForUpdate()->first();
                 $ids = array_values(array_unique(array_filter([$artifact->reservation_id, $attempt?->source_reservation_id, $attempt?->output_reservation_id])));
                 $rows = StorageReservation::query()->where('owner_id', $user->id)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
                 abort_unless($rows->count() === count($ids), 409, 'File storage attribution is incomplete.');
@@ -42,7 +44,7 @@ trait RetiresArtifacts
                         $outcome = 'cleanup_pending';
                     }
                 } elseif (! in_array($artifact->state, ['usable', 'failed', 'quarantined'], true)
-                    || ($artifact->state === 'quarantined' && $attempt?->state !== 'preparing')) {
+                    || ($artifact->state === 'quarantined' && $attempt?->state !== 'preparing' && $pdf?->state !== 'preparing')) {
                     $outcome = 'held_state';
                 }
                 if (! $apply) {
@@ -57,6 +59,9 @@ trait RetiresArtifacts
                     $artifact->forceFill(['state' => 'deleting', 'version' => $artifact->version + 1])->save();
                     if ($attempt?->state === 'preparing') {
                         DB::table('image_admissions')->where('id', $attempt->id)->update(['state' => 'failed', 'worker_token_hash' => null, 'updated_at' => now()]);
+                    }
+                    if ($pdf?->state === 'preparing') {
+                        DB::table('pdf_admissions')->where('artifact_id', $artifact->id)->update(['state' => 'failed', 'worker_token_hash' => null, 'updated_at' => now()]);
                     }
                     foreach ($rows as $row) {
                         if ($row->state === 'released') {

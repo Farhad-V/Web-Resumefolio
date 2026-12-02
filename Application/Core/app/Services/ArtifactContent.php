@@ -15,6 +15,7 @@ class ArtifactContent
         $reservation = StorageReservation::query()->whereKey($artifact->reservation_id)->where('owner_id', $artifact->owner_id)->lockForUpdate()->firstOrFail();
         $limit = match ($artifact->detected_mime) {
             'text/plain' => 2097152,
+            'application/pdf' => 15728640,
             'image/jpeg', 'image/png', 'image/webp' => 10485760,
             default => 0,
         };
