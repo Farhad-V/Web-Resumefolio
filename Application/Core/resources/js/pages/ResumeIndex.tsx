@@ -1,0 +1,52 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+import WorkspaceShell from '../components/WorkspaceShell';
+import { DraftErrors, EntrySelection, language, primaryButton, textControl, type Entry } from '../components/ResumeForms';
+
+type Resume = { id: string; title: string; locales: ('en' | 'de')[] };
+type Source = { version: number; entries: Entry[] };
+
+function OtherLanguage({ resume, source }: { resume: Resume; source: Source }) {
+    const locale = resume.locales.includes('en') ? 'de' : 'en';
+    const form = useForm({ locale, expectedSourceVersion: source.version, selectedEntryIds: [] as string[] });
+    if (resume.locales.length === 2) return null;
+    return <form onSubmit={event => { event.preventDefault(); form.post(`/resumes/${resume.id}/drafts`); }}>
+        <DraftErrors errors={form.errors} reload="/workspace/resumes" />
+        <button disabled={form.processing} className="min-h-11 text-sm underline underline-offset-4 disabled:opacity-60">{form.processing ? 'Creating…' : `Start empty ${language[locale]} draft`}</button>
+    </form>;
+}
+
+export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; source: Source }) {
+    const form = useForm({ title: '', locale: 'en', expectedSourceVersion: source.version, selectedEntryIds: [] as string[] });
+    function submit(event: FormEvent) { event.preventDefault(); form.post('/resumes'); }
+    return <>
+        <Head title="Your resume drafts" />
+        <main className="mx-auto w-full max-w-3xl px-6 py-10 sm:px-8 sm:py-14">
+            <h1 className="text-3xl font-semibold">Your resume drafts</h1>
+            <p className="mt-4 max-w-prose text-muted">Make a version for each opportunity. English and German content are written independently, with no automatic translation.</p>
+            <section aria-labelledby="saved-drafts" className="mt-10">
+                <h2 id="saved-drafts" className="text-xl font-semibold">Saved resumes</h2>
+                {resumes.length === 0 ? <p className="mt-4 text-muted">No resume drafts yet. Create your first one below.</p> : <ul className="mt-4 divide-y divide-control">
+                    {resumes.map(resume => <li key={resume.id} className="py-5">
+                        <h3 className="break-words text-lg font-medium">{resume.title}</h3>
+                        <div className="mt-2 flex flex-wrap gap-x-6">{resume.locales.map(locale => <Link key={locale} href={`/resumes/${resume.id}/drafts/${locale}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Open {language[locale]} draft</Link>)}</div>
+                        <OtherLanguage resume={resume} source={source} />
+                    </li>)}
+                </ul>}
+            </section>
+            <section aria-labelledby="new-resume" className="mt-12 border-t border-control pt-8">
+                <h2 id="new-resume" className="text-xl font-semibold">Create a resume</h2>
+                <form onSubmit={submit} className="mt-6 space-y-6">
+                    <DraftErrors errors={form.errors} reload="/workspace/resumes" />
+                    <label className="block font-medium">Resume name<input required maxLength={120} value={form.data.title} onChange={event => form.setData('title', event.target.value)} className={textControl} autoComplete="off" /></label>
+                    <label className="block font-medium">Content language<select value={form.data.locale} onChange={event => form.setData('locale', event.target.value)} className={textControl}><option value="en">English</option><option value="de">German</option></select></label>
+                    <EntrySelection entries={source.entries} selected={form.data.selectedEntryIds} onChange={ids => form.setData('selectedEntryIds', ids)} />
+                    <p className="text-sm text-muted">Copied entries keep their current wording. Review them for the selected language. Creating and saving drafts does not publish or share them. Up to 100 resumes.</p>
+                    <button className={primaryButton} disabled={form.processing || resumes.length >= 100}>{form.processing ? 'Creating…' : 'Create private draft'}</button>
+                </form>
+            </section>
+        </main>
+    </>;
+}
+
+ResumeIndex.layout = WorkspaceShell;

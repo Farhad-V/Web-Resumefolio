@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Services;
+
+use App\Auth\SessionContext;
+use App\Models\Profile;
+use App\Models\Resume;
+use App\Models\ResumeDraft;
+use App\Models\User;
+use App\Support\DomainUuid;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Ramsey\Uuid\Uuid;
+
+class ResumeDrafts
+{
+    public function owned(User $user, string $id, bool $lock = false): Resume
+    {
+        $resume = Resume::query()->whereKey(DomainUuid::bytes($id))->where('owner_id', $user->getKey())
+            ->whereNull('deleted_at')->whereNull('archived_at')->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();
+        Gate::forUser($user)->authorize($lock ? 'update' : 'view', $resume);
+
+        return $resume;
+    }
+
+    public function draft(Resume $resume, string $locale, bool $lock = false): ResumeDraft
+    {
+        abort_unless(in_array($locale, ['en', 'de'], true), 404);
+
+        return ResumeDraft::query()->where('resume_id', $resume->id)->where('owner_id', $resume->owner_id)
+            ->where('locale', $locale)->whereNull('deleted_at')->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();
+    }
+
+    private function actor(User $user, SessionContext $context): User
+    {
+        $fresh = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+        abort_unless($context->admitted($fresh), 403);
+
+        return $fresh;
+    }
+
+    private function source(User $user, int $version): Profile
+    {
+        $profile = Profile::query()->where('owner_id', $user->getKey())->lockForUpdate()->firstOrFail();
+        abort_unless((int) $profile->version === $version, 409, 'Your profile changed. Review the current source before applying.');
+
+        return $profile;
+    }
+
+    private function selected(Profile $profile, array $ids): array
+    {
+        $entries = $profile->content_json['entries'];
+        abort_unless(array_diff($ids, array_column($entries, 'id')) === [], 422, 'Select entries from your current profile.');
+
+        return array_values(array_filter($entries, fn ($entry) => in_array($entry['id'], $ids, true)));
+    }
+
+    public function create(User $user, string $title, string $locale, int $sourceVersion, array $ids, SessionContext $context, ?string $resumeId = null): string
+    {
+        return DB::transaction(function () use ($user, $title, $locale, $sourceVersion, $ids, $context, $resumeId) {
+            $actor = $this->actor($user, $context);
+            $profile = $this->source($actor, $sourceVersion);
+            $entries = $this->selected($profile, $ids);
+            abort_unless(in_array($locale, ['en', 'de'], true), 422);
+            if ($resumeId === null) {
+                abort_if(Resume::query()->where('owner_id', $actor->id)->count() >= 100, 422, 'The limit is 100 resumes.');
+                $resume = new Resume;
+                $resume->forceFill(['id' => Uuid::uuid7()->getBytes(), 'owner_id' => $actor->id, 'title' => $title, 'version' => 1])->save();
+            } else {
+                $resume = $this->owned($actor, $resumeId, true);
+            }
+            abort_if(ResumeDraft::query()->where('resume_id', $resume->id)->where('locale', $locale)->exists(), 409, 'This language draft already exists. Open the saved draft.');
+            $draft = new ResumeDraft;
+            $draft->forceFill(['id' => Uuid::uuid7()->getBytes(), 'resume_id' => $resume->id, 'owner_id' => $actor->id, 'locale' => $locale, 'version' => 1, 'source_profile_version' => $sourceVersion, 'content_json' => ['entries' => $entries, 'sourceEntries' => array_column($entries, 'text', 'id')]])->save();
+            $this->audit($actor, $draft, 'resume.draft_created');
+
+            return (string) Uuid::fromBytes($resume->id);
+        });
+    }
+
+    public function save(User $user, string $id, string $locale, int $version, array $entries, SessionContext $context): void
+    {
+        DB::transaction(function () use ($user, $id, $locale, $version, $entries, $context) {
+            $actor = $this->actor($user, $context);
+            $draft = $this->draft($this->owned($actor, $id, true), $locale, true);
+            $this->version($draft, $version);
+            $baseline = array_intersect_key($draft->content_json['sourceEntries'], array_flip(array_column($entries, 'id')));
+            $draft->forceFill(['version' => $version + 1, 'content_json' => ['entries' => $entries, 'sourceEntries' => $baseline]])->save();
+            $this->audit($actor, $draft, 'resume.draft_saved');
+        });
+    }
+
+    public function apply(User $user, string $id, string $locale, int $version, int $sourceVersion, array $ids, SessionContext $context): void
+    {
+        DB::transaction(function () use ($user, $id, $locale, $version, $sourceVersion, $ids, $context) {
+            $actor = $this->actor($user, $context);
+            // Same actor -> source -> resume -> draft order as creation and profile writes.
+            $profile = $this->source($actor, $sourceVersion);
+            $draft = $this->draft($this->owned($actor, $id, true), $locale, true);
+            $this->version($draft, $version);
+            $entries = $draft->content_json['entries'];
+            $source = array_column($profile->content_json['entries'], 'text', 'id');
+            $baseline = $draft->content_json['sourceEntries'];
+            abort_unless($ids !== [] && array_diff($ids, array_merge(array_keys($source), array_column($entries, 'id'))) === [], 422, 'Select at least one current comparison entry.');
+            foreach ($entries as $entry) {
+                abort_if(in_array($entry['id'], $ids, true) && (! array_key_exists($entry['id'], $baseline) || $baseline[$entry['id']] !== $entry['text']), 422, 'An independent draft override cannot be replaced by source apply. Edit that draft entry directly.');
+            }
+            $result = [];
+            foreach ($entries as $entry) {
+                if (! in_array($entry['id'], $ids, true)) {
+                    $result[] = $entry;
+                } elseif (array_key_exists($entry['id'], $source)) {
+                    $result[] = ['id' => $entry['id'], 'text' => $source[$entry['id']]];
+                }
+            }
+            $present = array_column($entries, 'id');
+            foreach ($profile->content_json['entries'] as $entry) {
+                if (in_array($entry['id'], $ids, true) && ! in_array($entry['id'], $present, true)) {
+                    $result[] = $entry;
+                }
+            }
+            abort_if(count($result) > 100, 422, 'A draft can contain up to 100 entries.');
+            foreach ($ids as $entryId) {
+                if (array_key_exists($entryId, $source)) {
+                    $baseline[$entryId] = $source[$entryId];
+                } else {
+                    unset($baseline[$entryId]);
+                }
+            }
+            $draft->forceFill(['version' => $version + 1, 'source_profile_version' => $sourceVersion, 'content_json' => ['entries' => $result, 'sourceEntries' => $baseline]])->save();
+            $this->audit($actor, $draft, 'resume.source_applied');
+        });
+    }
+
+    private function version(ResumeDraft $draft, int $version): void
+    {
+        abort_unless((int) $draft->version === $version && $version < 9007199254740991, 409, 'This draft changed. Reload the saved draft before trying again.');
+    }
+
+    private function audit(User $user, ResumeDraft $draft, string $event): void
+    {
+        DB::table('audit_events')->insert(['id' => Uuid::uuid7()->getBytes(), 'actor_id' => $user->id, 'resource_id' => $draft->id,
+            'event_type' => $event, 'outcome' => 'accepted', 'metadata_json' => json_encode(['version' => (int) $draft->version, 'locale' => $draft->locale], JSON_THROW_ON_ERROR), 'occurred_at' => now()->format('Y-m-d H:i:s.u')]);
+    }
+}

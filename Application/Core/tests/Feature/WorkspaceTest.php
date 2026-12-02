@@ -53,7 +53,7 @@ class WorkspaceTest extends TestCase
     public function test_future_sections_report_unavailable_without_invented_records(): void
     {
         $user = User::factory()->create();
-        foreach (['resumes', 'media', 'applications', 'projectforge'] as $section) {
+        foreach (['media', 'applications', 'projectforge'] as $section) {
             $this->signedIn($user)->get('/workspace/'.$section)->assertInertia(fn (Assert $page) => $page
                 ->component('WorkspaceSection')->where('section', $section)->missing('items')->missing('repositories'));
         }

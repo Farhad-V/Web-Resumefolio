@@ -10,7 +10,7 @@ export type WorkspaceContext = {
 const navigation = [
     { href: '/workspace', label: 'Overview', matches: (path: string) => path === '/workspace' },
     { href: '/profile', label: 'Private profile', matches: (path: string) => path === '/profile' || path.startsWith('/profiles/') },
-    { href: '/workspace/resumes', label: 'Resumes', matches: (path: string) => path === '/workspace/resumes' },
+    { href: '/workspace/resumes', label: 'Resumes', matches: (path: string) => path === '/workspace/resumes' || path.startsWith('/resumes/') },
     { href: '/workspace/media', label: 'My Files', matches: (path: string) => path === '/workspace/media' },
     { href: '/workspace/applications', label: 'Applications', matches: (path: string) => path === '/workspace/applications' },
     { href: '/workspace/projectforge', label: 'ProjectForge', matches: (path: string) => path === '/workspace/projectforge' },
