@@ -9,6 +9,7 @@ use App\Http\Controllers\IdentityController;
 use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\PrivateAccountController;
+use App\Http\Controllers\PrivateMediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResumeDraftController;
 use App\Http\Controllers\SecondFactorController;
@@ -53,6 +54,9 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/workspace/media', [MediaLibraryController::class, 'index'])->name('media.index');
         Route::post('/media/text', [MediaLibraryController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/media/images', [MediaLibraryController::class, 'image'])->middleware('throttle:20,1');
+        Route::get('/media/{artifactId}', [PrivateMediaController::class, 'show']);
+        Route::get('/media/{artifactId}/content', [PrivateMediaController::class, 'content']);
+        Route::get('/resumes/{id}/drafts/{locale}/media/{artifactId}/content', [PrivateMediaController::class, 'draftContent']);
         Route::post('/resumes', [ResumeDraftController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/resumes/{id}/drafts', [ResumeDraftController::class, 'variant'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'show']);

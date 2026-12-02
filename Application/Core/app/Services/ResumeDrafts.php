@@ -14,6 +14,8 @@ use Ramsey\Uuid\Uuid;
 
 class ResumeDrafts
 {
+    public function __construct(private ResumeMedia $media) {}
+
     public function owned(User $user, string $id, bool $lock = false): Resume
     {
         $resume = Resume::query()->whereKey(DomainUuid::bytes($id))->where('owner_id', $user->getKey())
@@ -78,12 +80,15 @@ class ResumeDrafts
         });
     }
 
-    public function save(User $user, string $id, string $locale, int $version, array $entries, SessionContext $context): void
+    public function save(User $user, string $id, string $locale, int $version, array $entries, SessionContext $context, ?array $selectedArtifactIds = null): void
     {
-        DB::transaction(function () use ($user, $id, $locale, $version, $entries, $context) {
+        DB::transaction(function () use ($user, $id, $locale, $version, $entries, $context, $selectedArtifactIds) {
             $actor = $this->actor($user, $context);
             $draft = $this->draft($this->owned($actor, $id, true), $locale, true);
             $this->version($draft, $version);
+            if ($selectedArtifactIds !== null) {
+                $this->media->replace($actor, $draft, $selectedArtifactIds);
+            }
             $baseline = array_intersect_key($draft->content_json['sourceEntries'], array_flip(array_column($entries, 'id')));
             $draft->forceFill(['version' => $version + 1, 'content_json' => ['entries' => $entries, 'sourceEntries' => $baseline]])->save();
             $this->audit($actor, $draft, 'resume.draft_saved');

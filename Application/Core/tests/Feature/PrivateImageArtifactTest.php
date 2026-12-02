@@ -77,6 +77,9 @@ class PrivateImageArtifactTest extends TestCase
             $response = $this->postJson('/media/images', $input)->assertCreated()->assertJsonPath('artifact.state', 'usable')->assertJsonPath('artifact.detectedMime', $mime)->assertJsonPath('artifact.width', 8)->assertJsonPath('artifact.height', 5);
             $artifact = Artifact::query()->whereKey(Uuid::fromString($response->json('artifact.id'))->getBytes())->sole();
             $output = Storage::disk('local')->get($artifact->storage_key);
+            $contentPath = '/media/'.$response->json('artifact.id').'/content';
+            $this->get($contentPath)->assertOk()->assertHeader('Content-Type', $mime)->assertContent($output);
+            $this->get($contentPath, ['Range' => 'bytes=0-7'])->assertStatus(206)->assertContent(substr($output, 0, 8));
             $this->assertStringNotContainsString('synthetic_trailing_payload', $output);
             $this->assertSame($mime, (new \finfo(FILEINFO_MIME_TYPE))->buffer($output));
             $this->assertSame(hash('sha256', $output, true), $artifact->sha256);

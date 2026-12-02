@@ -7,7 +7,7 @@ Goal: usable private workspace, profile/resume drafts and private media.
 | --- | --- | --- |
 | #11 authenticated dashboard and responsive shell | PR #90 merged; I11-T02 verification remains in progress | [Shell evidence](Evidence/I11-T01.md); exact merged-revision CI passed on #11; actual browser zoom still unverified |
 | #12 profile/resume drafts | PR #91 merged; I12-T01/T02 delivered, I12-T03 remains open | [Draft evidence](Evidence/I12-Drafts.md); merged-revision CI passed; lifecycle/publication acceptance remains separate |
-| #13 private files/media | I13-T01a / PR #92 merged; I13-T01b private image candidate in progress | [Text evidence](Evidence/I13-T01a-Private-Text.md); [image evidence](Evidence/I13-T01b-Private-Images.md); remaining media types, direct/range retrieval, associations and artifact retirement remain open |
+| #13 private files/media | Text / PR #92 and images / PR #93 merged; I13-T02 owner delivery and draft selection candidate in progress | [Text evidence](Evidence/I13-T01a-Private-Text.md); [image evidence](Evidence/I13-T01b-Private-Images.md); [delivery/selection evidence](Evidence/I13-T02-Owner-Delivery-And-Selection.md); remaining formats, publication/viewer delivery and artifact retirement remain open |
 
 Start with #11. Keep current account, factor, resource and independent Core/Forge
 authority checks in place. Unimplemented destinations remain explicitly unavailable;
