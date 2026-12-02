@@ -1,21 +1,36 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import WorkspaceShell from '../components/WorkspaceShell';
 
-export default function Workspace({ canInvite }: { canInvite: boolean }) {
+type ProfileSummary = { state: 'empty' | 'ready' | 'unavailable'; entryCount: number | null };
+
+export default function Workspace({ profileSummary }: { profileSummary: ProfileSummary }) {
     return <>
         <Head title="Your workspace" />
-        <main className="min-h-screen bg-white px-6 py-16 text-slate-950 sm:px-8">
-            <div className="mx-auto max-w-xl">
-                <h1 className="text-3xl font-semibold">Your workspace</h1>
-                <p className="mt-4 text-slate-700">You are signed in. Your account security settings are available below.</p>
-                <nav aria-label="Workspace" className="mt-8 flex flex-col items-start gap-5">
-                    <Link href="/profile" className="underline underline-offset-4">Your private profile</Link>
-                    <Link href="/account" className="underline underline-offset-4">Your account and sessions</Link>
-                    <Link href="/security/two-factor" className="underline underline-offset-4">Two-factor authentication</Link>
-                    {canInvite && <Link href="/admin/invitations" className="underline underline-offset-4">Invite an account</Link>}
-                    {canInvite && <Link href="/admin/accounts" className="underline underline-offset-4">Account administration</Link>}
-                    <button onClick={() => router.post('/logout')} className="underline underline-offset-4">Sign out</button>
-                </nav>
-            </div>
+        <main>
+            <div className="workspace-introduction"><h1>Your workspace</h1><p>A private place to prepare your professional story and keep the next step in view.</p></div>
+            <section className="workspace-profile" aria-labelledby="profile-heading">
+                <div><h2 id="profile-heading">Start with your private profile</h2>
+                    {profileSummary.state === 'unavailable'
+                        ? <p role="alert">Your profile summary is unavailable. Reload the workspace to check again. No profile changes have been made.</p>
+                        : profileSummary.state === 'empty'
+                            ? <p>Add the experience, achievements and skills you want to reuse. Your entries stay private.</p>
+                            : <p>You have {profileSummary.entryCount} saved professional {profileSummary.entryCount === 1 ? 'entry' : 'entries'}. Review them before preparing a tailored resume.</p>}
+                </div>
+                {profileSummary.state !== 'unavailable' && <Link className="workspace-primary" href="/profile">{profileSummary.state === 'empty' ? 'Build your profile' : 'Open private profile'} <span aria-hidden="true">↗</span></Link>}
+                {profileSummary.state === 'unavailable' && <Link className="workspace-primary" href="/workspace">Reload workspace</Link>}
+            </section>
+            <section className="workspace-sections" aria-labelledby="preparation-heading">
+                <h2 id="preparation-heading">Your preparation space</h2>
+                <p className="workspace-supporting">These sections have a place in your workspace. Their tools are not available yet.</p>
+                <ul>
+                    <li><Link href="/workspace/resumes"><span><strong>Resumes</strong><span>Tailored English and German drafts</span></span><span className="workspace-availability">Not available yet <span aria-hidden="true">→</span></span></Link></li>
+                    <li><Link href="/workspace/media"><span><strong>My Files</strong><span>Private files and supporting media</span></span><span className="workspace-availability">Not available yet <span aria-hidden="true">→</span></span></Link></li>
+                    <li><Link href="/workspace/applications"><span><strong>Applications</strong><span>Manually recorded application activity</span></span><span className="workspace-availability">Not available yet <span aria-hidden="true">→</span></span></Link></li>
+                </ul>
+            </section>
+            <div className="workspace-footer"><p>English interface. Professional content will keep its own selected language.</p><Link href="/account">Review account & security</Link></div>
         </main>
     </>;
 }
+
+Workspace.layout = WorkspaceShell;

@@ -1,3 +1,4 @@
+import WorkspaceShell from '../components/WorkspaceShell';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
@@ -59,3 +60,5 @@ export default function TwoFactorSetup({ enabled, mandatory, secret, qr }: { ena
         </main>
     </>;
 }
+
+TwoFactorSetup.layout = WorkspaceShell;

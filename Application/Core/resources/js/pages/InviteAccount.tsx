@@ -1,3 +1,4 @@
+import WorkspaceShell from '../components/WorkspaceShell';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
@@ -31,3 +32,5 @@ export default function InviteAccount() {
         </>
     );
 }
+
+InviteAccount.layout = WorkspaceShell;

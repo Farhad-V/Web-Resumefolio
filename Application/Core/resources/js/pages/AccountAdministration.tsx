@@ -1,3 +1,4 @@
+import WorkspaceShell from '../components/WorkspaceShell';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 type Account = { id: string; email: string; state: string; isAdmin: boolean; version: number; self: boolean };
@@ -37,3 +38,5 @@ export default function AccountAdministration({ accounts, page, hasMore }: { acc
         </main>
     </>;
 }
+
+AccountAdministration.layout = WorkspaceShell;

@@ -11,13 +11,14 @@ use App\Http\Controllers\PrivateAccountController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SecondFactorController;
 use App\Http\Controllers\StorageReservationController;
+use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\CurrentAccountSession;
 use App\Http\Middleware\LoginThrottle;
 use App\Http\Middleware\ProtectIdentityResponses;
 use App\Http\Middleware\RecentAuthentication;
 use App\Http\Middleware\RequireSecondFactor;
+use App\Http\Middleware\ShareWorkspace;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -44,8 +45,9 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
     Route::get('/reset-password', fn () => Inertia::render('AuthForm', ['mode' => 'reset']))->name('password.reset');
     Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])->middleware('throttle:recovery')->name('password.update');
 
-    Route::middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class])->group(function () {
-        Route::get('/workspace', fn (Request $request) => Inertia::render('Workspace', ['canInvite' => $request->user()->is_admin]))->name('workspace');
+    Route::middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class, ShareWorkspace::class])->group(function () {
+        Route::get('/workspace', [WorkspaceController::class, 'index'])->name('workspace');
+        Route::get('/workspace/{section}', [WorkspaceController::class, 'section'])->whereIn('section', ['resumes', 'media', 'applications', 'projectforge'])->name('workspace.section');
         Route::get('/account', [PrivateAccountController::class, 'show'])->name('account.show');
         Route::get('/account/storage-reservations', [StorageReservationController::class, 'index']);
         Route::post('/account/storage-reservations', [StorageReservationController::class, 'store'])->middleware('throttle:20,1');
@@ -69,11 +71,11 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
             Route::delete('/user/two-factor-authentication', [SecondFactorController::class, 'disable'])->name('two-factor.disable');
         });
     });
-    Route::middleware(['can:invite,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class])->group(function () {
+    Route::middleware(['can:invite,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class, ShareWorkspace::class])->group(function () {
         Route::get('/admin/invitations', [AccountInvitationController::class, 'create'])->name('invitations.create');
         Route::post('/admin/invitations', [AccountInvitationController::class, 'store'])->middleware('throttle:10,1')->name('invitations.store');
     });
-    Route::middleware(['can:manageAccounts,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class])->group(function () {
+    Route::middleware(['can:manageAccounts,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class, ShareWorkspace::class])->group(function () {
         Route::get('/admin/accounts', [AccountAdministrationController::class, 'index'])->name('accounts.manage');
         Route::post('/admin/accounts/{userId}/{operation}', [AccountAdministrationController::class, 'change'])->whereIn('operation', ['state', 'administrator', 'revoke_sessions'])->name('accounts.change');
     });

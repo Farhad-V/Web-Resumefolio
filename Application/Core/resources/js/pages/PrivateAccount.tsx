@@ -1,3 +1,4 @@
+import WorkspaceShell from '../components/WorkspaceShell';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 type Session = { digest: string; current: boolean; lastSeen: number };
@@ -26,3 +27,5 @@ export default function PrivateAccount({ account, sessions }: { account: { email
         </main>
     </>;
 }
+
+PrivateAccount.layout = WorkspaceShell;

@@ -1,3 +1,4 @@
+import WorkspaceShell from '../components/WorkspaceShell';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
@@ -44,3 +45,5 @@ export default function PrivateProfile({ profile }: { profile: Profile }) {
         </main>
     </>;
 }
+
+PrivateProfile.layout = WorkspaceShell;
