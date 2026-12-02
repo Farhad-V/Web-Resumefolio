@@ -52,6 +52,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/workspace/resumes', [ResumeDraftController::class, 'index'])->name('resumes.index');
         Route::get('/workspace/media', [MediaLibraryController::class, 'index'])->name('media.index');
         Route::post('/media/text', [MediaLibraryController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('/media/images', [MediaLibraryController::class, 'image'])->middleware('throttle:20,1');
         Route::post('/resumes', [ResumeDraftController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/resumes/{id}/drafts', [ResumeDraftController::class, 'variant'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'show']);

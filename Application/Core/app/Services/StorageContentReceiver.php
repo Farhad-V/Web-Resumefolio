@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Auth\SessionContext;
 use App\Models\StorageReservation;
 use App\Models\User;
+use Closure;
 use Throwable;
 
 class StorageContentReceiver
@@ -12,18 +13,18 @@ class StorageContentReceiver
     public function __construct(private StorageReservations $reservations, private StorageCapacity $capacity) {}
 
     /** @param resource $source */
-    public function receive(User $actor, SessionContext $context, string $id, $source, ?int $declared): StorageReservation
+    public function receive(User $actor, SessionContext $context, string $id, $source, ?int $declared, ?Closure $complete = null): StorageReservation
     {
         $slot = $this->capacity->acquireReceiver();
         try {
-            return $this->receiveOwned($actor, $context, $id, $source, $declared);
+            return $this->receiveOwned($actor, $context, $id, $source, $declared, $complete);
         } finally {
             fclose($slot);
         }
     }
 
     /** @param resource $source */
-    private function receiveOwned(User $actor, SessionContext $context, string $id, $source, ?int $declared): StorageReservation
+    private function receiveOwned(User $actor, SessionContext $context, string $id, $source, ?int $declared, ?Closure $complete): StorageReservation
     {
         $receipt = $this->reservations->beginReceive($actor, $context, $id, $declared);
         $created = false;
@@ -50,7 +51,7 @@ class StorageContentReceiver
             fclose($file);
             $file = null;
 
-            return $this->reservations->finishReceive($actor, $context, $id, $receipt['token']);
+            return $this->reservations->finishReceive($actor, $context, $id, $receipt['token'], $complete);
         } catch (Throwable $exception) {
             if (is_resource($file)) {
                 fclose($file);

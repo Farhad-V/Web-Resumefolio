@@ -97,6 +97,24 @@ class StorageCapacity
         abort(429, 'Receiving slots are occupied.');
     }
 
+    /** @return resource */
+    public function acquireImageProcessor()
+    {
+        $key = 'image-processing/slot.lock';
+        $path = $this->safePath($key);
+        abort_unless(is_dir(dirname($path)) || @mkdir(dirname($path), 0700, true) || is_dir(dirname($path)), 503);
+        $this->safePath($key);
+        abort_if(is_link($path), 503);
+        $file = @fopen($path, 'c+b');
+        abort_unless(is_resource($file), 503, 'Image validation is unavailable.');
+        if (! flock($file, LOCK_EX | LOCK_NB)) {
+            fclose($file);
+            abort(429, 'An image is already being validated.');
+        }
+
+        return $file;
+    }
+
     /** @return array<resource> */
     public function acquireReconciliationBarrier(): array
     {

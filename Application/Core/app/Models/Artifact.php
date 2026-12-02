@@ -16,6 +16,7 @@ class Artifact extends Model
     public function publicData(): array
     {
         return ['id' => (string) Uuid::fromBytes($this->id), 'name' => $this->name, 'sizeBytes' => (int) $this->size_bytes,
-            'detectedMime' => $this->detected_mime, 'locale' => $this->locale, 'state' => $this->state];
+            'detectedMime' => $this->detected_mime, 'locale' => $this->locale, 'state' => $this->state,
+            'width' => $this->width === null ? null : (int) $this->width, 'height' => $this->height === null ? null : (int) $this->height];
     }
 }
