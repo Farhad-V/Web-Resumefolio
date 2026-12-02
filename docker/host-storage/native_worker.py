@@ -11,6 +11,7 @@ def verify(hooks,repository):
     status=Path('/proc/self/status').read_text()
     if os.geteuid()!=10003 or 'CapEff:\t0000000000000000' not in status or 'NoNewPrivs:\t1' not in status or 'Seccomp:\t2' not in status:
         raise ValueError('Native credentials/sandbox differ')
+    verify_peer_policy()
     repo=Path(repository); hook=Path(hooks)/'pre-receive'
     if Path.cwd()!=repo or {p.name for p in repo.parent.iterdir()}!={repo.name}:
         raise ValueError('Private repository namespace missing')
@@ -33,6 +34,10 @@ def verify(hooks,repository):
         else: raise ValueError('Project mutation syscall is available')
     finally:
         os.close(fd); probe.unlink()
+
+def verify_peer_policy():
+    if Path('/proc/self/attr/current').read_text().strip() != 'projectforge-native-peer-isolation (enforce)':
+        raise ValueError('Enforced native peer-process policy missing')
 
 def command(hooks,repository):
     return ['/usr/bin/git','-c','core.hooksPath='+hooks,'-c','core.fsmonitor=false','-c','gc.auto=0',

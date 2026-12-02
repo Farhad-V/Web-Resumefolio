@@ -25,6 +25,7 @@ class Backend:
   self.events.append(name)
   if self.fail==name: raise OSError('Injected '+name)
  def verify(self,t): self.event('verify')
+ def receive_ready(self,t): self.event('ready')
  def usage(self,t): self.event('usage'); return self.used
  def hard_limit(self,t): self.event('readback'); return self.hard
  def limit(self,t,amount): self.event('quota'); self.hard=amount
@@ -60,6 +61,54 @@ class QuotaBrokerTests(unittest.TestCase):
   self.assertLess(self.backend.events.index('readback'),self.backend.events.index('launch'))
   self.assertEqual(2048,self.backend.hard)
   row=list(self.journal.records())[0]; self.assertEqual('closed',row['phase']); self.assertEqual('known-boot',row['bootId'])
+ def test_full_journal_denies_new_admission_before_native_or_quota_side_effects(self):
+  first=self.broker.receive(self.signed(),self.body)['receipt']
+  self.backend.events.clear()
+  for _ in range(999):
+   operation=str(uuid.uuid4())
+   (Path(self.directory.name)/(operation+'.json')).write_text(json.dumps({'operationId':operation,'repositoryId':str(uuid.uuid4()),'phase':'closed'}))
+  with self.assertRaisesRegex(b.Denied,'Journal admission capacity'):
+   self.broker.receive(self.signed({'operationId':str(uuid.uuid4())}),self.body)
+  self.assertEqual([],self.backend.events)
+  self.assertEqual(1000,len(list(self.journal.records())))
+  self.assertEqual(first,self.broker.inspect(self.ticket['operationId']))
+  self.assertEqual(first,self.broker.reconcile(self.ticket['operationId']))
+ def test_oversized_journal_record_is_not_read_as_an_unbounded_root_payload(self):
+  operation=str(uuid.uuid4())
+  (Path(self.directory.name)/(operation+'.json')).write_bytes(b' '*16385)
+  with self.assertRaisesRegex(b.Denied,'Journal record size'):
+   self.journal.load(operation)
+ def test_concurrent_repositories_cannot_take_the_same_last_journal_slot(self):
+  import threading
+  barrier=threading.Barrier(2); outcomes=[]
+  def receive():
+   ticket=self.signed({'repositoryId':str(uuid.uuid4()),'operationId':str(uuid.uuid4())})
+   barrier.wait(timeout=3)
+   try: outcomes.append(self.receipt(self.broker.receive(ticket,self.body))['state'])
+   except b.Denied: outcomes.append('denied')
+  with patch.object(b,'MAX_JOURNAL_RECORDS',1):
+   threads=[threading.Thread(target=receive) for _ in range(2)]
+   for thread in threads: thread.start()
+   for thread in threads: thread.join(timeout=5); self.assertFalse(thread.is_alive())
+  self.assertCountEqual(['closed','denied'],outcomes)
+  self.assertEqual(1,self.backend.events.count('launch'))
+ def test_inode_policy_denies_unlimited_excessive_or_overused_projects(self):
+  backend=b.XfsBackend({'mount':'/srv/projectforge-git'})
+  for used,hard,allowed in [(10,100000,True),(10,32,True),(10,0,False),(10,100001,False),(33,32,False)]:
+   with self.subTest(used=used,hard=hard), patch.object(backend,'command',return_value=f'/srv/projectforge-git {used} 0 {hard} 00 0 /srv/projectforge-git'):
+    if allowed: backend.verify_inode_limit(self.ticket)
+    else:
+     with self.assertRaises(b.Denied): backend.verify_inode_limit(self.ticket)
+ def test_retained_lock_and_quarantine_deny_receive_without_deleting_bytes(self):
+  root=Path(self.directory.name)/'repo'; (root/'refs/heads').mkdir(parents=True); (root/'objects').mkdir()
+  backend=b.XfsBackend({'mount':'/srv/projectforge-git'})
+  with patch.object(backend,'store',return_value=root):
+   backend.receive_ready(self.ticket)
+   for artifact in (root/'refs/heads/main.lock',root/'objects/incoming-retained'):
+    artifact.write_bytes(b'retained synthetic state')
+    with self.assertRaisesRegex(b.Denied,'Retained lock or quarantine'): backend.receive_ready(self.ticket)
+    self.assertEqual(b'retained synthetic state',artifact.read_bytes())
+    artifact.unlink()
  def test_replay_is_denied_even_by_a_fresh_broker_instance(self):
   envelope=self.signed(); self.broker.receive(envelope,self.body)
   reopened=b.Broker(KEY,b.Journal(self.directory.name),self.backend,clock=lambda:101)

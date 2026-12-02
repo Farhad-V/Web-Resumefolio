@@ -4,6 +4,7 @@ import errno,fcntl,os,re,sys
 from pathlib import Path
 status=Path('/proc/self/status').read_text()
 if os.geteuid()!=10003 or 'CapEff:\t0000000000000000' not in status or 'NoNewPrivs:\t1' not in status or 'Seccomp:\t2' not in status: sys.exit(1)
+if Path('/proc/self/attr/current').read_text().strip()!='projectforge-native-peer-isolation (enforce)': sys.exit(1)
 repo=Path(os.environ['HOME'])
 if Path.cwd()!=repo or {p.name for p in repo.parent.iterdir()}!={repo.name}: sys.exit(1)
 if any(os.environ.get(key) for key in ('APP_KEY','DB_PASSWORD','GIT_BROKER_SIGNING_KEY_FILE','IDENTITY_STATUS_SECRET')): sys.exit(1)

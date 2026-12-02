@@ -38,13 +38,15 @@ assert command(['/usr/bin/findmnt','-rn','-M',str(M),'-o','UUID'])=='e80ea97a-36
 if action=='setup':
  assert not base.exists() and not journal.exists() and not path.exists() and not hooks.exists()
  assert quota(allow_absent=True)==(0,0), 'Synthetic project is already allocated or limited'
+ assert 'projectforge-native-peer-isolation ' not in Path('/sys/kernel/security/apparmor/profiles').read_text(), 'Peer policy already loaded; do not replace it'
  with lease.open('x') as owned: owned.write(run)
  base.mkdir(mode=0o755); (base/'code').mkdir(mode=0o755); hooks.mkdir(mode=0o755)
  (base/'private').mkdir(mode=0o700); (base/'empty').mkdir(mode=0o755)
  for name,encoded in INPUT['sources'].items():
-  assert name in ('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','recovery_audit.py','pre-receive','pre-receive.py')
+  assert name in ('quota_broker.py','launch_fence.py','native_gate.py','native_worker.py','recovery_audit.py','pre-receive','pre-receive.py','projectforge-native.apparmor')
   target=(hooks if name.startswith('pre-receive') else base/'code')/name
   target.write_bytes(base64.b64decode(encoded)); target.chmod(0o755 if name=='pre-receive' else 0o644)
+ command(['/usr/sbin/apparmor_parser','-a',str(base/'code'/'projectforge-native.apparmor')])
  if scenario=='pre-ref':
   # Test-only barrier follows all actual policy checks. Production hook unchanged.
   with (hooks/'pre-receive.py').open('a') as hook:
@@ -53,7 +55,7 @@ if action=='setup':
  other.mkdir(mode=0o700); os.chown(other,10003,10003)
  (other/'canary').write_text('Synthetic other repository; must be hidden from native namespace.')
  os.chown(other/'canary',10003,10003)
- command(['/usr/sbin/xfs_quota','-x','-c',f'project -s -p {path} {project}','-c',f'limit -p bsoft=512m bhard=512m {project}',str(M)])
+ command(['/usr/sbin/xfs_quota','-x','-c',f'project -s -p {path} {project}','-c',f'limit -p bsoft=512m bhard=512m isoft=100000 ihard=100000 {project}',str(M)])
  command(['/usr/bin/setpriv','--reuid=10003','--regid=10003','--clear-groups','--no-new-privs',
   '/usr/bin/env','-i','PATH=/usr/bin:/bin','HOME=/nonexistent','GIT_CONFIG_NOSYSTEM=1','GIT_CONFIG_GLOBAL=/dev/null',
   '/usr/bin/git','init','--bare','--initial-branch=main','--template='+str(base/'empty'),str(path)])
@@ -183,6 +185,15 @@ elif action in ('execute','execute-crash','inspect','execute-pre-ref','execute-p
    assert b.XfsBackend(config).main_ref({'repositoryId':repo,**config['stores'][repo]})==commitid
    print(json.dumps({'receipt':receipt,'interrupted':True})); sys.exit(0)
   if action=='reconcile':
+   retained=INPUT.get('retainedArtifacts',False)
+   assert type(retained) is bool and (not retained or scenario=='pre-ref')
+   if retained:
+    broker.backend.quiesce(broker.journal.load(operation))
+    artifact=path/'refs/heads/main.lock'; assert not artifact.exists()
+    artifact.write_bytes(b'Retained synthetic lock; no automatic deletion\n'); os.chown(artifact,10003,10003)
+    quarantine=path/'objects'/('incoming-retained-'+run); assert not quarantine.exists()
+    quarantine.mkdir(); os.chown(quarantine,10003,10003)
+    artifact=quarantine/'payload'; artifact.write_bytes(b'Retained synthetic quarantine\n'); os.chown(artifact,10003,10003)
    def snapshot(): return {str(p.relative_to(path)):hashlib.sha256(p.read_bytes()).hexdigest() for p in path.rglob('*') if p.is_file()}
    before_snapshot=snapshot()
    receipt=broker.reconcile(operation); value=json.loads(base64.b64decode(receipt['payload']))
@@ -191,6 +202,10 @@ elif action in ('execute','execute-crash','inspect','execute-pre-ref','execute-p
    assert value['recoveryOutcome']==expected and value['refBefore']==seedid
    assert value['refAfter']==(seedid if scenario in ('pre-ref','hook-denied') else commitid)
    assert snapshot()==before_snapshot, 'Recovery modified retained refs or payloads'
+   if retained:
+    try: broker.backend.receive_ready(broker.journal.load(operation))
+    except b.Denied as error: assert 'Retained lock or quarantine' in str(error)
+    else: raise AssertionError('Retained state allowed another writer')
    # Exercise a late queued unit through the actual ExecCondition, deliberately
    # bypassing Broker.receive in this root-owned test only. Its permit is revoked.
    original=b.bounded_native
@@ -211,7 +226,7 @@ elif action in ('execute','execute-crash','inspect','execute-pre-ref','execute-p
    assert snapshot()==before_snapshot
    assert broker.reconcile(operation)==receipt
    used,hard=quota(); assert used==value['afterBytes'] and hard==max(1024,used)
-   print(json.dumps({'receipt':receipt,'afterBytes':used,'nativeChecks':12,'recoveryOutcome':expected,'lateStartDenied':True})); sys.exit(0)
+   print(json.dumps({'receipt':receipt,'afterBytes':used,'nativeChecks':12,'recoveryOutcome':expected,'lateStartDenied':True,'retainedArtifactsDenied':retained})); sys.exit(0)
   receipt=broker.inspect(operation)
   value=json.loads(base64.b64decode(receipt['payload'])); assert value['state']=='closed' and value['fenced']
   assert (path/'refs/heads/main').read_text().strip()==(base/'private'/'expected-commit').read_text()
@@ -312,10 +327,11 @@ elif action=='cleanup':
  assert path.resolve()==path and path.stat().st_dev==M.stat().st_dev
  assert other.is_dir() and not other.is_symlink() and (other/'canary').read_text()=='Synthetic other repository; must be hidden from native namespace.'
  assert hooks.is_dir() and not hooks.is_symlink() and (hooks.parent==Path('/usr/local/libexec') or hooks==base/'hooks') and hooks.stat().st_uid==0
+ command(['/usr/sbin/apparmor_parser','-R',str(base/'code'/'projectforge-native.apparmor')])
  shutil.rmtree(path); shutil.rmtree(other); shutil.rmtree(journal)
  if hooks.parent==Path('/usr/local/libexec'): shutil.rmtree(hooks)
  shutil.rmtree(base)
- command(['/usr/sbin/xfs_quota','-x','-c',f'limit -p bsoft=0 bhard=0 {project}',str(M)])
+ command(['/usr/sbin/xfs_quota','-x','-c',f'limit -p bsoft=0 bhard=0 isoft=0 ihard=0 {project}',str(M)])
  command(['/usr/local/libexec/projectforge-verify-storage'])
  lease.unlink()
  print(json.dumps({'cleaned':True}))

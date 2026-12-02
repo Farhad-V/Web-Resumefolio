@@ -89,6 +89,7 @@ def serve(config_file):
                     '--unit=rf-git-' + operation, '--service-type=exec', '--uid=10003', '--gid=10003']
             for value in ['NoNewPrivileges=yes', 'CapabilityBoundingSet=', 'SystemCallFilter=~ioctl', 'SystemCallErrorNumber=EPERM',
                           'ProtectSystem=strict', 'ProtectHome=yes', 'PrivateDevices=yes', 'RestrictAddressFamilies=AF_UNIX',
+                          'AppArmorProfile=projectforge-native-peer-isolation',
                           'MemoryMax=268435456', 'TasksMax=32', 'RuntimeMaxSec=30', 'TimeoutStopSec=5', 'KillMode=control-group',
                           'ExitType=cgroup', 'TemporaryFileSystem=' + str(repository.parent) + ':ro',
                           'BindReadOnlyPaths=' + str(repository), 'WorkingDirectory=' + str(repository),
@@ -98,6 +99,7 @@ def serve(config_file):
 from pathlib import Path
 r=Path(sys.argv[1]); status=Path('/proc/self/status').read_text()
 assert os.geteuid()==10003 and 'CapEff:\\t0000000000000000' in status and 'NoNewPrivs:\\t1' in status and 'Seccomp:\\t2' in status
+assert Path('/proc/self/attr/current').read_text().strip()=='projectforge-native-peer-isolation (enforce)'
 assert Path.cwd()==r and {p.name for p in r.parent.iterdir()}=={r.name}
 assert not any(os.environ.get(k) for k in ('APP_KEY','DB_PASSWORD','IDENTITY_STATUS_SECRET','GIT_BROKER_SIGNING_KEY_FILE','GIT_ASKPASS'))
 fd=os.open(r,os.O_RDONLY|os.O_DIRECTORY)

@@ -1,5 +1,20 @@
 # Reviewed Forge host-storage boundary candidate
 
+Current enforcement refinement: [peer-process isolation and bounded admission](../../Docs/SDLC/04-System-Design/03-Low-Level-Design/I38-T03-Peer-Isolation.md).
+The host launcher now requires the versioned AppArmor profile in enforce mode;
+same-UID mount namespaces alone were bypassed through procfs. Both read/receive
+wrappers fail closed without that profile. Manual fixtures load it only after
+refusing an existing profile and unload it after scoped quiescence. This does not
+install a production policy/service. `check-peer-isolation-host.ps1` demonstrates
+both the old failure (`-Baseline`) and the corrected denial with own Git allowed.
+
+Native project inode hard limits must be 1–100,000. Journal admission stops at
+1,000 retained records, each bounded to 16 KiB, under a cross-repository admission
+lock. Existing inspection/reconciliation remains available. Tombstones are never
+expired or deleted automatically. Retained lock/quarantine state remains charged
+and denies a new writer until reviewed repair. The explicit `-RetainedArtifacts`
+pre-ref host scenario verifies preserved files/refs, accounting and denial.
+
 These are the exact deployed readiness script, worker policy, verifier unit and
 new-volume fstab entry from the 2026-12-01 provisioning session. They are reference
 configuration for the identified volume, not an installer or permission to apply
@@ -9,7 +24,7 @@ The current host configuration is not changed by this PR.
 The host uses XFS volume 107707120, UUID e80ea97a-36a7-4111-894b-f57e97e2eb63,
 at `/srv/projectforge-git`. The non-login UID/GID 10003 has a 3-GiB user hard cap.
 Project limits of 512 MiB were tested using disposable repositories; actual repository
-provisioning and production inode policy remain separate work. The candidate
+provisioning remains later integration work. The selected inode guard is above. The candidate
 SQL/quota adapter described below is implemented here and remains disabled.
 `observed-host.json` records actual tool versions, counters, correction history and
 source hashes. `verification-user.py` is the unprivileged body of the live 32-check
