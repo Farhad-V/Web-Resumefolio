@@ -1,3 +1,64 @@
 @import 'tailwindcss';
 @source '../**/*.blade.php';
 @source '../**/*.tsx';
+
+@theme inline {
+    --color-surface: var(--surface-panel);
+    --color-ink: var(--text-primary);
+    --color-muted: var(--text-muted);
+    --color-control: var(--border-interactive);
+    --color-line: var(--border-line);
+    --color-action: var(--action-background);
+    --color-action-hover: var(--action-hover);
+    --color-on-action: var(--action-foreground);
+    --color-danger: var(--error-foreground);
+    --color-focus: var(--focus-ring);
+}
+:root {
+    color-scheme: light;
+    --surface-panel: #ffffff;
+    --workspace-page: #f7f9fa;
+    --text-primary: #172534;
+    --text-muted: #526170;
+    --border-line: #d7dfe5;
+    --border-interactive: #657587;
+    --focus-ring: #164e63;
+    --surface-hover: #e9eff3;
+    --surface-selected: #dfe9ef;
+    --action-background: #172534;
+    --action-foreground: #ffffff;
+    --action-hover: #304558;
+    --selection-background: #cce5ed;
+    --error-border: #a93c35;
+    --error-background: #fff4f2;
+    --error-foreground: #862c25;
+}
+:root[data-theme=dark] {
+    color-scheme: dark;
+    --surface-panel: #121f2c;
+    --workspace-page: #0c1620;
+    --text-primary: #edf3f8;
+    --text-muted: #b7c5d3;
+    --border-line: #35495b;
+    --border-interactive: #8599ad;
+    --focus-ring: #91d5ea;
+    --surface-hover: #213547;
+    --surface-selected: #2b4357;
+    --action-background: #dcecf4;
+    --action-foreground: #132635;
+    --action-hover: #b9dae8;
+    --selection-background: #345770;
+    --error-border: #df8d84;
+    --error-background: #371e22;
+    --error-foreground: #ffb4ab;
+}
+body { background: var(--surface-panel); color: var(--text-primary); }
+main.min-h-screen { min-height: calc(100dvh - 3.5rem); }
+input, textarea, select { caret-color: var(--text-primary); }
+.theme-toolbar { background: var(--surface-panel); color: var(--text-primary); border-bottom: 1px solid var(--border-line); padding: .375rem 1.25rem; }
+.theme-toolbar > div { max-width: 86rem; margin-inline: auto; display: flex; align-items: center; justify-content: flex-end; gap: .25rem; }
+.theme-toolbar span { font-size: .85rem; margin-right: .75rem; color: var(--text-muted); }
+.theme-toolbar button { min-height: 44px; padding: .5rem .85rem; border-radius: .4rem; cursor: pointer; font-size: .9rem; }
+.theme-toolbar button:hover { background: var(--surface-hover); }
+.theme-toolbar button[aria-pressed=true] { background: var(--surface-selected); font-weight: 650; }
+.theme-toolbar button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

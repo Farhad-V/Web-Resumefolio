@@ -253,7 +253,7 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 ## Sprint 05: Usable private workspace, profile/resume drafts and media
 
-**Status:** proposed; all implementation checks not executed. Candidate slices are defined below; refine exact fixtures, steps and calibrated scope before starting this group.
+**Status:** in progress. #11 I11-T01 authenticated workspace candidate is implemented; I11-T02 verification remains in progress (actual browser zoom unverified). #12/#13 are To Do. See [Sprint 05 planning](Sprints/Sprint-05/01-Sprint-Planning.md) and [shell evidence](Sprints/Sprint-05/Evidence/I11-T01.md). Final PR/CI and review are recorded on #11.
 
 **Entry:** [#2](https://github.com/Farhad-V/Web-Resumefolio/issues/2), [#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10), [#41](https://github.com/Farhad-V/Web-Resumefolio/issues/41) supply the required accepted dependency evidence.
 

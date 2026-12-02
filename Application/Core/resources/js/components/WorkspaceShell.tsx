@@ -1,0 +1,70 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+export type WorkspaceContext = {
+    accountLabel: string;
+    canAdmin: boolean;
+    forge: { state: 'not_entitled' | 'unavailable' | 'available'; url: string | null };
+};
+
+const navigation = [
+    { href: '/workspace', label: 'Overview', matches: (path: string) => path === '/workspace' },
+    { href: '/profile', label: 'Private profile', matches: (path: string) => path === '/profile' || path.startsWith('/profiles/') },
+    { href: '/workspace/resumes', label: 'Resumes', matches: (path: string) => path === '/workspace/resumes' },
+    { href: '/workspace/media', label: 'My Files', matches: (path: string) => path === '/workspace/media' },
+    { href: '/workspace/applications', label: 'Applications', matches: (path: string) => path === '/workspace/applications' },
+    { href: '/workspace/projectforge', label: 'ProjectForge', matches: (path: string) => path === '/workspace/projectforge' },
+    { href: '/account', label: 'Account & security', matches: (path: string) => path === '/account' || path.startsWith('/accounts/') || path.startsWith('/security/') },
+];
+
+export default function WorkspaceShell({ children }: { children: ReactNode }) {
+    const page = usePage<{ workspace: WorkspaceContext | null }>();
+    const context = page.props.workspace;
+    const path = page.url.split('?')[0];
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const content = useRef<HTMLDivElement>(null);
+    const lastUrl = useRef(page.url);
+    useEffect(() => {
+        const start = router.on('start', () => { setBusy(true); setFailed(false); });
+        const finish = router.on('finish', () => setBusy(false));
+        const network = router.on('networkError', event => { event.preventDefault(); setFailed(true); });
+        const http = router.on('httpException', event => { event.preventDefault(); setFailed(true); });
+        return () => { start(); finish(); network(); http(); };
+    }, []);
+    useEffect(() => {
+        if (lastUrl.current !== page.url) {
+            content.current?.focus();
+            lastUrl.current = page.url;
+        }
+    }, [page.url]);
+    if (!context) return <>{children}</>;
+    function links() {
+        return <nav aria-label="Workspace"><ul>{navigation.map(item => <li key={item.href}>
+            <Link href={item.href} aria-current={item.matches(path) ? 'page' : undefined}>{item.label}</Link>
+        </li>)}</ul>{context?.canAdmin && <div className="workspace-admin">
+            <p>Administration</p><ul>
+                <li><Link href="/admin/invitations" aria-current={path === '/admin/invitations' ? 'page' : undefined}>Invite an account</Link></li>
+                <li><Link href="/admin/accounts" aria-current={path === '/admin/accounts' ? 'page' : undefined}>Manage accounts</Link></li>
+            </ul>
+        </div>}</nav>;
+    }
+    return <div className="workspace-shell">
+        <a className="workspace-skip" href="#workspace-main">Skip to content</a>
+        <header className="workspace-header">
+            <Link className="workspace-brand" href="/workspace">Resumefolio <span>Core workspace</span></Link>
+            <div className="workspace-account"><span>{context.accountLabel}</span><button disabled={busy} onClick={() => router.post('/logout')}>Sign out</button></div>
+        </header>
+        <div className="workspace-frame">
+            <aside className="workspace-sidebar">{links()}<p className="workspace-privacy">Your workspace is private.<br />Saving does not publish.</p></aside>
+            <details className="workspace-mobile"><summary>Workspace menu</summary>{links()}</details>
+            <div className="workspace-region">
+                <p className="workspace-visit-status" role="status">{busy ? 'Loading the requested page…' : ''}</p>
+                <div ref={content} id="workspace-main" tabIndex={-1} className="workspace-content" aria-busy={busy}>
+                    {failed && <div className="workspace-error" role="alert"><h2>Could not confirm the response</h2><p>Check the saved state before repeating an action. You can reload this page to check your current access.</p><button onClick={() => router.reload()}>Reload page</button></div>}
+                    {children}
+                </div>
+            </div>
+        </div>
+    </div>;
+}
