@@ -4,7 +4,7 @@ export default function Welcome({ appName }: { appName: string }) {
     return (
         <>
             <Head title={appName} />
-            <main className="min-h-screen bg-white px-8 py-16 text-slate-950">
+            <main className="min-h-screen bg-surface px-8 py-16 text-ink">
                 <h1 className="text-3xl font-semibold">{appName}</h1>
             </main>
         </>

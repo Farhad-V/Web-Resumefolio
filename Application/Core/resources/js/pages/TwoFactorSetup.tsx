@@ -27,30 +27,30 @@ export default function TwoFactorSetup({ enabled, mandatory, secret, qr }: { ena
     function confirm(event: FormEvent) { event.preventDefault(); void showCodes('/user/confirmed-two-factor-authentication'); }
     return <>
         <Head title="Two-factor authentication"><meta name="referrer" content="no-referrer" /></Head>
-        <main className="min-h-screen bg-white px-6 py-16 text-slate-950 sm:px-8">
+        <main className="min-h-screen bg-surface px-6 py-16 text-ink sm:px-8">
             <div className="mx-auto max-w-md">
                 <h1 className="text-3xl font-semibold">{codes ? 'Save your recovery codes' : 'Two-factor authentication'}</h1>
                 {codes ? <>
-                    <p className="mt-4 text-slate-700">These codes are shown once. Store them securely outside this browser. Each works for one sign-in if you lose your authenticator.</p>
+                    <p className="mt-4 text-muted">These codes are shown once. Store them securely outside this browser. Each works for one sign-in if you lose your authenticator.</p>
                     <ul className="mt-6 grid grid-cols-1 gap-3 font-mono sm:grid-cols-2" aria-label="One-use recovery codes">{codes.map(value => <li key={value}>{value}</li>)}</ul>
-                    <button className="mt-8 w-full rounded-md bg-slate-950 px-4 py-3 font-semibold text-white hover:bg-slate-800" onClick={() => window.location.replace('/workspace')}>I saved my codes — continue</button>
+                    <button className="mt-8 w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover" onClick={() => window.location.replace('/workspace')}>I saved my codes — continue</button>
                 </> : <>
-                    <p className="mt-4 text-slate-700">{enabled ? 'Your authenticator is enabled. Keep your recovery codes in a safe place.' : mandatory ? 'Administrators must set up an authenticator before accessing the workspace or managing invitations.' : 'Add an authenticator for an extra layer of account protection.'}</p>
-                    {error && <p role="alert" className="mt-6 text-red-800">{error} <Link href="/user/confirm-password" className="underline underline-offset-4">Confirm password</Link></p>}
-                    {!enabled && !secret && <button disabled={form.processing} className="mt-8 w-full rounded-md bg-slate-950 px-4 py-3 font-semibold text-white hover:bg-slate-800 disabled:opacity-60" onClick={() => form.post('/user/two-factor-authentication')}>{form.processing ? 'Preparing…' : 'Set up authenticator'}</button>}
+                    <p className="mt-4 text-muted">{enabled ? 'Your authenticator is enabled. Keep your recovery codes in a safe place.' : mandatory ? 'Administrators must set up an authenticator before accessing the workspace or managing invitations.' : 'Add an authenticator for an extra layer of account protection.'}</p>
+                    {error && <p role="alert" className="mt-6 text-danger">{error} <Link href="/user/confirm-password" className="underline underline-offset-4">Confirm password</Link></p>}
+                    {!enabled && !secret && <button disabled={form.processing} className="mt-8 w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover disabled:opacity-60" onClick={() => form.post('/user/two-factor-authentication')}>{form.processing ? 'Preparing…' : 'Set up authenticator'}</button>}
                     {!enabled && secret && <>
                         <p className="mt-6">Scan this QR code with your authenticator, or enter the setup key manually.</p>
-                        {qr && <div className="mt-6 [&_svg]:max-w-full" role="img" aria-label="Authenticator setup QR code" dangerouslySetInnerHTML={{ __html: qr }} />}
+                        {qr && <div className="authenticator-qr mt-6 [&_svg]:max-w-full" role="img" aria-label="Authenticator setup QR code" dangerouslySetInnerHTML={{ __html: qr }} />}
                         <p className="mt-4 break-all font-mono" aria-label="Authenticator setup key">{secret}</p>
                         <form onSubmit={confirm} className="mt-8 space-y-4">
                             <label htmlFor="code" className="block font-medium">Authenticator code</label>
-                            <input id="code" type="text" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required maxLength={6} value={code} onChange={e => setCode(e.target.value)} className="w-full rounded-md border border-slate-500 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950" />
-                            <button disabled={pending} className="w-full rounded-md bg-slate-950 px-4 py-3 font-semibold text-white hover:bg-slate-800 disabled:opacity-60">{pending ? 'Verifying…' : 'Verify and show recovery codes'}</button>
+                            <input id="code" type="text" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required maxLength={6} value={code} onChange={e => setCode(e.target.value)} className="w-full rounded-md border border-control p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" />
+                            <button disabled={pending} className="w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover disabled:opacity-60">{pending ? 'Verifying…' : 'Verify and show recovery codes'}</button>
                         </form>
                     </>}
                     {enabled && <div className="mt-8 space-y-4">
-                        <p className="text-slate-700">Generating new recovery codes invalidates the previous set.</p>
-                        <button disabled={pending} className="w-full rounded-md bg-slate-950 px-4 py-3 font-semibold text-white hover:bg-slate-800 disabled:opacity-60" onClick={() => void showCodes('/user/two-factor-recovery-codes')}>{pending ? 'Generating…' : 'Generate new recovery codes'}</button>
+                        <p className="text-muted">Generating new recovery codes invalidates the previous set.</p>
+                        <button disabled={pending} className="w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover disabled:opacity-60" onClick={() => void showCodes('/user/two-factor-recovery-codes')}>{pending ? 'Generating…' : 'Generate new recovery codes'}</button>
                         {!mandatory && <button className="underline underline-offset-4" onClick={() => router.delete('/user/two-factor-authentication')}>Disable two-factor authentication</button>}
                     </div>}
                     {(!mandatory || enabled) && <Link className="mt-8 inline-block underline underline-offset-4" href="/workspace">Back to workspace</Link>}

@@ -5,6 +5,15 @@ This slice extends the existing English Core workspace and its slate/white visua
 system. It does not implement #12 resume editing, #13 media, application tracking
 or deployed ProjectForge integration.
 
+The owner's subsequent light/dark-mode instruction adds both palettes to current
+Core pages and the Forge entry page. Global Appearance controls and semantic color
+tokens replace fixed white/slate surface/action classes. Each independent app has
+its own local theme component, head initializer and storage key. A saved explicit
+choice wins; otherwise the OS preference applies. Read/write storage exceptions
+are contained, with an in-memory current-page choice. Same-app storage events
+update other tabs; system changes do not replace a saved explicit choice. No auth
+cookie, token, resource grant or profile content is stored by this feature.
+
 ## Server contract and authority
 
 `/workspace` and the allowlisted `/workspace/{section}` routes retain current

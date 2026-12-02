@@ -24,6 +24,22 @@ Reference color by purpose rather than embedding unrelated literal values in scr
 
 Do not use success treatment for a queued effect as though it completed. A publication badge does not imply a PDF is available, and an artifact availability indicator does not establish sharing authority. Check text, controls, focus and status in the actual implemented themes rather than inferring contrast from a palette list.
 
+### Light and Dark Website Modes — selected 2026-12-02
+
+The owner requires both light (white) and dark website modes. Current Core public,
+authentication and private pages, plus the current ProjectForge entry page, expose
+an Appearance control. New product pages must use the semantic surface, text,
+border, action, error and focus tokens in both modes. Keep authenticator QR images
+on a white canvas rather than recoloring their encoded pixels.
+
+A valid browser-saved choice takes precedence over system preference; without a
+choice, use system preference. Apply it in the document head before app rendering,
+retain it across navigation/reload, and synchronize same-app tabs. Core and Forge
+keep separate app/origin-scoped keys and independent authentication. Storage
+failure must not break rendering or prevent a current-page mode change. This is a
+browser preference, not an account or session mutation. [Implementation and
+observations](../../05-Agile-Iterative-Development/Sprints/Sprint-05/Evidence/I11-Themes.md).
+
 ### 7.2 Typography Roles
 
 | Role | Content | Behavior |

@@ -9,8 +9,8 @@ const settings = {
     challenge: { title: 'Verify your sign-in', help: 'Enter the six-digit code from your authenticator, or use one of your saved recovery codes.', action: '/two-factor-challenge', button: 'Verify sign-in' },
     confirm: { title: 'Confirm your password', help: 'Confirm your current password to continue with this sensitive action.', action: '/user/confirm-password', button: 'Confirm password' },
 };
-const inputClass = 'mt-2 w-full rounded-md border border-slate-500 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950';
-const buttonClass = 'w-full rounded-md bg-slate-950 px-4 py-3 font-semibold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950 disabled:opacity-60';
+const inputClass = 'mt-2 w-full rounded-md border border-control p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+const buttonClass = 'w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60';
 
 export default function AuthForm({ mode }: { mode: Mode }) {
     const { status } = usePage<{ status?: string }>().props;
@@ -40,14 +40,14 @@ export default function AuthForm({ mode }: { mode: Mode }) {
     const missingLink = mode === 'reset' && !form.data.token;
     return <>
         <Head title={info.title}><meta name="referrer" content="no-referrer" /></Head>
-        <main className="min-h-screen bg-white px-6 py-16 text-slate-950 sm:px-8">
+        <main className="min-h-screen bg-surface px-6 py-16 text-ink sm:px-8">
             <div className="mx-auto max-w-md">
                 <h1 className="text-3xl font-semibold">{info.title}</h1>
-                <p className="mt-4 text-slate-700">{info.help}</p>
+                <p className="mt-4 text-muted">{info.help}</p>
                 {status && <p role="status" className="mt-6">{status}</p>}
                 {missingLink ? <p role="alert" className="mt-6">Open the complete link from your recovery email, or <Link className="underline underline-offset-4" href="/forgot-password">request a new link</Link>.</p> :
                     <form onSubmit={submit} className="mt-8 space-y-6">
-                        {Object.keys(form.errors).length > 0 && <div id="auth-errors" role="alert" className="space-y-2 text-red-800">{Object.entries(form.errors).map(([key, error]) => <p key={key}>{error}</p>)}</div>}
+                        {Object.keys(form.errors).length > 0 && <div id="auth-errors" role="alert" className="space-y-2 text-danger">{Object.entries(form.errors).map(([key, error]) => <p key={key}>{error}</p>)}</div>}
                         {['login', 'forgot', 'reset'].includes(mode) && <div>
                             <label htmlFor="email" className="block font-medium">Email address</label>
                             <input id="email" type="email" autoComplete="username" required maxLength={254} value={form.data.email} onChange={e => form.setData('email', e.target.value)} className={inputClass} aria-invalid={!!form.errors.email} aria-describedby={form.errors.email ? 'auth-errors' : undefined} />
