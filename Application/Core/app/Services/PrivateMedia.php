@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Auth\SessionContext;
 use App\Models\Artifact;
+use App\Models\PublicationRevision;
 use App\Models\User;
 use App\Support\DomainUuid;
 use Illuminate\Support\Facades\DB;
@@ -18,17 +19,21 @@ class PrivateMedia
             ->when($lock, fn ($query) => $query->lockForUpdate())->firstOrFail();
     }
 
-    public function resolve(User $owner, SessionContext $context, string $id, bool $content, ?string $resumeId = null, ?string $locale = null, ?string $pdfVariant = null): array
+    public function resolve(User $owner, SessionContext $context, string $id, bool $content, ?string $resumeId = null, ?string $locale = null, ?string $pdfVariant = null, ?string $publicationId = null): array
     {
-        return DB::transaction(function () use ($owner, $context, $id, $content, $resumeId, $locale, $pdfVariant) {
+        return DB::transaction(function () use ($owner, $context, $id, $content, $resumeId, $locale, $pdfVariant, $publicationId) {
             $actor = User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
             abort_unless($context->admitted($actor), 403);
             if ($resumeId !== null) {
                 $resume = $this->drafts->owned($actor, $resumeId, true);
-                $draft = $this->drafts->draft($resume, (string) $locale, true);
-                if ($pdfVariant !== null) {
+                if ($publicationId !== null) {
+                    $publication = PublicationRevision::query()->whereKey(DomainUuid::bytes($publicationId))->where('resume_id', $resume->id)->where('owner_id', $actor->id)->firstOrFail();
+                    abort_unless(DB::table('publication_artifacts')->where('publication_id', $publication->id)->where('owner_id', $actor->id)->where('artifact_id', DomainUuid::bytes($id))->exists(), 404);
+                } elseif ($pdfVariant !== null) {
+                    $draft = $this->drafts->draft($resume, (string) $locale, true);
                     app(PdfDownloadSettings::class)->permitted($draft, $pdfVariant, $id);
                 } else {
+                    $this->drafts->draft($resume, (string) $locale, true);
                     abort_unless(DB::table('resume_artifacts')->where('resume_id', $resume->id)->where('owner_id', $actor->id)->where('locale', $locale)
                         ->where('purpose', 'selected_media')->where('artifact_id', DomainUuid::bytes($id))->exists(), 404);
                 }
