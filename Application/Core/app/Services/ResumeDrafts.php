@@ -80,14 +80,19 @@ class ResumeDrafts
         });
     }
 
-    public function save(User $user, string $id, string $locale, int $version, array $entries, SessionContext $context, ?array $selectedArtifactIds = null): void
+    public function save(User $user, string $id, string $locale, int $version, array $entries, SessionContext $context, ?array $selectedArtifactIds = null, ?array $selectedYoutubeIds = null): void
     {
-        DB::transaction(function () use ($user, $id, $locale, $version, $entries, $context, $selectedArtifactIds) {
+        DB::transaction(function () use ($user, $id, $locale, $version, $entries, $context, $selectedArtifactIds, $selectedYoutubeIds) {
             $actor = $this->actor($user, $context);
             $draft = $this->draft($this->owned($actor, $id, true), $locale, true);
             $this->version($draft, $version);
+            $youtube = app(PrivateYoutube::class);
+            abort_if(count($selectedArtifactIds ?? $this->media->selected($draft)) + count($selectedYoutubeIds ?? $youtube->selected($draft)) > 20, 422, 'Select up to 20 files and YouTube links in total.');
             if ($selectedArtifactIds !== null) {
                 $this->media->replace($actor, $draft, $selectedArtifactIds);
+            }
+            if ($selectedYoutubeIds !== null) {
+                $youtube->replace($actor, $draft, $selectedYoutubeIds);
             }
             $baseline = array_intersect_key($draft->content_json['sourceEntries'], array_flip(array_column($entries, 'id')));
             $draft->forceFill(['version' => $version + 1, 'content_json' => ['entries' => $entries, 'sourceEntries' => $baseline]])->save();

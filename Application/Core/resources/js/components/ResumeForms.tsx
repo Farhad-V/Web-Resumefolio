@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 export type Entry = { id: string; text: string };
-export type Draft = { resumeId: string; title: string; locale: 'en' | 'de'; version: number; entries: Entry[]; selectedArtifactIds?: string[] };
+export type Draft = { resumeId: string; title: string; locale: 'en' | 'de'; version: number; entries: Entry[]; selectedYoutubeIds?: string[]; selectedArtifactIds?: string[] };
 export const language = { en: 'English', de: 'German' };
 export const draftPath = (draft: Draft) => `/resumes/${draft.resumeId}/drafts/${draft.locale}`;
 

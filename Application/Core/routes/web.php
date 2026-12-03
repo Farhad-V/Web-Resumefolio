@@ -15,6 +15,7 @@ use App\Http\Controllers\ResumeDraftController;
 use App\Http\Controllers\SecondFactorController;
 use App\Http\Controllers\StorageReservationController;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\YoutubeLinkController;
 use App\Http\Middleware\CurrentAccountSession;
 use App\Http\Middleware\LoginThrottle;
 use App\Http\Middleware\ProtectIdentityResponses;
@@ -56,6 +57,10 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::post('/media/images', [MediaLibraryController::class, 'image'])->middleware('throttle:20,1');
         Route::post('/media/pdfs', [MediaLibraryController::class, 'pdf'])->middleware('throttle:20,1');
         Route::post('/media/av', [MediaLibraryController::class, 'av'])->middleware('throttle:20,1');
+        Route::post('/media/youtube', [YoutubeLinkController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/media/youtube/{linkId}', [YoutubeLinkController::class, 'show']);
+        Route::post('/media/youtube/{linkId}/retirement', [YoutubeLinkController::class, 'retire'])->middleware('throttle:20,1');
+        Route::get('/resumes/{id}/drafts/{locale}/youtube/{linkId}', [YoutubeLinkController::class, 'draft']);
         Route::get('/media/{artifactId}', [PrivateMediaController::class, 'show']);
         Route::get('/media/{artifactId}/content', [PrivateMediaController::class, 'content']);
         Route::get('/media/{artifactId}/retirement', [MediaLibraryController::class, 'retirement'])->middleware('throttle:20,1');

@@ -1,18 +1,19 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import WorkspaceShell from '../components/WorkspaceShell';
+import type { YoutubeLink } from '../components/YoutubeLibrary';
 import { DraftErrors, draftPath, language, primaryButton, textControl, type Draft } from '../components/ResumeForms';
 
 type PrivateFile = { id: string; name: string; detectedMime: string; state: string };
 type Media = { items: PrivateFile[]; selected: PrivateFile[]; previous: string | null; next: string | null };
 
-export default function ResumeEditor({ draft, media }: { draft: Draft; media: Media }) {
+export default function ResumeEditor({ draft, media, youtubeLinks }: { draft: Draft; media: Media; youtubeLinks: YoutubeLink[] }) {
     // Keying by resource keeps unsaved content local to one resume/language.
-    return <Editor key={`${draft.resumeId}/${draft.locale}`} draft={draft} media={media} />;
+    return <Editor key={`${draft.resumeId}/${draft.locale}`} draft={draft} media={media} youtubeLinks={youtubeLinks} />;
 }
 
-function Editor({ draft, media }: { draft: Draft; media: Media }) {
+function Editor({ draft, media, youtubeLinks }: { draft: Draft; media: Media; youtubeLinks: YoutubeLink[] }) {
     const { status } = usePage<{ status?: string }>().props;
-    const form = useForm({ expectedVersion: draft.version, entries: draft.entries, selectedArtifactIds: draft.selectedArtifactIds ?? [] });
+    const form = useForm({ expectedVersion: draft.version, entries: draft.entries, selectedArtifactIds: draft.selectedArtifactIds ?? [], selectedYoutubeIds: draft.selectedYoutubeIds ?? [] });
     const path = draftPath(draft);
     const files = new Map([...media.selected, ...media.items].map(file => [file.id, file]));
     function moveFile(index: number, direction: number) {
@@ -35,7 +36,7 @@ function Editor({ draft, media }: { draft: Draft; media: Media }) {
             {status && <p role="status" className="mt-6">{status}</p>}
             <form className="mt-8 space-y-7" onSubmit={event => {
                 event.preventDefault();
-                form.patch(path, { onSuccess: page => { const saved = page.props.draft as Draft; const data = { expectedVersion: saved.version, entries: saved.entries, selectedArtifactIds: saved.selectedArtifactIds ?? [] }; form.setData(data); form.setDefaults(data); } });
+                form.patch(path, { onSuccess: page => { const saved = page.props.draft as Draft; const data = { expectedVersion: saved.version, entries: saved.entries, selectedArtifactIds: saved.selectedArtifactIds ?? [], selectedYoutubeIds: saved.selectedYoutubeIds ?? [] }; form.setData(data); form.setDefaults(data); } });
             }}>
                 <fieldset disabled={form.processing} className="space-y-7"><legend className="sr-only">Edit draft entries</legend>
                 <DraftErrors errors={form.errors} reload={path} />
@@ -70,13 +71,21 @@ function Editor({ draft, media }: { draft: Draft; media: Media }) {
                     <fieldset className="mt-6 space-y-3"><legend className="mb-3 font-semibold">Choose from My Files</legend>
                         {media.items.length === 0 && <p className="text-muted">No eligible files on this page. <Link href="/workspace/media" className="underline underline-offset-4">Open My Files</Link> to upload a file.</p>}
                         {media.items.map(file => <label key={file.id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-control p-4">
-                            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={form.data.selectedArtifactIds.includes(file.id)} disabled={!form.data.selectedArtifactIds.includes(file.id) && form.data.selectedArtifactIds.length >= 20} onChange={event => form.setData('selectedArtifactIds', event.target.checked ? [...form.data.selectedArtifactIds, file.id] : form.data.selectedArtifactIds.filter(id => id !== file.id))} />
+                            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={form.data.selectedArtifactIds.includes(file.id)} disabled={!form.data.selectedArtifactIds.includes(file.id) && form.data.selectedArtifactIds.length + form.data.selectedYoutubeIds.length >= 20} onChange={event => form.setData('selectedArtifactIds', event.target.checked ? [...form.data.selectedArtifactIds, file.id] : form.data.selectedArtifactIds.filter(id => id !== file.id))} />
                             <span className="min-w-0 break-words">{file.name}<span className="mt-1 block text-sm text-muted">{file.detectedMime} · Private</span></span>
                         </label>)}
                     </fieldset>
                     {(media.previous || media.next) && (form.isDirty ? <p className="mt-4 text-sm text-muted">Save your draft before changing file pages.</p> : <nav aria-label="Library file pages" className="mt-4 flex gap-6">{media.previous && <Link href={media.previous} className="inline-flex min-h-11 items-center underline underline-offset-4">Previous files</Link>}{media.next && <Link href={media.next} className="inline-flex min-h-11 items-center underline underline-offset-4">Next files</Link>}</nav>)}
                 </section>
-                <button disabled={form.processing} className={primaryButton}>{form.processing ? 'Saving…' : 'Save private draft'}</button>
+                <section aria-labelledby="draft-youtube" className="space-y-4 border-t border-control pt-6">
+                    <h2 id="draft-youtube" className="text-xl font-semibold">Selected YouTube links</h2>
+                    <p className="text-sm text-muted">Choose external videos independently for this language draft. Files and YouTube links share a limit of 20 selections. Saving does not publish or load the external player.</p>
+                    {youtubeLinks.length === 0 && <p className="text-muted">No matching saved links. <Link href="/workspace/media#youtube-library" className="underline underline-offset-4">Open My Files</Link> to save a YouTube link.</p>}
+                    {youtubeLinks.map(link => <div key={link.id} className="space-y-2"><label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-control p-4">
+                        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={form.data.selectedYoutubeIds.includes(link.id)} disabled={!form.data.selectedYoutubeIds.includes(link.id) && form.data.selectedArtifactIds.length + form.data.selectedYoutubeIds.length >= 20} onChange={event => form.setData('selectedYoutubeIds', event.target.checked ? [...form.data.selectedYoutubeIds, link.id] : form.data.selectedYoutubeIds.filter(id => id !== link.id))} />
+                        <span className="min-w-0 break-words">{link.name}<span className="mt-1 block text-sm text-muted">YouTube · External · Private selection</span></span>
+                    </label>{draft.selectedYoutubeIds?.includes(link.id) && <Link href={`${path}/youtube/${link.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Preview saved selection: {link.name}</Link>}</div>)}
+                </section>                <button disabled={form.processing} className={primaryButton}>{form.processing ? 'Saving…' : 'Save private draft'}</button>
                 </fieldset>
             </form>
             <section className="mt-12 border-t border-control pt-8" aria-labelledby="source-review">

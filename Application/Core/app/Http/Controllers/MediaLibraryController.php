@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Auth\SessionContext;
 use App\Models\Artifact;
 use App\Models\StorageReservation;
+use App\Models\YoutubeLink;
 use App\Services\PrivateAv;
 use App\Services\PrivateImages;
 use App\Services\PrivatePdfs;
@@ -55,6 +56,7 @@ class MediaLibraryController extends Controller
         $retirements = Artifact::query()->where('owner_id', $owner)->whereIn('state', ['deleting', 'deleted'])->orderByDesc('updated_at')->limit(20)->get();
 
         return Inertia::render('MediaLibrary', ['artifacts' => $page->getCollection()->map->publicData(),
+            'youtubeLinks' => YoutubeLink::query()->where('owner_id', $owner)->where('state', 'saved')->orderByDesc('id')->get()->map->publicData(),
             'csrfToken' => Inertia::always(fn () => csrf_token()),
             'pagination' => ['previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl()],
             'pendingCount' => (clone $pending)->count(), 'pending' => $pending->orderByDesc('id')->limit(20)->get()->map->publicData(),

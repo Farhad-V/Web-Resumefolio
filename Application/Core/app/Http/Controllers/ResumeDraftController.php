@@ -7,6 +7,8 @@ use App\Models\Artifact;
 use App\Models\Profile;
 use App\Models\Resume;
 use App\Models\ResumeDraft;
+use App\Models\YoutubeLink;
+use App\Services\PrivateYoutube;
 use App\Services\ResumeDrafts;
 use App\Services\ResumeMedia;
 use Illuminate\Http\Request;
@@ -35,7 +37,7 @@ class ResumeDraftController extends Controller
     private function payload(Resume $resume, ResumeDraft $draft): array
     {
         return ['resumeId' => (string) Uuid::fromBytes($resume->id), 'title' => $resume->title, 'locale' => $draft->locale,
-            'version' => (int) $draft->version, 'entries' => $draft->content_json['entries'], 'selectedArtifactIds' => app(ResumeMedia::class)->selected($draft)];
+            'version' => (int) $draft->version, 'entries' => $draft->content_json['entries'], 'selectedArtifactIds' => app(ResumeMedia::class)->selected($draft), 'selectedYoutubeIds' => app(PrivateYoutube::class)->selected($draft)];
     }
 
     public function show(Request $request, ResumeDrafts $drafts, string $id, string $locale)
@@ -47,7 +49,9 @@ class ResumeDraftController extends Controller
             ->where(fn ($query) => $query->whereNull('locale')->orWhere('locale', $locale))->orderByDesc('id')->simplePaginate(20, ['*'], 'mediaPage');
         $selected = Artifact::query()->where('owner_id', $request->user()->id)->whereIn('id', array_map(fn ($value) => Uuid::fromString($value)->getBytes(), $payload['selectedArtifactIds']))->get();
 
-        return Inertia::render('ResumeEditor', ['draft' => $payload, 'media' => ['items' => $files->getCollection()->map->publicData(),
+        $youtube = YoutubeLink::query()->where('owner_id', $request->user()->id)->where('state', 'saved')->where(fn ($query) => $query->whereNull('locale')->orWhere('locale', $locale))->orderByDesc('id')->get();
+
+        return Inertia::render('ResumeEditor', ['draft' => $payload, 'youtubeLinks' => $youtube->map->publicData(), 'media' => ['items' => $files->getCollection()->map->publicData(),
             'selected' => $selected->map->publicData(), 'previous' => $files->previousPageUrl(), 'next' => $files->nextPageUrl()]]);
     }
 
@@ -122,14 +126,15 @@ class ResumeDraftController extends Controller
     public function update(Request $request, ResumeDrafts $drafts, string $id, string $locale)
     {
         $drafts->draft($drafts->owned($request->user(), $id), $locale);
-        $this->only($request, ['expectedVersion', 'entries', 'selectedArtifactIds']);
+        $this->only($request, ['expectedVersion', 'entries', 'selectedArtifactIds', 'selectedYoutubeIds']);
         $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'],
             'entries' => ['present', 'array', 'list', 'max:100'], 'entries.*' => ['required', 'array:id,text'],
             'entries.*.id' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/'], 'entries.*.text' => ['required', 'string', 'max:2000'],
-            'selectedArtifactIds' => ['sometimes', 'present', 'array', 'list', 'max:20'], 'selectedArtifactIds.*' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/']]);
+            'selectedArtifactIds' => ['sometimes', 'present', 'array', 'list', 'max:20'], 'selectedArtifactIds.*' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/'],
+            'selectedYoutubeIds' => ['sometimes', 'present', 'array', 'list', 'max:20'], 'selectedYoutubeIds.*' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/']]);
 
         return $this->command($request, function () use ($request, $drafts, $id, $locale, $data) {
-            $drafts->save($request->user(), $id, $locale, (int) $data['expectedVersion'], $data['entries'], SessionContext::fromRequest($request), $data['selectedArtifactIds'] ?? null);
+            $drafts->save($request->user(), $id, $locale, (int) $data['expectedVersion'], $data['entries'], SessionContext::fromRequest($request), $data['selectedArtifactIds'] ?? null, $data['selectedYoutubeIds'] ?? null);
 
             return redirect('/resumes/'.$id.'/drafts/'.$locale)->with('status', 'Your private draft was saved.');
         });
