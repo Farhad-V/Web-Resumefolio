@@ -1,17 +1,18 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import WorkspaceShell from '../components/WorkspaceShell';
+import GeneratedDraftPdfs, { type DraftPdf } from '../components/GeneratedDraftPdfs';
 import type { YoutubeLink } from '../components/YoutubeLibrary';
 import { DraftErrors, draftPath, language, primaryButton, textControl, type Draft } from '../components/ResumeForms';
 
 type PrivateFile = { id: string; name: string; detectedMime: string; state: string };
 type Media = { items: PrivateFile[]; selected: PrivateFile[]; previous: string | null; next: string | null };
 
-export default function ResumeEditor({ draft, media, youtubeLinks }: { draft: Draft; media: Media; youtubeLinks: YoutubeLink[] }) {
+export default function ResumeEditor({ draft, media, youtubeLinks, renditions }: { draft: Draft; media: Media; youtubeLinks: YoutubeLink[]; renditions: DraftPdf[] }) {
     // Keying by resource keeps unsaved content local to one resume/language.
-    return <Editor key={`${draft.resumeId}/${draft.locale}`} draft={draft} media={media} youtubeLinks={youtubeLinks} />;
+    return <Editor key={`${draft.resumeId}/${draft.locale}`} draft={draft} media={media} youtubeLinks={youtubeLinks} renditions={renditions} />;
 }
 
-function Editor({ draft, media, youtubeLinks }: { draft: Draft; media: Media; youtubeLinks: YoutubeLink[] }) {
+function Editor({ draft, media, youtubeLinks, renditions }: { draft: Draft; media: Media; youtubeLinks: YoutubeLink[]; renditions: DraftPdf[] }) {
     const { status } = usePage<{ status?: string }>().props;
     const form = useForm({ expectedVersion: draft.version, entries: draft.entries, selectedArtifactIds: draft.selectedArtifactIds ?? [], selectedYoutubeIds: draft.selectedYoutubeIds ?? [] });
     const path = draftPath(draft);
@@ -88,6 +89,7 @@ function Editor({ draft, media, youtubeLinks }: { draft: Draft; media: Media; yo
                 </section>                <button disabled={form.processing} className={primaryButton}>{form.processing ? 'Saving…' : 'Save private draft'}</button>
                 </fieldset>
             </form>
+            <GeneratedDraftPdfs key={draft.version} draft={draft} renditions={renditions} unsaved={form.isDirty} />
             <section className="mt-12 border-t border-control pt-8" aria-labelledby="source-review">
                 <h2 id="source-review" className="text-xl font-semibold">Review profile changes</h2>
                 <p className="mt-3 text-muted">Compare saved profile entries with this saved draft, then choose which linked entries to update. Independent draft wording stays protected.</p>

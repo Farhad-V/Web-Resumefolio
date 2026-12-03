@@ -5,6 +5,7 @@ use App\Http\Controllers\AccountInvitationController;
 use App\Http\Controllers\ActivateAccountController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\EndSessionController;
+use App\Http\Controllers\GeneratedDraftPdfController;
 use App\Http\Controllers\IdentityController;
 use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\PasswordRecoveryController;
@@ -69,6 +70,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::post('/resumes', [ResumeDraftController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/resumes/{id}/drafts', [ResumeDraftController::class, 'variant'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'show']);
+        Route::post('/resumes/{id}/drafts/{locale}/pdfs', [GeneratedDraftPdfController::class, 'store'])->middleware('throttle:6,1');
         Route::patch('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'update']);
         Route::get('/resumes/{id}/drafts/{locale}/source', [ResumeDraftController::class, 'preview']);
         Route::post('/resumes/{id}/drafts/{locale}/apply', [ResumeDraftController::class, 'apply']);
