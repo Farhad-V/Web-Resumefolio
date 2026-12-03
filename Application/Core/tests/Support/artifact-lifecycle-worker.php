@@ -2,6 +2,7 @@
 
 use App\Auth\SessionContext;
 use App\Models\User;
+use App\Services\PrivateYoutube;
 use App\Services\ResumeDrafts;
 use App\Services\StorageCapacity;
 use App\Services\StorageReservations;
@@ -24,6 +25,15 @@ echo "ready\n";
 fflush(STDOUT);
 fgets(STDIN);
 try {
+    if ($input['action'] === 'youtube-select') {
+        app(ResumeDrafts::class)->save($owner, $input['resume'], 'en', 1, [], $context, null, [$input['link']]);
+        echo "selected\n";
+        exit(0);
+    }
+    if ($input['action'] === 'youtube-retire') {
+        echo app(PrivateYoutube::class)->retire($owner, $context, $input['link'], 1)['state']."\n";
+        exit(0);
+    }
     if (in_array($input['action'], ['stage', 'pdf-stage', 'av-stage'], true)) {
         $slot = $input['action'] === 'stage' ? app(StorageCapacity::class)->acquireImageProcessor() : ($input['action'] === 'av-stage' ? app(StorageCapacity::class)->acquireAvProcessor() : app(StorageCapacity::class)->acquirePdfProcessor());
         if ($input['action'] === 'stage') {

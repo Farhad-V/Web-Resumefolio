@@ -1,11 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import WorkspaceShell from '../components/WorkspaceShell';
+import YoutubeLibrary, { type YoutubeLink } from '../components/YoutubeLibrary';
 import { primaryButton, textControl } from '../components/ResumeForms';
 
 type Ticket = { id: string; version: number; category: 'text' | 'image' | 'pdf' | 'audio' | 'video'; state: string; bytes: number; materializedBytes: number };
 type Artifact = { id: string; name: string; sizeBytes: number; detectedMime: string; locale: 'en' | 'de' | null; state: string; width: number | null; height: number | null };
-type Props = { artifacts: Artifact[]; pending: Ticket[]; pendingCount: number; imageAttempts: Artifact[]; imageAttemptCount: number; retirements: Artifact[]; pagination: { previous: string | null; next: string | null }; textLimitBytes: number; imageLimitBytes: number; pdfLimitBytes: number; audioLimitBytes: number; videoLimitBytes: number; csrfToken: string };
+type Props = { youtubeLinks: YoutubeLink[]; artifacts: Artifact[]; pending: Ticket[]; pendingCount: number; imageAttempts: Artifact[]; imageAttemptCount: number; retirements: Artifact[]; pagination: { previous: string | null; next: string | null }; textLimitBytes: number; imageLimitBytes: number; pdfLimitBytes: number; audioLimitBytes: number; videoLimitBytes: number; csrfToken: string };
 const admissionPath = (category: Ticket['category']) => category === 'audio' || category === 'video' ? '/media/av' : category === 'pdf' ? '/media/pdfs' : category === 'image' ? '/media/images' : '/media/text';
 const size = (bytes: number) => bytes < 1024 ? `${bytes} bytes` : `${new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(bytes / 1024)} KiB`;
 
@@ -98,7 +99,7 @@ function PendingUpload({ ticket, onSaved, csrfToken }: { ticket: Ticket; onSaved
     </li>;
 }
 
-export default function MediaLibrary({ artifacts, pending, pendingCount, imageAttempts, imageAttemptCount, retirements, pagination, textLimitBytes, imageLimitBytes, pdfLimitBytes, audioLimitBytes, videoLimitBytes, csrfToken }: Props) {
+export default function MediaLibrary({ youtubeLinks, artifacts, pending, pendingCount, imageAttempts, imageAttemptCount, retirements, pagination, textLimitBytes, imageLimitBytes, pdfLimitBytes, audioLimitBytes, videoLimitBytes, csrfToken }: Props) {
     const [file, setFile] = useState<File | null>(null);
     const [locale, setLocale] = useState('');
     const [busy, setBusy] = useState(false);
@@ -138,7 +139,7 @@ export default function MediaLibrary({ artifacts, pending, pendingCount, imageAt
         <main className="mx-auto w-full max-w-3xl px-6 py-10 sm:px-8 sm:py-14">
             <h1 className="text-3xl font-semibold">My Files</h1>
             <p className="mt-4 text-muted">Keep supporting material in your private library. Uploading never publishes or adds it to a resume.</p>
-            <p className="mt-3 text-sm text-muted">Accepts plain UTF-8 TXT/Markdown up to 2 MiB, static JPEG/PNG/WebP images up to 10 MiB and 12 megapixels, and non-interactive PDFs up to 15 MiB. Images are decoded and re-encoded; orientation is applied and metadata removed. MP3 audio up to 50 MiB and MP4/WebM video up to 250 MiB are also supported. YouTube tools are not available yet.</p>
+            <p className="mt-3 text-sm text-muted">Accepts plain UTF-8 TXT/Markdown up to 2 MiB, static JPEG/PNG/WebP images up to 10 MiB and 12 megapixels, and non-interactive PDFs up to 15 MiB. Images are decoded and re-encoded; orientation is applied and metadata removed. MP3 audio up to 50 MiB and MP4/WebM video up to 250 MiB are also supported. Save external YouTube links below.</p>
             <p className="mt-3 text-sm text-muted">PDFs are checked for structure and unsupported active features. Encrypted files, forms, automatic actions and embedded attachments are rejected. Validation does not certify that a document is harmless. PDFs retain their original bytes and are download-only here.</p>
             <p className="mt-3 text-sm text-muted">Audio: MP3, mono or stereo, up to 48 kHz and 30 minutes. Video: H.264 with optional AAC in MP4, or VP8/VP9 with optional Opus/Vorbis in WebM; 8-bit, up to 1920 × 1080, 30 fps and 10 minutes. Extra tracks and attachments are unsupported. Processing limits may reject complex files. Original media bytes are retained.</p>
             <p className="mt-3 text-sm text-muted">Open or download a saved file here. Markdown opens as plain text. Choose files separately in each <Link href="/workspace/resumes" className="underline underline-offset-4">resume draft</Link>; file links require your current signed-in session.</p>
@@ -154,6 +155,7 @@ export default function MediaLibrary({ artifacts, pending, pendingCount, imageAt
                 </fieldset></form>
                 {error && <div role="alert" className="mt-5 space-y-3 text-danger"><p>{error}</p><p>Check saved files and pending uploads before another attempt. Pending bytes still count toward your allowance.</p><Link href="/workspace/media" className="inline-flex min-h-11 items-center underline underline-offset-4">Reload library</Link></div>}
             </section>
+            <YoutubeLibrary links={youtubeLinks} csrfToken={csrfToken} />
             <section aria-labelledby="saved-files" className="mt-12 border-t border-control pt-8">
                 <h2 id="saved-files" className="text-xl font-semibold">Saved private files</h2>
                 {artifacts.length === 0 ? <p className="mt-4 text-muted">No validated files on this page.</p> : <ul className="mt-4 divide-y divide-control">{artifacts.map(artifact => <li key={artifact.id} className="py-5"><h3 className="break-words font-medium">{artifact.name}</h3><p className="mt-2 text-sm text-muted">{size(artifact.sizeBytes)} · {artifact.width && artifact.height ? `${artifact.detectedMime.replace('image/', '').toUpperCase()} image · ${artifact.width} × ${artifact.height} pixels` : artifact.detectedMime === 'application/pdf' ? 'PDF document · Download only' : artifact.detectedMime.startsWith('audio/') ? 'MP3 audio' : artifact.detectedMime.startsWith('video/') ? 'Video' : 'Plain UTF-8 text'} · {artifact.locale === 'en' ? 'English' : artifact.locale === 'de' ? 'German' : 'Language not specified'} · Private</p><div className="mt-2 flex flex-wrap gap-x-6">{artifact.detectedMime !== 'application/pdf' && <a href={`/media/${artifact.id}/content`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4" aria-label={`Open ${artifact.name}`}>Open file</a>}<a href={`/media/${artifact.id}/content?download=1`} className="inline-flex min-h-11 items-center underline underline-offset-4" aria-label={`Download ${artifact.name}`}>Download</a></div><RetirementControls artifact={artifact} csrfToken={csrfToken} onSaved={saved} /></li>)}</ul>}
