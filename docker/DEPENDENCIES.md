@@ -1,5 +1,11 @@
 # Dependency review - local setup
 
+## I14-T01a addition
+
+Core now adds pinned `dompdf/dompdf` v3.1.6 (LGPL-2.1), `dompdf/php-font-lib` 1.0.2 (LGPL-2.1-or-later), `dompdf/php-svg-lib` 1.0.2 (LGPL-3.0-or-later), `masterminds/html5` 2.12.0 (MIT) and `sabberworm/php-css-parser` v9.5.0 (MIT), as declared by its Composer lock metadata. Forge's Composer graph is unchanged; the historical identical-graph statement below predates this addition. Installed vendor/font license notices are preserved, including the bundled DejaVu font notices. No upstream source is changed.
+
+The Docker runtime adds Debian `poppler-utils` for independent PDF text extraction and page/image verification. Debian notices remain under `/usr/share/doc`; this is verification tooling, not an additional public conversion endpoint. The locked install reported no known Composer vulnerability advisories at implementation time. This records dependency evidence, not release-distribution or legal acceptance.
+
 Both applications have separate, identical-version Composer/npm lock graphs. Review uses upstream license metadata and retained installed notices, not a legal-compliance declaration.
 
 | Graph per application | Declared license families | Missing declarations |

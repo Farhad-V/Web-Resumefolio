@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Auth\SessionContext;
 use App\Models\Artifact;
+use App\Models\GeneratedDraftPdf;
 use App\Models\Profile;
 use App\Models\Resume;
 use App\Models\ResumeDraft;
@@ -51,7 +52,9 @@ class ResumeDraftController extends Controller
 
         $youtube = YoutubeLink::query()->where('owner_id', $request->user()->id)->where('state', 'saved')->where(fn ($query) => $query->whereNull('locale')->orWhere('locale', $locale))->orderByDesc('id')->get();
 
-        return Inertia::render('ResumeEditor', ['draft' => $payload, 'youtubeLinks' => $youtube->map->publicData(), 'media' => ['items' => $files->getCollection()->map->publicData(),
+        $renditions = GeneratedDraftPdf::query()->where('owner_id', $request->user()->id)->where('draft_id', $draft->id)->orderByDesc('id')->limit(100)->get()->map->publicData();
+
+        return Inertia::render('ResumeEditor', ['draft' => $payload, 'renditions' => $renditions, 'youtubeLinks' => $youtube->map->publicData(), 'media' => ['items' => $files->getCollection()->map->publicData(),
             'selected' => $selected->map->publicData(), 'previous' => $files->previousPageUrl(), 'next' => $files->nextPageUrl()]]);
     }
 
