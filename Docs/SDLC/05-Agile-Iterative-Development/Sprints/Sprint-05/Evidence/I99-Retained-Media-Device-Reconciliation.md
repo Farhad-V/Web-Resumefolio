@@ -1,5 +1,7 @@
 # Retained media device reconciliation (#99)
 
+Follow-up: PR #101 was reviewed and merged as `dedd6d4e59f408c0458d2f072354bd3d8d2ebdf6`; its post-merge CI passed. The command was applied to the seven reviewed synthetic local fixtures, preserving quota/references. Retained-file browser acceptance passed and #99 was closed. See [the follow-up evidence](I13-G5-Media-Compatibility.md#related-retained-data-result). The original pre-merge investigation and pending disposition below are historical.
+
 ## Finding and bounded contract
 
 Investigated 2026-12-03 from merged main `251d1a238e9576f83dfbd82777b7db8605be0ebc`. Main CI passed for that revision.
