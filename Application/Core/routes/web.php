@@ -13,6 +13,7 @@ use App\Http\Controllers\PdfDownloadSettingsController;
 use App\Http\Controllers\PrivateAccountController;
 use App\Http\Controllers\PrivateMediaController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicationController;
 use App\Http\Controllers\ResumeDraftController;
 use App\Http\Controllers\SecondFactorController;
 use App\Http\Controllers\StorageReservationController;
@@ -72,6 +73,10 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::post('/resumes', [ResumeDraftController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/resumes/{id}/drafts', [ResumeDraftController::class, 'variant'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'show']);
+        Route::get('/resumes/{id}/drafts/{locale}/publication', [PublicationController::class, 'review']);
+        Route::post('/resumes/{id}/drafts/{locale}/publications', [PublicationController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/resumes/{id}/publications/{publicationId}', [PublicationController::class, 'show']);
+        Route::get('/resumes/{id}/publications/{publicationId}/media/{artifactId}', [PrivateMediaController::class, 'publicationContent']);
         Route::post('/resumes/{id}/drafts/{locale}/pdfs', [GeneratedDraftPdfController::class, 'store'])->middleware('throttle:6,1');
         Route::put('/resumes/{id}/drafts/{locale}/uploaded-pdf', [UploadedDraftPdfController::class, 'update'])->middleware('throttle:20,1');
         Route::put('/resumes/{id}/drafts/{locale}/pdf-downloads', [PdfDownloadSettingsController::class, 'update'])->middleware('throttle:20,1');

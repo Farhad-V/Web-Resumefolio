@@ -57,7 +57,7 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
                     </div>
                 </div>)}
                 <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-40" disabled={form.data.entries.length >= 100} onClick={() => form.setData('entries', [...form.data.entries, { id: crypto.randomUUID(), text: '' }])}>Add draft entry</button>
-                <p className="text-sm text-muted">Up to 100 entries, with 2,000 characters per entry. Saving keeps this draft private. Publication and sharing are not available here.</p>
+                <p className="text-sm text-muted">Up to 100 entries, with 2,000 characters per entry. Saving keeps this draft private. Review and confirm publication separately; employer sharing is not enabled.</p>
                 <section aria-labelledby="draft-files" className="border-t border-control pt-8">
                     <h2 id="draft-files" className="text-xl font-semibold">Files for this draft</h2>
                     <p className="mt-3 text-muted">Choose up to 20 private files for this language draft. Nothing is selected automatically. Saving does not publish or share them.</p>
@@ -97,6 +97,10 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
             <GeneratedDraftPdfs key={draft.version} draft={draft} renditions={renditions} unsaved={form.isDirty} />
             <UploadedDraftPdfs draft={draft} saved={uploadedPdf} library={pdfLibrary} unsaved={form.isDirty} />
             <PdfDownloadChoices key={`${draft.version}/${pdfDownloads.version}`} draft={draft} saved={pdfDownloads} unsaved={form.isDirty} />
+            <section className="mt-12 space-y-4 border-t border-control pt-8" aria-labelledby="publication-review"><h2 id="publication-review" className="text-xl font-semibold">Publish a reviewed version</h2>
+                <p className="text-muted">Publication retains one exact saved version and selected material. Later edits stay in the private draft until you publish again.</p>
+                {form.isDirty ? <p className="font-medium">Save your draft edits before reviewing publication.</p> : <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/publication`}>Review selected version for publication</Link>}
+            </section>
             <section className="mt-12 border-t border-control pt-8" aria-labelledby="source-review">
                 <h2 id="source-review" className="text-xl font-semibold">Review profile changes</h2>
                 <p className="mt-3 text-muted">Compare saved profile entries with this saved draft, then choose which linked entries to update. Independent draft wording stays protected.</p>

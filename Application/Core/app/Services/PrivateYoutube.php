@@ -98,6 +98,7 @@ class PrivateYoutube
             $link = YoutubeLink::query()->whereKey(DomainUuid::bytes($id))->where('owner_id', $actor->id)->lockForUpdate()->firstOrFail();
             abort_unless($version === (int) $link->version || ($link->state === 'retired' && $version === (int) $link->version - 1), 409, 'The saved link changed. Reload your library.');
             abort_if(DB::table('resume_youtube_links')->where('link_id', $link->id)->exists(), 409, 'This link is selected in a draft. Remove its draft selections first.');
+            abort_if(DB::table('publication_youtube_links')->where('link_id', $link->id)->exists(), 409, 'This link is retained by a published version.');
             if ($link->state !== 'retired') {
                 $link->forceFill(['state' => 'retired', 'version' => $version + 1])->save();
                 IdentityAudit::record('media.youtube_retired', $actor, null, ['link_id' => $id]);
