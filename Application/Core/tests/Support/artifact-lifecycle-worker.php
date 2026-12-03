@@ -24,10 +24,12 @@ echo "ready\n";
 fflush(STDOUT);
 fgets(STDIN);
 try {
-    if (in_array($input['action'], ['stage', 'pdf-stage'], true)) {
-        $slot = $input['action'] === 'stage' ? app(StorageCapacity::class)->acquireImageProcessor() : app(StorageCapacity::class)->acquirePdfProcessor();
+    if (in_array($input['action'], ['stage', 'pdf-stage', 'av-stage'], true)) {
+        $slot = $input['action'] === 'stage' ? app(StorageCapacity::class)->acquireImageProcessor() : ($input['action'] === 'av-stage' ? app(StorageCapacity::class)->acquireAvProcessor() : app(StorageCapacity::class)->acquirePdfProcessor());
         if ($input['action'] === 'stage') {
             $service->beginImage($owner, $context, $input['source'], $input['sourceVersion'], 'interrupted.png', null);
+        } elseif ($input['action'] === 'av-stage') {
+            $service->beginAv($owner, $context, $input['source'], $input['sourceVersion'], 'interrupted.mp3', null);
         } else {
             $service->beginPdf($owner, $context, $input['source'], $input['sourceVersion'], 'interrupted.pdf', null);
         }

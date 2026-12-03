@@ -28,7 +28,7 @@ class ResumeMedia
         abort_unless($artifacts->count() === count($ids), 422, 'Select files from your private library.');
         foreach ($artifacts as $artifact) {
             abort_unless($artifact->state === 'usable' && ($artifact->locale === null || $artifact->locale === $draft->locale), 422, 'Select usable files matching this draft language, or language-neutral files.');
-            $this->content->read($artifact);
+            fclose($this->content->verified($artifact));
         }
         $previous = DB::table('resume_artifacts')->where('resume_id', $draft->resume_id)->where('owner_id', $actor->id)->where('locale', $draft->locale)->where('purpose', 'selected_media');
         $oldReservations = Artifact::query()->where('owner_id', $actor->id)->whereIn('id', (clone $previous)->pluck('artifact_id'))->pluck('reservation_id');

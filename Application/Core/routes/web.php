@@ -55,6 +55,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::post('/media/text', [MediaLibraryController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/media/images', [MediaLibraryController::class, 'image'])->middleware('throttle:20,1');
         Route::post('/media/pdfs', [MediaLibraryController::class, 'pdf'])->middleware('throttle:20,1');
+        Route::post('/media/av', [MediaLibraryController::class, 'av'])->middleware('throttle:20,1');
         Route::get('/media/{artifactId}', [PrivateMediaController::class, 'show']);
         Route::get('/media/{artifactId}/content', [PrivateMediaController::class, 'content']);
         Route::get('/media/{artifactId}/retirement', [MediaLibraryController::class, 'retirement'])->middleware('throttle:20,1');
