@@ -9,6 +9,7 @@ use App\Http\Controllers\GeneratedDraftPdfController;
 use App\Http\Controllers\IdentityController;
 use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\PasswordRecoveryController;
+use App\Http\Controllers\PdfDownloadSettingsController;
 use App\Http\Controllers\PrivateAccountController;
 use App\Http\Controllers\PrivateMediaController;
 use App\Http\Controllers\ProfileController;
@@ -73,6 +74,8 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'show']);
         Route::post('/resumes/{id}/drafts/{locale}/pdfs', [GeneratedDraftPdfController::class, 'store'])->middleware('throttle:6,1');
         Route::put('/resumes/{id}/drafts/{locale}/uploaded-pdf', [UploadedDraftPdfController::class, 'update'])->middleware('throttle:20,1');
+        Route::put('/resumes/{id}/drafts/{locale}/pdf-downloads', [PdfDownloadSettingsController::class, 'update'])->middleware('throttle:20,1');
+        Route::get('/resumes/{id}/drafts/{locale}/pdf-downloads/{variant}/{artifactId}', [PrivateMediaController::class, 'pdfContent']);
         Route::patch('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'update']);
         Route::get('/resumes/{id}/drafts/{locale}/source', [ResumeDraftController::class, 'preview']);
         Route::post('/resumes/{id}/drafts/{locale}/apply', [ResumeDraftController::class, 'apply']);

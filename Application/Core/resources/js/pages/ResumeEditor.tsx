@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import GeneratedDraftPdfs, { type DraftPdf } from '../components/GeneratedDraftPdfs';
+import PdfDownloadChoices, { type PdfDownloads } from '../components/PdfDownloadChoices';
 import UploadedDraftPdfs, { type UploadedPdf, type PdfLibrary } from '../components/UploadedDraftPdfs';
 import type { YoutubeLink } from '../components/YoutubeLibrary';
 import { DraftErrors, draftPath, language, primaryButton, textControl, type Draft } from '../components/ResumeForms';
@@ -8,7 +9,7 @@ import { DraftErrors, draftPath, language, primaryButton, textControl, type Draf
 type PrivateFile = { id: string; name: string; detectedMime: string; state: string };
 type Media = { items: PrivateFile[]; selected: PrivateFile[]; previous: string | null; next: string | null };
 
-type EditorProps = { draft: Draft; media: Media; youtubeLinks: YoutubeLink[]; renditions: DraftPdf[]; uploadedPdf: UploadedPdf; pdfLibrary: PdfLibrary };
+type EditorProps = { draft: Draft; media: Media; youtubeLinks: YoutubeLink[]; renditions: DraftPdf[]; uploadedPdf: UploadedPdf; pdfLibrary: PdfLibrary; pdfDownloads: PdfDownloads };
 
 export default function ResumeEditor(props: EditorProps) {
     const { draft } = props;
@@ -16,7 +17,7 @@ export default function ResumeEditor(props: EditorProps) {
     return <Editor key={`${draft.resumeId}/${draft.locale}/${draft.version}`} {...props} />;
 }
 
-function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrary }: EditorProps) {
+function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrary, pdfDownloads }: EditorProps) {
     const { status } = usePage<{ status?: string }>().props;
     const form = useForm({ expectedVersion: draft.version, entries: draft.entries, selectedArtifactIds: draft.selectedArtifactIds ?? [], selectedYoutubeIds: draft.selectedYoutubeIds ?? [] });
     const path = draftPath(draft);
@@ -95,6 +96,7 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
             </form>
             <GeneratedDraftPdfs key={draft.version} draft={draft} renditions={renditions} unsaved={form.isDirty} />
             <UploadedDraftPdfs draft={draft} saved={uploadedPdf} library={pdfLibrary} unsaved={form.isDirty} />
+            <PdfDownloadChoices key={`${draft.version}/${pdfDownloads.version}`} draft={draft} saved={pdfDownloads} unsaved={form.isDirty} />
             <section className="mt-12 border-t border-control pt-8" aria-labelledby="source-review">
                 <h2 id="source-review" className="text-xl font-semibold">Review profile changes</h2>
                 <p className="mt-3 text-muted">Compare saved profile entries with this saved draft, then choose which linked entries to update. Independent draft wording stays protected.</p>

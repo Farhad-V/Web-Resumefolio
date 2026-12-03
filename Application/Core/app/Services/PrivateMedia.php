@@ -18,18 +18,23 @@ class PrivateMedia
             ->when($lock, fn ($query) => $query->lockForUpdate())->firstOrFail();
     }
 
-    public function resolve(User $owner, SessionContext $context, string $id, bool $content, ?string $resumeId = null, ?string $locale = null): array
+    public function resolve(User $owner, SessionContext $context, string $id, bool $content, ?string $resumeId = null, ?string $locale = null, ?string $pdfVariant = null): array
     {
-        return DB::transaction(function () use ($owner, $context, $id, $content, $resumeId, $locale) {
+        return DB::transaction(function () use ($owner, $context, $id, $content, $resumeId, $locale, $pdfVariant) {
             $actor = User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
             abort_unless($context->admitted($actor), 403);
             if ($resumeId !== null) {
                 $resume = $this->drafts->owned($actor, $resumeId, true);
-                $this->drafts->draft($resume, (string) $locale, true);
-                abort_unless(DB::table('resume_artifacts')->where('resume_id', $resume->id)->where('owner_id', $actor->id)->where('locale', $locale)
-                    ->where('purpose', 'selected_media')->where('artifact_id', DomainUuid::bytes($id))->exists(), 404);
+                $draft = $this->drafts->draft($resume, (string) $locale, true);
+                if ($pdfVariant !== null) {
+                    app(PdfDownloadSettings::class)->permitted($draft, $pdfVariant, $id);
+                } else {
+                    abort_unless(DB::table('resume_artifacts')->where('resume_id', $resume->id)->where('owner_id', $actor->id)->where('locale', $locale)
+                        ->where('purpose', 'selected_media')->where('artifact_id', DomainUuid::bytes($id))->exists(), 404);
+                }
             }
             $artifact = $this->usable($actor, $id, true);
+            abort_if($pdfVariant !== null && ($artifact->detected_mime !== 'application/pdf' || $artifact->locale !== $locale), 404);
             $streamed = str_starts_with($artifact->detected_mime, 'audio/') || str_starts_with($artifact->detected_mime, 'video/');
             $body = $content ? ($streamed ? $this->content->verified($artifact) : $this->content->read($artifact)) : '';
             // Recheck request-scoped revocation after resolving/reading, before emission.
