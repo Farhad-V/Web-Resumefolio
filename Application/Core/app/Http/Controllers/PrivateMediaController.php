@@ -9,6 +9,11 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class PrivateMediaController extends Controller
 {
+    public function pdfContent(Request $request, PrivateMedia $media, string $id, string $locale, string $variant, string $artifactId)
+    {
+        return $this->content($request, $media, $artifactId, $id, $locale, $variant);
+    }
+
     public function draftContent(Request $request, PrivateMedia $media, string $id, string $locale, string $artifactId)
     {
         return $this->content($request, $media, $artifactId, $id, $locale);
@@ -21,9 +26,9 @@ class PrivateMediaController extends Controller
         return response()->json(['artifact' => $result['artifact']->publicData()]);
     }
 
-    public function content(Request $request, PrivateMedia $media, string $artifactId, ?string $id = null, ?string $locale = null)
+    public function content(Request $request, PrivateMedia $media, string $artifactId, ?string $id = null, ?string $locale = null, ?string $variant = null)
     {
-        $result = $media->resolve($request->user(), SessionContext::fromRequest($request), $artifactId, true, $id, $locale);
+        $result = $media->resolve($request->user(), SessionContext::fromRequest($request), $artifactId, true, $id, $locale, $variant);
         $artifact = $result['artifact'];
         $body = $result['body'];
         $size = is_resource($body) ? (int) $artifact->size_bytes : strlen($body);
