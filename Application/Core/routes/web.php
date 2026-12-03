@@ -15,6 +15,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResumeDraftController;
 use App\Http\Controllers\SecondFactorController;
 use App\Http\Controllers\StorageReservationController;
+use App\Http\Controllers\UploadedDraftPdfController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\YoutubeLinkController;
 use App\Http\Middleware\CurrentAccountSession;
@@ -71,6 +72,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::post('/resumes/{id}/drafts', [ResumeDraftController::class, 'variant'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'show']);
         Route::post('/resumes/{id}/drafts/{locale}/pdfs', [GeneratedDraftPdfController::class, 'store'])->middleware('throttle:6,1');
+        Route::put('/resumes/{id}/drafts/{locale}/uploaded-pdf', [UploadedDraftPdfController::class, 'update'])->middleware('throttle:20,1');
         Route::patch('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'update']);
         Route::get('/resumes/{id}/drafts/{locale}/source', [ResumeDraftController::class, 'preview']);
         Route::post('/resumes/{id}/drafts/{locale}/apply', [ResumeDraftController::class, 'apply']);

@@ -12,7 +12,9 @@ use App\Models\YoutubeLink;
 use App\Services\PrivateYoutube;
 use App\Services\ResumeDrafts;
 use App\Services\ResumeMedia;
+use App\Services\UploadedDraftPdfs;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -54,8 +56,13 @@ class ResumeDraftController extends Controller
 
         $renditions = GeneratedDraftPdf::query()->where('owner_id', $request->user()->id)->where('draft_id', $draft->id)->orderByDesc('id')->limit(100)->get()->map->publicData();
 
-        return Inertia::render('ResumeEditor', ['draft' => $payload, 'renditions' => $renditions, 'youtubeLinks' => $youtube->map->publicData(), 'media' => ['items' => $files->getCollection()->map->publicData(),
-            'selected' => $selected->map->publicData(), 'previous' => $files->previousPageUrl(), 'next' => $files->nextPageUrl()]]);
+        $uploadedCandidates = Artifact::query()->where('owner_id', $request->user()->id)->where('state', 'usable')->where('locale', $locale)->where('detected_mime', 'application/pdf')
+            ->whereNotIn('id', DB::table('generated_draft_pdfs')->whereNotNull('artifact_id')->select('artifact_id'))->orderByDesc('id')->simplePaginate(20, ['*'], 'pdfPage');
+
+        return Inertia::render('ResumeEditor', ['draft' => $payload, 'renditions' => $renditions, 'uploadedPdf' => app(UploadedDraftPdfs::class)->summary($draft),
+            'pdfLibrary' => ['items' => $uploadedCandidates->getCollection()->map->publicData(), 'previous' => $uploadedCandidates->previousPageUrl(), 'next' => $uploadedCandidates->nextPageUrl()],
+            'youtubeLinks' => $youtube->map->publicData(), 'media' => ['items' => $files->getCollection()->map->publicData(),
+                'selected' => $selected->map->publicData(), 'previous' => $files->previousPageUrl(), 'next' => $files->nextPageUrl()]]);
     }
 
     public function preview(Request $request, ResumeDrafts $drafts, string $id, string $locale)
