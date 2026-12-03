@@ -30,7 +30,8 @@ class PrivateMedia
                     ->where('purpose', 'selected_media')->where('artifact_id', DomainUuid::bytes($id))->exists(), 404);
             }
             $artifact = $this->usable($actor, $id, true);
-            $body = $content ? $this->content->read($artifact) : '';
+            $streamed = str_starts_with($artifact->detected_mime, 'audio/') || str_starts_with($artifact->detected_mime, 'video/');
+            $body = $content ? ($streamed ? $this->content->verified($artifact) : $this->content->read($artifact)) : '';
             // Recheck request-scoped revocation after resolving/reading, before emission.
             abort_unless($context->admitted($actor), 403);
 

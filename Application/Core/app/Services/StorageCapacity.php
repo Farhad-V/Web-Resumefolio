@@ -150,6 +150,24 @@ class StorageCapacity
         return $file;
     }
 
+    /** @return resource */
+    public function acquireAvProcessor()
+    {
+        $key = 'av-processing/slot.lock';
+        $path = $this->safePath($key);
+        abort_unless(is_dir(dirname($path)) || @mkdir(dirname($path), 0700, true) || is_dir(dirname($path)), 503);
+        $this->safePath($key);
+        abort_if(is_link($path), 503);
+        $file = @fopen($path, 'c+b');
+        abort_unless(is_resource($file), 503, 'Media validation is unavailable.');
+        if (! flock($file, LOCK_EX | LOCK_NB)) {
+            fclose($file);
+            abort(429, 'A Media is already being validated.');
+        }
+
+        return $file;
+    }
+
     /** @return array{exists: bool, identity: ?string, bytes: int} */
     public function inspectTemporary(string $key): array
     {

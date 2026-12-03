@@ -24,6 +24,7 @@ trait RetiresArtifacts
         $held = [$this->capacity->acquireImageProcessor()];
         try {
             $held[] = $this->capacity->acquirePdfProcessor();
+            $held[] = $this->capacity->acquireAvProcessor();
             array_push($held, ...$this->capacity->acquireReconciliationBarrier());
             $result = $this->locked($actor, $context, function ($global, $account, $user) use ($id, $expectedVersion, $apply) {
                 $artifact = Artifact::query()->whereKey(DomainUuid::bytes($id))->where('owner_id', $user->id)->lockForUpdate()->firstOrFail();
@@ -34,6 +35,7 @@ trait RetiresArtifacts
                 }
                 $attempt = DB::table('image_admissions')->where('artifact_id', $artifact->id)->where('owner_id', $user->id)->lockForUpdate()->first();
                 $pdf = DB::table('pdf_admissions')->where('artifact_id', $artifact->id)->where('owner_id', $user->id)->lockForUpdate()->first();
+                $av = DB::table('av_admissions')->where('artifact_id', $artifact->id)->where('owner_id', $user->id)->lockForUpdate()->first();
                 $ids = array_values(array_unique(array_filter([$artifact->reservation_id, $attempt?->source_reservation_id, $attempt?->output_reservation_id])));
                 $rows = StorageReservation::query()->where('owner_id', $user->id)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
                 abort_unless($rows->count() === count($ids), 409, 'File storage attribution is incomplete.');
@@ -44,7 +46,7 @@ trait RetiresArtifacts
                         $outcome = 'cleanup_pending';
                     }
                 } elseif (! in_array($artifact->state, ['usable', 'failed', 'quarantined'], true)
-                    || ($artifact->state === 'quarantined' && $attempt?->state !== 'preparing' && $pdf?->state !== 'preparing')) {
+                    || ($artifact->state === 'quarantined' && $attempt?->state !== 'preparing' && $pdf?->state !== 'preparing' && $av?->state !== 'preparing')) {
                     $outcome = 'held_state';
                 }
                 if (! $apply) {
@@ -64,6 +66,9 @@ trait RetiresArtifacts
                         DB::table('pdf_admissions')->where('artifact_id', $artifact->id)->update(['state' => 'failed', 'worker_token_hash' => null, 'updated_at' => now()]);
                     }
                     foreach ($rows as $row) {
+                        if ($av?->state === 'preparing') {
+                            DB::table('av_admissions')->where('artifact_id', $artifact->id)->update(['state' => 'failed', 'worker_token_hash' => null, 'updated_at' => now()]);
+                        }
                         if ($row->state === 'released') {
                             continue;
                         }
