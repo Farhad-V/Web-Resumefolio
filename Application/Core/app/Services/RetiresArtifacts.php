@@ -117,7 +117,8 @@ trait RetiresArtifacts
     {
         // Check the actual consumer association as well as storage projections.
         if (DB::table('resume_artifacts')->where('artifact_id', $artifact->id)->exists()
-            || DB::table('generated_draft_pdfs')->where('artifact_id', $artifact->id)->exists()) {
+            || DB::table('generated_draft_pdfs')->where('artifact_id', $artifact->id)->exists()
+            || DB::table('uploaded_draft_pdfs')->where('artifact_id', $artifact->id)->exists()) {
             return 'held_reference';
         }
         foreach ($rows as $row) {
