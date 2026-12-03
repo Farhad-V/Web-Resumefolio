@@ -6,6 +6,7 @@ use App\Http\Controllers\ActivateAccountController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\EndSessionController;
 use App\Http\Controllers\GeneratedDraftPdfController;
+use App\Http\Controllers\GeneratedPublicationPdfController;
 use App\Http\Controllers\IdentityController;
 use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\PasswordRecoveryController;
@@ -76,6 +77,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/resumes/{id}/drafts/{locale}/publication', [PublicationController::class, 'review']);
         Route::post('/resumes/{id}/drafts/{locale}/publications', [PublicationController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/resumes/{id}/publications/{publicationId}', [PublicationController::class, 'show']);
+        Route::post('/resumes/{id}/publications/{publicationId}/pdfs', [GeneratedPublicationPdfController::class, 'store'])->middleware('throttle:6,1');
         Route::get('/resumes/{id}/publications/{publicationId}/media/{artifactId}', [PrivateMediaController::class, 'publicationContent']);
         Route::post('/resumes/{id}/drafts/{locale}/pdfs', [GeneratedDraftPdfController::class, 'store'])->middleware('throttle:6,1');
         Route::put('/resumes/{id}/drafts/{locale}/uploaded-pdf', [UploadedDraftPdfController::class, 'update'])->middleware('throttle:20,1');

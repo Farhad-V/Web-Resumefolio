@@ -18,7 +18,13 @@ class DraftPdfRenderer
     public function render(array $inputs): string
     {
         $html = view('pdf.draft', ['snapshot' => $inputs])->render();
-        abort_if(strlen($html) > 1048576, 422, 'This draft exceeds the rendering input limit.');
+
+        return $this->renderHtml($html);
+    }
+
+    protected function renderHtml(string $html): string
+    {
+        abort_if(strlen($html) > 1048576, 422, 'This content exceeds the rendering input limit.');
         $input = tmpfile();
         abort_unless(is_resource($input), 503, 'PDF rendering is unavailable.');
         $process = null;

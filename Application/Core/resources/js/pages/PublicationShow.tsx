@@ -1,14 +1,30 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import PublicationContent, { type PublicationSnapshot } from '../components/PublicationContent';
+import { DraftErrors, primaryButton } from '../components/ResumeForms';
 
-export default function PublicationShow({ publication }: { publication: { id: string; resumeId: string; revision: number; locale: string; snapshot: PublicationSnapshot } }) {
-    const { status } = usePage<{ status?: string }>().props;
+export default function PublicationShow({ publication }: { publication: { id: string; resumeId: string; revision: number; locale: string; snapshot: PublicationSnapshot; generatedPdf: { id: string; state: string; artifactId: string | null } | null } }) {
+    const { status, errors } = usePage<{ status?: string; errors: Record<string, string> }>().props;
+    const form = useForm({ operationId: crypto.randomUUID() });
+    const path = `/resumes/${publication.resumeId}/publications/${publication.id}`;
+    const enabled = ['generated', 'both'].includes(publication.snapshot.downloadMode);
+    const pdf = publication.generatedPdf;
     return <><Head title={`Publication ${publication.revision}`} /><main className="mx-auto w-full max-w-3xl space-y-8 px-6 py-10 sm:px-8">
         <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/resumes/${publication.resumeId}/drafts/${publication.locale}/publication`}>Review draft and publication history</Link>
         <div className="space-y-3"><h1 className="text-3xl font-semibold">Publication {publication.revision}</h1><p className="break-words text-xl">{publication.snapshot.title}</p>
             {status && <p role="status">{status}</p>}<p className="text-muted">This retained version stays separate from later draft changes. You are viewing it as the owner. Employer sharing is not enabled.</p></div>
         <PublicationContent snapshot={publication.snapshot} publicationId={publication.id} />
+        <section className="space-y-4 border-t border-control pt-7" aria-labelledby="publication-pdf"><h2 id="publication-pdf" className="text-xl font-semibold">Publication PDF</h2>
+            <p className="text-muted">Generated from this retained version’s confirmed name, contact details and resume entries. Later draft edits do not change it. Supporting files and videos stay separate.</p>
+            <DraftErrors errors={{ ...errors, ...form.errors }} reload={path} />
+            {!enabled ? <p className="text-muted">Generated PDF downloads were not selected for this publication. Publish a new reviewed version to change that choice.</p>
+                : pdf?.state === 'available' && pdf.artifactId ? <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/media/${pdf.artifactId}?download=1`}>Download publication {publication.revision} PDF</a>
+                    : pdf?.state === 'processing' ? <p role="status">Generation outcome is unconfirmed. This attempt has no available PDF. Reload to check the saved result before any further action.</p>
+                        : <form onSubmit={event => { event.preventDefault(); form.post(`${path}/pdfs`, { onSuccess: () => form.setData('operationId', crypto.randomUUID()) }); }} className="space-y-4">
+                            <p className="text-muted">{pdf?.state === 'failed' ? 'The last attempt failed. The publication remains unchanged. You may deliberately try again.' : 'No PDF has been generated for this publication.'}</p>
+                            <button className={primaryButton} disabled={form.processing}>{form.processing ? 'Generating publication PDF…' : pdf?.state === 'failed' ? 'Try publication PDF again' : 'Generate publication PDF'}</button>
+                        </form>}
+        </section>
     </main></>;
 }
 PublicationShow.layout = WorkspaceShell;

@@ -14,7 +14,7 @@ export default function PublicationContent({ snapshot, publicationId }: { snapsh
             {snapshot.files.map(file => <div key={`${file.purpose}/${file.id}`} className="border-t border-control pt-4"><p className="break-words font-medium">{file.name}</p><p className="text-sm text-muted">{file.purpose === 'uploaded_pdf' ? 'Uploaded resume PDF' : 'Supporting file'} · {file.bytes.toLocaleString()} bytes</p>
                 {publicationId && <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/resumes/${snapshot.resumeId}/publications/${publicationId}/media/${file.id}?download=1`}>Download retained file</a>}
             </div>)}
-            <p className="text-sm text-muted">Uploaded PDF: {snapshot.uploadedPdfState}. A generated PDF for this publication is not available yet. Draft previews are separate and will not be substituted.</p>
+            <p className="text-sm text-muted">Uploaded PDF: {snapshot.uploadedPdfState}. {publicationId ? 'Publication PDF generation and its saved result are shown below.' : 'A publication PDF can be generated after confirmation if included in this PDF choice.'} Draft previews remain separate.</p>
         </section>
         <section className="space-y-3" aria-label="Selected publication YouTube links"><h2 className="text-xl font-semibold">Selected YouTube links</h2>
             {snapshot.youtube.length === 0 && <p className="text-muted">No YouTube links selected.</p>}
