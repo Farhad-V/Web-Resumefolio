@@ -34,6 +34,12 @@ class PrivateMediaController extends Controller
     public function content(Request $request, PrivateMedia $media, string $artifactId, ?string $id = null, ?string $locale = null, ?string $variant = null, ?string $publicationId = null)
     {
         $result = $media->resolve($request->user(), SessionContext::fromRequest($request), $artifactId, true, $id, $locale, $variant, $publicationId);
+
+        return $this->resolved($request, $result);
+    }
+
+    public function resolved(Request $request, array $result)
+    {
         $artifact = $result['artifact'];
         $body = $result['body'];
         $size = is_resource($body) ? (int) $artifact->size_bytes : strlen($body);

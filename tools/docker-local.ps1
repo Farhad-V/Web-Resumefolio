@@ -1,7 +1,7 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param(
-    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckIdentity','CheckGit','CheckContext','CheckMail','CheckRetry','Down','Status')][string]$Action = 'Status',
+    [Parameter(Position=0)][ValidateSet('Prepare','Up','Check','CheckIdentity','CheckGit','CheckContext','CheckMail','CheckRetry','SettleSubmissions','Down','Status')][string]$Action = 'Status',
     [ValidatePattern('^rf-local-[a-z0-9-]+$')][string]$ProjectName
 )
 $ErrorActionPreference = 'Stop'
@@ -96,5 +96,6 @@ switch ($Action) {
         Write-Output 'Both isolated test suites, local HTTP entries, capture inboxes and SMTP retry checks passed.'
     }
     'Down' { Invoke-Compose down; Write-Output 'Local containers stopped; named data volumes retained.' }
+    'SettleSubmissions' { Invoke-Compose exec -T core app-entrypoint submissions-once }
     'Status' { Invoke-Compose ps }
 }

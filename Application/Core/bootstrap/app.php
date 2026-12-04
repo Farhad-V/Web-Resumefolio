@@ -15,8 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(BoundIncomingContent::class);
         $middleware->replace(ValidatePostSize::class, ValidateReceivingPostSize::class);
         $middleware->web(append: [HandleInertiaRequests::class]);
+        $middleware->trimStrings(except: ['actualCoverLetter']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['token', 'shareToken', 'password', 'password_confirmation', 'code', 'recovery_code', 'state', 'code_verifier', 'client_secret', 'access_token']);
+        $exceptions->dontFlash(['token', 'shareToken', 'captureReview', 'actualCoverLetter', 'password', 'password_confirmation', 'code', 'recovery_code', 'state', 'code_verifier', 'client_secret', 'access_token']);
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $e) => $request->is('api/identity/*') || $request->expectsJson());
     })->create();

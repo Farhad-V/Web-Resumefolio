@@ -15,6 +15,7 @@ export default function PublicationShow({ publication }: { publication: { id: st
         <div className="space-y-3"><h1 className="text-3xl font-semibold">Publication {publication.revision}</h1><p className="break-words text-xl">{publication.snapshot.title}</p>
             {status && <p role="status">{status}</p>}<p className="text-muted">This retained version stays separate from later draft changes. You are viewing it as the owner.</p><Link className="inline-flex min-h-11 items-center underline" href={`${path}/sharing`}>Manage protected text sharing</Link></div>
         <PublicationContent snapshot={publication.snapshot} publicationId={publication.id} />
+        <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/resumes/${publication.resumeId}/submissions`}>Record exact material actually sent for an opportunity</Link>
         <section className="space-y-4 border-t border-control pt-7" aria-labelledby="publication-pdf"><h2 id="publication-pdf" className="text-xl font-semibold">Publication PDF</h2>
             <p className="text-muted">Generated from this retained version’s confirmed name, contact details and resume entries. Later draft edits do not change it. Supporting files and videos stay separate.</p>
             <DraftErrors errors={{ ...errors, ...form.errors, ...recovery.errors }} reload={path} />

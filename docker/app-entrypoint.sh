@@ -33,6 +33,11 @@ case "${1:-serve}" in
     php /app/docker-target-guard.php dev
     exec php artisan migrate --force --no-interaction
     ;;
+  submissions-once)
+    php /app/docker-target-guard.php dev
+    php artisan submissions:dispatch-outbox
+    exec php artisan queue:work database --queue=submissions --stop-when-empty --timeout=30 --tries=5 --max-time=30
+    ;;
   check)
     export APP_ENV=testing
     export APP_KEY="$(cat /run/secrets/test_key)"
