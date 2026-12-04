@@ -13,7 +13,21 @@ class GeneratedPublicationPdfs
 
     public function generate(User $owner, SessionContext $context, string $id, string $publicationId, string $operation): array
     {
-        $receipt = $this->reservations->beginPublicationPdf($owner, $context, $id, $publicationId, $operation);
+        $existing = $this->reservations->publicationPdfOutcome($owner, $context, $id, $publicationId, $operation);
+        if ($existing !== null) {
+            return $existing;
+        }
+        $worker = $this->capacity->acquirePublicationPdfWorker($owner->getAuthIdentifier(), $publicationId);
+        try {
+            return $this->run($owner, $context, $id, $publicationId, $operation, $worker['identity']);
+        } finally {
+            fclose($worker['file']);
+        }
+    }
+
+    private function run(User $owner, SessionContext $context, string $id, string $publicationId, string $operation, string $workerIdentity): array
+    {
+        $receipt = $this->reservations->beginPublicationPdf($owner, $context, $id, $publicationId, $operation, $workerIdentity);
         if (! $receipt['created']) {
             return $receipt;
         }

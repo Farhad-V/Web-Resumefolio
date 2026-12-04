@@ -150,6 +150,38 @@ class StorageCapacity
         return $file;
     }
 
+    /** @return array{file: resource, identity: string} */
+    public function acquirePublicationPdfWorker(string $ownerId, string $publicationId, ?string $expectedIdentity = null): array
+    {
+        abort_unless(preg_match('/\A[0-9a-f-]{36}\z/', $ownerId) === 1 && preg_match('/\A[0-9a-f-]{36}\z/', $publicationId) === 1, 404);
+        $path = $this->safePath('publication-pdf-workers/'.$ownerId.'/'.$publicationId.'.lock');
+        abort_if(is_link(rtrim(Storage::disk('local')->path(''), DIRECTORY_SEPARATOR)) || is_link($path), 409, 'Worker ownership cannot be verified.');
+        if ($expectedIdentity === null) {
+            abort_unless(is_dir(dirname($path)) || @mkdir(dirname($path), 0700, true) || is_dir(dirname($path)), 503);
+        }
+        $this->safePath('publication-pdf-workers/'.$ownerId.'/'.$publicationId.'.lock');
+        clearstatcache(true, $path);
+        $before = @lstat($path);
+        abort_if(is_array($before) && ($before['mode'] & 0170000) !== 0100000, 409, 'Worker ownership cannot be verified.');
+        $file = @fopen($path, $expectedIdentity === null ? 'c+b' : 'r+b');
+        abort_unless(is_resource($file), 409, 'Worker ownership cannot be verified.');
+        try {
+            abort_unless(flock($file, LOCK_EX | LOCK_NB), 429, 'A publication PDF generator is still active. Check again after it finishes.');
+            $stat = fstat($file);
+            clearstatcache(true, $path);
+            $named = @lstat($path);
+            abort_unless(is_array($stat) && is_array($named) && ($stat['mode'] & 0170000) === 0100000 && (int) $stat['nlink'] === 1
+                && $stat['dev'] === $named['dev'] && $stat['ino'] === $named['ino'], 409, 'Worker ownership changed. Operator review is required.');
+            $identity = hash('sha256', $stat['dev'].':'.$stat['ino'], true);
+            abort_unless($expectedIdentity === null || hash_equals($expectedIdentity, $identity), 409, 'Worker ownership changed. Operator review is required.');
+
+            return ['file' => $file, 'identity' => $identity];
+        } catch (\Throwable $exception) {
+            fclose($file);
+            throw $exception;
+        }
+    }
+
     /** @return resource */
     public function acquireAvProcessor()
     {

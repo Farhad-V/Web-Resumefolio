@@ -1,0 +1,29 @@
+# I40-T03a — explicit interrupted publication-PDF fencing
+
+## Contract
+
+Based on PR #108 merge `4de47372ba4b20c925d8c92c6372ad28f2300ea7`, an admitted owner may explicitly recover a saved processing publication-PDF attempt. Recovery proves that its canonical generator is no longer active, then atomically changes only the attempt to failed, invalidates the worker receipt and records its outcome. Publication snapshots, current pointers, selected associations, every existing file and used/reserved charges remain unchanged. Generating again is a separate command with a new operation ID. This is not automatic retry, reclamation, output adoption or actual-submitted-set capture.
+
+`POST /resumes/{id}/publications/{publicationId}/pdfs/{renditionId}/recovery` accepts an empty command body (apart from CSRF token). Existing current-account/session/factor and six-command/minute controls apply. Actor/resume/publication/attempt ownership and exact path association are checked, including administrator denial for another owner's material. Normal forms redirect to the exact owner publication with saved status/error feedback; JSON returns the safe rendition and `abandoned_preserved` or `already_terminal`.
+
+## Worker ownership and lock ordering
+
+Before a new intent can commit, the generator obtains an exclusive nonblocking kernel lock on one private file per owner/publication. It retains that handle across intent, rendering, byte receipt, admission, attachment and failure handling, releasing in `finally` or on process exit. The begin transaction records the handle's binary device/inode digest in new nullable `worker_identity`; the existing unique operation receipt and worker-token hash retain their roles. The lock file is never removed by runtime recovery and operation retries do not create an unbounded per-request lock-file namespace.
+
+An initial scoped receipt lookup preserves the existing processing/available/failed replay behavior without acquiring the writer lock. If no saved receipt applies, kernel ownership precedes the normal storage global → actor → account → resume/publication/attempt transaction. The begin transaction checks again after lock acquisition, so overlapping commands cannot create duplicate attempts. Rendering remains outside the owning SQL transaction, under the existing bounded Dompdf processor slot and admission pipeline.
+
+Recovery first resolves its target under current authority, then ends that inspection transaction before acquiring kernel ownership. It opens the existing private lock file without creating a replacement, rejects symlinks/nonregular files, compares the named path and held descriptor, requires one hard link and compares the recorded digest. Missing/replaced lock files, unavailable paths and legacy null ownership remain held for operator review. Kernel contention returns 429 without state change; elapsed time is never liveness evidence. Recovery then rechecks authority/scope/state/identity in the normal storage transaction before failing the processing row and nulling its token. Audit and state commit together. A late old receipt cannot attach after the fence. Available/failed results are idempotent terminal outcomes and are never downgraded or republished.
+
+The protocol relies on the existing single-app local private filesystem and its canonical path boundary. It is not a distributed lease or a claim about a new/moved/multi-host storage environment. Descriptor/path replacement and lost ownership are fail-closed. A detached bounded renderer can at most finish its isolated temporary output; the canonical parent cannot receive/admit/attach after being killed. Any inherited lock holder keeps recovery denied until the kernel releases it. No deadline is substituted for ownership.
+
+## Preserved storage and history
+
+No recovery path calls reservation release, file retirement, unlink or counter adjustment. An unwritten failed reservation remains charged after explicit recovery; admitted orphan bytes remain protected/private, excluded from uploaded-variant selection through PR #108's originating-reservation guard, and absent from publication download associations. Existing deliberate owner storage/retirement procedures retain their own authority and attribution rules. Recovery does not automatically invoke them. Prior publication PDFs and their actual retention references remain unchanged.
+
+The UI offers explicit recovery only for new ownership-recorded processing attempts, names uncertainty, describes charge preservation and keeps new generation separate. Older attempts name operator review. Raw lock identity/path, reservation identity and worker token are not exposed in the rendition projection. The nullable additive migration preserves historical rows; rollback refuses removal once recorded ownership exists.
+
+## Verification and limits
+
+Feature tests cover legacy/missing/replaced/symlinked ownership, live exclusion despite clock advancement, current authority and direct-ID/admin/session denial, input allowlist, terminal replay, form redirect, token fencing and audit/state rollback. Separate real-commit processes are killed before render, after actual PDF admission and after committed attachment before returning their result. They prove live retry returns the saved processing state, live recovery denies, quiescent recovery preserves counters/bytes, explicit retry succeeds once, and earlier publication content/current pointers stay intact.
+
+Read-only design-consultation preflight returned parent-runtime unavailable; root owns this design and verification. Operator settlement of legacy/changed identity, adoption of uncertain output, automatic attributed orphan/expired-ticket cleanup, actual submitted sets, host/store lifecycle, full workload/resource acceptance and the rest of #40 remain pending. A recovery success means a fenced failed attempt with preserved charges, not reclaimed capacity or successful PDF generation.
