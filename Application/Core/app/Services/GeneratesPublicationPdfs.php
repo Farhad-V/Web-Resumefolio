@@ -50,6 +50,7 @@ trait GeneratesPublicationPdfs
             if ($existing) {
                 return ['created' => false, 'rendition' => $existing->publicData()];
             }
+            abort_if($publication->withdrawn_at !== null, 409, 'This publication was withdrawn. Existing private history is retained.');
             abort_unless(in_array($publication->snapshot_json['downloadMode'], ['generated', 'both'], true), 409, 'Generated PDF downloads were not selected for this publication.');
             $policy = DB::table('storage_policies')->where('id', 1)->first();
             $limit = $policy ? (json_decode($policy->file_bytes_json, true, flags: JSON_THROW_ON_ERROR)['pdf'] ?? null) : null;
@@ -109,6 +110,8 @@ trait GeneratesPublicationPdfs
             abort_unless($row->state === 'processing' && is_string($row->worker_token_hash) && hash_equals($row->worker_token_hash, hash('sha256', $receipt['token'], true)), 409);
             if ($artifactId !== null) {
                 abort_unless($context !== null, 403);
+                $publication = PublicationRevision::query()->whereKey($row->publication_id)->where('owner_id', $user->id)->lockForUpdate()->firstOrFail();
+                abort_if($publication->withdrawn_at !== null, 409, 'This publication was withdrawn before the PDF was attached.');
                 abort_unless($row->renderer === PublicationPdfRenderer::IDENTITY && hash_equals($row->input_sha256, PublicationPdfRenderer::fingerprint($row->inputs_json))
                     && hash_equals($row->input_sha256, PublicationPdfRenderer::fingerprint($receipt['inputs'])), 409, 'The captured publication PDF inputs changed.');
                 $artifact = Artifact::query()->whereKey(DomainUuid::bytes($artifactId))->where('owner_id', $user->id)->lockForUpdate()->firstOrFail();

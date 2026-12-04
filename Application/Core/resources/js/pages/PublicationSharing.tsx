@@ -21,10 +21,14 @@ function ShareControls({ share, path }: { share: Share; path: string }) {
     </section>;
 }
 
-export default function PublicationSharing({ sharing }: { sharing: { resumeId: string; publicationId: string; revision: number; locale: string; shares: Share[] } }) {
+export default function PublicationSharing({ sharing }: { sharing: { resumeId: string; publicationId: string; revision: number; locale: string; withdrawn: boolean; shares: Share[] } }) {
     const path = `/resumes/${sharing.resumeId}/publications/${sharing.publicationId}`;
     const form = useForm({ operationId: crypto.randomUUID(), password: '', password_confirmation: '' });
     const { status, errors } = usePage<{ status?: string; errors: Record<string, string> }>().props;
+    if (sharing.withdrawn) return <><Head title="Publication withdrawn" /><main className="mx-auto w-full max-w-3xl space-y-7 px-6 py-10 sm:px-8">
+        <Link className="inline-flex min-h-11 items-center underline" href={path}>Back to retained publication</Link><h1 className="text-3xl font-semibold">Publication {sharing.revision} is withdrawn</h1>
+        <p>Its links cannot admit viewers, including previously admitted viewer sessions. Your private files and actual-submission history remain preserved. Publish a new reviewed version to share again.</p>
+    </main></>;
     return <><Head title="Publication sharing" /><main className="mx-auto w-full max-w-3xl space-y-7 px-6 py-10 sm:px-8">
         <Link className="inline-flex min-h-11 items-center underline" href={path}>Back to retained publication</Link>
         <h1 className="text-3xl font-semibold">Share publication {sharing.revision}</h1><p className="text-muted">{sharing.locale === 'de' ? 'German' : 'English'} · Share only this retained version’s text and confirmed contact details. Later drafts or publications do not change it. Files, videos and PDFs stay private in this sharing view.</p>

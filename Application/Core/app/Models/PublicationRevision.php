@@ -21,7 +21,7 @@ class PublicationRevision extends Model
 
     public function publicData(): array
     {
-        return ['id' => (string) Uuid::fromBytes($this->id), 'resumeId' => (string) Uuid::fromBytes($this->resume_id), 'locale' => $this->locale,
+        return ['id' => (string) Uuid::fromBytes($this->id), 'resumeId' => (string) Uuid::fromBytes($this->resume_id), 'locale' => $this->locale, 'withdrawn' => $this->withdrawn_at !== null,
             'revision' => $this->revision_no, 'snapshot' => $this->snapshot_json];
     }
 }

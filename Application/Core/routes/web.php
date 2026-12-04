@@ -92,6 +92,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/resumes/{id}/drafts/{locale}/publication', [PublicationController::class, 'review']);
         Route::post('/resumes/{id}/drafts/{locale}/publications', [PublicationController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/resumes/{id}/publications/{publicationId}', [PublicationController::class, 'show']);
+        Route::post('/resumes/{id}/publications/{publicationId}/withdrawal', [PublicationController::class, 'withdraw'])->middleware('throttle:10,1');
         Route::get('/resumes/{id}/publications/{publicationId}/sharing', [PublicationShareController::class, 'index']);
         Route::post('/resumes/{id}/publications/{publicationId}/shares', [PublicationShareController::class, 'store'])->middleware('throttle:6,1');
         Route::patch('/resumes/{id}/publications/{publicationId}/shares/{shareId}', [PublicationShareController::class, 'update'])->middleware('throttle:10,1');
