@@ -123,7 +123,38 @@ class PublishesResumes
             $publication = PublicationRevision::query()->whereKey(DomainUuid::bytes($publicationId))->where('resume_id', $resume->id)->where('owner_id', $actor->id)->firstOrFail();
             $rendition = GeneratedPublicationPdf::query()->where('publication_id', $publication->id)->where('owner_id', $actor->id)->orderByDesc('created_at')->orderByDesc('id')->first();
 
-            return [...$publication->publicData(), 'generatedPdf' => $rendition?->publicData()];
+            $live = DB::table('live_publications')->where('resume_id', $resume->id)->where('locale', $publication->locale)->where('owner_id', $actor->id)->first();
+
+            return [...$publication->publicData(), 'generatedPdf' => $rendition?->publicData(), 'liveVersion' => (int) ($live->version ?? 0)];
+        });
+    }
+
+    public function withdraw(User $owner, SessionContext $context, string $resumeId, string $publicationId, array $command): array
+    {
+        return DB::transaction(function () use ($owner, $context, $resumeId, $publicationId, $command) {
+            $actor = $this->actor($owner, $context);
+            $resume = DB::table('resumes')->where('id', DomainUuid::bytes($resumeId))->where('owner_id', $actor->id)->whereNull('deleted_at')->lockForUpdate()->first();
+            abort_unless($resume !== null, 404);
+            $publication = PublicationRevision::query()->whereKey(DomainUuid::bytes($publicationId))->where('resume_id', $resume->id)->where('owner_id', $actor->id)->lockForUpdate()->firstOrFail();
+            $operation = DomainUuid::bytes($command['operationId']);
+            $hash = hash('sha256', json_encode([$resumeId, $publicationId, (int) $command['expectedLiveVersion']], JSON_THROW_ON_ERROR), true);
+            $existing = PublicationRevision::query()->where('owner_id', $actor->id)->where('withdraw_operation_id', $operation)->lockForUpdate()->first();
+            if ($existing) {
+                abort_unless($existing->id === $publication->id && hash_equals($existing->withdraw_command_sha256, $hash), 409, 'This withdrawal request already has different inputs.');
+
+                return $publication->publicData();
+            }
+            abort_if($publication->withdrawn_at !== null, 409, 'This publication is already withdrawn. Reload its saved history.');
+            $live = DB::table('live_publications')->where('resume_id', $resume->id)->where('locale', $publication->locale)->where('owner_id', $actor->id)->lockForUpdate()->first();
+            abort_unless($live !== null && (int) $live->version === (int) $command['expectedLiveVersion'], 409, 'Publication state changed. Reload before withdrawing.');
+            if ($live->publication_id === $publication->id) {
+                abort_if($live->version >= 9007199254740991, 409);
+                DB::table('live_publications')->where('resume_id', $resume->id)->where('locale', $publication->locale)->update(['version' => (int) $live->version + 1]);
+            }
+            $publication->forceFill(['withdrawn_at' => now(), 'withdraw_operation_id' => $operation, 'withdraw_command_sha256' => $hash])->save();
+            IdentityAudit::record('resume.publication_withdrawn', $actor, null, ['publication_id' => $publicationId]);
+
+            return $publication->publicData();
         });
     }
 }

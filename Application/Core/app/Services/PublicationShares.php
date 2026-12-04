@@ -34,7 +34,7 @@ class PublicationShares
         return DB::transaction(function () use ($owner, $context, $resumeId, $publicationId) {
             $publication = $this->target($owner, $context, $resumeId, $publicationId);
 
-            return ['publicationId' => $publicationId, 'resumeId' => $resumeId, 'revision' => (int) $publication->revision_no, 'locale' => $publication->locale,
+            return ['publicationId' => $publicationId, 'resumeId' => $resumeId, 'revision' => (int) $publication->revision_no, 'locale' => $publication->locale, 'withdrawn' => $publication->withdrawn_at !== null,
                 'shares' => DB::table('publication_shares')->where('publication_id', $publication->id)->where('owner_id', $owner->id)->where('state', 'active')->orderBy('created_at')->get()->map(fn ($row) => $this->ownerData($row))->all()];
         });
     }
@@ -50,6 +50,7 @@ class PublicationShares
 
                 return ['created' => false, 'share' => $this->ownerData($existing)];
             }
+            abort_if($publication->withdrawn_at !== null, 409, 'This publication was withdrawn. Publish a new reviewed version to share again.');
             abort_if(DB::table('publication_shares')->where('publication_id', $publication->id)->where('state', 'active')->count() >= 20, 409, 'Disable an existing share before creating another.');
             $id = Uuid::uuid7()->getBytes();
             $token = bin2hex(random_bytes(32));
@@ -90,6 +91,7 @@ class PublicationShares
         $resume = DB::table('resumes')->where('id', $hint->resume_id)->where('owner_id', $owner->id)->lockForUpdate()->firstOrFail();
         abort_unless($resume->deleted_at === null && $resume->archived_at === null, 403);
         $publication = PublicationRevision::query()->whereKey($hint->publication_id)->where('resume_id', $resume->id)->where('owner_id', $owner->id)->lockForUpdate()->firstOrFail();
+        abort_if($publication->withdrawn_at !== null, 403);
         $row = DB::table('publication_shares')->where('id', $hint->id)->where('publication_id', $publication->id)->where('owner_id', $owner->id)->lockForUpdate()->firstOrFail();
         abort_unless($row->state === 'active', 403);
 
