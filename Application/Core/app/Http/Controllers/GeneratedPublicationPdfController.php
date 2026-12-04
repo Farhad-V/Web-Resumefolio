@@ -4,11 +4,30 @@ namespace App\Http\Controllers;
 
 use App\Auth\SessionContext;
 use App\Services\GeneratedPublicationPdfs;
+use App\Services\StorageReservations;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class GeneratedPublicationPdfController extends Controller
 {
+    public function recover(Request $request, StorageReservations $reservations, string $id, string $publicationId, string $renditionId)
+    {
+        abort_unless($request->except('_token') === [], 422);
+        $return = '/resumes/'.$id.'/publications/'.$publicationId;
+        try {
+            $result = $reservations->recoverPublicationPdf($request->user(), SessionContext::fromRequest($request), $id, $publicationId, $renditionId);
+        } catch (HttpException $exception) {
+            if ($request->expectsJson() || in_array($exception->getStatusCode(), [403, 404], true)) {
+                throw $exception;
+            }
+
+            return redirect($return)->withErrors(['pdf' => $exception->getMessage() ?: 'Recovery was not confirmed. Reload the saved result.']);
+        }
+
+        return $request->expectsJson() ? response()->json($result) : redirect($return)->with('status', $result['outcome'] === 'abandoned_preserved'
+            ? 'Interrupted attempt marked failed. Existing files and storage charges were preserved. You may deliberately try generation again.' : 'The attempt already has a saved outcome. Its result was preserved.');
+    }
+
     public function store(Request $request, GeneratedPublicationPdfs $pdfs, string $id, string $publicationId)
     {
         abort_if(array_diff(array_keys($request->except('_token')), ['operationId']) !== [], 422);

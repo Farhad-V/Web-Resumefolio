@@ -12,7 +12,7 @@ class GeneratedPublicationPdf extends Model
 
     protected $keyType = 'string';
 
-    protected $hidden = ['inputs_json', 'input_sha256', 'worker_token_hash', 'reservation_id', 'owner_id', 'operation_id'];
+    protected $hidden = ['inputs_json', 'input_sha256', 'worker_token_hash', 'worker_identity', 'reservation_id', 'owner_id', 'operation_id'];
 
     protected function casts(): array
     {
@@ -22,6 +22,6 @@ class GeneratedPublicationPdf extends Model
     public function publicData(): array
     {
         return ['id' => (string) Uuid::fromBytes($this->id), 'publicationId' => (string) Uuid::fromBytes($this->publication_id), 'locale' => $this->inputs_json['locale'],
-            'state' => $this->state, 'artifactId' => $this->artifact_id === null ? null : (string) Uuid::fromBytes($this->artifact_id)];
+            'state' => $this->state, 'artifactId' => $this->artifact_id === null ? null : (string) Uuid::fromBytes($this->artifact_id), 'recoverySupported' => $this->state === 'processing' && $this->worker_identity !== null];
     }
 }
