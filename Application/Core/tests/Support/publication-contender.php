@@ -1,8 +1,11 @@
 <?php
 
 use App\Auth\SessionContext;
+use App\Models\Artifact;
 use App\Models\User;
+use App\Services\ArtifactContent;
 use App\Services\PublishesResumes;
+use App\Services\StorageCapacity;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
@@ -17,6 +20,27 @@ if (! $app->environment('testing') || DB::selectOne('SELECT DATABASE() AS name')
 $input = json_decode(trim(fgets(STDIN)), true, flags: JSON_THROW_ON_ERROR);
 $owner = User::query()->findOrFail(Uuid::fromString($input['user'])->getBytes());
 $context = new SessionContext(...$input['context']);
+app()->instance(ArtifactContent::class, new class(app(StorageCapacity::class), (bool) ($input['verificationHold'] ?? false)) extends ArtifactContent
+{
+    public function __construct(StorageCapacity $capacity, private bool $pause)
+    {
+        parent::__construct($capacity);
+    }
+
+    public function verified(Artifact $artifact)
+    {
+        echo 'file-verification:'.DB::transactionLevel()."\n";
+        fflush(STDOUT);
+        $file = parent::verified($artifact);
+        echo 'verified:'.DB::transactionLevel()."\n";
+        fflush(STDOUT);
+        if ($this->pause) {
+            fgets(STDIN);
+        }
+
+        return $file;
+    }
+});
 if ($input['hold']) {
     DB::listen(function ($query) {
         if (str_starts_with($query->sql, 'insert into `audit_events`') && in_array('resume.publication_created', $query->bindings, true)) {

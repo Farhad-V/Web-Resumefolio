@@ -27,11 +27,32 @@ class PublishesResumes
 
     public function review(User $owner, SessionContext $context, string $id, string $locale): array
     {
-        return DB::transaction(function () use ($owner, $context, $id, $locale) {
+        $candidate = DB::transaction(function () use ($owner, $context, $id, $locale) {
             $actor = $this->actor($owner, $context);
 
             return $this->candidate($actor, $id, $locale);
         });
+        $this->verifyFiles($owner, $candidate);
+
+        return DB::transaction(function () use ($owner, $context, $id, $locale, $candidate) {
+            $actor = $this->actor($owner, $context);
+            $current = $this->candidate($actor, $id, $locale);
+            abort_unless(hash_equals($candidate['reviewToken'], $current['reviewToken']), 409, 'The selected source changed while its files were checked. Review again.');
+
+            return $current;
+        });
+    }
+
+    private function verifyFiles(User $owner, array $candidate): void
+    {
+        // Draft associations protect these files. Removing a selection changes the
+        // guarded source version; final metadata guards reject that race.
+        foreach ($candidate['snapshot']['files'] as $file) {
+            $artifact = Artifact::query()->whereKey(DomainUuid::bytes($file['id']))->where('owner_id', $owner->id)->firstOrFail();
+            abort_unless($artifact->state === 'usable' && $artifact->name === $file['name'] && $artifact->locale === $file['locale']
+                && $artifact->detected_mime === $file['mime'] && (int) $artifact->size_bytes === $file['bytes'] && bin2hex($artifact->sha256) === $file['sha256'], 409, 'The selected file changed or is unavailable.');
+            fclose($this->content->verified($artifact));
+        }
     }
 
     private function candidate(User $actor, string $id, string $locale): array
@@ -50,7 +71,6 @@ class PublishesResumes
             $artifact = Artifact::query()->whereKey($selection->artifact_id)->where('owner_id', $actor->id)->lockForUpdate()->firstOrFail();
             abort_unless($artifact->state === 'usable' && ($artifact->locale === null || $artifact->locale === $locale), 409, 'A selected file is unavailable or has the wrong language.');
             abort_if($selection->purpose === 'uploaded_pdf' && ($artifact->detected_mime !== 'application/pdf' || $artifact->locale !== $locale), 409);
-            fclose($this->content->verified($artifact));
             $snapshot['files'][] = ['id' => (string) Uuid::fromBytes($artifact->id), 'purpose' => $selection->purpose, 'position' => (int) $selection->position,
                 'name' => $artifact->name, 'mime' => $artifact->detected_mime, 'locale' => $artifact->locale, 'bytes' => (int) $artifact->size_bytes, 'sha256' => bin2hex($artifact->sha256)];
             if ($selection->purpose === 'uploaded_pdf') {
@@ -76,6 +96,26 @@ class PublishesResumes
 
     public function publish(User $owner, SessionContext $context, string $id, string $locale, array $command): array
     {
+        $prepared = DB::transaction(function () use ($owner, $context, $id, $locale, $command) {
+            $actor = $this->actor($owner, $context);
+            $this->drafts->owned($actor, $id, true);
+            $hash = hash('sha256', json_encode([$id, $locale, $command['reviewToken'], $command['displayName'], $command['contactMethod']], JSON_THROW_ON_ERROR), true);
+            $existing = PublicationRevision::query()->where('owner_id', $actor->id)->where('operation_id', DomainUuid::bytes($command['operationId']))->lockForUpdate()->first();
+            if ($existing) {
+                abort_unless(hash_equals($existing->command_sha256, $hash), 409, 'This publication request already has different inputs.');
+
+                return ['replay' => ['created' => false, 'publication' => $existing->publicData()]];
+            }
+            $candidate = $this->candidate($actor, $id, $locale);
+            abort_unless(hash_equals($candidate['reviewToken'], $command['reviewToken']), 409, 'The reviewed draft, files, download choices or current publication changed. Review again.');
+
+            return ['candidate' => $candidate];
+        });
+        if (isset($prepared['replay'])) {
+            return $prepared['replay'];
+        }
+        $this->verifyFiles($owner, $prepared['candidate']);
+
         return DB::transaction(function () use ($owner, $context, $id, $locale, $command) {
             $actor = $this->actor($owner, $context);
             $this->drafts->owned($actor, $id, true);

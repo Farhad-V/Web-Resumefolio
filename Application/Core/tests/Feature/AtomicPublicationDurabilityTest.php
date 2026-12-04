@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Artifact;
+use App\Services\ArtifactContent;
 use App\Services\GeneratedPublicationPdfs;
 use App\Services\PublishesResumes;
 use App\Services\ResumeDrafts;
+use App\Services\StorageCapacity;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Ramsey\Uuid\Uuid;
@@ -39,6 +43,96 @@ class AtomicPublicationDurabilityTest extends TestCase
         $this->competing(false);
     }
 
+    public function test_source_edit_and_retirement_while_bytes_are_verified_prevent_the_old_publication(): void
+    {
+        $this->verificationRace(false);
+    }
+
+    public function test_revocation_after_byte_verification_prevents_publication_commit(): void
+    {
+        $this->verificationRace(true);
+    }
+
+    private function verificationRace(bool $revoke): void
+    {
+        $this->assertSame('resumefolio_core_test', DB::selectOne('SELECT DATABASE() AS name')->name);
+        $this->assertSame(0, DB::transactionLevel());
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $f = $this->recoveryPublication(false);
+        $owner = $f['owner'];
+        $context = $this->contextFor($owner);
+        $worker = null;
+        $stream = null;
+        $disk = Storage::disk('local');
+        $sentinel = 'publication-verification-tests/'.Uuid::uuid7().'/unrelated.txt';
+        $disk->put($sentinel, 'Retain unrelated verification bytes');
+        try {
+            $body = PdfFixture::body();
+            $ticket = $this->postJson('/account/storage-reservations', ['operationId' => (string) Uuid::uuid7(), 'category' => 'pdf', 'bytes' => strlen($body)])->assertOk()->json('reservation');
+            $ticket = $this->call('PUT', '/account/storage-reservations/'.$ticket['id'].'/content', [], [], [], ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json', 'CONTENT_LENGTH' => (string) strlen($body)], $body)->assertOk()->json('reservation');
+            $artifact = $this->postJson('/media/pdfs', ['reservationId' => $ticket['id'], 'expectedVersion' => $ticket['version'], 'name' => 'verified-before-commit.pdf', 'locale' => 'en'])->assertCreated()->json('artifact');
+            app(ResumeDrafts::class)->save($owner, $f['resume'], 'en', 2, [['id' => (string) Uuid::uuid7(), 'text' => 'Reviewed selection before the concurrent change.']], $context, [$artifact['id']], []);
+            $review = app(PublishesResumes::class)->review($owner, $context, $f['resume'], 'en');
+            $command = ['operationId' => (string) Uuid::uuid7(), 'reviewToken' => $review['reviewToken'], 'confirmed' => true, 'displayName' => 'Synthetic verification owner', 'contactMethod' => 'verification@fixture.invalid'];
+            $before = DB::table('storage_accounts')->where('scope', 'global')->sole();
+            $stream = new InputStream;
+            $worker = new Process([PHP_BINARY, base_path('tests/Support/publication-contender.php')], base_path(), null, $stream, 30);
+            $worker->start();
+            $stream->write(json_encode(['hold' => false, 'verificationHold' => true, 'user' => $owner->getAuthIdentifier(), 'resume' => $f['resume'], 'command' => $command,
+                'context' => [$context->generation, $context->passwordFingerprint, $context->factorProof, $context->passwordConfirmedAt, $context->startedAt, $context->lastSeenAt]], JSON_THROW_ON_ERROR)."\n");
+            $this->assertTrue($worker->waitUntil(fn ($type, $output) => str_contains($output, 'ready')), $worker->getErrorOutput());
+            $stream->write("go\n");
+            $this->assertTrue($worker->waitUntil(fn ($type, $output) => str_contains($output, 'verified:')), $worker->getErrorOutput().$worker->getOutput());
+            $this->assertStringContainsString('verified:0', $worker->getOutput());
+            $this->assertTrue($worker->isRunning());
+            if ($revoke) {
+                DB::table('users')->where('id', $owner->id)->increment('session_generation');
+                $this->assertSame($body, $disk->get('reservations/'.$ticket['id'].'/payload'));
+            } else {
+                app(ResumeDrafts::class)->save($owner, $f['resume'], 'en', 3, [['id' => (string) Uuid::uuid7(), 'text' => 'Current source after removing the old selection.']], $context, [], []);
+                $this->postJson('/media/'.$artifact['id'].'/retirement', ['expectedVersion' => $artifact['version']])->assertOk()->assertJsonPath('outcome', 'deleted');
+                $this->assertFalse($disk->exists('reservations/'.$ticket['id'].'/payload'));
+            }
+            $stream->write("continue\n");
+            $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
+            $this->assertSame(1, preg_match('/^result:(.+)$/m', $worker->getOutput(), $matches), $worker->getOutput());
+            $this->assertSame($revoke ? 403 : 409, json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR)['status']);
+            $this->assertSame(1, DB::table('publication_revisions')->where('owner_id', $owner->id)->count());
+            $this->assertSame(0, DB::table('publication_artifacts')->where('owner_id', $owner->id)->count());
+            $this->assertSame(1, DB::table('audit_events')->where('actor_id', $owner->id)->where('event_type', 'resume.publication_created')->count());
+            $this->assertDatabaseHas('live_publications', ['owner_id' => $owner->id, 'publication_id' => Uuid::fromString($f['publication'])->getBytes(), 'version' => 1]);
+            $this->assertDatabaseHas('resume_drafts', ['owner_id' => $owner->id, 'version' => $revoke ? 3 : 4]);
+            $snapshot = json_decode(DB::table('publication_revisions')->where('owner_id', $owner->id)->sole()->snapshot_json, true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame('Retain exact synthetic publication content.', $snapshot['entries'][0]['text']);
+            $after = DB::table('storage_accounts')->where('scope', 'global')->sole();
+            $this->assertSame((int) $before->used_bytes - ($revoke ? 0 : strlen($body)), (int) $after->used_bytes);
+            $this->assertSame((int) $before->reserved_bytes, (int) $after->reserved_bytes);
+            $this->assertSame('Retain unrelated verification bytes', $disk->get($sentinel));
+        } finally {
+            $worker?->stop();
+            $stream?->close();
+            $ids = DB::table('storage_reservations')->where('owner_id', $owner->id)->pluck('id');
+            DB::transaction(function () use ($owner) {
+                $global = DB::table('storage_accounts')->where('scope', 'global')->where('subject_key', 'core')->lockForUpdate()->sole();
+                $account = DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $owner->getAuthIdentifier())->lockForUpdate()->first();
+                if ($account) {
+                    DB::table('storage_accounts')->where('scope', 'global')->where('subject_key', 'core')->update(['used_bytes' => (int) $global->used_bytes - (int) $account->used_bytes, 'reserved_bytes' => (int) $global->reserved_bytes - (int) $account->reserved_bytes, 'version' => (int) $global->version + 1]);
+                }
+                foreach (['storage_references', 'publication_artifacts', 'publication_youtube_links', 'live_publications', 'generated_publication_pdfs', 'publication_revisions', 'resume_artifacts', 'resume_download_settings', 'resume_drafts', 'resumes', 'pdf_admissions', 'artifact_retirements', 'artifacts', 'storage_reservations'] as $table) {
+                    DB::table($table)->where('owner_id', $owner->id)->delete();
+                }
+                DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $owner->getAuthIdentifier())->delete();
+                DB::table('audit_events')->where('actor_id', $owner->id)->delete();
+                DB::table('profiles')->where('owner_id', $owner->id)->delete();
+                DB::table('users')->where('id', $owner->id)->delete();
+            });
+            foreach ($ids as $id) {
+                $disk->deleteDirectory('reservations/'.Uuid::fromBytes($id));
+            }
+            $disk->delete($sentinel);
+        }
+    }
+
     private function competing(bool $matching): void
     {
         $this->assertSame('resumefolio_core_test', DB::selectOne('SELECT DATABASE() AS name')->name);
@@ -58,7 +152,21 @@ class AtomicPublicationDurabilityTest extends TestCase
             $ticket = $this->call('PUT', '/account/storage-reservations/'.$ticket['id'].'/content', [], [], [], ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json', 'CONTENT_LENGTH' => (string) strlen($body)], $body)->assertOk()->json('reservation');
             $artifact = $this->postJson('/media/pdfs', ['reservationId' => $ticket['id'], 'expectedVersion' => $ticket['version'], 'name' => 'concurrent-selection.pdf', 'locale' => 'en'])->assertCreated()->json('artifact.id');
             app(ResumeDrafts::class)->save($owner, $f['resume'], 'en', 2, [['id' => (string) Uuid::uuid7(), 'text' => 'Exact competing publication text.']], $context, [$artifact], []);
+            $probe = new class(app(StorageCapacity::class)) extends ArtifactContent
+            {
+                public array $levels = [];
+
+                public function verified(Artifact $artifact)
+                {
+                    $this->levels[] = DB::transactionLevel();
+
+                    return parent::verified($artifact);
+                }
+            };
+            app()->instance(ArtifactContent::class, $probe);
             $review = app(PublishesResumes::class)->review($owner, $context, $f['resume'], 'en');
+            $this->assertNotEmpty($probe->levels);
+            $this->assertSame([0], array_values(array_unique($probe->levels)), 'Review byte verification must not hold an SQL transaction.');
             $command = ['operationId' => (string) Uuid::uuid7(), 'reviewToken' => $review['reviewToken'], 'confirmed' => true, 'displayName' => 'Synthetic Winner', 'contactMethod' => 'winner@fixture.invalid'];
             $other = $matching ? $command : [...$command, 'operationId' => (string) Uuid::uuid7(), 'displayName' => 'Synthetic Loser', 'contactMethod' => 'loser@fixture.invalid'];
             $before = DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $owner->getAuthIdentifier())->sole();
@@ -103,6 +211,10 @@ class AtomicPublicationDurabilityTest extends TestCase
             }
             $this->assertSame(201, $results[0]['status']);
             $this->assertSame($matching ? 200 : 409, $results[1]['status']);
+            $this->assertStringContainsString('file-verification:0', $workers[0]->getOutput());
+            foreach ($workers as $worker) {
+                $this->assertDoesNotMatchRegularExpression('/(?:file-verification|verified):[1-9]/', $worker->getOutput());
+            }
             $publication = $results[0]['publication'];
             if ($matching) {
                 $this->assertFalse($results[1]['created']);
