@@ -1,5 +1,7 @@
 # Sprint 06 acceptance review and Sprint 07 entry
 
+**Current final disposition:** [Sprint 06 final acceptance](Evidence/Sprint-06-Closeout.md) supersedes this historical preliminary review after its reviewed PR merges. All retained #40 work is implemented within Sprint 06, including real actual-material capture, supported legacy cleanup, explicit withdrawal and short publication transactions. The final record identifies the merged code, actual checks, complete task/criterion scope ledger and remaining downstream owners.
+
 **Historical preliminary review.** PR #112 merged this record as `d49753a821210f17b3ba98eca11df26ad2b9cee7`; its bounded input acceptance did not close the Sprint. The owner has since required all remaining #40 work to stay in Sprint 06. The [retained completion contract](Evidence/Sprint-06-Remaining-Work.md) controls current sequencing: no unfinished carry-forward and no further Sprint 07 feature selection before Sprint 06 completion. The original evidence and limits below are retained for historical attribution, not permission to bypass this decision.
 
 Assessed 2026-12-04 on merged revision `84cf1d0b359114096b9c029eb0adb27c7d766f94` (PR #111). This review proposes accepting demonstrated owner PDF/publication foundations as inputs for protected sharing. It does not close #14/#40, accept their remaining clauses, or declare the entire Sprint complete. Its disposition awaits PR review.

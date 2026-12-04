@@ -310,7 +310,7 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 ## Sprint 06: Exact PDF variants, atomic publication and protected history
 
-**Status:** owner PDF/publication foundations are implemented and verified on merged `84cf1d0b359114096b9c029eb0adb27c7d766f94`; [acceptance review and exact remaining boundaries](Sprints/Sprint-06/02-Sprint-Review.md). #14/#40 remain open; the whole group is not declared complete. The original task checklists below retain their broader scope and must not be read as a claim that no implementation has occurred.
+**Status:** all six #14/#40 tasks and the retained cleanup/short-transaction gates are demonstrated on merged `09a1adedf775a40a1d734182492fe99bd513970a`. [Final acceptance and exact criterion ownership](Sprints/Sprint-06/Evidence/Sprint-06-Closeout.md) records the passing candidate checks and review. Sprint completion and issue/Kanban reconciliation take effect after that closeout PR passes review/checks and merges; no unfinished #40 work carries forward.
 
 **Entry:** [#12](https://github.com/Farhad-V/Web-Resumefolio/issues/12), [#13](https://github.com/Farhad-V/Web-Resumefolio/issues/13) supply the required accepted dependency evidence.
 
@@ -326,9 +326,9 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 **Implementation/checklist slices:**
 
-- [ ] **I14-T01: Generate selected PDFs.** Deliver: Render a selected resume revision/language using trusted Blade templates. Acceptance/verification: Content matches the chosen revision; untrusted content cannot execute; bounded rendering failures are explicit.
-- [ ] **I14-T02: Admit uploaded PDFs.** Deliver: Implement private validated uploaded variants and safe replacement. Acceptance/verification: Wrong type/size/language, incomplete processing and quota denial preserve the previous usable artifact.
-- [ ] **I14-T03: Verify protected output.** Deliver: Check exact variant availability and private authorized retrieval. Acceptance/verification: No unrelated-language fallback, public artifact leak or silent replacement of historical material.
+- [x] **I14-T01: Generate selected PDFs.** Deliver: Render a selected resume revision/language using trusted Blade templates. Acceptance/verification: Content matches the chosen revision; untrusted content cannot execute; bounded rendering failures are explicit.
+- [x] **I14-T02: Admit uploaded PDFs.** Deliver: Implement private validated uploaded variants and safe replacement. Acceptance/verification: Wrong type/size/language, incomplete processing and quota denial preserve the previous usable artifact.
+- [x] **I14-T03: Verify protected output.** Deliver: Check exact variant availability and private authorized retrieval. Acceptance/verification: No unrelated-language fallback, public artifact leak or silent replacement of historical material.
 
 **Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
 
@@ -342,9 +342,9 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 **Implementation/checklist slices:**
 
-- [ ] **I40-T01: Publish atomically.** Deliver: Implement explicit publication of an exact selected draft/revision and artifact set. Acceptance/verification: Stale/concurrent or interrupted publication cannot expose a partially mixed representation.
-- [ ] **I40-T02: Protect historical references.** Deliver: Persist immutable attributable material references and selected history rules. Acceptance/verification: Later profile/PDF edits or retirement do not mutate protected submitted material.
-- [ ] **I40-T03: Reconcile uncertain effects.** Deliver: Implement selected version/idempotency/outbox and cleanup rules. Acceptance/verification: Lost responses/retries/crashes do not duplicate effects or prematurely remove protected bytes.
+- [x] **I40-T01: Publish atomically.** Deliver: Implement explicit publication of an exact selected draft/revision and artifact set. Acceptance/verification: Stale/concurrent or interrupted publication cannot expose a partially mixed representation.
+- [x] **I40-T02: Protect historical references.** Deliver: Persist immutable attributable material references and selected history rules. Acceptance/verification: Later profile/PDF edits or retirement do not mutate protected submitted material.
+- [x] **I40-T03: Reconcile uncertain effects.** Deliver: Implement selected version/idempotency/outbox and cleanup rules. Acceptance/verification: Lost responses/retries/crashes do not duplicate effects or prematurely remove protected bytes.
 
 **Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
 
@@ -352,7 +352,7 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 ## Sprint 07: Protected selected sharing and manual application history
 
-**Status:** proposed; implementation checks not executed. The [Sprint 06 handoff](Sprints/Sprint-06/02-Sprint-Review.md#dependency-handoff-and-next-selected-slice) identifies the demonstrated publication dependency boundary and next I15-T01a slice. This permits bounded dependency-ready work without closing upstream issues or accepting remaining viewer/submission clauses.
+**Status:** I15-T01a text sharing is already merged and preserved. Further feature selection waits for the [Sprint 06 final acceptance](Sprints/Sprint-06/Evidence/Sprint-06-Closeout.md). The next remaining #15 slice is selected-content/PDF authorization; actual capture/history is now delivered within #40, while general manual progress editing remains #16. No whole Sprint 07 completion is inferred.
 
 **Entry:** [#12](https://github.com/Farhad-V/Web-Resumefolio/issues/12), [#13](https://github.com/Farhad-V/Web-Resumefolio/issues/13), [#14](https://github.com/Farhad-V/Web-Resumefolio/issues/14), [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40) supply the required accepted dependency evidence.
 

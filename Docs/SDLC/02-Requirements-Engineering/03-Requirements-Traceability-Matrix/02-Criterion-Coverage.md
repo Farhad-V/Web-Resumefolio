@@ -1,5 +1,10 @@
 # Criterion-level design and test trace
 
+Sprint 06 PDF/publication/actual-material acceptance is recorded against every
+linked #14/#40 locator in the [final scope ledger](../../05-Agile-Iterative-Development/Sprints/Sprint-06/Evidence/Sprint-06-Closeout.md#criterion-scope-ledger).
+Its executed package checks supplement the design rows below; broader viewer,
+manual progress and release clauses retain their named owners and are not whole-MVP passes.
+
 Sprint 05 owner-foundation runtime acceptance is recorded per linked locator in
 the [closeout scope ledger](../../05-Agile-Iterative-Development/Sprints/Sprint-05/Evidence/Sprint-05-Closeout.md#linked-criterion-scope-ledger).
 Its scoped passes do not upgrade broader sharing, submitted-history or release
