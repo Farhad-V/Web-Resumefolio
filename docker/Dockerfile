@@ -7,7 +7,7 @@ COPY ${APP_PATH}/package*.json ./
 RUN npm ci
 COPY ${APP_PATH}/resources ./resources
 COPY ${APP_PATH}/vite.config.ts ${APP_PATH}/tsconfig.json ./
-RUN npm run types:check && npm run build
+RUN npm run types:check && npm run test:sharing-links --if-present && npm run build
 
 FROM php:8.4.28-cli-bookworm@sha256:93a0fed307238c5645ccff9d4b87625bd5b96fdfa987e243dab531fd6140bac8 AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip util-linux coreutils qpdf poppler-utils ffmpeg libicu-dev libzip-dev libonig-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev \

@@ -15,6 +15,7 @@ use App\Http\Controllers\PrivateAccountController;
 use App\Http\Controllers\PrivateMediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicationController;
+use App\Http\Controllers\PublicationShareController;
 use App\Http\Controllers\ResumeDraftController;
 use App\Http\Controllers\SecondFactorController;
 use App\Http\Controllers\StorageReservationController;
@@ -40,6 +41,10 @@ if (config('identity.enabled')) {
 }
 
 Route::middleware(ProtectIdentityResponses::class)->group(function () {
+    Route::get('/shared', [PublicationShareController::class, 'gate']);
+    Route::post('/shared/access', [PublicationShareController::class, 'admit']);
+    Route::get('/shared/view', [PublicationShareController::class, 'show']);
+    Route::post('/shared/leave', [PublicationShareController::class, 'leave']);
     Route::get('/activate', [ActivateAccountController::class, 'create'])->name('activation.create');
     Route::post('/activate', [ActivateAccountController::class, 'store'])->middleware('throttle:10,1')->name('activation.store');
     Route::middleware('guest')->group(function () {
@@ -77,6 +82,9 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/resumes/{id}/drafts/{locale}/publication', [PublicationController::class, 'review']);
         Route::post('/resumes/{id}/drafts/{locale}/publications', [PublicationController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/resumes/{id}/publications/{publicationId}', [PublicationController::class, 'show']);
+        Route::get('/resumes/{id}/publications/{publicationId}/sharing', [PublicationShareController::class, 'index']);
+        Route::post('/resumes/{id}/publications/{publicationId}/shares', [PublicationShareController::class, 'store'])->middleware('throttle:6,1');
+        Route::patch('/resumes/{id}/publications/{publicationId}/shares/{shareId}', [PublicationShareController::class, 'update'])->middleware('throttle:10,1');
         Route::post('/resumes/{id}/publications/{publicationId}/pdfs', [GeneratedPublicationPdfController::class, 'store'])->middleware('throttle:6,1');
         Route::post('/resumes/{id}/publications/{publicationId}/pdfs/{renditionId}/recovery', [GeneratedPublicationPdfController::class, 'recover'])->middleware('throttle:6,1');
         Route::get('/resumes/{id}/publications/{publicationId}/media/{artifactId}', [PrivateMediaController::class, 'publicationContent']);

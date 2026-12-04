@@ -12,6 +12,8 @@ use App\Services\StorageReservations;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\AuthenticatesAccounts;
@@ -112,6 +114,9 @@ class PrivatePdfArtifactTest extends TestCase
         $this->assertDatabaseCount('storage_reservations', 1);
     }
 
+    // Build the large request fixture in a fresh 128M process, not the retained suite heap.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function test_selected_pdf_limit_rejects_one_byte_over_fifteen_mib(): void
     {
         $this->signedIn(User::factory()->create());

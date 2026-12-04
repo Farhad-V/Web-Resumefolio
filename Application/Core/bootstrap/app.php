@@ -17,6 +17,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [HandleInertiaRequests::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['token', 'password', 'password_confirmation', 'code', 'recovery_code', 'state', 'code_verifier', 'client_secret', 'access_token']);
+        $exceptions->dontFlash(['token', 'shareToken', 'password', 'password_confirmation', 'code', 'recovery_code', 'state', 'code_verifier', 'client_secret', 'access_token']);
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $e) => $request->is('api/identity/*') || $request->expectsJson());
     })->create();
