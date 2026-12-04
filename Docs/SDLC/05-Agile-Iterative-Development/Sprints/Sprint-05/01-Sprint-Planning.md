@@ -14,7 +14,7 @@ the remaining owners. It supersedes earlier open/unmerged tracking statements.
 | --- | --- | --- |
 | #11 authenticated dashboard and responsive shell | Accepted I11-T01/T02; PR #90 merged | Shared-shell actual 200% zoom/keyboard evidence merged in #102; shell/theme/bootstrap/styles unchanged through the assessed revision. Full G5 matrix remains #26. |
 | #12 profile/resume drafts | Accepted I12-T01/T02/T03; PR #91 merged | Fresh profile/draft tests plus merged #106 explicit-publication boundary; actual submitted sets remain #16/#40. |
-| #13 private files/media | Accepted I13-T01/T02/T03; PRs #92–#102 merged; #99 repaired | Integrated admission/private retrieval/reference-safe retirement and bounded compatibility pass. Employer access #15, actual submitted sets/settlement #16/#40 and release-wide G5 #26 remain pending. |
+| #13 private files/media | Accepted I13-T01/T02/T03; PRs #92–#98 and #100–#102 merged; issue #99 repaired | Integrated admission/private retrieval/reference-safe retirement and bounded compatibility pass. Employer access #15, actual submitted sets/settlement #16/#40 and release-wide G5 #26 remain pending. |
 
 Fresh Core verification passed 249 tests / 4,214 assertions, Pint 214 files and
 PHPStan; assessed merged-revision CI passed both applications. No new runtime or
