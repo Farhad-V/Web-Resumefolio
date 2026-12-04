@@ -119,6 +119,7 @@ trait RetiresArtifacts
         if (DB::table('resume_artifacts')->where('artifact_id', $artifact->id)->exists()
             || DB::table('generated_draft_pdfs')->where('artifact_id', $artifact->id)->exists()
             || DB::table('uploaded_draft_pdfs')->where('artifact_id', $artifact->id)->exists()
+            || DB::table('generated_publication_pdfs')->where('artifact_id', $artifact->id)->exists()
             || DB::table('publication_artifacts')->where('artifact_id', $artifact->id)->exists()) {
             return 'held_reference';
         }

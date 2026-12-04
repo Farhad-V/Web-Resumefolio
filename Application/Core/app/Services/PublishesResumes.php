@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Auth\SessionContext;
 use App\Models\Artifact;
+use App\Models\GeneratedPublicationPdf;
 use App\Models\PublicationRevision;
 use App\Models\User;
 use App\Models\YoutubeLink;
@@ -119,7 +120,10 @@ class PublishesResumes
             $actor = $this->actor($owner, $context);
             $resume = $this->drafts->owned($actor, $resumeId);
 
-            return PublicationRevision::query()->whereKey(DomainUuid::bytes($publicationId))->where('resume_id', $resume->id)->where('owner_id', $actor->id)->firstOrFail()->publicData();
+            $publication = PublicationRevision::query()->whereKey(DomainUuid::bytes($publicationId))->where('resume_id', $resume->id)->where('owner_id', $actor->id)->firstOrFail();
+            $rendition = GeneratedPublicationPdf::query()->where('publication_id', $publication->id)->where('owner_id', $actor->id)->orderByDesc('created_at')->orderByDesc('id')->first();
+
+            return [...$publication->publicData(), 'generatedPdf' => $rendition?->publicData()];
         });
     }
 }
