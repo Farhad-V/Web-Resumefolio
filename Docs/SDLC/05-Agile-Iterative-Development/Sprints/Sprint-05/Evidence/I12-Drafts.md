@@ -1,5 +1,10 @@
 # I12 private draft evidence
 
+Closeout update, 2026-12-04: [Sprint 05 closeout](Sprint-05-Closeout.md) records
+acceptance of I12-T01/T02/T03 on an identified merged revision, exact criterion
+scope and existing draft/publication tests. Historical pending statements below
+describe the earlier candidate; actual submitted-set work remains #16/#40.
+
 Candidate: branch `feat/12-independent-resume-drafts`, based on merged workspace
 revision `e67b24b42b9396a7f1d207fe109278e2ad12463a`. The PR and exact-head CI identify
 the submitted revision; no merged acceptance is asserted here. Environment:

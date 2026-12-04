@@ -1,5 +1,10 @@
 # Integrated private media acceptance
 
+Closeout update, 2026-12-04: [Sprint 05 closeout](Sprint-05-Closeout.md) supersedes
+the historical open assessment below. #99 is repaired, #102 is merged and private
+admission/delivery/retirement acceptance is recorded. Sharing, actual submitted
+sets and release-wide compatibility retain #15/#16/#40/#26 ownership.
+
 Follow-up: the historical retained-data failure below was reconciled and browser-verified after reviewed PR #101; #99 is closed. See [the subsequent compatibility evidence](I13-G5-Media-Compatibility.md) for the merged candidate, completed playback/keyboard/reflow checks and remaining limits. The original observations below are retained as historical evidence.
 
 Tested 2026-12-03 against merged main `95f5fc49cc68aaa872657c577657d1ec350e3f47` (PR #98), with the accompanying integrated test added. Production source was unchanged.
