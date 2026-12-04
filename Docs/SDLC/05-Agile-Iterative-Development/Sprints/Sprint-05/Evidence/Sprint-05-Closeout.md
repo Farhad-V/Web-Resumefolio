@@ -179,4 +179,3 @@ Each exact locator linked by #11/#12/#13 is retained below. A scoped pass covers
 | USR-D11-AC03 | #11 | Private mutation denial and safe errors pass E1/E4/E5; policy administration #41 and full audit administration #24 retain their own acceptance. |
 | USR-D12-AC01 | #11 | Candidate/environment/limitations documented E1-E6; release operator walkthrough remains #28. |
 | USR-D12-AC03 | #11 | Candidate/environment/limitations documented E1-E6; release operator walkthrough remains #28. |
-
