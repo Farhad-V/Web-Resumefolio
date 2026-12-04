@@ -29,6 +29,132 @@ class AtomicPublicationDurabilityTest extends TestCase
         $this->exercise('after-commit');
     }
 
+    public function test_live_competing_matching_commands_commit_one_exact_publication(): void
+    {
+        $this->competing(true);
+    }
+
+    public function test_live_competing_different_commands_reject_the_stale_loser_without_mixed_material(): void
+    {
+        $this->competing(false);
+    }
+
+    private function competing(bool $matching): void
+    {
+        $this->assertSame('resumefolio_core_test', DB::selectOne('SELECT DATABASE() AS name')->name);
+        $this->assertSame(0, DB::transactionLevel());
+        $f = $this->recoveryPublication(false);
+        $owner = $f['owner'];
+        $workers = [];
+        $streams = [];
+        $connections = [];
+        $disk = Storage::disk('local');
+        $sentinel = 'publication-concurrency-tests/'.Uuid::uuid7().'/unrelated.txt';
+        $disk->put($sentinel, 'Preserve unrelated concurrent-test bytes');
+        try {
+            $context = $this->contextFor($owner);
+            $body = PdfFixture::body();
+            $ticket = $this->postJson('/account/storage-reservations', ['operationId' => (string) Uuid::uuid7(), 'category' => 'pdf', 'bytes' => strlen($body)])->assertOk()->json('reservation');
+            $ticket = $this->call('PUT', '/account/storage-reservations/'.$ticket['id'].'/content', [], [], [], ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json', 'CONTENT_LENGTH' => (string) strlen($body)], $body)->assertOk()->json('reservation');
+            $artifact = $this->postJson('/media/pdfs', ['reservationId' => $ticket['id'], 'expectedVersion' => $ticket['version'], 'name' => 'concurrent-selection.pdf', 'locale' => 'en'])->assertCreated()->json('artifact.id');
+            app(ResumeDrafts::class)->save($owner, $f['resume'], 'en', 2, [['id' => (string) Uuid::uuid7(), 'text' => 'Exact competing publication text.']], $context, [$artifact], []);
+            $review = app(PublishesResumes::class)->review($owner, $context, $f['resume'], 'en');
+            $command = ['operationId' => (string) Uuid::uuid7(), 'reviewToken' => $review['reviewToken'], 'confirmed' => true, 'displayName' => 'Synthetic Winner', 'contactMethod' => 'winner@fixture.invalid'];
+            $other = $matching ? $command : [...$command, 'operationId' => (string) Uuid::uuid7(), 'displayName' => 'Synthetic Loser', 'contactMethod' => 'loser@fixture.invalid'];
+            $before = DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $owner->getAuthIdentifier())->sole();
+            foreach ([$command, $other] as $index => $candidate) {
+                $stream = new InputStream;
+                $worker = new Process([PHP_BINARY, base_path('tests/Support/publication-contender.php')], base_path(), null, $stream, 30);
+                $streams[] = $stream;
+                $workers[] = $worker;
+                $worker->start();
+                $stream->write(json_encode(['hold' => $index === 0, 'user' => $owner->getAuthIdentifier(), 'resume' => $f['resume'], 'command' => $candidate,
+                    'context' => [$context->generation, $context->passwordFingerprint, $context->factorProof, $context->passwordConfirmedAt, $context->startedAt, $context->lastSeenAt]], JSON_THROW_ON_ERROR)."\n");
+                $this->assertTrue($worker->waitUntil(fn ($type, $output) => str_contains($output, 'ready')), $worker->getErrorOutput());
+                $this->assertSame(1, preg_match('/ready:([0-9]+)/', $worker->getOutput(), $ready));
+                $connections[] = (int) $ready[1];
+                $stream->write("go\n");
+                $barrier = $index === 0 ? 'holding:1' : 'attempting';
+                $this->assertTrue($worker->waitUntil(fn ($type, $output) => str_contains($output, $barrier)), $worker->getErrorOutput().$worker->getOutput());
+            }
+            $this->assertTrue($workers[1]->isRunning());
+            $this->assertStringNotContainsString('result:', $workers[1]->getOutput());
+            // Observe the second same-account connection executing a locking read while
+            // the first owns its uncommitted transaction, rather than relying on a delay.
+            $lockingRead = false;
+            $deadline = microtime(true) + 10;
+            do {
+                $query = DB::selectOne('SELECT INFO AS query_text FROM information_schema.PROCESSLIST WHERE ID = ?', [$connections[1]]);
+                if (is_string($query?->query_text) && str_contains(strtolower($query->query_text), 'for update')) {
+                    $lockingRead = true;
+                    break;
+                }
+                usleep(10000);
+            } while ($workers[1]->isRunning() && microtime(true) < $deadline);
+            $this->assertTrue($lockingRead, 'The competing command must reach its locking read before the first transaction is released.');
+            $this->assertSame(1, DB::table('publication_revisions')->where('owner_id', $owner->id)->count());
+            $this->assertDatabaseHas('live_publications', ['owner_id' => $owner->id, 'publication_id' => Uuid::fromString($f['publication'])->getBytes(), 'version' => 1]);
+            $streams[0]->write("commit\n");
+            $results = [];
+            foreach ($workers as $worker) {
+                $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
+                $this->assertSame(1, preg_match('/^result:(.+)$/m', $worker->getOutput(), $matches), $worker->getOutput());
+                $results[] = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
+            }
+            $this->assertSame(201, $results[0]['status']);
+            $this->assertSame($matching ? 200 : 409, $results[1]['status']);
+            $publication = $results[0]['publication'];
+            if ($matching) {
+                $this->assertFalse($results[1]['created']);
+                $this->assertSame($publication['id'], $results[1]['publication']['id']);
+            }
+            $this->assertSame('Synthetic Winner', $publication['snapshot']['displayName']);
+            $this->assertSame('winner@fixture.invalid', $publication['snapshot']['contactMethod']);
+            $this->assertSame('Exact competing publication text.', $publication['snapshot']['entries'][0]['text']);
+            $this->assertSame($artifact, $publication['snapshot']['files'][0]['id']);
+            $this->assertSame(hash('sha256', $body), $publication['snapshot']['files'][0]['sha256']);
+            $this->assertSame(2, DB::table('publication_revisions')->where('owner_id', $owner->id)->count());
+            $this->assertSame(2, DB::table('audit_events')->where('actor_id', $owner->id)->where('event_type', 'resume.publication_created')->count());
+            $this->assertSame(1, DB::table('publication_artifacts')->where('owner_id', $owner->id)->count());
+            $this->assertSame(1, DB::table('storage_references')->where('owner_id', $owner->id)->where('consumer_type', 'publication')->count());
+            $this->assertDatabaseHas('live_publications', ['owner_id' => $owner->id, 'publication_id' => Uuid::fromString($publication['id'])->getBytes(), 'version' => 2]);
+            $this->get('/resumes/'.$f['resume'].'/publications/'.$publication['id'].'/media/'.$artifact)->assertOk()->assertContent($body);
+            $this->assertSame('Retain exact synthetic publication content.', app(PublishesResumes::class)->historical($owner, $context, $f['resume'], $f['publication'])['snapshot']['entries'][0]['text']);
+            $after = DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $owner->getAuthIdentifier())->sole();
+            $this->assertSame((int) $before->used_bytes, (int) $after->used_bytes);
+            $this->assertSame((int) $before->reserved_bytes, (int) $after->reserved_bytes);
+            $this->assertSame('Preserve unrelated concurrent-test bytes', $disk->get($sentinel));
+        } finally {
+            foreach ($workers as $worker) {
+                $worker->stop();
+            }
+            foreach ($streams as $stream) {
+                $stream->close();
+            }
+            $ids = DB::table('storage_reservations')->where('owner_id', $owner->id)->pluck('id');
+            DB::transaction(function () use ($owner) {
+                $global = DB::table('storage_accounts')->where('scope', 'global')->where('subject_key', 'core')->lockForUpdate()->sole();
+                $account = DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $owner->getAuthIdentifier())->lockForUpdate()->first();
+                if ($account) {
+                    DB::table('storage_accounts')->where('scope', 'global')->where('subject_key', 'core')->update(['used_bytes' => (int) $global->used_bytes - (int) $account->used_bytes,
+                        'reserved_bytes' => (int) $global->reserved_bytes - (int) $account->reserved_bytes, 'version' => (int) $global->version + 1]);
+                }
+                foreach (['storage_references', 'publication_artifacts', 'publication_youtube_links', 'live_publications', 'generated_publication_pdfs', 'publication_revisions',
+                    'resume_artifacts', 'resume_download_settings', 'resume_drafts', 'resumes', 'pdf_admissions', 'artifacts', 'storage_reservations'] as $table) {
+                    DB::table($table)->where('owner_id', $owner->id)->delete();
+                }
+                DB::table('storage_accounts')->where('scope', 'user')->where('subject_key', $owner->getAuthIdentifier())->delete();
+                DB::table('audit_events')->where('actor_id', $owner->id)->delete();
+                DB::table('profiles')->where('owner_id', $owner->id)->delete();
+                DB::table('users')->where('id', $owner->id)->delete();
+            });
+            foreach ($ids as $id) {
+                $disk->deleteDirectory('reservations/'.Uuid::fromBytes($id));
+            }
+            $disk->delete($sentinel);
+        }
+    }
+
     private function exercise(string $mode): void
     {
         $this->assertSame('resumefolio_core_test', DB::selectOne('SELECT DATABASE() AS name')->name);
