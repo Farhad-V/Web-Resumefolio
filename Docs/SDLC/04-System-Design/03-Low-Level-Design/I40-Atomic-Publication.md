@@ -1,5 +1,7 @@
 # I40-T01a — explicit atomic publication and retained material
 
+Process-interruption verification continuation: [I40-T01b evidence](../../05-Agile-Iterative-Development/Sprints/Sprint-06/Evidence/I40-T01b-Atomic-Publication-Durability.md) adds real separate-process SIGKILL before the owning transaction commits and lost-response replay after commit. This extends the original exception-injection evidence below; it does not accept actual submitted-set history or the whole package.
+
 ## Boundary and review
 
 This slice publishes an immutable owner-reviewed record of one exact saved language draft and switches its current-publication pointer. It does not expose a public/employer route, capture actual submitted material, render publication PDFs or dispatch external effects. Draft-generated previews remain separate. The selected [Q-D06/Q-D07 policies](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/baseline/policy-decisions.md#q-d06) require a display name, contact method, meaningful selected content and separate explicit publication. The existing editor's ordered entries form the selected resume-content section; the owner reviews their meaning. No sensitive demographic field or sign-in email is copied automatically.
