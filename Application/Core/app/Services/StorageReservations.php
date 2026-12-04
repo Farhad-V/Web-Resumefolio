@@ -18,6 +18,7 @@ class StorageReservations
     use AdmitsAv;
     use AdmitsImages;
     use AdmitsPdfs;
+    use CapturesSubmittedMaterials;
     use GeneratesDraftPdfs;
     use GeneratesPublicationPdfs;
     use RebindsArtifactDevice;

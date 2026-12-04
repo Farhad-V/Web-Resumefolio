@@ -26,6 +26,7 @@ trait ReconcilesStorage
     private function referenced(StorageReservation $row): bool
     {
         return $row->legacy_protected || $row->state === 'protected'
+            || app(SubmittedMaterialProtection::class)->held('reservation_id', $row->id)
             || DB::table('storage_references')->where('reservation_id', $row->id)->exists();
     }
 

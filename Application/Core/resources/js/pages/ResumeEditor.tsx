@@ -98,6 +98,7 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
             <UploadedDraftPdfs draft={draft} saved={uploadedPdf} library={pdfLibrary} unsaved={form.isDirty} />
             <PdfDownloadChoices key={`${draft.version}/${pdfDownloads.version}`} draft={draft} saved={pdfDownloads} unsaved={form.isDirty} />
             <section className="mt-12 space-y-4 border-t border-control pt-8" aria-labelledby="publication-review"><h2 id="publication-review" className="text-xl font-semibold">Publish a reviewed version</h2>
+                <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/resumes/${draft.resumeId}/submissions`}>Record actual submitted material and view history</Link>
                 <p className="text-muted">Publication retains one exact saved version and selected material. Later edits stay in the private draft until you publish again.</p>
                 {form.isDirty ? <p className="font-medium">Save your draft edits before reviewing publication.</p> : <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/publication`}>Review selected version for publication</Link>}
             </section>
