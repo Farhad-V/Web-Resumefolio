@@ -1,5 +1,9 @@
 # Light and dark website modes
 
+Closeout update, 2026-12-04: [Sprint 05 closeout](Sprint-05-Closeout.md) supersedes
+historical open-status statements below. Shared-shell zoom/keyboard evidence from
+merged PR #102 is credited; full cross-engine/assistive acceptance remains #26.
+
 Owner instruction: "the website should have dark and white modes." Implemented as
 a continuation of PR #90. Exact final head/CI is recorded on #11 and the PR.
 
