@@ -100,6 +100,16 @@ class GeneratedPublicationPdfTest extends TestCase
         $this->get($path)->assertInertia(fn (Assert $p) => $p->where('publication.generatedPdf.state', 'available')->etc());
     }
 
+    public function test_generated_publication_pdf_cannot_be_relabelled_as_an_uploaded_variant(): void
+    {
+        [$owner, $draft, $path] = $this->publication();
+        $pdf = $this->postJson($path.'/pdfs', ['operationId' => (string) Uuid::uuid7()])->assertCreated()->json('rendition');
+        $this->putJson($draft.'/uploaded-pdf', ['expectedVersion' => 2, 'artifactId' => $pdf['artifactId']])->assertUnprocessable();
+        $this->get($draft)->assertInertia(fn (Assert $p) => $p->where('draft.version', 2)->has('pdfLibrary.items', 0)->has('uploadedPdf.history', 0)->etc());
+        $this->assertDatabaseCount('uploaded_draft_pdfs', 0);
+        $this->get($path.'/media/'.$pdf['artifactId'])->assertOk();
+    }
+
     public function test_disabled_modes_and_foreign_or_revoked_authority_cannot_generate(): void
     {
         foreach (['neither', 'uploaded'] as $mode) {
@@ -249,6 +259,8 @@ class GeneratedPublicationPdfTest extends TestCase
         $artifact = DB::table('artifacts')->sole();
         $this->withExceptionHandling();
         $this->get($path.'/media/'.Uuid::fromBytes($artifact->id))->assertNotFound();
+        $this->putJson($draft.'/uploaded-pdf', ['expectedVersion' => 2, 'artifactId' => (string) Uuid::fromBytes($artifact->id)])->assertUnprocessable();
+        $this->get($draft)->assertInertia(fn (Assert $p) => $p->has('pdfLibrary.items', 0)->etc());
     }
 
     public function test_english_and_german_publication_page_flow_preserves_the_last_entry(): void
