@@ -1,5 +1,10 @@
 # Bounded media playback, keyboard and reflow checks
 
+Closeout update, 2026-12-04: [Sprint 05 closeout](Sprint-05-Closeout.md) credits
+these merged observations for shared-shell and private-media component acceptance.
+The historical whole-G5 caveat remains; release-wide checks stay #26 and actual
+submitted-set/sharing obligations stay #16/#40/#15.
+
 Candidate: merged main `dedd6d4e59f408c0458d2f072354bd3d8d2ebdf6` (PR #101). Checked 2026-12-03 in local Docker Core, using the existing synthetic demo account. [Merged-revision CI](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/47073241595) passed. This evidence-only change does not modify production code or add tests that duplicate implementation.
 
 ## Executed matrix

@@ -1,5 +1,10 @@
 # Criterion-level design and test trace
 
+Sprint 05 owner-foundation runtime acceptance is recorded per linked locator in
+the [closeout scope ledger](../../05-Agile-Iterative-Development/Sprints/Sprint-05/Evidence/Sprint-05-Closeout.md#linked-criterion-scope-ledger).
+Its scoped passes do not upgrade broader sharing, submitted-history or release
+clauses below to whole-MVP passes; remaining owners and limits stay explicit.
+
 Every recorded criterion has an individual row. The links below locate the operation/constraint relevant to its observable outcome. `Design provision mapped; runtime unverified` records documentation coverage only. Explicit Gap/Partial states retain unresolved specification, legal/license or applicability work; they are not accepted deferrals. Deferred criteria retain their scope. Scoped runtime results are recorded only where linked evidence identifies executed behavior. Read retained broad-product clauses under ADR-005/ADR-006 and Q-D18/Q-D22: advanced Sprint, milestone, review and provider portions do not become MVP obligations by being linked. Implementation evidence still needs an actual revision, case and observed result.
 
 <details>
