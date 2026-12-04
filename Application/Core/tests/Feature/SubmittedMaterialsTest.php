@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\FinalizeSubmissionReferences;
 use App\Models\Artifact;
+use App\Models\Profile;
 use App\Models\User;
 use App\Services\StorageReservations;
 use App\Services\SubmittedMaterialVerifier;
@@ -31,9 +32,9 @@ class SubmittedMaterialsTest extends TestCase
         return $this->postJson('/resumes/'.$f['resume'].'/submission-contexts', ['operationId' => (string) Uuid::uuid7(), 'company' => 'Synthetic Company', 'opportunityTitle' => 'Synthetic Role'])->assertCreated()->json('application');
     }
 
-    private function pdf(): array
+    private function pdf(?string $body = null): array
     {
-        $body = PdfFixture::body();
+        $body ??= PdfFixture::body();
         $ticket = $this->postJson('/account/storage-reservations', ['operationId' => (string) Uuid::uuid7(), 'category' => 'pdf', 'bytes' => strlen($body)])->assertOk()->json('reservation');
         $ticket = $this->call('PUT', '/account/storage-reservations/'.$ticket['id'].'/content', [], [], [], ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json', 'CONTENT_LENGTH' => (string) strlen($body)], $body)->assertOk()->json('reservation');
 
@@ -97,6 +98,35 @@ class SubmittedMaterialsTest extends TestCase
         $this->assertSame($original, $this->getJson($f['path'].'/events/'.$first)->assertOk()->json('event'));
         $this->get($f['path'].'/events/'.$first.'/files/'.$f['artifact']['id'])->assertOk()->assertContent(PdfFixture::body());
         $this->assertDatabaseHas('applications', ['owner_id' => $f['owner']->id, 'status' => 'preparing', 'version' => 4]);
+    }
+
+    public function test_actual_set_survives_profile_edit_uploaded_replacement_withdrawal_and_source_archive(): void
+    {
+        $f = $this->prepared();
+        $capture = $this->postJson($f['path'].'/captures', $f['command'])->assertCreated()->json('capture');
+        $eventId = $capture['eventId'];
+        $this->postJson($f['path'].'/captures/'.$capture['id'].'/reconcile')->assertOk();
+        $eventPath = $f['path'].'/events/'.$eventId;
+        $original = $this->getJson($eventPath)->assertOk()->json('event');
+        $draft = '/resumes/'.$f['resume'].'/drafts/en';
+        $this->putJson($draft.'/uploaded-pdf', ['expectedVersion' => 2, 'artifactId' => $f['artifact']['id']])->assertOk();
+        $replacementBody = PdfFixture::body()."\n";
+        $replacement = $this->pdf($replacementBody);
+        $this->putJson($draft.'/uploaded-pdf', ['expectedVersion' => 3, 'artifactId' => $replacement['id']])->assertOk();
+        $this->get('/media/'.$replacement['id'].'/content')->assertOk()->assertContent($replacementBody);
+        $profile = Profile::query()->where('owner_id', $f['owner']->id)->sole();
+        $this->patch('/profiles/'.Uuid::fromBytes($profile->id), ['expectedVersion' => $profile->version,
+            'entries' => [['id' => (string) Uuid::uuid7(), 'text' => 'Changed current profile after actual submission.']]])->assertRedirect();
+        $this->postJson('/resumes/'.$f['resume'].'/publications/'.$f['publication'].'/withdrawal',
+            ['operationId' => (string) Uuid::uuid7(), 'expectedLiveVersion' => 1, 'confirmed' => true])->assertOk();
+        DB::table('storage_references')->where('owner_id', $f['owner']->id)->where('consumer_type', 'submission')->delete();
+        $this->getJson('/media/'.$f['artifact']['id'].'/retirement')->assertOk()->assertJsonPath('outcome', 'held_reference');
+        DB::table('resumes')->where('owner_id', $f['owner']->id)->update(['archived_at' => now()]);
+        $this->assertSame($original, $this->getJson($eventPath)->assertOk()->json('event'));
+        $this->get($eventPath.'/files/'.$f['artifact']['id'])->assertOk()->assertContent(PdfFixture::body());
+        $this->postJson($f['path'].'/captures', $f['command'])->assertOk()->assertJsonPath('capture.eventId', $eventId);
+        $this->assertSame(1, DB::table('submission_events')->where('owner_id', $f['owner']->id)->count());
+        $this->assertDatabaseHas('applications', ['owner_id' => $f['owner']->id, 'status' => 'preparing', 'version' => 2]);
     }
 
     public function test_confirmation_review_binding_stale_version_and_changed_operation_are_enforced(): void
