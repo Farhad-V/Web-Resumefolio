@@ -122,10 +122,12 @@ class PublishesResumes
 
             $publication = PublicationRevision::query()->whereKey(DomainUuid::bytes($publicationId))->where('resume_id', $resume->id)->where('owner_id', $actor->id)->firstOrFail();
             $rendition = GeneratedPublicationPdf::query()->where('publication_id', $publication->id)->where('owner_id', $actor->id)->orderByDesc('created_at')->orderByDesc('id')->first();
+            $attempts = GeneratedPublicationPdf::query()->where('publication_id', $publication->id)->where('owner_id', $actor->id)->orderByDesc('created_at')->orderByDesc('id')->simplePaginate(20, ['*'], 'pdfPage');
 
             $live = DB::table('live_publications')->where('resume_id', $resume->id)->where('locale', $publication->locale)->where('owner_id', $actor->id)->first();
 
-            return [...$publication->publicData(), 'generatedPdf' => $rendition?->publicData(), 'liveVersion' => (int) ($live->version ?? 0)];
+            return [...$publication->publicData(), 'generatedPdf' => $rendition?->publicData(), 'liveVersion' => (int) ($live->version ?? 0),
+                'pdfAttempts' => collect($attempts->items())->map(fn ($attempt) => $attempt->publicData())->all(), 'pdfAttemptPrevious' => $attempts->previousPageUrl(), 'pdfAttemptNext' => $attempts->nextPageUrl()];
         });
     }
 

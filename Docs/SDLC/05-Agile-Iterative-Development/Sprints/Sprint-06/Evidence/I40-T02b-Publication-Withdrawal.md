@@ -8,6 +8,8 @@ Explicit owner confirmation withdraws one exact publication. Its immutable snaps
 
 ## Executed evidence
 
+PR #116 candidate `8af7c745633ade00cdf78361cd341eaaf204f711` passed [hosted combined CI 47417659781](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/47417659781) and was reviewed with no blocking findings in the bounded contribution. It merged as `78343718b758781976ea211cbc897195902e9748`; [post-merge CI 47419385341](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/47419385341) passed for both applications on that exact revision. The whole package remains active for its remaining work.
+
 Local Docker project `rf-local-f8256550`, guarded MySQL 8.4 test database `resumefolio_core_test`, PHP 8.4 / Laravel 13. `PublicationWithdrawalTest` passed **6 tests / 92 assertions** (`.local/i40-withdrawal-focused.log`).
 
 | Requirement | Expected and observed result |

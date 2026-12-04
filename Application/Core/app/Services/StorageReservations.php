@@ -22,6 +22,7 @@ class StorageReservations
     use GeneratesDraftPdfs;
     use GeneratesPublicationPdfs;
     use RebindsArtifactDevice;
+    use ReconcilesPublicationPdfs;
     use ReconcilesStorage;
     use RetiresArtifacts;
 

@@ -98,6 +98,8 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::patch('/resumes/{id}/publications/{publicationId}/shares/{shareId}', [PublicationShareController::class, 'update'])->middleware('throttle:10,1');
         Route::post('/resumes/{id}/publications/{publicationId}/pdfs', [GeneratedPublicationPdfController::class, 'store'])->middleware('throttle:6,1');
         Route::post('/resumes/{id}/publications/{publicationId}/pdfs/{renditionId}/recovery', [GeneratedPublicationPdfController::class, 'recover'])->middleware('throttle:6,1');
+        Route::get('/resumes/{id}/publications/{publicationId}/pdfs/{renditionId}/reconciliation', [GeneratedPublicationPdfController::class, 'reconciliation'])->middleware('throttle:10,1');
+        Route::post('/resumes/{id}/publications/{publicationId}/pdfs/{renditionId}/reconciliation', [GeneratedPublicationPdfController::class, 'reconciliation'])->middleware('throttle:6,1');
         Route::get('/resumes/{id}/publications/{publicationId}/media/{artifactId}', [PrivateMediaController::class, 'publicationContent']);
         Route::post('/resumes/{id}/drafts/{locale}/pdfs', [GeneratedDraftPdfController::class, 'store'])->middleware('throttle:6,1');
         Route::put('/resumes/{id}/drafts/{locale}/uploaded-pdf', [UploadedDraftPdfController::class, 'update'])->middleware('throttle:20,1');
