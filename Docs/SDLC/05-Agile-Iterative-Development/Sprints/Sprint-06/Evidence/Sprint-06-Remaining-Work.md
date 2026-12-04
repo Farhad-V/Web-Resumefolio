@@ -1,5 +1,7 @@
 # Sprint 06 retained completion contract
 
+**Final implementation reconciliation:** all rows below are now demonstrated by the [final acceptance ledger](Sprint-06-Closeout.md) on merged `09a1adedf775a40a1d734182492fe99bd513970a`. This document retains the original commitment and historical progress; its old remaining-work statements are superseded by that final task/criterion disposition after the closeout PR is reviewed and merged. No #40 requirement moves to Sprint 07.
+
 **Owner decision, 2026-12-04:** finish all remaining #40 requirements as Sprint 06 work before closing the Sprint. No unfinished #40 requirement is carried to Sprint 07. The earlier conditional carry-forward proposal is rejected and removed. #14/#40 remain open and assigned to Sprint 06 until their applicable completion evidence and review support closure. Already merged #15 text sharing is preserved, but no additional #15 media/PDF feature is selected while this work remains.
 
 ## Verified foundation
