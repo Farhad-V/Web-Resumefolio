@@ -58,8 +58,8 @@ class ResumeDraftController extends Controller
         $renditions = GeneratedDraftPdf::query()->where('owner_id', $request->user()->id)->where('draft_id', $draft->id)->orderByDesc('id')->limit(100)->get()->map->publicData();
 
         $uploadedCandidates = Artifact::query()->where('owner_id', $request->user()->id)->where('state', 'usable')->where('locale', $locale)->where('detected_mime', 'application/pdf')
-            ->whereNotIn('id', DB::table('generated_draft_pdfs')->whereNotNull('artifact_id')->select('artifact_id'))
-            ->whereNotIn('id', DB::table('generated_publication_pdfs')->whereNotNull('artifact_id')->select('artifact_id'))->orderByDesc('id')->simplePaginate(20, ['*'], 'pdfPage');
+            ->whereNotIn('reservation_id', DB::table('generated_draft_pdfs')->select('reservation_id'))
+            ->whereNotIn('reservation_id', DB::table('generated_publication_pdfs')->select('reservation_id'))->orderByDesc('id')->simplePaginate(20, ['*'], 'pdfPage');
 
         return Inertia::render('ResumeEditor', ['draft' => $payload, 'pdfDownloads' => app(PdfDownloadSettings::class)->summary($draft), 'renditions' => $renditions, 'uploadedPdf' => app(UploadedDraftPdfs::class)->summary($draft),
             'pdfLibrary' => ['items' => $uploadedCandidates->getCollection()->map->publicData(), 'previous' => $uploadedCandidates->previousPageUrl(), 'next' => $uploadedCandidates->nextPageUrl()],

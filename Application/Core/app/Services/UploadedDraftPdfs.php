@@ -38,8 +38,8 @@ class UploadedDraftPdfs
             abort_unless((int) $draft->version === $version && $version < 9007199254740991, 409, 'This draft changed. Reload before replacing its PDF.');
             $artifact = Artifact::query()->whereKey(DomainUuid::bytes($artifactId))->where('owner_id', $actor->id)->lockForUpdate()->firstOrFail();
             abort_unless($artifact->state === 'usable' && $artifact->detected_mime === 'application/pdf' && $artifact->locale === $locale, 422, 'Select a validated uploaded PDF labelled for this language.');
-            abort_if(DB::table('generated_draft_pdfs')->where('artifact_id', $artifact->id)->exists()
-                || DB::table('generated_publication_pdfs')->where('artifact_id', $artifact->id)->exists(), 422, 'Generated PDFs cannot be relabelled as uploaded PDFs.');
+            abort_if(DB::table('generated_draft_pdfs')->where('reservation_id', $artifact->reservation_id)->exists()
+                || DB::table('generated_publication_pdfs')->where('reservation_id', $artifact->reservation_id)->exists(), 422, 'Generated PDFs cannot be relabelled as uploaded PDFs.');
             fclose($this->content->verified($artifact));
             $selection = DB::table('resume_artifacts')->where('resume_id', $draft->resume_id)->where('owner_id', $actor->id)->where('locale', $locale)->where('purpose', 'uploaded_pdf');
             $current = (clone $selection)->value('artifact_id');

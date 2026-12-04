@@ -259,6 +259,8 @@ class GeneratedPublicationPdfTest extends TestCase
         $artifact = DB::table('artifacts')->sole();
         $this->withExceptionHandling();
         $this->get($path.'/media/'.Uuid::fromBytes($artifact->id))->assertNotFound();
+        $this->putJson($draft.'/uploaded-pdf', ['expectedVersion' => 2, 'artifactId' => (string) Uuid::fromBytes($artifact->id)])->assertUnprocessable();
+        $this->get($draft)->assertInertia(fn (Assert $p) => $p->has('pdfLibrary.items', 0)->etc());
     }
 
     public function test_english_and_german_publication_page_flow_preserves_the_last_entry(): void
