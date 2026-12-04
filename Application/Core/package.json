@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "types:check": "tsc --noEmit"
+        "types:check": "tsc --noEmit",
+        "test:sharing-links": "node --test resources/js/tests/shareFragment.test.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

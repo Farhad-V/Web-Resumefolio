@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import { primaryButton } from '../components/ResumeForms';
+import { bindShareFragment } from '../shareFragment';
 
 type SharedContent = { title: string; locale: string; revision: number; displayName: string; contactMethod: string; entries: { text: string }[] };
 
@@ -8,12 +9,7 @@ export default function SharedPublication({ content }: { content: SharedContent 
     const form = useForm({ shareToken: '', password: '' });
     const leave = useForm({});
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
-    useEffect(() => {
-        if (/^#[a-f0-9]{64}$/.test(window.location.hash)) {
-            form.setData('shareToken', window.location.hash.slice(1));
-            window.history.replaceState(null, '', window.location.pathname);
-        }
-    }, []);
+    useEffect(() => bindShareFragment(window, token => form.setData(data => ({ ...data, shareToken: token, password: '' }))), []);
     return <><Head title={content ? 'Shared resume' : 'Open shared resume'} /><main className="mx-auto w-full max-w-3xl space-y-7 px-6 py-10 sm:px-8">
         {content ? <>
             <header className="space-y-3"><h1 className="break-words text-3xl font-semibold">{content.displayName}</h1><p className="whitespace-pre-wrap break-words">{content.contactMethod}</p><h2 className="break-words text-xl">{content.title}</h2><p className="text-muted">{content.locale === 'de' ? 'German' : 'English'} · Publication {content.revision}</p></header>
