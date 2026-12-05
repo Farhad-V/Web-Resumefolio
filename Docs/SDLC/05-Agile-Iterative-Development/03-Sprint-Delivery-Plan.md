@@ -352,7 +352,7 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 ## Sprint 07: Protected selected sharing and manual application history
 
-**Status:** I15-T01a text sharing is already merged and preserved. Further feature selection waits for the [Sprint 06 final acceptance](Sprints/Sprint-06/Evidence/Sprint-06-Closeout.md). The next remaining #15 slice is selected-content/PDF authorization; actual capture/history is now delivered within #40, while general manual progress editing remains #16. No whole Sprint 07 completion is inferred.
+**Status:** I15-T01a text, I15-T02a selected files/PDF and I15-T02b consented YouTube sharing are merged. [Integrated I15-T03 verification](Sprints/Sprint-07/Evidence/I15-T03-Integrated-Acceptance.md) records passing backend checks and fresh browser playback/generated-download evidence, with uploaded/text browser downloads and acceptance review still pending. [Sprint 06](Sprints/Sprint-06/Evidence/Sprint-06-Closeout.md) accepted actual capture/history within #40; general manual progress editing remains #16. No whole Sprint 07 completion is inferred.
 
 **Entry:** [#12](https://github.com/Farhad-V/Web-Resumefolio/issues/12), [#13](https://github.com/Farhad-V/Web-Resumefolio/issues/13), [#14](https://github.com/Farhad-V/Web-Resumefolio/issues/14), [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40) supply the required accepted dependency evidence.
 
