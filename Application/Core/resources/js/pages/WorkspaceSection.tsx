@@ -4,7 +4,6 @@ import WorkspaceShell, { type WorkspaceContext } from '../components/WorkspaceSh
 const sections = {
     resumes: { title: 'Resumes', description: 'Tailored resume drafts are not available yet. You can prepare reusable experience and achievements in your private profile.', action: 'Open private profile', href: '/profile' },
     media: { title: 'My Files', description: 'Private file uploads and media tools are not available yet. No files have been uploaded or shared from this page.', action: 'Back to workspace', href: '/workspace' },
-    applications: { title: 'Applications', description: 'Application tracking is not available yet. Opening this page does not send an application, email or other external action.', action: 'Back to workspace', href: '/workspace' },
     projectforge: { title: 'ProjectForge', description: '', action: 'Back to workspace', href: '/workspace' },
 };
 

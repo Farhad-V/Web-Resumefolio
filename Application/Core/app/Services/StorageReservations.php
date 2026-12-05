@@ -21,6 +21,7 @@ class StorageReservations
     use CapturesSubmittedMaterials;
     use GeneratesDraftPdfs;
     use GeneratesPublicationPdfs;
+    use ManagesApplications;
     use RebindsArtifactDevice;
     use ReconcilesPublicationPdfs;
     use ReconcilesStorage;
