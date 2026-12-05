@@ -1,0 +1,23 @@
+# I15-T02b — separately consented YouTube viewer delivery
+
+## Immutable scope and selected identity
+
+PR #120 file-enabled links explicitly excluded YouTube, as did older text-only links. The additive `publication_shares.youtube_enabled` column defaults false for all existing rows. New owner links have a separate, initially unchecked YouTube choice; it is independent of files/PDFs and immutable after creation. Password rotation cannot upgrade scope. The original two-input text and three-input file command fingerprints remain unchanged when YouTube is omitted/false. An opted-in command adds a named `youtube` discriminator, preventing collisions between file-only and video-only commands. Changed flags under an existing operation conflict. Share-creation audit records the two scope flags without adding access analytics.
+
+The saved publication, locale and `snapshot.youtube` manifest remain controlling after later draft/new-publication changes. Viewer resolution requires current shared proof, account/source/publication/link state and generation, an exact owner/publication association, a saved matching/neutral-language video identity, and matching immutable name/version/canonical URL. Unknown/unselected/cross-owner/retired/changed/mismatched-language identities remain unavailable. Every link/list/load/watch path uses the common viewer authority guard. Owner account login does not substitute for viewer proof.
+
+## Two explicit choices and guarded entry points
+
+The owner permits selected video disclosure. The viewer then chooses whether to connect to the external provider. The initial page lists only selected names and local player/watch URLs; no iframe, provider thumbnail/script, external ID or provider request is needed to list a link. The server never fetches a provider page, thumbnail, oEmbed or stream.
+
+`GET|HEAD /shared/youtube/{linkId}/player` rechecks current authority and exact selection before returning a small escaped local Blade document. That document embeds only `https://www.youtube-nocookie.com/embed/VIDEO_ID?autoplay=0&rel=0`, derived from a strictly validated 11-character stored ID. No arbitrary iframe HTML, host or player options are accepted. The fixed shell CSP restricts frames to that host and ancestors to self, denies scripts in the local document, base navigation and forms. Static inline layout styles are permitted. Both local wrapper and provider iframe have only scripts/same-origin/presentation sandbox capabilities; autoplay, JS API, forms, popups and parent navigation are not granted.
+
+The React **Load YouTube player** action mounts the local guarded frame; **Unload player** removes it. A non-credential HMAC UI key changes across share/generation/video identity to reset local load state without exposing raw share IDs. The outer frame sends no referrer. The provider frame uses `strict-origin`, following the [existing private YouTube contract](I13-Private-YouTube-Links.md#browser-boundary), to disclose the Core origin without private paths/IDs. The notice explains network-address/origin disclosure and provider terms/privacy.
+
+`GET|HEAD /shared/youtube/{linkId}/watch` performs the same current check and redirects only to the derived canonical HTTPS YouTube watch URL. Request query input cannot select a destination. The external watch control uses a new context with `noopener noreferrer`. Both successful and denied responses inherit private no-store, no-referrer and nosniff. Invalid kind/identity or denied access yields a bounded generic response without a Location header or provider URL. Conditional/range requests cannot bypass authority. Successful player/watch requests refresh idle activity.
+
+Revocation applies to future Core requests, including a player load from an already open page. Core cannot revoke public provider URLs or recall an already loaded provider player/received bytes. Provider restrictions and future availability remain external. No provider-account operation or server-side download is added.
+
+## Acceptance boundary
+
+Tests cover opt-in/replay/legacy flags, exact selected local URLs, unselected/other-share/account-only denial, current lifecycle/expiry/generation, escaped output/CSP/sandbox, tampered identity/locale/association, retained draft independence and changed-share load keys. Browser evidence covers owner selection, signed-out viewer admission, no frame before load, actual selected provider playback, unload, responsive themes and subsequent Core denial after disable. Final #15 criterion/owner-change/fresh-viewer/media/PDF integration acceptance remains a separate required step. No whole-package or Sprint 07 completion is inferred. Parent-runtime advisor routing is unavailable; root owns this bounded design and review.

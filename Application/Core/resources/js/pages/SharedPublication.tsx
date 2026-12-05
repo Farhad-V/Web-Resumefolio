@@ -1,10 +1,23 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { primaryButton } from '../components/ResumeForms';
 import { bindShareFragment } from '../shareFragment';
 
 type SharedFile = { name: string; mime: string; state: string; url: string | null };
-type SharedContent = { title: string; locale: string; revision: number; displayName: string; contactMethod: string; entries: { text: string }[]; files?: SharedFile[]; downloads?: Record<'generated' | 'uploaded', { state: string; url: string | null }> };
+type SharedVideo = { key: string; name: string; state: string; playerUrl: string | null; watchUrl: string | null };
+type SharedContent = { title: string; locale: string; revision: number; displayName: string; contactMethod: string; entries: { text: string }[]; files?: SharedFile[]; downloads?: Record<'generated' | 'uploaded', { state: string; url: string | null }>; youtube?: SharedVideo[] };
+
+function SelectedVideo({ video }: { video: SharedVideo }) {
+    const [loaded, setLoaded] = useState(false);
+    return <article className="space-y-3"><h3 className="break-words font-semibold">{video.name}</h3>{video.playerUrl && video.watchUrl ? <>
+        <p className="text-sm text-muted">Loading the player connects to YouTube and its delivery services, sharing your network address and this site's origin. YouTube controls availability and embedding. Its terms and privacy policies apply.</p>
+        {!loaded ? <button type="button" className={primaryButton} onClick={() => setLoaded(true)}>Load YouTube player</button> : <>
+            <iframe title={`YouTube video: ${video.name}`} src={video.playerUrl} className="aspect-video min-h-[200px] w-full rounded-md border border-control" sandbox="allow-scripts allow-same-origin allow-presentation" allow="encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="no-referrer" />
+            <button type="button" className="inline-flex min-h-11 items-center underline" onClick={() => setLoaded(false)}>Unload player</button>
+        </>}
+        <p><a className="inline-flex min-h-11 items-center underline" href={video.watchUrl} target="_blank" rel="noopener noreferrer">Open video on YouTube</a></p>
+    </> : <p className="text-muted">This selected video is unavailable. Ask the owner for a reviewed link.</p>}</article>;
+}
 
 export default function SharedPublication({ content }: { content: SharedContent | null }) {
     const form = useForm({ shareToken: '', password: '' });
@@ -26,7 +39,8 @@ export default function SharedPublication({ content }: { content: SharedContent 
                     {file.mime.startsWith('video/') && <video className="max-h-96 w-full" controls preload="none" src={file.url} aria-label={file.name} />}
                 </> : <p className="break-words text-muted">{file.name}: unavailable</p>}
             </div>)}</section>}
-            <p className="text-sm text-muted">{content.files ? 'This link shares this retained version’s text, selected files and enabled PDFs.' : 'This link shares this retained version’s text only.'} Access can be changed or disabled; copies already obtained cannot be recalled. This view does not prove that an employer received or read a submission.</p>
+            {content.youtube && <section aria-labelledby="shared-videos" className="space-y-5"><h2 id="shared-videos" className="text-xl font-semibold">Selected YouTube videos</h2>{content.youtube.length === 0 ? <p>No YouTube videos were selected for this publication.</p> : content.youtube.map(video => <SelectedVideo key={video.key} video={video} />)}<p className="text-sm text-muted">Changed access blocks future requests through this app. Already loaded external players may continue; public YouTube URLs cannot be recalled.</p></section>}
+            <p className="text-sm text-muted">This link shares this retained version’s text{content.files ? ', selected files and enabled PDFs' : ''}{content.youtube ? ', and selected YouTube videos' : ''}. Access can be changed or disabled; copies already obtained cannot be recalled. This view does not prove that an employer received or read a submission.</p>
             <form onSubmit={event => { event.preventDefault(); leave.post('/shared/leave'); }}><button className={primaryButton} disabled={leave.processing}>Leave shared resume</button></form>
         </> : <>
             <h1 className="text-3xl font-semibold">Open shared resume</h1><p className="text-muted">Use the original sharing link and the password supplied by its owner. No account is needed.</p>

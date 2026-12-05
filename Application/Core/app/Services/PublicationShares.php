@@ -15,6 +15,7 @@ use Ramsey\Uuid\Uuid;
 class PublicationShares
 {
     use DeliversSharedPublicationFiles;
+    use SharesPublicationYoutube;
 
     private function target(User $owner, SessionContext $context, string $resumeId, string $publicationId): PublicationRevision
     {
@@ -27,7 +28,7 @@ class PublicationShares
 
     private function ownerData(object $row): array
     {
-        return ['id' => (string) Uuid::fromBytes($row->id), 'generation' => (int) $row->generation, 'state' => $row->state, 'includeFiles' => (bool) $row->files_enabled,
+        return ['id' => (string) Uuid::fromBytes($row->id), 'generation' => (int) $row->generation, 'state' => $row->state, 'includeFiles' => (bool) $row->files_enabled, 'includeYoutube' => (bool) $row->youtube_enabled,
             'url' => '/shared#'.Crypt::decryptString($row->token_encrypted)];
     }
 
@@ -49,6 +50,9 @@ class PublicationShares
             if ($data['includeFiles'] ?? false) {
                 $inputs[] = true;
             }
+            if ($data['includeYoutube'] ?? false) {
+                $inputs[] = ['youtube' => true];
+            }
             $fingerprint = hash_hmac('sha256', json_encode($inputs, JSON_THROW_ON_ERROR), config('app.key'), true);
             $existing = DB::table('publication_shares')->where('owner_id', $owner->id)->where('operation_id', DomainUuid::bytes($data['operationId']))->lockForUpdate()->first();
             if ($existing) {
@@ -62,8 +66,9 @@ class PublicationShares
             $token = bin2hex(random_bytes(32));
             DB::table('publication_shares')->insert(['id' => $id, 'owner_id' => $owner->id, 'resume_id' => $publication->resume_id, 'publication_id' => $publication->id,
                 'operation_id' => DomainUuid::bytes($data['operationId']), 'command_hash' => $fingerprint, 'token_hash' => hash('sha256', $token, true), 'token_encrypted' => Crypt::encryptString($token),
-                'password_hash' => Hash::make($data['password']), 'files_enabled' => (bool) ($data['includeFiles'] ?? false), 'generation' => 1, 'state' => 'active', 'created_at' => now(), 'updated_at' => now()]);
-            IdentityAudit::record('resume.share_created', $owner, null, ['share_id' => (string) Uuid::fromBytes($id), 'publication_id' => $publicationId]);
+                'password_hash' => Hash::make($data['password']), 'files_enabled' => (bool) ($data['includeFiles'] ?? false), 'youtube_enabled' => (bool) ($data['includeYoutube'] ?? false), 'generation' => 1, 'state' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+            IdentityAudit::record('resume.share_created', $owner, null, ['share_id' => (string) Uuid::fromBytes($id), 'publication_id' => $publicationId,
+                'files_enabled' => (bool) ($data['includeFiles'] ?? false), 'youtube_enabled' => (bool) ($data['includeYoutube'] ?? false)]);
 
             return ['created' => true, 'share' => $this->ownerData(DB::table('publication_shares')->where('id', $id)->sole())];
         });
@@ -128,7 +133,8 @@ class PublicationShares
 
             return ['title' => $snapshot['title'], 'locale' => $snapshot['locale'], 'revision' => (int) $publication->revision_no,
                 'displayName' => $snapshot['displayName'], 'contactMethod' => $snapshot['contactMethod'], 'entries' => array_map(fn ($entry) => ['text' => $entry['text']], $snapshot['entries']),
-                ...($row->files_enabled ? ['files' => $this->sharedFiles($publication), 'downloads' => $this->sharedDownloads($publication)] : [])];
+                ...($row->files_enabled ? ['files' => $this->sharedFiles($publication), 'downloads' => $this->sharedDownloads($publication)] : []),
+                ...($row->youtube_enabled ? ['youtube' => $this->sharedYoutube($publication, $row)] : [])];
         });
     }
 

@@ -23,8 +23,8 @@ class PublicationShareController extends Controller
 
     public function store(Request $request, PublicationShares $shares, string $id, string $publicationId)
     {
-        abort_unless(array_diff(array_keys($request->except('_token')), ['operationId', 'password', 'password_confirmation', 'includeFiles']) === [], 422);
-        $data = $request->validate(['operationId' => ['required', 'uuid', 'regex:/\A[0-9a-f-]{36}\z/'], 'password' => AccountPassword::rules(), 'includeFiles' => ['sometimes', 'boolean']]);
+        abort_unless(array_diff(array_keys($request->except('_token')), ['operationId', 'password', 'password_confirmation', 'includeFiles', 'includeYoutube']) === [], 422);
+        $data = $request->validate(['operationId' => ['required', 'uuid', 'regex:/\A[0-9a-f-]{36}\z/'], 'password' => AccountPassword::rules(), 'includeFiles' => ['sometimes', 'boolean'], 'includeYoutube' => ['sometimes', 'boolean']]);
 
         return $this->ownerResult($request, $id, $publicationId, fn () => $shares->create($request->user(), SessionContext::fromRequest($request), $id, $publicationId, $data));
     }
@@ -116,6 +116,31 @@ class PublicationShareController extends Controller
         $request->session()->forget('viewer');
 
         return redirect('/shared');
+    }
+
+    public function youtube(Request $request, PublicationShares $shares, string $linkId, string $kind)
+    {
+        try {
+            abort_unless(in_array($kind, ['player', 'watch'], true) && preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/', $linkId), 404);
+            $link = $shares->youtube($request->session()->get('viewer', []), $linkId);
+        } catch (ModelNotFoundException $exception) {
+            return response('Shared video unavailable.', 404);
+        } catch (HttpException $exception) {
+            if (! in_array($exception->getStatusCode(), [403, 404], true)) {
+                throw $exception;
+            }
+            if ($exception->getStatusCode() === 403) {
+                $request->session()->forget('viewer');
+            }
+
+            return response('Shared video unavailable. Reopen the link if access changed.', $exception->getStatusCode());
+        }
+        $request->session()->put('viewer.lastSeenAt', now()->timestamp);
+        if ($kind === 'watch') {
+            return redirect()->away($link['url']);
+        }
+
+        return response()->view('shared-youtube-player', ['link' => $link])->header('Content-Security-Policy', "default-src 'none'; frame-src https://www.youtube-nocookie.com; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
     }
 
     public function pdf(Request $request, PublicationShares $shares, string $variant, string $artifactId)
