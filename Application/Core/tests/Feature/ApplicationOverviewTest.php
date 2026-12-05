@@ -1,0 +1,132 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Resume;
+use App\Models\User;
+use App\Services\SubmittedMaterialVerifier;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\DB;
+use Ramsey\Uuid\Uuid;
+use Tests\Concerns\AuthenticatesAccounts;
+use Tests\Concerns\CreatesRecoveryPublication;
+use Tests\TestCase;
+
+class ApplicationOverviewTest extends TestCase
+{
+    use AuthenticatesAccounts, CreatesRecoveryPublication, DatabaseTransactions;
+
+    private function fixture(): array
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $f = $this->recoveryPublication();
+        $this->post('/resumes', ['title' => 'Next private resume', 'locale' => 'en', 'expectedSourceVersion' => 1, 'selectedEntryIds' => []])->assertRedirect();
+        $next = (string) Uuid::fromBytes(Resume::query()->where('owner_id', $f['owner']->id)->where('title', 'Next private resume')->sole()->id);
+        $command = ['operationId' => (string) Uuid::uuid7(), 'company' => 'Original company', 'opportunityTitle' => 'Original role'];
+        $base = '/resumes/'.$f['resume'].'/submission-contexts';
+        $id = $this->postJson($base, $command)->assertCreated()->json('application.id');
+
+        return [...$f, 'next' => $next, 'id' => $id, 'base' => $base, 'old' => $base.'/'.$id, 'new' => '/resumes/'.$next.'/submission-contexts/'.$id, 'command' => $command];
+    }
+
+    public function test_overview_is_owner_scoped_paginated_and_has_no_letter_or_material_payload(): void
+    {
+        $f = $this->fixture();
+        for ($i = 0; $i < 20; $i++) {
+            $this->postJson($f['base'], [...$f['command'], 'operationId' => (string) Uuid::uuid7(), 'company' => 'Own company '.$i])->assertCreated();
+        }
+        $first = $this->getJson('/workspace/applications')->assertOk()->assertJsonCount(20, 'applications.items')->assertJsonMissingPath('applications.items.0.coverLetter')->json('applications');
+        $this->getJson($first['next'])->assertOk()->assertJsonCount(1, 'applications.items')->assertJsonPath('applications.items.0.id', $f['id']);
+        $this->signedIn(User::factory()->create());
+        $this->getJson('/workspace/applications?ownerId='.$f['owner']->getAuthIdentifier())->assertOk()->assertJsonCount(0, 'applications.items')->assertJsonCount(0, 'applications.resumes.items');
+        $this->getJson('/applications/'.$f['id'])->assertNotFound();
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['next']])->assertNotFound();
+    }
+
+    public function test_explicit_reassociation_keeps_identity_details_and_original_create_replay(): void
+    {
+        $f = $this->fixture();
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['next']])->assertOk()->assertJsonPath('resumeId', $f['next']);
+        $this->get('/applications/'.$f['id'])->assertRedirect($f['new'].'/details');
+        $this->getJson($f['old'])->assertNotFound();
+        $this->getJson($f['new'])->assertOk()->assertJsonPath('application.version', 2)->assertJsonPath('application.company', 'Original company');
+        $this->postJson($f['base'], $f['command'])->assertCreated()->assertJsonPath('application.id', $f['id']);
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['resume']])->assertConflict();
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 2, 'resumeId' => $f['next']])->assertOk();
+        $this->getJson($f['new'])->assertOk()->assertJsonPath('application.version', 2);
+        $this->patch('/applications/'.$f['id'].'/resume', ['expectedVersion' => 2, 'resumeId' => $f['resume']])->assertRedirect($f['old'].'/details')->assertSessionHas('status', 'Associated resume saved. Previous material records are unchanged.');
+    }
+
+    public function test_invalid_foreign_archived_targets_and_revoked_writes_do_not_move_application(): void
+    {
+        $f = $this->fixture();
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => (string) Uuid::uuid7()])->assertNotFound();
+        $other = User::factory()->create();
+        $this->signedIn($other)->post('/resumes', ['title' => 'Foreign private resume', 'locale' => 'en', 'expectedSourceVersion' => 1, 'selectedEntryIds' => []])->assertRedirect();
+        $foreign = (string) Uuid::fromBytes(Resume::query()->where('owner_id', $other->id)->sole()->id);
+        $this->signedIn($f['owner'])->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $foreign])->assertNotFound();
+        $this->getJson('/applications/'.$f['id'].'/resume')->assertOk()->assertJsonCount(2, 'application.resumes.items')->assertDontSee('Foreign private resume');
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['next'], 'status' => 'submitted'])->assertUnprocessable();
+        DB::table('resumes')->where('id', Uuid::fromString($f['next'])->getBytes())->update(['archived_at' => now()]);
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['next']])->assertNotFound();
+        $f['owner']->increment('session_generation');
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['next']])->assertRedirect('/login');
+        $this->assertDatabaseHas('applications', ['id' => Uuid::fromString($f['id'])->getBytes(), 'resume_id' => Uuid::fromString($f['resume'])->getBytes(), 'version' => 1]);
+    }
+
+    public function test_completed_actual_set_and_pending_projection_survive_current_resume_change(): void
+    {
+        $f = $this->fixture();
+        $pdf = $this->postJson($f['path'].'/pdfs', ['operationId' => (string) Uuid::uuid7()])->assertCreated()->json('rendition.artifactId');
+        $input = ['expectedVersion' => 1, 'locale' => 'en', 'resumeMode' => 'generated', 'resumeArtifactId' => $pdf, 'coverLetterKind' => 'none',
+            'supportingArtifactIds' => [], 'submittedAt' => '2026-12-05T12:00:00Z', 'submittedTimezone' => 'Europe/Berlin', 'channel' => 'manual'];
+        $review = $this->postJson($f['old'].'/review', $input)->assertOk()->json('review.captureReview');
+        $capture = $this->postJson($f['old'].'/captures', ['operationId' => (string) Uuid::uuid7(), 'captureReview' => $review, 'confirmedActual' => true])->assertCreated()->json('capture');
+        $event = $this->getJson($f['old'].'/events/'.$capture['eventId'])->assertOk()->json('event');
+        $bytes = $this->get($f['old'].'/events/'.$capture['eventId'].'/files/'.$pdf)->assertOk()->getContent();
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 2, 'resumeId' => $f['next']])->assertOk();
+        $this->assertSame($event, $this->getJson($f['new'].'/events/'.$capture['eventId'])->assertOk()->json('event'));
+        $this->get($f['new'].'/events/'.$capture['eventId'].'/files/'.$pdf)->assertOk()->assertContent($bytes);
+        $this->postJson($f['new'].'/captures/'.$capture['id'].'/reconcile')->assertOk()->assertJsonPath('capture.state', 'complete');
+        $this->postJson($f['new'].'/review', [...$input, 'expectedVersion' => 3])->assertUnprocessable();
+    }
+
+    public function test_processing_capture_blocks_reassociation_at_actual_verifier_boundary(): void
+    {
+        $f = $this->fixture();
+        $pdf = $this->postJson($f['path'].'/pdfs', ['operationId' => (string) Uuid::uuid7()])->assertCreated()->json('rendition.artifactId');
+        $input = ['expectedVersion' => 1, 'locale' => 'en', 'resumeMode' => 'generated', 'resumeArtifactId' => $pdf, 'coverLetterKind' => 'none', 'supportingArtifactIds' => [],
+            'submittedAt' => '2026-12-05T12:00:00Z', 'submittedTimezone' => 'Europe/Berlin', 'channel' => 'manual'];
+        $review = $this->postJson($f['old'].'/review', $input)->assertOk()->json('review.captureReview');
+        $probe = function () use ($f) {
+            $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['next']])->assertConflict();
+        };
+        app()->instance(SubmittedMaterialVerifier::class, new class($probe) extends SubmittedMaterialVerifier
+        {
+            public function __construct(private \Closure $probe) {}
+
+            public function verify(string $owner, array $files): void
+            {
+                ($this->probe)();
+                parent::verify($owner, $files);
+            }
+        });
+        $this->postJson($f['old'].'/captures', ['operationId' => (string) Uuid::uuid7(), 'captureReview' => $review, 'confirmedActual' => true])->assertCreated();
+        $this->getJson($f['old'])->assertOk()->assertJsonPath('application.resumeId', $f['resume']);
+    }
+
+    public function test_saved_preparation_is_preserved_but_old_capture_review_cannot_follow_new_resume(): void
+    {
+        $f = $this->fixture();
+        $pdf = $this->postJson($f['path'].'/pdfs', ['operationId' => (string) Uuid::uuid7()])->assertCreated()->json('rendition.artifactId');
+        $input = ['expectedVersion' => 1, 'locale' => 'en', 'resumeMode' => 'generated', 'resumeArtifactId' => $pdf, 'coverLetterKind' => 'text', 'actualCoverLetter' => 'Retain saved preparation', 'supportingArtifactIds' => [],
+            'submittedAt' => '2026-12-05T12:00:00Z', 'submittedTimezone' => 'Europe/Berlin', 'channel' => 'manual'];
+        $this->postJson($f['old'].'/preparation', $input)->assertOk();
+        $review = $this->postJson($f['old'].'/review', [...$input, 'expectedVersion' => 2])->assertOk()->json('review.captureReview');
+        $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 2, 'resumeId' => $f['next']])->assertOk();
+        $this->postJson($f['new'].'/captures', ['operationId' => (string) Uuid::uuid7(), 'captureReview' => $review, 'confirmedActual' => true])->assertNotFound();
+        $this->getJson($f['new'])->assertOk()->assertJsonPath('application.version', 3)->assertJsonPath('application.preparation.actualCoverLetter', 'Retain saved preparation')->assertJsonPath('application.status', 'preparing');
+        $this->assertSame(0, DB::table('submission_events')->where('application_id', Uuid::fromString($f['id'])->getBytes())->count());
+    }
+}

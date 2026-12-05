@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountAdministrationController;
 use App\Http\Controllers\AccountInvitationController;
 use App\Http\Controllers\ActivateAccountController;
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\EndSessionController;
 use App\Http\Controllers\GeneratedDraftPdfController;
@@ -113,7 +114,11 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::patch('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'update']);
         Route::get('/resumes/{id}/drafts/{locale}/source', [ResumeDraftController::class, 'preview']);
         Route::post('/resumes/{id}/drafts/{locale}/apply', [ResumeDraftController::class, 'apply']);
-        Route::get('/workspace/{section}', [WorkspaceController::class, 'section'])->whereIn('section', ['applications', 'projectforge'])->name('workspace.section');
+        Route::get('/workspace/applications', [ApplicationController::class, 'index']);
+        Route::get('/applications/{applicationId}', [ApplicationController::class, 'show']);
+        Route::get('/applications/{applicationId}/resume', [ApplicationController::class, 'resume']);
+        Route::patch('/applications/{applicationId}/resume', [ApplicationController::class, 'changeResume'])->middleware('throttle:20,1');
+        Route::get('/workspace/{section}', [WorkspaceController::class, 'section'])->whereIn('section', ['projectforge'])->name('workspace.section');
         Route::get('/account', [PrivateAccountController::class, 'show'])->name('account.show');
         Route::get('/account/storage-reservations', [StorageReservationController::class, 'index']);
         Route::post('/account/storage-reservations', [StorageReservationController::class, 'store'])->middleware('throttle:20,1');
