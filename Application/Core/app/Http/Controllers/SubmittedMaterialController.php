@@ -7,6 +7,7 @@ use App\Services\PrivateMedia;
 use App\Services\StorageReservations;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class SubmittedMaterialController extends Controller
 {
@@ -32,6 +33,35 @@ class SubmittedMaterialController extends Controller
         $storage->prepareSubmission($request->user(), SessionContext::fromRequest($request), $id, $applicationId, $data);
 
         return response()->json(['saved' => true]);
+    }
+
+    public function details(Request $request, StorageReservations $storage, string $id, string $applicationId)
+    {
+        $application = $storage->submissionWorkspace($request->user(), SessionContext::fromRequest($request), $id, $applicationId);
+        $application = array_intersect_key($application, array_flip(['id', 'resumeId', 'company', 'opportunityTitle', 'version', 'status', 'canCapture', 'opportunityUrl', 'coverLetter', 'nextAction', 'followUpDate', 'followUpTimezone']));
+
+        return $request->expectsJson() ? response()->json(['application' => $application]) : Inertia::render('ApplicationDetails', ['application' => $application]);
+    }
+
+    public function updateDetails(Request $request, StorageReservations $storage, string $id, string $applicationId)
+    {
+        abort_unless(array_diff(array_keys($request->except('_token')), ['expectedVersion', 'company', 'opportunityTitle', 'opportunityUrl', 'coverLetter', 'nextAction', 'followUpDate', 'followUpTimezone']) === [], 422);
+        $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'],
+            'company' => ['required', 'string', 'max:255', 'regex:/\S/u'], 'opportunityTitle' => ['required', 'string', 'max:255', 'regex:/\S/u'],
+            'opportunityUrl' => ['present', 'nullable', 'url:http,https', 'max:2048'], 'coverLetter' => ['present', 'nullable', 'string', 'max:100000'],
+            'nextAction' => ['present', 'nullable', 'string', 'max:2048'], 'followUpDate' => ['present', 'nullable', 'required_with:followUpTimezone', 'date_format:Y-m-d'],
+            'followUpTimezone' => ['present', 'nullable', 'required_with:followUpDate', 'timezone', 'max:64']]);
+        try {
+            $storage->updateApplicationDetails($request->user(), SessionContext::fromRequest($request), $id, $applicationId, $data);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
+                throw $exception;
+            }
+
+            return back()->withErrors(['details' => 'This application changed or is archived. Reload saved details before editing.']);
+        }
+
+        return $request->expectsJson() ? response()->json(['saved' => true]) : redirect('/resumes/'.$id.'/submission-contexts/'.$applicationId.'/details')->with('status', 'Application details saved.');
     }
 
     public function store(Request $request, StorageReservations $storage, string $id)

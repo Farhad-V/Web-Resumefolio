@@ -42,7 +42,7 @@ function CaptureForm({ application: app, csrfToken }: { application: Application
     }
     const options = (pdfOnly = false) => app.files.filter(file => !pdfOnly || file.detectedMime === 'application/pdf').map(file => <option key={file.id} value={file.id}>{file.name} · {file.locale ?? 'No language'}</option>);
     return <><Head title="Record actual material" /><main className="mx-auto w-full max-w-3xl space-y-7 px-6 py-10 sm:px-8">
-        <Link className="inline-flex min-h-11 items-center underline" href={`/resumes/${app.resumeId}/submissions`}>Back to opportunities</Link>
+        <nav aria-label="Application navigation" className="flex flex-wrap gap-x-6"><Link className="inline-flex min-h-11 items-center underline" href={`/resumes/${app.resumeId}/submissions`}>Back to opportunities</Link><Link className="inline-flex min-h-11 items-center underline" href={`${path}/details`}>Edit application details</Link></nav>
         <h1 className="text-3xl font-semibold">Record actual material</h1><p className="break-words text-xl">{app.company} · {app.opportunityTitle}</p>
         <Link className="inline-flex min-h-11 items-center underline" href={path}>Reload saved state</Link>
         <p className="text-muted">Choose what you actually sent. This creates a private historical record; it does not send material, confirm employer receipt or change progress. Current progress: {app.status}.</p>
