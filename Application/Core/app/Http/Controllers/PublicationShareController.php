@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Auth\SessionContext;
 use App\Services\PublicationShares;
 use App\Support\AccountPassword;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -22,8 +23,8 @@ class PublicationShareController extends Controller
 
     public function store(Request $request, PublicationShares $shares, string $id, string $publicationId)
     {
-        abort_unless(array_diff(array_keys($request->except('_token')), ['operationId', 'password', 'password_confirmation']) === [], 422);
-        $data = $request->validate(['operationId' => ['required', 'uuid', 'regex:/\A[0-9a-f-]{36}\z/'], 'password' => AccountPassword::rules()]);
+        abort_unless(array_diff(array_keys($request->except('_token')), ['operationId', 'password', 'password_confirmation', 'includeFiles']) === [], 422);
+        $data = $request->validate(['operationId' => ['required', 'uuid', 'regex:/\A[0-9a-f-]{36}\z/'], 'password' => AccountPassword::rules(), 'includeFiles' => ['sometimes', 'boolean']]);
 
         return $this->ownerResult($request, $id, $publicationId, fn () => $shares->create($request->user(), SessionContext::fromRequest($request), $id, $publicationId, $data));
     }
@@ -115,5 +116,32 @@ class PublicationShareController extends Controller
         $request->session()->forget('viewer');
 
         return redirect('/shared');
+    }
+
+    public function pdf(Request $request, PublicationShares $shares, string $variant, string $artifactId)
+    {
+        return $this->file($request, $shares, $artifactId, $variant);
+    }
+
+    public function file(Request $request, PublicationShares $shares, string $artifactId, string $variant = 'media')
+    {
+        try {
+            abort_unless(preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/', $artifactId), 404);
+            $result = $shares->file($request->session()->get('viewer', []), $artifactId, $variant);
+        } catch (ModelNotFoundException $exception) {
+            return response('Shared file unavailable.', 404);
+        } catch (HttpException $exception) {
+            if (! in_array($exception->getStatusCode(), [403, 404, 409], true)) {
+                throw $exception;
+            }
+            if ($exception->getStatusCode() === 403) {
+                $request->session()->forget('viewer');
+            }
+
+            return response('Shared file unavailable. Reopen the link if access changed.', $exception->getStatusCode());
+        }
+        $request->session()->put('viewer.lastSeenAt', now()->timestamp);
+
+        return app(PrivateMediaController::class)->resolved($request, $result);
     }
 }
