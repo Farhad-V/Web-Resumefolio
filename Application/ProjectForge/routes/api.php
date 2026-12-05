@@ -4,9 +4,11 @@ use App\Http\Controllers\GitAuthorityController;
 use App\Http\Controllers\GitBrokerController;
 use App\Http\Controllers\GitStorageController;
 use App\Http\Controllers\IdentityController;
+use App\Http\Controllers\RepositoryApiController;
 use Illuminate\Support\Facades\Route;
 
 if (config('identity.enabled')) {
+    Route::get('/v1/repositories', [RepositoryApiController::class, 'index'])->middleware('throttle:60,1,forge-repository-read');
     if (config('git_authority.enabled')) {
         if (config('git_broker.enabled')) {
             Route::post('/git/broker/admit', [GitBrokerController::class, 'admit'])->middleware('throttle:120,1,git-broker');

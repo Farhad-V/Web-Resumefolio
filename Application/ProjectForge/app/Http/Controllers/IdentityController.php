@@ -6,6 +6,7 @@ use App\Identity\BrowserIdentity;
 use App\Identity\CoreIdentity;
 use App\Identity\IdentityFailure;
 use App\Models\IdentityActor;
+use App\Repositories\VisibleRepositories;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
@@ -124,8 +125,7 @@ class IdentityController extends Controller
             $input = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'page' => ['sometimes', 'integer', 'min:1']]);
             $filter = trim($input['q'] ?? '');
             try {
-                $query = DB::table('repositories as r')->join('repository_grants as g', 'g.repository_id', '=', 'r.id')
-                    ->where('g.user_id', $actor->id)->whereIn('g.role', ['reader', 'writer', 'owner'])->where('r.state', 'active');
+                $query = app(VisibleRepositories::class)->query($actor);
                 if ($filter !== '') {
                     $query->whereRaw("r.display_name LIKE ? ESCAPE '!'", ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filter).'%']);
                 }

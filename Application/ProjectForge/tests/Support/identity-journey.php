@@ -109,6 +109,16 @@ function admitted(): void
     $api = call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt'], 'X-Core-User' => $context['users'][1]['id']]]);
     must($api->getStatusCode() === 200, 'Actor API with current Core status');
     must(json_decode((string) $api->getBody(), true)['data']['userId'] === $context['users'][0]['id'], 'API subject not header override');
+    $read = call('POST', $core.'/api/identity/actor-token', ['headers' => ['Authorization' => 'Bearer '.$access], 'json' => ['scope' => 'repository:read']]);
+    must($read->getStatusCode() === 200, 'Core mints narrow repository-read JWT');
+    $context['read_jwt'] = json_decode((string) $read->getBody(), true, flags: JSON_THROW_ON_ERROR)['token'];
+    $repositories = call('GET', $forge.'/api/v1/repositories?limit=1', ['headers' => ['Authorization' => 'Bearer '.$context['read_jwt']]]);
+    must($repositories->getStatusCode() === 200, 'Repository API checks real Core authority');
+    $page = json_decode((string) $repositories->getBody(), true, flags: JSON_THROW_ON_ERROR);
+    must(array_keys($page) === ['data', 'nextCursor'] && is_array($page['data']) && count($page['data']) <= 1, 'Bounded repository page envelope');
+    must(call('GET', $forge.'/api/v1/repositories', ['headers' => ['Authorization' => 'Bearer '.$context['jwt']]])->getStatusCode() === 403, 'Identity inspection is not repository-read scope');
+    must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['read_jwt']]])->getStatusCode() === 403, 'Repository read is not identity inspection');
+    must(call('GET', $forge.'/api/v1/repositories', ['headers' => ['Authorization' => 'Bearer '.config('identity.status_secret')]])->getStatusCode() === 401, 'Status service credential grants no repository read');
 }
 try {
     if ($phase === 'allowed') {
@@ -312,6 +322,7 @@ try {
     } elseif ($phase === 'denied') {
         must(call('GET', $forge.'/identity/session')->getStatusCode() === 403, 'Current browser denial');
         must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt']]])->getStatusCode() === 403, 'Current API denial');
+        must(call('GET', $forge.'/api/v1/repositories', ['headers' => ['Authorization' => 'Bearer '.$context['read_jwt']]])->getStatusCode() === 403, 'Current Core denial also blocks repository reads');
     } elseif ($phase === 'readmit') {
         login();
         admitted();
@@ -319,6 +330,7 @@ try {
         must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Core logout');
         must(call('GET', $forge.'/identity/session')->getStatusCode() === 403, 'Core logout denies Forge browser');
         must(call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt']]])->getStatusCode() === 403, 'Core logout denies actor JWT');
+        must(call('GET', $forge.'/api/v1/repositories', ['headers' => ['Authorization' => 'Bearer '.$context['read_jwt']]])->getStatusCode() === 403, 'Core logout denies repository reads');
     } elseif ($phase === 'unentitled') {
         call('POST', $core.'/logout');
         login(1);
@@ -328,6 +340,7 @@ try {
     } elseif ($phase === 'unavailable') {
         $r = call('GET', $forge.'/api/identity', ['headers' => ['Authorization' => 'Bearer '.$context['jwt']]]);
         must($r->getStatusCode() === 503, 'Unavailable status fails closed');
+        must(call('GET', $forge.'/api/v1/repositories', ['headers' => ['Authorization' => 'Bearer '.$context['read_jwt']]])->getStatusCode() === 503, 'Unavailable Core blocks repository reads');
         must(call('GET', $forge.'/identity/session')->getStatusCode() === 503, 'Unavailable user-info fails closed');
     } elseif ($phase === 'cleanup') {
         $prefix = 'identity_forge_'.$run.'_';
