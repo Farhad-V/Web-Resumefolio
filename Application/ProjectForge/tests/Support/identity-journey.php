@@ -85,6 +85,10 @@ function admitted(): void
     $binding = DB::table('identity_attempts')->where('state_hash', hash('sha256', $query['state'], true))->sole()->binding_hash;
     $r = call('GET', $callback);
     must($r->getStatusCode() === 302, 'Callback exchanged real code');
+    must($r->getHeaderLine('Location') === $forge.'/workspace', 'Callback enters product workspace');
+    $workspace = call('GET', $forge.'/workspace');
+    must($workspace->getStatusCode() === 200, 'Product workspace checks real Core authority');
+    must(str_contains((string) $workspace->getBody(), 'Workspace') && ! str_contains((string) $workspace->getBody(), 'access_token'), 'Workspace renders without browser bearer');
     $session = call('GET', $forge.'/identity/session');
     must($session->getStatusCode() === 200, 'Forge session admitted');
     $data = json_decode((string) $session->getBody(), true, flags: JSON_THROW_ON_ERROR);
@@ -172,6 +176,7 @@ try {
         must(call('POST', $forge.'/identity/logout')->getStatusCode() === 204, 'Forge logout');
         $old = new Client(['cookies' => new CookieJar(false, $oldCookies), 'allow_redirects' => false, 'http_errors' => false, 'headers' => ['User-Agent' => 'I38-fixture-'.$run]]);
         must($old->get($forge.'/identity/session')->getStatusCode() === 401, 'Revoked Forge session cannot be restored');
+        must($old->get($forge.'/workspace')->getStatusCode() === 401, 'Revoked browser cannot restore product workspace');
         admitted();
     } elseif ($phase === 'reset_limits') {
         $prefix = 'identity_forge_'.$run.'_';

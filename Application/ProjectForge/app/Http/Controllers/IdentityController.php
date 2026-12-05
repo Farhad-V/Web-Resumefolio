@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 use Ramsey\Uuid\Uuid;
 use Throwable;
 
@@ -86,7 +87,7 @@ class IdentityController extends Controller
                     $request->session()->put('identity.actor', (string) Uuid::fromBytes($actor->id));
                 });
 
-                return redirect('/identity/session')->withHeaders(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer']);
+                return redirect('/workspace')->withHeaders(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer']);
             } catch (Throwable $e) {
                 $this->forget($request);
                 throw $e;
@@ -102,6 +103,23 @@ class IdentityController extends Controller
                 $id = (string) Uuid::fromBytes($actor->id);
 
                 return response()->json(['data' => ['actorId' => $id, 'userId' => $actor->core_subject]])->header('Cache-Control', 'no-store');
+            } catch (Throwable $e) {
+                $this->forget($request);
+                throw $e;
+            }
+        });
+    }
+
+    public function workspace(Request $request, CoreIdentity $core)
+    {
+        return $this->safe(function () use ($request, $core) {
+            try {
+                app(BrowserIdentity::class)->current($request, $core);
+
+                $response = Inertia::render('Workspace', ['appName' => config('app.name'), 'coreUrl' => config('identity.issuer')])->toResponse($request);
+                $response->headers->add(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer']);
+
+                return $response;
             } catch (Throwable $e) {
                 $this->forget($request);
                 throw $e;
