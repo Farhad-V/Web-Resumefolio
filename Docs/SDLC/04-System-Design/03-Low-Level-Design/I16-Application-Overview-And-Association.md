@@ -25,4 +25,4 @@ Old material review embeds the previous resume and expected application version.
 
 ## Remaining work
 
-This completes the overview/current-association contribution to I16-T01 with [current details](I16-Private-Application-Details.md), subject to PR review/merge. Explicit manual progress transitions, immutable progress history and independent incomplete/actual-material acceptance remain I16-T02/T03. General lifecycle/administration and release-wide qualification retain their named owners.
+This historical slice completes the overview/current-association contribution to I16-T01 with [current details](I16-Private-Application-Details.md). The [final manual-progress contract](I16-Manual-Progress.md) adds unlinked creation/preparation, all manual transitions, immutable history and independent incomplete/actual-material acceptance. General lifecycle/administration and release-wide qualification retain their named owners.

@@ -6,12 +6,71 @@ use App\Auth\SessionContext;
 use App\Models\User;
 use App\Support\DomainUuid;
 use App\Support\IdentityAudit;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 use stdClass;
 
 trait ManagesApplications
 {
+    private function progressEventData(stdClass $row): array
+    {
+        return ['id' => (string) Uuid::fromBytes($row->id), 'version' => (int) $row->version, 'actorId' => (string) Uuid::fromBytes($row->actor_id),
+            'fromStatus' => $row->from_status, 'toStatus' => $row->to_status, 'fromOfferOutcome' => $row->from_offer_outcome, 'toOfferOutcome' => $row->to_offer_outcome,
+            'reason' => $row->reason, 'effectiveAt' => CarbonImmutable::parse($row->effective_at, 'UTC')->format('Y-m-d\TH:i:s.u\Z'), 'recordedAt' => CarbonImmutable::parse($row->created_at, 'UTC')->format('Y-m-d\TH:i:s.u\Z')];
+    }
+
+    public function applicationProgress(User $actor, SessionContext $context, string $id): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
+            $app = $this->applicationRow($user, $id);
+            $page = DB::table('application_progress_events')->where('application_id', $app->id)->where('owner_id', $user->id)->orderByDesc('version')->simplePaginate(20);
+            $complete = DB::table('submission_events')->where('application_id', $app->id)->where('owner_id', $user->id)->count();
+
+            return ['id' => $id, 'company' => $app->company, 'opportunityTitle' => $app->opportunity_title, 'version' => (int) $app->version, 'status' => $app->status,
+                'offerOutcome' => $app->offer_outcome, 'canChange' => $app->archived_at === null, 'materialState' => $complete > 0 ? 'recorded' : 'incomplete', 'materialCount' => $complete,
+                'history' => ['items' => collect($page->items())->map(fn ($row) => $this->progressEventData($row))->all(), 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl()]];
+        });
+    }
+
+    public function recordApplicationProgress(User $actor, SessionContext $context, string $id, array $data): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $data) {
+            $app = $this->applicationRow($user, $id);
+            $effective = empty($data['effectiveAt']) ? null : CarbonImmutable::parse($data['effectiveAt'])->utc();
+            $hash = hash('sha256', json_encode([$id, (int) $data['expectedVersion'], $data['status'], $data['offerOutcome'] ?? null, $data['reason'] ?? null, $effective?->format('Y-m-d\TH:i:s.u\Z')], JSON_THROW_ON_ERROR), true);
+            $existing = DB::table('application_progress_events')->where('owner_id', $user->id)->where('operation_id', DomainUuid::bytes($data['operationId']))->first();
+            if ($existing) {
+                abort_unless($existing->application_id === $app->id && hash_equals($existing->command_sha256, $hash), 409, 'This progress intent already has different inputs. Reload its recorded history.');
+
+                return ['created' => false, 'event' => $this->progressEventData($existing)];
+            }
+            abort_unless($app->archived_at === null && (int) $app->version === (int) $data['expectedVersion'] && $app->version < 9007199254740991, 409, 'This application changed or is archived. Reload its progress before recording another event.');
+            $now = CarbonImmutable::now('UTC');
+            $event = Uuid::uuid7()->getBytes();
+            $outcome = $data['status'] === 'offer' ? ($data['offerOutcome'] ?? null) : null;
+            DB::table('application_progress_events')->insert(['id' => $event, 'application_id' => $app->id, 'owner_id' => $user->id, 'actor_id' => $user->id,
+                'version' => (int) $app->version + 1, 'from_status' => $app->status, 'to_status' => $data['status'], 'from_offer_outcome' => $app->offer_outcome, 'to_offer_outcome' => $outcome,
+                'reason' => $data['reason'] ?? null, 'effective_at' => ($effective ?? $now)->format('Y-m-d H:i:s.u'), 'created_at' => $now->format('Y-m-d H:i:s.u'),
+                'operation_id' => DomainUuid::bytes($data['operationId']), 'command_sha256' => $hash]);
+            DB::table('applications')->where('id', $app->id)->update(['status' => $data['status'], 'offer_outcome' => $outcome, 'version' => (int) $app->version + 1, 'updated_at' => $now]);
+            IdentityAudit::record('application.progress_recorded', $user, null, ['application_id' => $id, 'event_id' => (string) Uuid::fromBytes($event)]);
+
+            return ['created' => true, 'event' => $this->progressEventData(DB::table('application_progress_events')->where('id', $event)->sole())];
+        });
+    }
+
+    public function privateApplicationDetails(User $actor, SessionContext $context, string $id): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
+            $app = $this->applicationRow($user, $id);
+
+            return ['id' => $id, 'resumeId' => $app->resume_id === null ? null : (string) Uuid::fromBytes($app->resume_id), 'company' => $app->company, 'opportunityTitle' => $app->opportunity_title,
+                'version' => (int) $app->version, 'status' => $app->status, 'canCapture' => $app->archived_at === null, 'opportunityUrl' => $app->opportunity_url, 'coverLetter' => $app->cover_letter,
+                'nextAction' => $app->next_action, 'followUpDate' => $app->follow_up_date, 'followUpTimezone' => $app->follow_up_timezone];
+        });
+    }
+
     private function applicationRow(User $user, string $id): stdClass
     {
         $row = DB::table('applications')->where('id', DomainUuid::bytes($id))->where('owner_id', $user->id)->whereNull('deleted_at')->lockForUpdate()->first();

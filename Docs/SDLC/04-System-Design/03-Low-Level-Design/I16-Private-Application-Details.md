@@ -29,4 +29,4 @@ The creation operation ID/fingerprint is untouched: replay of original create re
 
 ## Boundaries
 
-This is I16-T01a, not whole-package acceptance. Cross-resume listing/current association is refined in [I16-T01b](I16-Application-Overview-And-Association.md). Manual progress transitions and attributable immutable progress history remain #16 follow-up work. #40 supplies already accepted immutable actual-material capture; #16 still needs its final independent-progress/incomplete-capture integration acceptance. General lifecycle administration and release-wide qualification retain their named owners.
+This is the historical I16-T01a slice. Cross-resume listing/current association is refined in [I16-T01b](I16-Application-Overview-And-Association.md); [final manual progress](I16-Manual-Progress.md) adds nullable preparation and immutable progress/history with independent actual-material integration. Final package review is recorded in the Sprint 07 closeout. General lifecycle administration and release-wide qualification retain their named owners.

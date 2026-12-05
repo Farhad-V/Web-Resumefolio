@@ -2,17 +2,17 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import { DraftErrors, primaryButton, textControl } from '../components/ResumeForms';
 
-type Application = { id: string; resumeId: string; company: string; opportunityTitle: string; version: number; status: string; canCapture: boolean; opportunityUrl: string | null; coverLetter: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null };
+type Application = { id: string; resumeId: string | null; company: string; opportunityTitle: string; version: number; status: string; canCapture: boolean; opportunityUrl: string | null; coverLetter: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null };
 
 export default function ApplicationDetails({ application, status }: { application: Application; status?: string }) {
     return <DetailsForm key={`${application.id}/${application.version}`} application={application} status={status} />;
 }
 
 function DetailsForm({ application: app, status }: { application: Application; status?: string }) {
-    const path = `/resumes/${app.resumeId}/submission-contexts/${app.id}`;
+    const path = app.resumeId ? `/resumes/${app.resumeId}/submission-contexts/${app.id}` : `/applications/${app.id}`;
     const form = useForm({ expectedVersion: app.version, company: app.company, opportunityTitle: app.opportunityTitle, opportunityUrl: app.opportunityUrl ?? '', coverLetter: app.coverLetter, nextAction: app.nextAction ?? '', followUpDate: app.followUpDate ?? '', followUpTimezone: app.followUpTimezone ?? '' });
     return <><Head title="Application details" /><main className="mx-auto w-full max-w-3xl space-y-7 px-6 py-10 sm:px-8">
-        <nav aria-label="Application navigation" className="flex flex-wrap gap-x-6"><Link className="inline-flex min-h-11 items-center underline" href="/workspace/applications">All applications</Link><Link className="inline-flex min-h-11 items-center underline" href={path}>Actual material</Link><Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/resume`}>Change associated resume</Link></nav>
+        <nav aria-label="Application navigation" className="flex flex-wrap gap-x-6"><Link className="inline-flex min-h-11 items-center underline" href="/workspace/applications">All applications</Link><Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/progress`}>Progress and history</Link>{app.resumeId && <Link className="inline-flex min-h-11 items-center underline" href={path}>Actual material</Link>}<Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/resume`}>{app.resumeId ? 'Change associated resume' : 'Choose a resume for material capture'}</Link></nav>
         <header className="space-y-3"><h1 className="text-3xl font-semibold">Application details</h1><p className="break-words text-xl">{app.company} · {app.opportunityTitle}</p>
             <p className="text-muted">Keep your current opportunity and authored letter here. Saving does not send an application, change its progress or replace material already recorded as submitted.</p></header>
         <DraftErrors errors={form.errors} reload={`${path}/details`} />
