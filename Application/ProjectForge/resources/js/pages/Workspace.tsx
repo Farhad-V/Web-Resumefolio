@@ -1,42 +1,40 @@
-import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link } from '@inertiajs/react';
+import ForgeShell from '../components/ForgeShell';
 
-export default function Workspace({ appName, coreUrl }: { appName: string; coreUrl: string }) {
-    const [leaving, setLeaving] = useState(false);
-    const [error, setError] = useState('');
+type Repository = { id: string; displayName: string; role: 'reader' | 'writer' | 'owner' };
+type Props = {
+    appName: string;
+    coreUrl: string;
+    filters: { q: string };
+    repositories: { data: Repository[]; total: number; currentPage: number; lastPage: number; previousUrl: string | null; nextUrl: string | null };
+};
 
-    async function signOut() {
-        setLeaving(true);
-        setError('');
-        try {
-            const csrf = document.cookie.split('; ').find(cookie => cookie.startsWith('XSRF-TOKEN='))?.slice('XSRF-TOKEN='.length);
-            const response = await fetch('/identity/logout', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(csrf ?? '') } });
-            if (!response.ok) throw new Error('Sign-out failed');
-            router.visit('/');
-        } catch {
-            setError('Could not sign out. Please try again.');
-            setLeaving(false);
-        }
-    }
-
+export default function Workspace({ appName, coreUrl, filters, repositories }: Props) {
+    const emptyPage = repositories.total > 0 && repositories.data.length === 0;
     return (
-        <>
-            <Head title={appName} />
-            <main className="min-h-screen px-6 py-12 text-ink sm:px-12">
-                <div className="mx-auto max-w-5xl">
-                    <header className="flex flex-wrap items-center justify-between gap-6 border-b border-line pb-8">
-                        <div><p className="text-sm font-medium text-muted">Project workspace</p><h1 className="mt-2 text-3xl font-semibold">{appName}</h1></div>
-                        <button className="min-h-11 rounded-md border border-control px-4 py-2 hover:bg-[var(--surface-hover)] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus" disabled={leaving} onClick={signOut}>{leaving ? 'Signing out…' : 'Sign out of ProjectForge'}</button>
-                    </header>
-                    {error && <p role="alert" className="mt-6 text-danger">{error}</p>}
-                    <section className="py-12">
-                        <h2 className="text-xl font-semibold">You’re signed in</h2>
-                        <p className="mt-3 max-w-prose leading-7 text-muted">Your Core account is connected. You can return to Core or sign out of this workspace.</p>
-                        <a className="mt-8 inline-flex min-h-11 items-center rounded-md bg-action px-5 py-3 font-medium text-on-action hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus" href={coreUrl}>Return to Core</a>
-                        <p className="mt-4 max-w-prose text-sm leading-6 text-muted">Signing out here keeps your Core session open.</p>
-                    </section>
-                </div>
-            </main>
-        </>
+        <ForgeShell appName={appName} coreUrl={coreUrl} signedIn>
+            <Head title={`Repositories · ${appName}`} />
+            <nav aria-label="Breadcrumb" className="forge-breadcrumb"><a href={coreUrl}>Core</a><span aria-hidden="true">/</span><span>{appName}</span><span aria-hidden="true">/</span><span aria-current="page">Repositories</span></nav>
+            <div className="forge-page-heading"><h1>Repositories</h1><p>Active repositories you currently have permission to access.</p></div>
+            <div className="forge-workspace-grid">
+                <section aria-label="Permitted repositories">
+                    <form action="/workspace" method="get" className="forge-filter">
+                        <div><label htmlFor="repository-filter">Filter repositories</label><input id="repository-filter" name="q" type="search" maxLength={200} defaultValue={filters.q} key={filters.q} /></div>
+                        <button className="forge-primary" type="submit">Filter</button>
+                        {filters.q && <Link className="forge-text-link" href="/workspace">Clear filter</Link>}
+                    </form>
+                    <p className="forge-result-count" role="status">{repositories.total} {repositories.total === 1 ? 'repository' : 'repositories'}{filters.q ? ' matching your filter' : ' available'}</p>
+                    {repositories.data.length > 0 ? <ul className="forge-repository-list">
+                        {repositories.data.map(repository => <li key={repository.id}><h2>{repository.displayName}</h2><span className="forge-role">{{ reader: 'Reader', writer: 'Writer', owner: 'Owner' }[repository.role]}</span></li>)}
+                    </ul> : <div className="forge-empty"><h2>{emptyPage ? 'No results on this page' : filters.q ? 'No repositories match your filter' : 'No permitted repositories'}</h2><p>{emptyPage ? 'Return to the first page to browse the current results.' : filters.q ? 'Try another name or clear the filter to see all permitted repositories.' : 'Repositories appear here when you have an active repository grant. Ask the repository owner if you expected access.'}</p>{emptyPage && <Link className="forge-text-link" href={`/workspace?q=${encodeURIComponent(filters.q)}`}>First page</Link>}</div>}
+                    {repositories.lastPage > 1 && !emptyPage && <nav aria-label="Repository pages" className="forge-pagination">
+                        {repositories.previousUrl ? <Link className="forge-secondary" href={repositories.previousUrl}>Previous page</Link> : <span />}
+                        <span>Page {repositories.currentPage} of {repositories.lastPage}</span>
+                        {repositories.nextUrl ? <Link className="forge-secondary" href={repositories.nextUrl}>Next page</Link> : <span />}
+                    </nav>}
+                </section>
+                <aside className="forge-context" aria-labelledby="forge-access-heading"><h2 id="forge-access-heading">Access context</h2><p>Your Core access was verified for this request. Each visit checks your current access again.</p><p>Repository roles apply to the listed projects. Git transfers use separate credentials and authorization.</p><a className="forge-text-link" href={coreUrl}>Return to Core</a><p className="forge-session-note">Signing out of ProjectForge keeps your Core session open.</p></aside>
+            </div>
+        </ForgeShell>
     );
 }

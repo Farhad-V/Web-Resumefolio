@@ -1,14 +1,15 @@
 import { Head } from '@inertiajs/react';
+import ForgeShell from '../components/ForgeShell';
 
 export default function Welcome({ appName, identityEnabled }: { appName: string; identityEnabled: boolean }) {
     return (
-        <>
+        <ForgeShell appName={appName}>
             <Head title={appName} />
-            <main className="min-h-screen bg-surface px-8 py-16 text-ink">
-                <h1 className="text-3xl font-semibold">{appName}</h1>
-                <p className="mt-4 max-w-prose text-muted">Your project workspace.</p>
-                {identityEnabled && <a className="mt-8 inline-flex min-h-11 items-center rounded-md bg-action px-5 py-3 font-medium text-on-action hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus" href="/identity/start">Continue with Core</a>}
-            </main>
-        </>
+            <section className="forge-access-state">
+                <h1>Your project workspace</h1>
+                <p>Sign in with your invited Core account. ProjectForge checks your current access before opening the workspace.</p>
+                {identityEnabled ? <div className="forge-access-actions"><a className="forge-primary" href="/identity/start">Continue with Core</a></div> : <p role="status">ProjectForge sign-in is currently unavailable.</p>}
+            </section>
+        </ForgeShell>
     );
 }
