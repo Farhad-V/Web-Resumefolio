@@ -14,6 +14,8 @@ use Ramsey\Uuid\Uuid;
 
 class PublicationShares
 {
+    use DeliversSharedPublicationFiles;
+
     private function target(User $owner, SessionContext $context, string $resumeId, string $publicationId): PublicationRevision
     {
         $user = User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
@@ -25,7 +27,7 @@ class PublicationShares
 
     private function ownerData(object $row): array
     {
-        return ['id' => (string) Uuid::fromBytes($row->id), 'generation' => (int) $row->generation, 'state' => $row->state,
+        return ['id' => (string) Uuid::fromBytes($row->id), 'generation' => (int) $row->generation, 'state' => $row->state, 'includeFiles' => (bool) $row->files_enabled,
             'url' => '/shared#'.Crypt::decryptString($row->token_encrypted)];
     }
 
@@ -43,7 +45,11 @@ class PublicationShares
     {
         return DB::transaction(function () use ($owner, $context, $resumeId, $publicationId, $data) {
             $publication = $this->target($owner, $context, $resumeId, $publicationId);
-            $fingerprint = hash_hmac('sha256', json_encode([$publicationId, $data['password']], JSON_THROW_ON_ERROR), config('app.key'), true);
+            $inputs = [$publicationId, $data['password']];
+            if ($data['includeFiles'] ?? false) {
+                $inputs[] = true;
+            }
+            $fingerprint = hash_hmac('sha256', json_encode($inputs, JSON_THROW_ON_ERROR), config('app.key'), true);
             $existing = DB::table('publication_shares')->where('owner_id', $owner->id)->where('operation_id', DomainUuid::bytes($data['operationId']))->lockForUpdate()->first();
             if ($existing) {
                 abort_unless(hash_equals($existing->command_hash, $fingerprint), 409, 'This request already has different inputs. Reload the saved shares.');
@@ -56,7 +62,7 @@ class PublicationShares
             $token = bin2hex(random_bytes(32));
             DB::table('publication_shares')->insert(['id' => $id, 'owner_id' => $owner->id, 'resume_id' => $publication->resume_id, 'publication_id' => $publication->id,
                 'operation_id' => DomainUuid::bytes($data['operationId']), 'command_hash' => $fingerprint, 'token_hash' => hash('sha256', $token, true), 'token_encrypted' => Crypt::encryptString($token),
-                'password_hash' => Hash::make($data['password']), 'generation' => 1, 'state' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+                'password_hash' => Hash::make($data['password']), 'files_enabled' => (bool) ($data['includeFiles'] ?? false), 'generation' => 1, 'state' => 'active', 'created_at' => now(), 'updated_at' => now()]);
             IdentityAudit::record('resume.share_created', $owner, null, ['share_id' => (string) Uuid::fromBytes($id), 'publication_id' => $publicationId]);
 
             return ['created' => true, 'share' => $this->ownerData(DB::table('publication_shares')->where('id', $id)->sole())];
@@ -117,20 +123,29 @@ class PublicationShares
 
     public function view(array $proof): array
     {
+        return $this->withViewer($proof, function ($row, $publication) {
+            $snapshot = $publication->snapshot_json;
+
+            return ['title' => $snapshot['title'], 'locale' => $snapshot['locale'], 'revision' => (int) $publication->revision_no,
+                'displayName' => $snapshot['displayName'], 'contactMethod' => $snapshot['contactMethod'], 'entries' => array_map(fn ($entry) => ['text' => $entry['text']], $snapshot['entries']),
+                ...($row->files_enabled ? ['files' => $this->sharedFiles($publication), 'downloads' => $this->sharedDownloads($publication)] : [])];
+        });
+    }
+
+    private function withViewer(array $proof, \Closure $resolve): mixed
+    {
         $time = now()->timestamp;
         abort_unless(isset($proof['id'], $proof['generation'], $proof['startedAt'], $proof['lastSeenAt']) && is_string($proof['id'])
             && is_int($proof['startedAt']) && is_int($proof['lastSeenAt']) && $proof['startedAt'] > 0 && $proof['lastSeenAt'] > 0
             && $proof['startedAt'] <= $time && $proof['lastSeenAt'] <= $time && $time - $proof['startedAt'] < 28800 && $time - $proof['lastSeenAt'] < 1800, 403);
 
-        return DB::transaction(function () use ($proof) {
+        return DB::transaction(function () use ($proof, $resolve) {
             $hint = DB::table('publication_shares')->where('id', DomainUuid::bytes($proof['id']))->firstOrFail();
             $row = $this->viewerRow($hint);
             abort_unless($proof['generation'] === (int) $row->generation, 403);
             $publication = PublicationRevision::query()->whereKey($row->publication_id)->sole();
-            $snapshot = $publication->snapshot_json;
 
-            return ['title' => $snapshot['title'], 'locale' => $snapshot['locale'], 'revision' => (int) $publication->revision_no,
-                'displayName' => $snapshot['displayName'], 'contactMethod' => $snapshot['contactMethod'], 'entries' => array_map(fn ($entry) => ['text' => $entry['text']], $snapshot['entries'])];
+            return $resolve($row, $publication);
         });
     }
 }
