@@ -84,6 +84,8 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::post('/resumes/{id}/submission-contexts', [SubmittedMaterialController::class, 'store'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/submissions', [SubmittedMaterialController::class, 'index']);
         Route::get('/resumes/{id}/submission-contexts/{applicationId}', [SubmittedMaterialController::class, 'show']);
+        Route::get('/resumes/{id}/submission-contexts/{applicationId}/details', [SubmittedMaterialController::class, 'details']);
+        Route::patch('/resumes/{id}/submission-contexts/{applicationId}/details', [SubmittedMaterialController::class, 'updateDetails'])->middleware('throttle:20,1');
         Route::post('/resumes/{id}/submission-contexts/{applicationId}/preparation', [SubmittedMaterialController::class, 'prepare'])->middleware('throttle:20,1');
         Route::post('/resumes/{id}/submission-contexts/{applicationId}/review', [SubmittedMaterialController::class, 'review'])->middleware('throttle:20,1');
         Route::post('/resumes/{id}/submission-contexts/{applicationId}/captures', [SubmittedMaterialController::class, 'capture'])->middleware('throttle:10,1');

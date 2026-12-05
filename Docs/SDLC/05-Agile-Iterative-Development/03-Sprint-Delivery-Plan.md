@@ -378,6 +378,8 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 ### Development order 18: PBI-016 / #16
 
+**Current slice:** [I16-T01a private current details](Sprints/Sprint-07/Evidence/I16-T01a-Private-Application-Details.md) adds company/role/URL, authored letter, next action and date-only follow-up editing to the existing #40 application. #16 is In Progress in Sprint 07. Cross-resume overview/current association, manual progress/history and final actual-material integration acceptance remain; whole-task/package checkboxes below stay pending review and completion of those requirements.
+
 **Proposed group:** Sprint 07. **Owner:** Farhad. **Prerequisites:** [#12](https://github.com/Farhad-V/Web-Resumefolio/issues/12), [#14](https://github.com/Farhad-V/Web-Resumefolio/issues/14), [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40).
 
 **Observable outcome:** Company/opportunity, authored cover letter, manual status, next action and follow-up date. Capture actual submitted immutable bytes/checksums and append corrections/resubmissions; no email/calendar dependency or invented send success.

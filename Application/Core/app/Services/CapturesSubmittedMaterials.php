@@ -45,6 +45,8 @@ trait CapturesSubmittedMaterials
 
             return ['id' => $id, 'resumeId' => $resume, 'company' => $app->company, 'opportunityTitle' => $app->opportunity_title, 'version' => (int) $app->version,
                 'status' => $app->status, 'canCapture' => $app->archived_at === null, 'preparation' => $preparation,
+                'opportunityUrl' => $app->opportunity_url, 'coverLetter' => $app->cover_letter, 'nextAction' => $app->next_action,
+                'followUpDate' => $app->follow_up_date, 'followUpTimezone' => $app->follow_up_timezone,
                 'events' => collect($events->items())->map(fn ($event) => ['id' => (string) Uuid::fromBytes($event->id), 'eventNo' => (int) $event->event_no, 'submittedAt' => $event->submitted_at])->all(),
                 'eventPrevious' => $events->previousPageUrl(), 'eventNext' => $events->nextPageUrl(),
                 'files' => $library->getCollection()->merge($extra)->unique('id')->map->publicData()->values()->all(),
@@ -63,12 +65,25 @@ trait CapturesSubmittedMaterials
         });
     }
 
+    public function updateApplicationDetails(User $actor, SessionContext $context, string $resume, string $id, array $data): void
+    {
+        $this->locked($actor, $context, function ($global, $account, $user) use ($resume, $id, $data) {
+            $app = $this->submissionApplication($user, $resume, $id, true);
+            abort_unless((int) $app->version === $data['expectedVersion'] && $app->version < 9007199254740991, 409, 'This application changed. Reload saved details before editing.');
+            DB::table('applications')->where('id', $app->id)->update(['company' => $data['company'], 'opportunity_title' => $data['opportunityTitle'],
+                'opportunity_url' => $data['opportunityUrl'] ?? null, 'cover_letter' => $data['coverLetter'] ?? '', 'next_action' => $data['nextAction'] ?? null,
+                'follow_up_date' => $data['followUpDate'] ?? null, 'follow_up_timezone' => $data['followUpTimezone'] ?? null,
+                'version' => (int) $app->version + 1, 'updated_at' => now()]);
+            IdentityAudit::record('application.details_saved', $user, null, ['application_id' => $id]);
+        });
+    }
+
     private function submissionApplication(User $actor, string $resume, string $id, bool $write = false): stdClass
     {
         $app = DB::table('applications')->where('id', DomainUuid::bytes($id))->where('resume_id', DomainUuid::bytes($resume))
             ->where('owner_id', $actor->id)->whereNull('deleted_at')->lockForUpdate()->first();
         abort_unless($app !== null, 404);
-        abort_if($write && $app->archived_at !== null, 409, 'Restore this application before capturing material.');
+        abort_if($write && $app->archived_at !== null, 409, 'Restore this application before editing or capturing material.');
 
         return $app;
     }
