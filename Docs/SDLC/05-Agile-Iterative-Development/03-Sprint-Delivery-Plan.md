@@ -352,7 +352,7 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 ## Sprint 07: Protected selected sharing and manual application history
 
-**Status:** I15-T01a text sharing is already merged and preserved. Further feature selection waits for the [Sprint 06 final acceptance](Sprints/Sprint-06/Evidence/Sprint-06-Closeout.md). The next remaining #15 slice is selected-content/PDF authorization; actual capture/history is now delivered within #40, while general manual progress editing remains #16. No whole Sprint 07 completion is inferred.
+**Status:** I15-T01a text, I15-T02a selected files/PDF and I15-T02b consented YouTube sharing are merged. [Integrated I15-T03 verification](Sprints/Sprint-07/Evidence/I15-T03-Integrated-Acceptance.md) records passing backend checks and fresh browser playback/generated-download evidence, including resolved uploaded/text browser downloads; acceptance awaits final review/merge. [Sprint 06](Sprints/Sprint-06/Evidence/Sprint-06-Closeout.md) accepted actual capture/history within #40; general manual progress editing remains #16. No whole Sprint 07 completion is inferred.
 
 **Entry:** [#12](https://github.com/Farhad-V/Web-Resumefolio/issues/12), [#13](https://github.com/Farhad-V/Web-Resumefolio/issues/13), [#14](https://github.com/Farhad-V/Web-Resumefolio/issues/14), [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40) supply the required accepted dependency evidence.
 
@@ -368,11 +368,11 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 **Implementation/checklist slices:**
 
-- [ ] **I15-T01: Create protected share.** Deliver: Implement owner-selected published content/language, password and download eligibility. Acceptance/verification: A viewer needs only the selected link/password; no implicit owner or verified-employer identity.
-- [ ] **I15-T02: Enforce every delivery path.** Deliver: Apply current share/generation and artifact policy to page/direct/range retrieval. Acceptance/verification: Wrong password, revoked link, changed IDs and forbidden downloads reveal no unauthorized representation.
-- [ ] **I15-T03: Verify change and revocation.** Deliver: Exercise owner changes, unavailable variants and subsequent access after revocation. Acceptance/verification: No cross-language fallback; explain that already downloaded bytes cannot be recalled.
+- [x] **I15-T01: Create protected share.** Deliver: Implement owner-selected published content/language, password and download eligibility. Acceptance/verification: A viewer needs only the selected link/password; no implicit owner or verified-employer identity.
+- [x] **I15-T02: Enforce every delivery path.** Deliver: Apply current share/generation and artifact policy to page/direct/range retrieval. Acceptance/verification: Wrong password, revoked link, changed IDs and forbidden downloads reveal no unauthorized representation.
+- [x] **I15-T03: Verify change and revocation.** Deliver: Exercise owner changes, unavailable variants and subsequent access after revocation. Acceptance/verification: No cross-language fallback; explain that already downloaded bytes cannot be recalled.
 
-**Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
+**Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. The I15-T01/T02/T03 checks are demonstrated in the linked integrated acceptance ledger. Package completion takes effect after passing final candidate CI and review/merge of PR #122.
 
 <a id="issue-16"></a>
 
