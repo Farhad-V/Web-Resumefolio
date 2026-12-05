@@ -43,7 +43,12 @@ class SubmittedMaterialController extends Controller
         return $request->expectsJson() ? response()->json(['application' => $application]) : Inertia::render('ApplicationDetails', ['application' => $application]);
     }
 
-    public function updateDetails(Request $request, StorageReservations $storage, string $id, string $applicationId)
+    public function updateCanonicalDetails(Request $request, StorageReservations $storage, string $applicationId)
+    {
+        return $this->updateDetails($request, $storage, null, $applicationId);
+    }
+
+    public function updateDetails(Request $request, StorageReservations $storage, ?string $id, string $applicationId)
     {
         abort_unless(array_diff(array_keys($request->except('_token')), ['expectedVersion', 'company', 'opportunityTitle', 'opportunityUrl', 'coverLetter', 'nextAction', 'followUpDate', 'followUpTimezone']) === [], 422);
         $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'],
@@ -61,7 +66,7 @@ class SubmittedMaterialController extends Controller
             return back()->withErrors(['details' => 'This application changed or is archived. Reload saved details before editing.']);
         }
 
-        return $request->expectsJson() ? response()->json(['saved' => true]) : redirect('/resumes/'.$id.'/submission-contexts/'.$applicationId.'/details')->with('status', 'Application details saved.');
+        return $request->expectsJson() ? response()->json(['saved' => true]) : redirect($id === null ? '/applications/'.$applicationId.'/details' : '/resumes/'.$id.'/submission-contexts/'.$applicationId.'/details')->with('status', 'Application details saved.');
     }
 
     public function store(Request $request, StorageReservations $storage, string $id)

@@ -1,5 +1,9 @@
 # Criterion-level design and test trace
 
+Sprint 07 final #16 task acceptance and every linked BRL/APP locator are reconciled
+in the [closeout scope ledger](../../05-Agile-Iterative-Development/Sprints/Sprint-07/Evidence/Sprint-07-Closeout.md#criterion-scope-ledger).
+Its manual-progress/material integration passes retain other domain owners; final CI/review/merge gates completion.
+
 Sprint 07 #15 integrated sharing checks and every linked ACC/PDF locator are recorded
 in the [I15-T03 scope ledger](../../05-Agile-Iterative-Development/Sprints/Sprint-07/Evidence/I15-T03-Integrated-Acceptance.md#criterion-scope-ledger).
 Backend integration and actual Chrome uploaded/text downloads pass; the original

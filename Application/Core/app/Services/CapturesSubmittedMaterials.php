@@ -65,10 +65,11 @@ trait CapturesSubmittedMaterials
         });
     }
 
-    public function updateApplicationDetails(User $actor, SessionContext $context, string $resume, string $id, array $data): void
+    public function updateApplicationDetails(User $actor, SessionContext $context, ?string $resume, string $id, array $data): void
     {
         $this->locked($actor, $context, function ($global, $account, $user) use ($resume, $id, $data) {
-            $app = $this->submissionApplication($user, $resume, $id, true);
+            $app = $resume === null ? $this->applicationRow($user, $id) : $this->submissionApplication($user, $resume, $id, true);
+            abort_if($app->archived_at !== null, 409);
             abort_unless((int) $app->version === $data['expectedVersion'] && $app->version < 9007199254740991, 409, 'This application changed. Reload saved details before editing.');
             DB::table('applications')->where('id', $app->id)->update(['company' => $data['company'], 'opportunity_title' => $data['opportunityTitle'],
                 'opportunity_url' => $data['opportunityUrl'] ?? null, 'cover_letter' => $data['coverLetter'] ?? '', 'next_action' => $data['nextAction'] ?? null,
@@ -88,17 +89,19 @@ trait CapturesSubmittedMaterials
         return $app;
     }
 
-    public function createSubmissionContext(User $actor, SessionContext $context, string $resume, array $data): array
+    public function createSubmissionContext(User $actor, SessionContext $context, ?string $resume, array $data): array
     {
         return $this->locked($actor, $context, function ($global, $account, $user) use ($resume, $data) {
-            app(ResumeDrafts::class)->owned($user, $resume, true);
+            if ($resume !== null) {
+                app(ResumeDrafts::class)->owned($user, $resume, true);
+            }
             $hash = hash('sha256', json_encode([$resume, $data['company'], $data['opportunityTitle']], JSON_THROW_ON_ERROR), true);
             $app = DB::table('applications')->where('owner_id', $user->id)->where('operation_id', DomainUuid::bytes($data['operationId']))->first();
             if ($app) {
                 abort_unless(hash_equals($app->command_sha256, $hash), 409);
             } else {
                 $id = Uuid::uuid7()->getBytes();
-                DB::table('applications')->insert(['id' => $id, 'owner_id' => $user->id, 'resume_id' => DomainUuid::bytes($resume),
+                DB::table('applications')->insert(['id' => $id, 'owner_id' => $user->id, 'resume_id' => $resume === null ? null : DomainUuid::bytes($resume),
                     'company' => $data['company'], 'opportunity_title' => $data['opportunityTitle'], 'cover_letter' => '', 'status' => 'preparing', 'version' => 1,
                     'operation_id' => DomainUuid::bytes($data['operationId']), 'command_sha256' => $hash, 'created_at' => now(), 'updated_at' => now()]);
                 IdentityAudit::record('submission.context_created', $user, null, ['application_id' => (string) Uuid::fromBytes($id)]);

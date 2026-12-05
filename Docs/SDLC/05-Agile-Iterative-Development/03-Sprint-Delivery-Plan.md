@@ -378,7 +378,7 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 ### Development order 18: PBI-016 / #16
 
-**Current slices:** [I16-T01a current details](Sprints/Sprint-07/Evidence/I16-T01a-Private-Application-Details.md) is reviewed/merged. [I16-T01b overview/current association](Sprints/Sprint-07/Evidence/I16-T01b-Application-Overview.md) supplies the owner-only cross-resume list and explicit resume selection without rewriting actual history. #16 remains In Progress in Sprint 07; I16-T01b awaits review/merge. Manual progress/history and final independent actual-material integration acceptance remain; whole-task/package checkboxes below stay pending.
+**Final acceptance candidate:** I16-T01a/T01b are reviewed and merged. The [Sprint 07 closeout](Sprints/Sprint-07/Evidence/Sprint-07-Closeout.md) records the completed manual progress/history and independent actual-material checks. All I16 task behavior is demonstrated; package/Sprint completion takes effect after final candidate CI, review/merge and merged-revision verification. No Sprint 08 work is started.
 
 **Proposed group:** Sprint 07. **Owner:** Farhad. **Prerequisites:** [#12](https://github.com/Farhad-V/Web-Resumefolio/issues/12), [#14](https://github.com/Farhad-V/Web-Resumefolio/issues/14), [#40](https://github.com/Farhad-V/Web-Resumefolio/issues/40).
 
@@ -386,9 +386,9 @@ runtime policy in later integration. Exact review/merge/CI and card closure are 
 
 **Implementation/checklist slices:**
 
-- [ ] **I16-T01: Create private applications.** Deliver: Implement manual job/application data, cover letters, next actions and follow-up dates. Acceptance/verification: Owner-scoped validation and stale-write checks protect another user's records.
-- [ ] **I16-T02: Record manual progress.** Deliver: Allow every pair of existing statuses, backward/reopen moves and deliberate same-status events; reason optional. Acceptance/verification: Only explicit authorized action appends immutable actor/old/new/effective/recorded history; stale writes conflict and leaving Offer preserves historical outcome.
-- [ ] **I16-T03: Capture actual submitted materials.** Deliver: Associate exact actual artifacts separately from manual status selection. Acceptance/verification: Missing capture is explicitly incomplete without blocking Submitted; no send/receipt claim, and later edits do not change captured materials.
+- [x] **I16-T01: Create private applications.** Deliver: Implement manual job/application data, cover letters, next actions and follow-up dates. Acceptance/verification: Owner-scoped validation and stale-write checks protect another user's records.
+- [x] **I16-T02: Record manual progress.** Deliver: Allow every pair of existing statuses, backward/reopen moves and deliberate same-status events; reason optional. Acceptance/verification: Only explicit authorized action appends immutable actor/old/new/effective/recorded history; stale writes conflict and leaving Offer preserves historical outcome.
+- [x] **I16-T03: Capture actual submitted materials.** Deliver: Associate exact actual artifacts separately from manual status selection. Acceptance/verification: Missing capture is explicitly incomplete without blocking Submitted; no send/receipt claim, and later edits do not change captured materials.
 
 **Evidence/exit:** apply the common completion rules and the exact applicable criteria already retained on this issue. Each executed check records criterion, candidate revision, environment, expected/actual outcome and sanitized evidence. All checkboxes remain pending until demonstrated.
 
