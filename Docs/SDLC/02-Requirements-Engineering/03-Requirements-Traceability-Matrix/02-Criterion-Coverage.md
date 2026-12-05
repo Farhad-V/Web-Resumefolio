@@ -2,8 +2,8 @@
 
 Sprint 07 #15 integrated sharing checks and every linked ACC/PDF locator are recorded
 in the [I15-T03 scope ledger](../../05-Agile-Iterative-Development/Sprints/Sprint-07/Evidence/I15-T03-Integrated-Acceptance.md#criterion-scope-ledger).
-Backend integration passes are distinguished from the remaining Chrome uploaded/text
-download limitation; package review and completion are pending.
+Backend integration and actual Chrome uploaded/text downloads pass; the original
+client limitation and its resolution are retained. Final review/merge gates completion.
 
 Sprint 06 PDF/publication/actual-material acceptance is recorded against every
 linked #14/#40 locator in the [final scope ledger](../../05-Agile-Iterative-Development/Sprints/Sprint-06/Evidence/Sprint-06-Closeout.md#criterion-scope-ledger).
