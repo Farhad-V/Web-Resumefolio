@@ -114,17 +114,51 @@ class IdentityController extends Controller
     {
         return $this->safe(function () use ($request, $core) {
             try {
-                app(BrowserIdentity::class)->current($request, $core);
-
-                $response = Inertia::render('Workspace', ['appName' => config('app.name'), 'coreUrl' => config('identity.issuer')])->toResponse($request);
-                $response->headers->add(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer']);
-
-                return $response;
+                [$actor] = app(BrowserIdentity::class)->current($request, $core);
             } catch (Throwable $e) {
                 $this->forget($request);
-                throw $e;
+
+                return $this->workspaceFailure($request, $e);
+            }
+            abort_unless(array_diff(array_keys($request->query()), ['q', 'page']) === [], 422);
+            $input = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'page' => ['sometimes', 'integer', 'min:1']]);
+            $filter = trim($input['q'] ?? '');
+            try {
+                $query = DB::table('repositories as r')->join('repository_grants as g', 'g.repository_id', '=', 'r.id')
+                    ->where('g.user_id', $actor->id)->whereIn('g.role', ['reader', 'writer', 'owner'])->where('r.state', 'active');
+                if ($filter !== '') {
+                    $query->whereRaw("r.display_name LIKE ? ESCAPE '!'", ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filter).'%']);
+                }
+                $page = $query->orderBy('r.id')->paginate(25, ['r.id', 'r.display_name', 'g.role'])->appends(['q' => $filter]);
+
+                return $this->workspacePage($request, 'Workspace', ['coreUrl' => config('identity.issuer'), 'filters' => ['q' => $filter],
+                    'repositories' => ['data' => $page->getCollection()->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id), 'displayName' => $row->display_name, 'role' => $row->role])->all(),
+                        'total' => $page->total(), 'currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(),
+                        'previousUrl' => $page->previousPageUrl(), 'nextUrl' => $page->nextPageUrl()]]);
+            } catch (Throwable $e) {
+                return $this->workspaceFailure($request, $e);
             }
         });
+    }
+
+    private function workspacePage(Request $request, string $component, array $props, int $status = 200)
+    {
+        $response = Inertia::render($component, ['appName' => config('app.name'), ...$props])->toResponse($request);
+        $response->setStatusCode($status);
+        $response->headers->add(['Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer']);
+
+        return $response;
+    }
+
+    private function workspaceFailure(Request $request, Throwable $e)
+    {
+        $failure = IdentityFailure::response($e);
+        if ($request->expectsJson()) {
+            return $failure;
+        }
+
+        return $this->workspacePage($request, 'WorkspaceAccess', ['status' => $failure->getStatusCode(),
+            'correlationId' => $failure->getData(true)['correlationId']], $failure->getStatusCode());
     }
 
     public function api(Request $request, CoreIdentity $core)
