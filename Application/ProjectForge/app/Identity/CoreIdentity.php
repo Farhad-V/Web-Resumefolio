@@ -85,7 +85,7 @@ class CoreIdentity
         return $data['userId'];
     }
 
-    public function claims(string $token): object
+    public function claims(string $token, string $scope = 'identity:inspect'): object
     {
         $this->settings();
         abort_unless(strlen($token) <= 8192, 401);
@@ -101,7 +101,7 @@ class CoreIdentity
             && is_int($c->generation ?? null) && $c->generation > 0 && $c->generation <= 9007199254740991
             && is_string($c->session ?? null) && preg_match('/\A[a-f0-9]{64}\z/', $c->session)
             && is_string($c->jti ?? null) && Uuid::isValid($c->jti), 401);
-        abort_unless(($c->scope ?? null) === ['identity:inspect'], 403);
+        abort_unless(in_array($scope, ['identity:inspect', 'repository:read'], true) && ($c->scope ?? null) === [$scope], 403);
 
         return $c;
     }

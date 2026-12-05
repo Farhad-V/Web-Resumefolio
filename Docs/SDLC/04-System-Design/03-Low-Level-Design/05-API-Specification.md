@@ -174,6 +174,21 @@ File `entries` contain `{path, name, kind, objectId, sizeBytes, text, contentSta
 
 Repository lists sort by public UUID bytes; issues sort by ascending repository-local issue number. History traverses parents from the resolved start commit in a deterministic order (parents sorted by object ID, depth-first, each commit once), preserving the traversal frontier in a server-validated cursor. Cursors bind the authenticated actor, operation, resource, filters and order; they never convey permission. Invalid/tampered or wrong-context cursors return `422` with `invalid_cursor`. If a cursor's retained traversal context is unavailable, return `409` with `cursor_unavailable` and require a fresh list. Recheck authority on every page. Lists are not a cross-request database snapshot: concurrent creation may appear on a later page; revoked objects are omitted. Do not manufacture empty results from a dependency/read failure.
 
+### Repository list implementation contract — I39-T02a
+
+The first versioned read entry is `GET /api/v1/repositories`, gated by the existing identity configuration. The delivery candidate and executed results are recorded in [I39-T02a evidence](../../05-Agile-Iterative-Development/Sprints/Sprint-08/Evidence/I39-T02a-Scoped-Repository-List.md). This does not accept the other proposed routes above.
+
+| Contract | Concrete receiving behavior |
+| --- | --- |
+| Core-issued scope | OAuth-backed `POST /api/identity/actor-token` accepts exactly one `scope` member: `identity:inspect` or **`repository:read`**. The actor comes from the authenticated OAuth credential and current Core status. RS256, pinned issuer, `projectforge-api` audience, one scope and at most five minutes remaining lifetime. Status-only credentials cannot mint or use a content token; the two scopes are not interchangeable. |
+| Admission and projection | Require `repository:read`, an existing active immutable local actor, fresh fail-closed Core session/account/entitlement status and active repositories with explicit reader/writer/owner grants. Ownership metadata alone is not a grant. Success is exactly `{ "data": [{ "id": "canonical UUID", "displayName": "repository name" }], "nextCursor": null }`, with a string cursor when more permitted results remain. No role, owner, host path or credential is returned. |
+| Input | Only `limit` and `cursor`; no GET body. Canonical decimal `limit` 1–100, default 25. Cursor is a nonempty opaque printable-ASCII string, at most 2,048 characters. Continue with the same limit. Unknown fields/invalid limits: `422 validation_failed`. Malformed, tampered or wrong-context cursors: `422 invalid_cursor`. |
+| Cursor and ordering | Forge-key encrypted/authenticated cursor binds local actor, issuer fingerprint, immutable Core subject, operation, UUID ordering, limit and last emitted UUID. Re-query current grants in ascending UUID-byte order with at most `limit + 1` candidate rows. A cursor confers no permission or snapshot; revoked resources disappear and newly visible earlier UUIDs require a fresh listing. This stateless list retains no traversal context, so it does not use `cursor_unavailable`. |
+| Serialized budget | Count the full uncompressed JSON envelope, escaped fields and cursor against 8,388,608 bytes before sending success. A shortened page resumes after the last emitted item without skipping the first omitted item; an individually unrepresentable page returns `422 representation_too_large`. |
+| Errors and retries | Use §5.10's safe envelope. Core failure: `503 authority_unavailable`; database read failure: `503 dependency_unavailable`; unexpected failure: `500 internal_error`; unsupported method: `405 method_not_allowed`. Responses are `no-store` / `no-referrer`. Report correlation ID, status and exception type rather than raw exception payloads. Retain safe framework retry/rate-limit and method `Allow` headers. GET has no write effects/idempotency ledger and introduces no automatic retry worker. |
+
+Browser `/workspace` retains its independent session, name filter and numbered pages; it shares only the local visibility query with the versioned API. No bearer is exposed to the browser. Files/history, issue mutations/idempotency and the Core consumer adapter remain pending their owning slices.
+
 <a id="mvp-json-errors-and-retries"></a>
 
 ## 5.10 Error, Retry and Security Contract
@@ -186,6 +201,7 @@ JSON errors are exactly `{ "error": { "code": "stable_code", "message": "Safe us
 | 401 | `invalid_identity`; missing/invalid/expired credential |
 | 403 | `forbidden`; visible but unauthorized action |
 | 404 | `resource_not_found`; hidden/missing subject/resource/revision/path |
+| 405 | `method_not_allowed`; unsupported HTTP method |
 | 409 | `version_conflict`, `idempotency_conflict`, `operation_pending`, `cursor_unavailable` |
 | 413 | `payload_too_large`; enforced receiving body bound |
 | 415 | `unsupported_media_type` |

@@ -118,15 +118,16 @@ class IdentityController extends Controller
 
     public function actorToken(Request $request)
     {
-        abort_unless($request->all() === ['scope' => 'identity:inspect'], 422);
+        $scope = $request->input('scope');
+        abort_unless(array_keys($request->all()) === ['scope'] && in_array($scope, ['identity:inspect', 'repository:read'], true), 422);
 
-        return DB::transaction(function () use ($request) {
+        return DB::transaction(function () use ($request, $scope) {
             [$user,$token] = $this->credential($request);
             abort_unless($user->projectforge_entitlement && Authority::current($user, (int) $token->generation, $token->session_hash), 403);
             $now = time();
             $jwt = JWT::encode(['iss' => config('identity.issuer'), 'aud' => 'projectforge-api', 'sub' => $user->getAuthIdentifier(),
                 'iat' => $now, 'nbf' => $now, 'exp' => min($now + 300, $token->expires_at->timestamp), 'jti' => (string) Uuid::uuid7(),
-                'scope' => ['identity:inspect'], 'generation' => (int) $token->generation, 'session' => $token->session_hash], config('identity.private_key'), 'RS256');
+                'scope' => [$scope], 'generation' => (int) $token->generation, 'session' => $token->session_hash], config('identity.private_key'), 'RS256');
 
             return response()->json(['token' => $jwt, 'tokenType' => 'Bearer'])->header('Cache-Control', 'no-store');
         });
