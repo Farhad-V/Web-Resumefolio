@@ -47,6 +47,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
     Route::get('/shared/view', [PublicationShareController::class, 'show']);
     Route::get('/shared/files/{artifactId}', [PublicationShareController::class, 'file']);
     Route::get('/shared/pdfs/{variant}/{artifactId}', [PublicationShareController::class, 'pdf']);
+    Route::get('/shared/youtube/{linkId}/{kind}', [PublicationShareController::class, 'youtube']);
     Route::post('/shared/leave', [PublicationShareController::class, 'leave']);
     Route::get('/activate', [ActivateAccountController::class, 'create'])->name('activation.create');
     Route::post('/activate', [ActivateAccountController::class, 'store'])->middleware('throttle:10,1')->name('activation.store');
