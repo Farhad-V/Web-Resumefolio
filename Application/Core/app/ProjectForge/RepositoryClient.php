@@ -55,6 +55,32 @@ class RepositoryClient
 
     public function repositories(Request $request, int $limit = 25, ?string $cursor = null): array
     {
+        return $this->page($request, $limit, $cursor);
+    }
+
+    public function files(Request $request, string $repository, string $revision, string $path = '', int $limit = 25, ?string $cursor = null): array
+    {
+        return $this->content($request, $repository, $revision, $path, $limit, $cursor, 'files');
+    }
+
+    public function history(Request $request, string $repository, string $revision, int $limit = 25, ?string $cursor = null): array
+    {
+        return $this->content($request, $repository, $revision, '', $limit, $cursor, 'history');
+    }
+
+    private function content(Request $request, string $repository, string $revision, string $path, int $limit, ?string $cursor, string $operation): array
+    {
+        abort_unless(Uuid::isValid($repository) && (string) Uuid::fromString($repository) === $repository, 404);
+        abort_unless(preg_match('/\A(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})\z/', $revision)
+            && ContentProjection::path($path), 422);
+        $context = ['repository' => $repository, 'operation' => $operation,
+            'revision' => strtolower($revision), 'path' => $path, 'limit' => $limit];
+
+        return $this->page($request, $limit, $cursor, 'repositories/'.$repository.'/'.$operation, $context);
+    }
+
+    private function page(Request $request, int $limit, ?string $cursor, string $endpoint = 'repositories', ?array $content = null): array
+    {
         abort_unless($limit >= 1 && $limit <= 100
             && ($cursor === null || preg_match('/\A[\x21-\x7e]{1,2048}\z/', $cursor)), 422);
         $origin = config('forge_api.origin');
@@ -74,8 +100,12 @@ class RepositoryClient
             $response = Http::withOptions([
                 'connect_timeout' => 2, 'timeout' => 5,
                 'allow_redirects' => false, 'verify' => $ca ?? true, 'sink' => $sink,
-            ])->acceptJson()->withToken($token)->get(rtrim($origin, '/').'/api/v1/repositories',
-                array_filter(['limit' => $limit, 'cursor' => $cursor], fn ($v) => $v !== null));
+            ])->acceptJson()->withToken($token)->get(rtrim($origin, '/').'/api/v1/'.$endpoint,
+                array_filter([
+                    'limit' => $limit, 'cursor' => $cursor,
+                    'revision' => $content['revision'] ?? null,
+                    'path' => ($content['operation'] ?? null) === 'files' ? $content['path'] : null,
+                ], fn ($v) => $v !== null));
         } catch (Throwable) {
             throw new HttpException(503, 'ProjectForge is unavailable.');
         }
@@ -93,9 +123,27 @@ class RepositoryClient
             $data = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
             if (! is_array($data) || count($data) !== 2
                 || array_diff(array_keys($data), ['data', 'nextCursor']) !== []
-                || ! is_array($data['data']) || ! array_is_list($data['data']) || count($data['data']) > $limit
+                || ! is_array($data['data'])
                 || ! ($data['nextCursor'] === null
                     || (is_string($data['nextCursor']) && preg_match('/\A[\x21-\x7e]{1,2048}\z/', $data['nextCursor'])))) {
+                throw new \RuntimeException;
+            }
+            if ($content !== null) {
+                app(ContentProjection::class)->validate(
+                    ['data' => $data['data'], 'position' => null],
+                    $content['repository'],
+                    ['operation' => $content['operation'], 'revision' => $content['revision'],
+                        'path' => $content['path'], 'limit' => $limit]
+                );
+                $entries = $data['data'][$content['operation'] === 'files' ? 'entries' : 'commits'];
+                if ($data['nextCursor'] !== null && ($entries === []
+                    || ($content['operation'] === 'files' && $data['data']['kind'] === 'file'))) {
+                    throw new \RuntimeException;
+                }
+
+                return $data;
+            }
+            if (! array_is_list($data['data']) || count($data['data']) > $limit) {
                 throw new \RuntimeException;
             }
             $previous = null;

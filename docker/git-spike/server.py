@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def execute(self):
         self.connection.settimeout(5)
-        if self.command == 'GET' and self.path.split('?', 1)[0] == '/api/v1/repositories':
+        if self.command == 'GET' and re.fullmatch(r'/api/v1/repositories(?:/[a-f0-9-]{36}/(?:files|history))?', self.path.split('?', 1)[0]):
             from consumer_gateway import execute
             return execute(self)
         if self.path == '/api/read' and self.command == 'POST':
