@@ -101,7 +101,7 @@ class CoreIdentity
             && is_int($c->generation ?? null) && $c->generation > 0 && $c->generation <= 9007199254740991
             && is_string($c->session ?? null) && preg_match('/\A[a-f0-9]{64}\z/', $c->session)
             && is_string($c->jti ?? null) && Uuid::isValid($c->jti), 401);
-        abort_unless(in_array($scope, ['identity:inspect', 'repository:read'], true) && ($c->scope ?? null) === [$scope], 403);
+        abort_unless(in_array($scope, ['identity:inspect', 'repository:read', 'issue:read'], true) && ($c->scope ?? null) === [$scope], 403);
 
         return $c;
     }

@@ -119,7 +119,7 @@ class IdentityController extends Controller
     public function actorToken(Request $request)
     {
         $scope = $request->input('scope');
-        abort_unless(array_keys($request->all()) === ['scope'] && in_array($scope, ['identity:inspect', 'repository:read'], true), 422);
+        abort_unless(array_keys($request->all()) === ['scope'] && in_array($scope, ['identity:inspect', 'repository:read', 'issue:read'], true), 422);
 
         return DB::transaction(function () use ($request, $scope) {
             [$user,$token] = $this->credential($request);
