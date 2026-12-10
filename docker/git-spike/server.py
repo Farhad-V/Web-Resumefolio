@@ -65,6 +65,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def execute(self):
         self.connection.settimeout(5)
+        if self.path == '/api/read' and self.command == 'POST':
+            from read_gateway import execute
+            return execute(self)
         match = re.fullmatch(r'/git/(' + REPO + r')\.git/(info/refs\?service=git-(upload|receive)-pack|git-(upload|receive)-pack)', self.path)
         if not match:
             return self.fail(404)

@@ -97,7 +97,9 @@ chmod('/tmp/native-broker-secret',0600);
     $env:GIT_AUTHORITY_NETWORK = "${ProjectName}_identity-spike"
     $authorityControl = {
         param($change)
-        if ($change.ContainsKey('native_uncertain')) {
+        if ($change.ContainsKey('read_verify')) {
+            Forge-Phase 'read_verify' @{run=$fixtureRun;revision=$change['revision'];certificate=$change['certificate']}
+        } elseif ($change.ContainsKey('native_uncertain')) {
             Forge-Phase 'native_uncertain' @{run=$fixtureRun;beforeBytes=$change['beforeBytes']}
         } elseif ($change.ContainsKey('native_receipt')) {
             Forge-Phase 'native_receipt' @{run=$fixtureRun;receipt=$change['receipt'];bytes=$change['bytes']}

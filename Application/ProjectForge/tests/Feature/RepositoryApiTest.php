@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Api\ApiProblem;
+use App\Api\ReadCursor;
 use App\Identity\CoreIdentity;
 use App\Models\IdentityActor;
+use App\Services\RepositoryReadClient;
+use App\Services\RepositoryReadProjection;
 use Firebase\JWT\JWT;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -177,5 +181,193 @@ class RepositoryApiTest extends TestCase
         $this->assertSame([], (array) $response->json('error.fields'));
         Log::shouldNotHaveReceived('error');
         Log::shouldHaveReceived('log')->once()->with('error', 'Scoped API request denied', \Mockery::on(fn ($context) => array_keys($context) === ['correlationId', 'status', 'exceptionType']));
+    }
+
+    private function readRequest(string $repository, string $operation, array $query = [], ?string $token = null)
+    {
+        $query = ['revision' => str_repeat('a', 40), ...$query];
+
+        return $this->get('/api/v1/repositories/'.$repository.'/'.$operation.'?'.http_build_query($query),
+            ['Accept' => 'application/json', 'Authorization' => 'Bearer '.($token ?? $this->token())]);
+    }
+
+    public function test_files_and_history_return_authorized_results(): void
+    {
+        $id = (string) Uuid::uuid7();
+        $revision = str_repeat('a', 40);
+        $this->repository($id, 'Readable project');
+        $reader = \Mockery::mock(RepositoryReadClient::class);
+
+        foreach (['files', 'history'] as $operation) {
+            $data = $operation === 'files'
+                ? ['repositoryId' => $id, 'revision' => $revision, 'path' => '', 'kind' => 'directory', 'entries' => []]
+                : ['repositoryId' => $id, 'revision' => $revision, 'commits' => []];
+
+            $reader->shouldReceive('read')->once()->with(
+                \Mockery::on(fn ($actor) => $actor->id === $this->actor->id),
+                $id,
+                ['operation' => $operation, 'revision' => $revision, 'path' => '', 'limit' => 25],
+                null
+            )->andReturn(['data' => $data, 'position' => null]);
+
+            $this->app->instance(RepositoryReadClient::class, $reader);
+            $response = $this->readRequest($id, $operation)
+                ->assertOk()->assertExactJson(['data' => $data, 'nextCursor' => null])
+                ->assertHeader('Referrer-Policy', 'no-referrer');
+
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        }
+    }
+
+    public function test_read_denials_never_call_the_native_reader(): void
+    {
+        $id = (string) Uuid::uuid7();
+        $other = (string) Uuid::uuid7();
+        $this->repository($id, 'Readable project');
+        $this->repository($other, 'Other actor', actor: $this->actor());
+        $reader = \Mockery::mock(RepositoryReadClient::class);
+        $reader->shouldNotReceive('read');
+        $this->app->instance(RepositoryReadClient::class, $reader);
+
+        foreach (['files', 'history'] as $operation) {
+            $this->readRequest($id, $operation, token: '')->assertUnauthorized();
+            $this->readRequest($id, $operation, token: $this->token(['scope' => ['identity:inspect']]))->assertForbidden();
+            $this->readRequest($id, $operation, token: $this->token([
+                'iat' => time() - 300, 'nbf' => time() - 300, 'exp' => time() - 1,
+            ]))->assertUnauthorized();
+            $this->readRequest($other, $operation)->assertNotFound();
+            $this->readRequest((string) Uuid::uuid7(), $operation)->assertNotFound();
+        }
+
+        DB::table('repository_grants')->where('repository_id', Uuid::fromString($id)->getBytes())->delete();
+        foreach (['files', 'history'] as $operation) {
+            $this->readRequest($id, $operation)->assertNotFound();
+        }
+    }
+
+    public function test_read_queries_reject_invalid_parameters_before_reader_access(): void
+    {
+        $id = (string) Uuid::uuid7();
+        $this->repository($id, 'Readable project');
+        $reader = \Mockery::mock(RepositoryReadClient::class);
+        $reader->shouldNotReceive('read');
+        $this->app->instance(RepositoryReadClient::class, $reader);
+
+        foreach (['files', 'history'] as $operation) {
+            foreach ([
+                ['revision' => 'main'], ['revision' => ['invalid']],
+                ['limit' => '0'], ['limit' => '101'], ['limit' => ['1']],
+                ['ownerId' => 'other'],
+            ] as $query) {
+                $this->readRequest($id, $operation, $query)->assertStatus(422);
+            }
+        }
+
+        foreach (['../secret', '/absolute', 'folder//file', 'C:/secret', 'folder\\file'] as $path) {
+            $this->readRequest($id, 'files', ['path' => $path])
+                ->assertStatus(422)->assertJsonPath('error.code', 'unsupported_path');
+        }
+        $this->readRequest($id, 'history', ['path' => 'file.txt'])->assertStatus(422);
+    }
+
+    public function test_reader_projection_rejects_cross_repository_and_extra_fields(): void
+    {
+        $id = (string) Uuid::uuid7();
+        $revision = str_repeat('a', 40);
+        $parameters = ['operation' => 'files', 'revision' => $revision, 'path' => '', 'limit' => 25];
+        $value = ['data' => ['repositoryId' => $id, 'revision' => $revision,
+            'path' => '', 'kind' => 'directory', 'entries' => []], 'position' => null];
+        $projection = new RepositoryReadProjection;
+        $this->assertSame($value, $projection->validate($value, $id, $parameters));
+
+        $wrongRepository = $value;
+        $wrongRepository['data']['repositoryId'] = (string) Uuid::uuid7();
+        $extraField = $value;
+        $extraField['data']['storagePath'] = '/private/repository';
+        $wrongRevision = $value;
+        $wrongRevision['data']['revision'] = str_repeat('b', 40);
+
+        foreach ([$wrongRepository, $extraField, $wrongRevision] as $invalid) {
+            $caught = null;
+            try {
+                $projection->validate($invalid, $id, $parameters);
+            } catch (ApiProblem $error) {
+                $caught = $error;
+            }
+            $this->assertInstanceOf(ApiProblem::class, $caught);
+        }
+    }
+
+    public function test_read_cursor_continuation_and_context_binding(): void
+    {
+        $id = (string) Uuid::uuid7();
+        $other = (string) Uuid::uuid7();
+        $this->repository($id, 'First');
+        $this->repository($other, 'Second');
+        $revision = str_repeat('a', 40);
+        $data = ['repositoryId' => $id, 'revision' => $revision,
+            'path' => '', 'kind' => 'directory', 'entries' => []];
+        $position = ['after' => 'first.txt'];
+        $reader = \Mockery::mock(RepositoryReadClient::class);
+        $reader->shouldReceive('read')->once()->with(
+            \Mockery::type(IdentityActor::class), $id,
+            ['operation' => 'files', 'revision' => $revision, 'path' => '', 'limit' => 1], null
+        )->andReturn(['data' => $data, 'position' => $position]);
+        $reader->shouldReceive('read')->once()->with(
+            \Mockery::type(IdentityActor::class), $id,
+            ['operation' => 'files', 'revision' => $revision, 'path' => '', 'limit' => 1], $position
+        )->andReturn(['data' => $data, 'position' => null]);
+        $this->app->instance(RepositoryReadClient::class, $reader);
+
+        $cursor = $this->readRequest($id, 'files', ['limit' => '1'])->assertOk()->json('nextCursor');
+        $this->assertIsString($cursor);
+        $this->assertLessThanOrEqual(2048, strlen($cursor));
+
+        foreach ([
+            ['limit' => '2', 'cursor' => $cursor],
+            ['limit' => '1', 'cursor' => $cursor.'x'],
+            ['limit' => '1', 'cursor' => $cursor, 'path' => 'folder'],
+            ['limit' => '1', 'cursor' => $cursor, 'revision' => str_repeat('b', 40)],
+        ] as $query) {
+            $this->readRequest($id, 'files', $query)->assertStatus(422)->assertJsonPath('error.code', 'invalid_cursor');
+        }
+        $this->readRequest($other, 'files', ['limit' => '1', 'cursor' => $cursor])
+            ->assertStatus(422)->assertJsonPath('error.code', 'invalid_cursor');
+        $this->readRequest($id, 'history', ['limit' => '1', 'cursor' => $cursor])
+            ->assertStatus(422)->assertJsonPath('error.code', 'invalid_cursor');
+        $this->readRequest($id, 'files', ['limit' => '1', 'cursor' => $cursor])
+            ->assertOk()->assertJsonPath('nextCursor', null);
+    }
+
+    public function test_expired_cursor_is_unavailable_without_reader_access(): void
+    {
+        $id = (string) Uuid::uuid7();
+        $this->repository($id, 'Project');
+        $cursors = new ReadCursor;
+        $parameters = ['operation' => 'files', 'revision' => str_repeat('a', 40), 'path' => '', 'limit' => 25];
+        $cursor = $cursors->store($this->actor, $cursors->context($this->actor, $id, $parameters), ['after' => 'first.txt']);
+        DB::table('git_read_cursors')->where('actor_id', $this->actor->id)->update(['expires_at' => now()->subSecond()]);
+
+        $reader = \Mockery::mock(RepositoryReadClient::class);
+        $reader->shouldNotReceive('read');
+        $this->app->instance(RepositoryReadClient::class, $reader);
+        $this->readRequest($id, 'files', ['cursor' => $cursor])
+            ->assertStatus(409)->assertJsonPath('error.code', 'cursor_unavailable');
+    }
+
+    public function test_cursor_does_not_preserve_revoked_repository_access(): void
+    {
+        $id = (string) Uuid::uuid7();
+        $this->repository($id, 'Project');
+        $cursors = new ReadCursor;
+        $parameters = ['operation' => 'files', 'revision' => str_repeat('a', 40), 'path' => '', 'limit' => 25];
+        $cursor = $cursors->store($this->actor, $cursors->context($this->actor, $id, $parameters), ['after' => 'first.txt']);
+        DB::table('repository_grants')->where('repository_id', Uuid::fromString($id)->getBytes())->delete();
+
+        $reader = \Mockery::mock(RepositoryReadClient::class);
+        $reader->shouldNotReceive('read');
+        $this->app->instance(RepositoryReadClient::class, $reader);
+        $this->readRequest($id, 'files', ['cursor' => $cursor])
+            ->assertNotFound()->assertJsonPath('error.code', 'resource_not_found');
     }
 }

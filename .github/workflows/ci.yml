@@ -29,6 +29,8 @@ jobs:
           persist-credentials: false
       - name: Verify host storage and recovery contracts
         run: python3 -m unittest discover -s docker/host-storage/tests -p 'test_*.py'
+      - name: Verify immutable native read contracts
+        run: python3 -m unittest discover -s docker/git-reader/tests -p 'test_*.py'
       - name: Verify database initializer source safety
         run: bash ./tools/check-db-initializer.sh
       - name: Prepare isolated synthetic configuration

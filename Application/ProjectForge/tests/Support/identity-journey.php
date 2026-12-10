@@ -228,6 +228,67 @@ try {
         must(DB::table('git_credentials')->where('id', Uuid::fromString($negative['id'])->getBytes())->value('revoked_at') === null, 'Cross-user denial leaves credential live');
         must(call('GET', $forge.'/identity/git-credentials')->getStatusCode() === 405, 'No PAT list/reveal receiver');
         must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Browser logout before native PAT journey');
+    } elseif ($phase === 'read_verify') {
+        $revision = $input['revision'] ?? '';
+        $certificate = $input['certificate'] ?? '';
+        must(is_string($revision) && preg_match('/\A[a-f0-9]{40}\z/', $revision) === 1, 'Observed Git revision supplied');
+        must(is_string($certificate) && strlen($certificate) <= 16384 && str_starts_with($certificate, '-----BEGIN CERTIFICATE-----'), 'Fixture public CA supplied');
+        must(config('repository_read.enabled') && config('repository_read.url') === 'https://git-server:8443/api/read'
+            && config('repository_read.ca_file') === '/tmp/i39-read-ca.pem', 'Read fixture pins TLS endpoint and CA');
+        $caFile = '/tmp/i39-read-ca.pem';
+        must(! file_exists($caFile) && ! is_link($caFile), 'No existing read fixture CA');
+        must(file_put_contents($caFile, $certificate) === strlen($certificate), 'Install public fixture CA');
+        chmod($caFile, 0644);
+        $repositoryId = '11111111-1111-4111-8111-111111111138';
+        $repository = Uuid::fromString($repositoryId)->getBytes();
+        $actorId = hex2bin($context['git']['actor']);
+        $grant = null;
+        try {
+            login();
+            admitted();
+            $read = function (string $operation, array $query = []) use ($forge, $context, $repositoryId, $revision) {
+                return call('GET', $forge.'/api/v1/repositories/'.$repositoryId.'/'.$operation.'?'.http_build_query(['revision' => $revision, ...$query]),
+                    ['headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer '.$context['read_jwt']]]);
+            };
+            $decode = function (ResponseInterface $response) use ($repositoryId, $revision) {
+                must($response->getStatusCode() === 200, 'Connected native read status '.$response->getStatusCode());
+                $raw = (string) $response->getBody();
+                must(strlen($raw) <= 8388608, 'Public serialized read budget');
+                must(str_contains($response->getHeaderLine('Cache-Control'), 'no-store'), 'Private read is not cached');
+                $page = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+                must(array_keys($page) === ['data', 'nextCursor'] && $page['data']['repositoryId'] === $repositoryId
+                    && $page['data']['revision'] === $revision, 'Connected response resource and revision binding');
+
+                return $page;
+            };
+            $files = $decode($read('files'));
+            must($files['data']['kind'] === 'directory' && $files['data']['path'] === '', 'Native root directory');
+            must(in_array('README.txt', array_column($files['data']['entries'], 'name'), true), 'Native tracked README listed');
+            $preview = $decode($read('files', ['path' => 'README.txt']));
+            $entry = $preview['data']['entries'][0] ?? [];
+            must(($entry['contentState'] ?? '') === 'inline' && ($entry['text'] ?? null) === "I38 synthetic native Git fixture\nfast-forward\n", 'Exact independently seeded native text preview');
+            $history = $decode($read('history', ['limit' => 1]));
+            must(count($history['data']['commits']) === 1 && $history['data']['commits'][0]['id'] === $revision, 'Native history starts at requested commit');
+            must(is_string($history['nextCursor']), 'Multi-commit fixture returns continuation');
+            $next = $decode($read('history', ['limit' => 1, 'cursor' => $history['nextCursor']]));
+            must(count($next['data']['commits']) === 1 && $next['data']['commits'][0]['id'] !== $revision, 'Native history continuation advances');
+            must($read('files', ['path' => '../private'])->getStatusCode() === 422, 'Traversal is denied');
+            must(call('GET', $forge.'/api/v1/repositories/'.$repositoryId.'/files?revision='.$revision,
+                ['headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer '.$context['jwt']]])->getStatusCode() === 403, 'Wrong actor scope is denied');
+            $grant = DB::table('repository_grants')->where('repository_id', $repository)->where('user_id', $actorId)->sole();
+            DB::table('repository_grants')->where('repository_id', $repository)->where('user_id', $actorId)->delete();
+            must($read('files')->getStatusCode() === 404, 'Revoked grant denies files');
+            must($read('history', ['limit' => 1, 'cursor' => $history['nextCursor']])->getStatusCode() === 404, 'Revoked grant denies existing continuation');
+            DB::table('repository_grants')->insert((array) $grant);
+            $grant = null;
+            $decode($read('files'));
+        } finally {
+            if ($grant !== null) {
+                DB::table('repository_grants')->insert((array) $grant);
+            }
+            DB::table('git_read_cursors')->where('actor_id', $actorId)->delete();
+            unlink($caFile);
+        }
     } elseif ($phase === 'native_setup') {
         $repository = Uuid::fromString('11111111-1111-4111-8111-111111111138')->getBytes();
         $host = $input['host'] ?? null;
