@@ -228,6 +228,8 @@ try {
         must(DB::table('git_credentials')->where('id', Uuid::fromString($negative['id'])->getBytes())->value('revoked_at') === null, 'Cross-user denial leaves credential live');
         must(call('GET', $forge.'/identity/git-credentials')->getStatusCode() === 405, 'No PAT list/reveal receiver');
         must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Browser logout before native PAT journey');
+    } elseif (in_array($phase, ['issue_verify', 'issue_denied', 'issue_unavailable'], true)) {
+        require __DIR__.'/issue-connected.php';
     } elseif (in_array($phase, ['consumer_ca_setup', 'consumer_ca_cleanup'], true)) {
         $caFile = '/tmp/i39-read-ca.pem';
         must(config('repository_read.ca_file') === $caFile, 'Pinned consumer read CA');
@@ -423,7 +425,12 @@ try {
         DB::table('sessions')->where('user_agent', 'I38-fixture-'.$run)->delete();
         $ids = IdentityActor::query()->where('issuer', $core)->whereIn('core_subject', array_column($context['users'], 'id'))->pluck('id')->all();
         $repos = DB::table('repositories')->whereIn('owner_id', $ids)->pluck('id')->all();
-        DB::transaction(function () use ($repos) {
+        DB::transaction(function () use ($repos, $ids) {
+            must(! DB::table('idempotency_records')->whereIn('actor_id', $ids)->where('state', '!=', 'completed')->exists(),
+                'Do not discard pending or uncertain fixture outcomes');
+            DB::table('idempotency_records')->whereIn('actor_id', $ids)->delete();
+            DB::table('issue_events')->whereIn('repository_id', $repos)->delete();
+            DB::table('issues')->whereIn('repository_id', $repos)->delete();
             $global = DB::table('git_storage_global')->where('id', 1)->lockForUpdate()->sole();
             $accounts = DB::table('git_storage_accounts')->whereIn('repository_id', $repos)->get();
             DB::table('git_storage_global')->where('id', 1)->update(['used_bytes' => $global->used_bytes - $accounts->sum('used_bytes'), 'reserved_bytes' => $global->reserved_bytes - $accounts->sum('reserved_bytes')]);

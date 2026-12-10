@@ -110,6 +110,21 @@ chmod('/tmp/native-broker-secret',0600);
     Core-Fixture 'reset_limits' | Out-Null
     Forge-Phase 'reset_limits'
     Forge-Phase 'git_setup'
+    Forge-Phase 'issue_verify'
+    try {
+        Core-Fixture 'entitlement_off' | Out-Null
+        Forge-Phase 'issue_denied'
+    } finally {
+        Core-Fixture 'entitlement_on' | Out-Null
+    }
+    try {
+        Invoke-IdentityCompose stop identity-core | Out-Null
+        Forge-Phase 'issue_unavailable'
+    } finally {
+        Invoke-IdentityCompose up -d --wait identity-core | Out-Null
+    }
+    Core-Fixture 'reset_limits' | Out-Null
+    Forge-Phase 'reset_limits'
     $exported = @{run=$fixtureRun;phase='git_export'} | ConvertTo-Json -Compress | & $DockerExecutable @composeArguments exec -T identity-forge app-entrypoint identity-fixture
     if ($LASTEXITCODE -ne 0) { throw 'Real Git credential fixture export failed.' }
     $gitSetup = ($exported -join "`n") | ConvertFrom-Json -AsHashtable
