@@ -113,7 +113,7 @@ class ReaderTest(unittest.TestCase):
 
     def test_invalid_author_date_is_null_and_tree_is_not_history(self):
         raw = f'tree {self.tree}\nauthor Synthetic <fixture@invalid.test> invalid +0000\ncommitter Synthetic <fixture@invalid.test> 1700000000 +0000\n\nSubject\n'.encode()
-        commit = self.git('hash-object', '-w', '-t', 'commit', '--stdin', data=raw).strip().decode()
+        commit = self.git('hash-object', '--literally', '-w', '-t', 'commit', '--stdin', data=raw).strip().decode()
         self.assertIsNone(self.read('history', commit)['data']['commits'][0]['authoredAt'])
         with self.assertRaises(self.module.Problem) as failure:
             self.read('history', self.tree)
