@@ -98,7 +98,7 @@ class RepositoryClient
         try {
             $sink = new ResponseStream(Utils::streamFor(fopen('php://temp/maxmemory:1048576', 'w+')));
             $response = Http::withOptions([
-                'connect_timeout' => 2, 'timeout' => 5,
+                'connect_timeout' => 2, 'timeout' => 10,
                 'allow_redirects' => false, 'verify' => $ca ?? true, 'sink' => $sink,
             ])->acceptJson()->withToken($token)->get(rtrim($origin, '/').'/api/v1/'.$endpoint,
                 array_filter([
