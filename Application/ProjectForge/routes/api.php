@@ -4,10 +4,12 @@ use App\Http\Controllers\GitAuthorityController;
 use App\Http\Controllers\GitBrokerController;
 use App\Http\Controllers\GitStorageController;
 use App\Http\Controllers\IdentityController;
+use App\Http\Controllers\IssueApiController;
 use App\Http\Controllers\RepositoryApiController;
 use Illuminate\Support\Facades\Route;
 
 if (config('identity.enabled')) {
+    Route::get('/v1/repositories/{repository}/issues', [IssueApiController::class, 'index'])->middleware('throttle:60,1,forge-issue-read');
     Route::get('/v1/repositories', [RepositoryApiController::class, 'index'])->middleware('throttle:60,1,forge-repository-read');
     Route::get('/v1/repositories/{repository}/files', [RepositoryApiController::class, 'files'])->middleware('throttle:60,1,forge-repository-read');
     Route::get('/v1/repositories/{repository}/history', [RepositoryApiController::class, 'history'])->middleware('throttle:60,1,forge-repository-read');
