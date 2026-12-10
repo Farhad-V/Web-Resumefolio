@@ -95,15 +95,16 @@ class GitAuthorityTest extends TestCase
 
     public function test_expiry_during_core_check_cannot_admit_a_late_operation(): void
     {
-        [$actor, $repository] = $this->fixture();
-        $authority = app(GitAuthority::class);
-        $pat = $authority->issue($actor, 1, 'read');
-        DB::table('git_credentials')->where('id', Uuid::fromString($pat['id'])->getBytes())->update(['expires_at' => now()->addSecond()]);
-        $core = $this->mock(CoreIdentity::class);
-        $core->shouldReceive('accountStatus')->once()->andReturnUsing(function () {
-            $this->travel(2)->seconds();
-        });
+        $this->freezeTime();
         try {
+            [$actor, $repository] = $this->fixture();
+            $authority = app(GitAuthority::class);
+            $pat = $authority->issue($actor, 1, 'read');
+            DB::table('git_credentials')->where('id', Uuid::fromString($pat['id'])->getBytes())->update(['expires_at' => now()->addSecond()]);
+            $core = $this->mock(CoreIdentity::class);
+            $core->shouldReceive('accountStatus')->once()->andReturnUsing(function () {
+                $this->travel(2)->seconds();
+            });
             $this->denied(fn () => $authority->authorize($pat['token'], (string) $repository, 'read', $core), 401);
         } finally {
             $this->travelBack();
