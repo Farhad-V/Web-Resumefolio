@@ -29,6 +29,8 @@ jobs:
           persist-credentials: false
       - name: Verify host storage and recovery contracts
         run: python3 -m unittest discover -s docker/host-storage/tests -p 'test_*.py'
+      - name: Verify immutable native read contracts
+        run: python3 -m unittest discover -s docker/git-reader/tests -p 'test_*.py'
       - name: Verify database initializer source safety
         run: bash ./tools/check-db-initializer.sh
       - name: Prepare isolated synthetic configuration
@@ -48,7 +50,7 @@ jobs:
       - name: Verify applications and isolation
         run: ./tools/docker-local.ps1 Check
       - name: Diagnose failed database startup
-        if: failure()
+        if: failure() && hashFiles('.local/docker-secrets/*') != ''
         run: |
           $privateValues = Get-ChildItem .local/docker-secrets -File | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }
           foreach ($service in @('core-db', 'forge-db')) {

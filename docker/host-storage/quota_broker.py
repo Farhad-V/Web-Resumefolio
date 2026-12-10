@@ -391,7 +391,8 @@ class XfsBackend:
         # file or unbounded communicate() capture can bypass allocation budgets.
         return bounded_native(args,body,lockfd,ticket['operationId'])
 
-def bounded_native(args,body,lockfd,operation):
+def bounded_native(args,body,lockfd,operation,*,output_bytes=262144):
+    require(output_bytes in (262144,16777216),'Unknown native output budget')
     import selectors
     process=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
                              pass_fds=(lockfd,),start_new_session=True)
@@ -413,7 +414,7 @@ def bounded_native(args,body,lockfd,operation):
                     if not chunk: selector.unregister(stream); stream.close(); continue
                     if stream is process.stdout: output.extend(chunk)
                     else: diagnostic+=len(chunk)
-                    require(len(output)+diagnostic<=262144,'Native output bound exceeded')
+                    require(len(output)+diagnostic<=output_bytes,'Native output bound exceeded')
         code=process.wait(timeout=5)
         return {'exitCode':code,'output':base64.b64encode(output).decode()}
     except Exception:

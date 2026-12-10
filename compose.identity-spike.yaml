@@ -22,7 +22,7 @@ services:
       IDENTITY_ENABLED: "true"
       IDENTITY_CORE_ISSUER: http://identity-core:8000
       IDENTITY_FORGE_REDIRECT: http://identity-forge:8000/identity/callback
-      IDENTITY_CLIENT_ID: 11111111-1111-4111-8111-111111111138
+      IDENTITY_CLIENT_ID: ${IDENTITY_FIXTURE_RUN:?Fixture run is required}
       IDENTITY_PRIVATE_KEY_FILE: /run/secrets/identity_private
       IDENTITY_PUBLIC_KEY_FILE: /run/secrets/identity_public
       IDENTITY_STATUS_SECRET_FILE: /run/secrets/identity_status
@@ -55,6 +55,9 @@ services:
       GIT_AUTHORITY_ENABLED: "true"
       GIT_LEDGER_SECRET_FILE: /run/secrets/git_ledger
       GIT_BROKER_ENABLED: "true"
+      REPOSITORY_READ_ENABLED: "true"
+      REPOSITORY_READ_URL: https://git-server:8443/api/read
+      REPOSITORY_READ_CA_FILE: /tmp/i39-read-ca.pem
       GIT_BROKER_SIGNING_KEY_FILE: /run/secrets/native_broker
       IDENTITY_PRIVATE_KEY_FILE: ""
     secrets:

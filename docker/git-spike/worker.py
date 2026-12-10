@@ -4,9 +4,50 @@ import os
 import signal
 import subprocess
 import tempfile
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from common import ROOT, REPO, CLEAN, native, write_policy
 import concurrency
+
+READ_SLOTS = threading.BoundedSemaphore(2)
+
+
+def read_job(handler):
+    if not READ_SLOTS.acquire(False):
+        return handler.fail(429)
+    process = None
+    try:
+        handler.connection.settimeout(10)
+        lengths = handler.headers.get_all('Content-Length', [])
+        if handler.headers.get('Authorization') or handler.headers.get('X-Git-Ledger-Service') or handler.headers.get('Transfer-Encoding') or len(lengths) != 1 or not lengths[0].isdigit() or len(lengths[0]) > 8 or int(lengths[0]) > 16777216:
+            return handler.fail(400)
+        raw = handler.rfile.read(int(lengths[0]))
+        job = json.loads(raw)
+        if len(raw) != int(lengths[0]) or not isinstance(job, dict) or set(job) != {'repositoryId', 'operation', 'revision', 'path', 'limit', 'position'} or job['repositoryId'] != REPO:
+            return handler.fail(400)
+        repository = ROOT / 'repos' / (REPO + '.git')
+        env = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'HOME': str(repository)}
+        with tempfile.TemporaryFile(dir=ROOT) as output:
+            process = subprocess.Popen(['/usr/bin/prlimit', '--as=268435456', '--cpu=10', '--fsize=16777216', '--nofile=64', '--',
+                                        '/usr/bin/python3', '-I', '/opt/git-reader/reader.py', str(repository)],
+                                       cwd=repository, env=env, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.DEVNULL, start_new_session=True)
+            process.communicate(raw, timeout=10)
+            output.seek(0)
+            result = output.read(16777217)
+        if process.returncode or len(result) > 16777216:
+            return handler.fail(503)
+        handler.send_response(200)
+        handler.send_header('Content-Type', 'application/json')
+        handler.send_header('Content-Length', str(len(result)))
+        handler.end_headers()
+        handler.wfile.write(result)
+    except Exception:
+        handler.fail(503)
+    finally:
+        if process is not None and process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+        READ_SLOTS.release()
 
 
 def measure():
@@ -71,6 +112,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.connection.settimeout(5)
+        if self.path == '/read':
+            return read_job(self)
         if self.path != '/execute' or self.headers.get('Authorization') or self.headers.get('X-Git-Ledger-Service'):
             return self.fail(400)
         discovery = self.headers.get('X-Discovery') == '1'

@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Route;
 
 if (config('identity.enabled')) {
     Route::get('/v1/repositories', [RepositoryApiController::class, 'index'])->middleware('throttle:60,1,forge-repository-read');
+    Route::get('/v1/repositories/{repository}/files', [RepositoryApiController::class, 'files'])->middleware('throttle:60,1,forge-repository-read');
+    Route::get('/v1/repositories/{repository}/history', [RepositoryApiController::class, 'history'])->middleware('throttle:60,1,forge-repository-read');
     if (config('git_authority.enabled')) {
         if (config('git_broker.enabled')) {
             Route::post('/git/broker/admit', [GitBrokerController::class, 'admit'])->middleware('throttle:120,1,git-broker');

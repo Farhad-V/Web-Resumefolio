@@ -142,6 +142,11 @@ try {
     if (!$NativeMode) { Test-NativeConcurrency }
     $baseline = Get-Observation
     if ($baseline.hookExecuted -or $baseline.refs.Count -ne 1) { throw 'Unexpected synthetic native ref or hook outcome.' }
+    if ($NativeMode) {
+        $revision = ($baseline.refs[0] -split ' ')[0]
+        if ($revision -notmatch '^[a-f0-9]{40}$') { throw 'Read fixture requires an observed immutable revision.' }
+        & $AuthorityControl @{read_verify=$true;revision=$revision;certificate=$setup['certificate']}
+    }
     foreach ($case in @(@{active=$false},@{entitled=$false},@{read=$false},@{available=$false})) {
         $before = Get-Observation
         Set-Policy $case

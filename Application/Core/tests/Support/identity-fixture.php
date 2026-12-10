@@ -36,7 +36,7 @@ if ($action === 'setup') {
             $u = User::factory()->create(['email_normalized' => ($entitled ? 'allowed' : 'denied').'-'.$run.'@identity.test', 'password_hash' => Hash::make($password), 'projectforge_entitlement' => $entitled]);
             $users[] = ['id' => $u->getAuthIdentifier(), 'email' => $u->email_normalized];
         }
-        (new OAuthClient)->forceFill(['id' => '11111111-1111-4111-8111-111111111138', 'name' => 'I38 isolated fixture', 'secret' => null, 'provider' => 'users',
+        (new OAuthClient)->forceFill(['id' => $run, 'name' => 'I38 isolated fixture', 'secret' => null, 'provider' => 'users',
             'redirect_uris' => ['http://identity-forge:8000/identity/callback'], 'grant_types' => ['authorization_code'], 'revoked' => false])->save();
     });
     file_put_contents($path, json_encode(['users' => $users], JSON_THROW_ON_ERROR));
@@ -79,7 +79,7 @@ if ($action === 'cleanup') {
         $hashes = DB::table('identity_oauth_tokens')->whereIn('user_id', $uuids)->pluck('session_hash')->all();
         DB::table('identity_oauth_tokens')->whereIn('user_id', $uuids)->delete();
         DB::table('identity_oauth_codes')->whereIn('user_id', $uuids)->delete();
-        DB::table('identity_oauth_clients')->where('id', '11111111-1111-4111-8111-111111111138')->delete();
+        DB::table('identity_oauth_clients')->where('id', $run)->delete();
         DB::table('sessions')->whereIn('user_id', $uuids)->delete();
         DB::table('sessions')->where('user_agent', 'I38-fixture-'.$run)->delete();
         DB::table('session_revocations')->whereIn('session_hash', array_map('hex2bin', $hashes))->delete();
