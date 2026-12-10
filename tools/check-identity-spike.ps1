@@ -35,17 +35,23 @@ function Forge-Phase([string]$Phase, $Setup = $null) {
     $summary = ($result -join "`n") | ConvertFrom-Json
     Write-Output "Identity phase $Phase passed: $($summary.checks) checks."
 }
-function Invoke-CoreConsumer([string]$Certificate) {
+function Invoke-CoreConsumer([string]$Certificate, [string]$Revision) {
     $payload = @{
         run=$fixtureRun
         users=$consumerUsers
         certificate=$Certificate
+        revision=$Revision
     }
-    $result = $payload | ConvertTo-Json -Depth 8 -Compress |
-        & $DockerExecutable @composeArguments exec -T identity-core app-entrypoint php /app/tests/Support/forge-consumer-connected.php
-    if ($LASTEXITCODE -ne 0) { throw 'Real Core consumer verification failed.' }
-    $summary = ($result -join "`n") | ConvertFrom-Json
-    Write-Output "Core consumer connected passed: $($summary.checks) checks."
+    Forge-Phase 'consumer_ca_setup' @{run=$fixtureRun;certificate=$Certificate}
+    try {
+        $result = $payload | ConvertTo-Json -Depth 8 -Compress |
+            & $DockerExecutable @composeArguments exec -T identity-core app-entrypoint php /app/tests/Support/forge-consumer-connected.php
+        if ($LASTEXITCODE -ne 0) { throw 'Real Core consumer verification failed.' }
+        $summary = ($result -join "`n") | ConvertFrom-Json
+        Write-Output "Core consumer connected passed: $($summary.checks) checks."
+    } finally {
+        Forge-Phase 'consumer_ca_cleanup'
+    }
 }
 $created = $false
 $servers = $false
@@ -112,7 +118,7 @@ chmod('/tmp/native-broker-secret',0600);
         param($change)
         if ($change.ContainsKey('read_verify')) {
             Forge-Phase 'read_verify' @{run=$fixtureRun;revision=$change['revision'];certificate=$change['certificate']}
-            Invoke-CoreConsumer $change['certificate']
+            Invoke-CoreConsumer $change['certificate'] $change['revision']
         } elseif ($change.ContainsKey('native_uncertain')) {
             Forge-Phase 'native_uncertain' @{run=$fixtureRun;beforeBytes=$change['beforeBytes']}
         } elseif ($change.ContainsKey('native_receipt')) {

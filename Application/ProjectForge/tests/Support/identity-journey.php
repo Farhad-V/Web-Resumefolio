@@ -228,6 +228,20 @@ try {
         must(DB::table('git_credentials')->where('id', Uuid::fromString($negative['id'])->getBytes())->value('revoked_at') === null, 'Cross-user denial leaves credential live');
         must(call('GET', $forge.'/identity/git-credentials')->getStatusCode() === 405, 'No PAT list/reveal receiver');
         must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Browser logout before native PAT journey');
+    } elseif (in_array($phase, ['consumer_ca_setup', 'consumer_ca_cleanup'], true)) {
+        $caFile = '/tmp/i39-read-ca.pem';
+        must(config('repository_read.ca_file') === $caFile, 'Pinned consumer read CA');
+        if ($phase === 'consumer_ca_setup') {
+            $certificate = $input['certificate'] ?? '';
+            must(is_string($certificate) && strlen($certificate) <= 16384
+                && openssl_x509_read($certificate) !== false, 'Valid public fixture CA');
+            must(! file_exists($caFile) && ! is_link($caFile), 'No existing consumer read CA');
+            must(file_put_contents($caFile, $certificate) === strlen($certificate), 'Install consumer read CA');
+            chmod($caFile, 0644);
+        } else {
+            must(is_file($caFile) && ! is_link($caFile), 'Owned consumer read CA');
+            must(unlink($caFile), 'Remove consumer read CA');
+        }
     } elseif ($phase === 'read_verify') {
         $revision = $input['revision'] ?? '';
         $certificate = $input['certificate'] ?? '';

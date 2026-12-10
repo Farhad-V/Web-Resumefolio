@@ -113,10 +113,31 @@ try {
     $must(count($other['data']) === 1, 'Second actor receives own page');
     $must($other['data'][0]['id'] === '22222222-2222-4222-8222-222222222238', 'No cross-user repository disclosure');
 
+    $repository = '11111111-1111-4111-8111-111111111138';
+    $revision = $input['revision'] ?? '';
+    $must(is_string($revision) && preg_match('/\A[a-f0-9]{40}\z/', $revision) === 1, 'Observed immutable revision');
+    $root = $client->files($request, $repository, $revision);
+    $must($root['data']['kind'] === 'directory', 'Real directory metadata');
+    foreach ($root['data']['entries'] as $entry) {
+        $must($entry['text'] === null && $entry['contentState'] === 'metadata_only', 'Directory does not inline content');
+    }
+    $preview = $client->files($request, $repository, $revision, 'README.txt');
+    $must($preview['data']['entries'][0]['text'] === "I38 synthetic native Git fixture\nfast-forward\n", 'Exact real Git preview');
+    $first = $client->history($request, $repository, $revision, 1);
+    $must($first['data']['commits'][0]['id'] === $revision, 'History begins at requested revision');
+    $must(is_string($first['nextCursor']), 'Real history continuation');
+    $second = $client->history($request, $repository, $revision, 1, $first['nextCursor']);
+    $must($second['data']['commits'][0]['id'] !== $revision, 'Continuation does not repeat first commit');
+    $denied(fn () => $client->files($request, $repository, $revision, '../private'), 422);
+    $denied(fn () => $client->history($request, $repository, str_repeat('b', 40), 1, $first['nextCursor']), 422);
+    $denied(fn () => $client->files($requestFor($users[1]), $repository, $revision), 404);
+    $denied(fn () => $client->history($requestFor($users[1]), $repository, $revision, 1, $first['nextCursor']), 404);
+
     DB::table('session_revocations')->insert([
         'session_hash' => $revocation, 'expires_at' => now()->addHour(),
     ]);
     $denied(fn () => $client->repositories($request), 401);
+    $denied(fn () => $client->history($request, $repository, $revision, 1, $first['nextCursor']), 401);
     DB::table('session_revocations')->where('session_hash', $revocation)->delete();
 
     config(['forge_api.ca_file' => null]);
