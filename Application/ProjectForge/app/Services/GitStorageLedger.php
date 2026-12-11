@@ -49,26 +49,28 @@ class GitStorageLedger
         return $global;
     }
 
-    public function reserve(string $operation, string $repository, int $before, int $growth, string $measurement = 'logical'): array
+    public function reserve(string $operation, string $repository, int $before, int $growth, string $measurement = 'logical', string $purpose = 'receive'): array
     {
         abort_unless(Uuid::isValid($operation) && Uuid::isValid($repository) && $before >= 0
             && $before <= 512 * 1024 ** 2 && $growth > 0 && $growth <= 512 * 1024 ** 2
-            && in_array($measurement, ['logical', 'allocated'], true), 422);
+            && in_array($measurement, ['logical', 'allocated'], true)
+            && in_array($purpose, ['receive', 'provision'], true)
+            && ($purpose === 'receive' || ($measurement === 'allocated' && $before === 0 && $growth === 1048576)), 422);
         $id = Uuid::fromString($operation)->getBytes();
         $repo = Uuid::fromString($repository)->getBytes();
 
-        return DB::transaction(function () use ($id, $repo, $before, $growth, $measurement) {
+        return DB::transaction(function () use ($id, $repo, $before, $growth, $measurement, $purpose) {
             $global = $this->global();
             abort_if(DB::table('git_storage_accounts')->where('measurement_kind', '!=', $measurement)->exists(), 409, 'Inventory and reconcile the old measurement basis first.');
             $existing = DB::table('git_storage_operations')->where('id', $id)->lockForUpdate()->first();
             if ($existing) {
                 abort_unless(hash_equals($existing->repository_id, $repo) && (int) $existing->before_bytes === $before
-                    && (int) $existing->reserved_bytes === $growth, 409, 'Operation inputs changed.');
+                    && (int) $existing->reserved_bytes === $growth && $existing->purpose === $purpose, 409, 'Operation inputs changed.');
 
                 return $this->projection($existing, false);
             }
             $metadata = DB::table('repositories')->where('id', $repo)->lockForUpdate()->first();
-            abort_unless($metadata && $metadata->state === 'active', 403);
+            abort_unless($metadata && $metadata->state === ($purpose === 'provision' ? 'provisioning' : 'active'), 403);
             abort_if(DB::table('git_storage_operations')->where('repository_id', $repo)->whereIn('state', ['reserved', 'uncertain'])->exists(), 429, 'Repository receive is already reserved.');
             abort_if(DB::table('git_storage_operations')->whereIn('state', ['reserved', 'uncertain'])->count() >= config('git_storage.receive_slots'), 429, 'Native receive slots are occupied.');
             $account = DB::table('git_storage_accounts')->where('repository_id', $repo)->lockForUpdate()->first();
@@ -82,7 +84,7 @@ class GitStorageLedger
             DB::table('git_storage_accounts')->where('repository_id', $repo)->update(['reserved_bytes' => $growth]);
             DB::table('git_storage_global')->where('id', 1)->update(['used_bytes' => $global->used_bytes + $newUsed, 'reserved_bytes' => $global->reserved_bytes + $growth]);
             DB::table('git_storage_operations')->insert(['id' => $id, 'repository_id' => $repo, 'before_bytes' => $before,
-                'reserved_bytes' => $growth, 'state' => 'reserved', 'version' => 1, 'created_at' => now(), 'updated_at' => now()]);
+                'reserved_bytes' => $growth, 'purpose' => $purpose, 'state' => 'reserved', 'version' => 1, 'created_at' => now(), 'updated_at' => now()]);
 
             return $this->projection(DB::table('git_storage_operations')->where('id', $id)->sole(), true);
         });

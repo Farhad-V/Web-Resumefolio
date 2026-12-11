@@ -31,6 +31,8 @@ jobs:
         run: python3 -m unittest discover -s docker/host-storage/tests -p 'test_*.py'
       - name: Verify immutable native read contracts
         run: python3 -m unittest discover -s docker/git-reader/tests -p 'test_*.py'
+      - name: Verify native repository initializer
+        run: python3 -m unittest discover -s docker/git-provisioner/tests -p 'test_*.py'
       - name: Verify database initializer source safety
         run: bash ./tools/check-db-initializer.sh
       - name: Prepare isolated synthetic configuration

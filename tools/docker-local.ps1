@@ -93,6 +93,7 @@ switch ($Action) {
         Test-LocalRetry
         & (Join-Path $PSScriptRoot 'check-identity-spike.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName
         & (Join-Path $PSScriptRoot 'check-git-spike.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName
+        & (Join-Path $PSScriptRoot 'check-provision-protocol.ps1') -DockerExecutable $dockerExecutable -ProjectName $ProjectName
         Write-Output 'Both isolated test suites, local HTTP entries, capture inboxes and SMTP retry checks passed.'
     }
     'Down' { Invoke-Compose down; Write-Output 'Local containers stopped; named data volumes retained.' }

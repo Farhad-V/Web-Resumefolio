@@ -8,3 +8,4 @@ compose.git-spike.yaml text eol=lf
 compose.git-authority-spike.yaml text eol=lf
 docker/host-storage/** text eol=lf
 docker/git-reader/** text eol=lf
+docker/git-provisioner/** text eol=lf
