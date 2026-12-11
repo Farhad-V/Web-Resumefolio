@@ -3,9 +3,9 @@
 namespace App\ProjectForge;
 
 use App\Auth\SessionContext;
+use App\Identity\ActorKeys;
 use App\Identity\Authority;
 use App\Models\User;
-use Firebase\JWT\JWT;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +40,7 @@ class RepositoryClient
             $now = now()->timestamp;
             $expires = min($now + 300, $context->startedAt + 43200, $context->lastSeenAt + 7200);
 
-            return JWT::encode([
+            return app(ActorKeys::class)->sign([
                 'iss' => config('identity.issuer'),
                 'aud' => 'projectforge-api',
                 'sub' => $user->getAuthIdentifier(),
@@ -49,7 +49,7 @@ class RepositoryClient
                 'scope' => ['repository:read'],
                 'generation' => (int) $user->session_generation,
                 'session' => hash('sha256', $context->sessionId),
-            ], config('identity.private_key'), 'RS256');
+            ]);
         });
     }
 
@@ -90,7 +90,7 @@ class RepositoryClient
             && $this->origin($origin) && ($this->origin($issuer) || (app()->environment('testing') && $issuer === 'http://identity-core:8000'))
             && strtolower(rtrim(parse_url($origin, PHP_URL_HOST), '.'))
                 !== strtolower(rtrim(parse_url($issuer, PHP_URL_HOST), '.'))
-            && is_string(config('identity.private_key')) && config('identity.private_key') !== ''
+            && is_string(config('actor_keys.private_key')) && config('actor_keys.private_key') !== ''
             && ($ca === null || (is_string($ca) && is_file($ca))), 503);
 
         // Sign outside the transport catch so local denials retain their status.

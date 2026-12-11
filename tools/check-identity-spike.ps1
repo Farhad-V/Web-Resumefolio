@@ -65,7 +65,7 @@ try {
     # One checkout/project owns this serialized fixture. Remove only its two
     # synthetic app servers, never the ordinary apps/databases or volumes.
     # Configuration needs secret files to exist before Compose parses it.
-    foreach ($name in @('identity_private','identity_public','identity_status','git_ledger','native_broker')) {
+    foreach ($name in @('identity_private','identity_public','identity_status','git_ledger','native_broker','actor_private','actor_manifest')) {
         $path = Join-Path $privateRoot $name
         if (!(Test-Path -LiteralPath $path)) { [IO.File]::WriteAllText($path,'fixture-not-initialized',[Text.UTF8Encoding]::new($false)) }
     }
@@ -83,12 +83,17 @@ file_put_contents('/tmp/git-ledger-secret',bin2hex(random_bytes(32)));
 chmod('/tmp/git-ledger-secret',0600);
 file_put_contents('/tmp/native-broker-secret',bin2hex(random_bytes(32)));
 chmod('/tmp/native-broker-secret',0600);
+$actor=openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]);
+openssl_pkey_export($actor,$actorPrivate);
+file_put_contents('/tmp/identity-actor-private.pem',$actorPrivate);
+file_put_contents('/tmp/identity-actor-manifest.json',json_encode(['keys'=>[['kid'=>'fixture-actor-a','pem'=>openssl_pkey_get_details($actor)['key'],'retiredAt'=>null]]],JSON_THROW_ON_ERROR));
+chmod('/tmp/identity-actor-private.pem',0600);
 '@
     $generate | & $DockerExecutable @composeArguments exec -T core app-entrypoint php /dev/stdin
     if ($LASTEXITCODE -ne 0) { throw 'Synthetic identity key generation failed.' }
     $coreId = (& $DockerExecutable @composeArguments ps -q core).Trim()
     if (!$coreId) { throw 'Ordinary Core container is unavailable.' }
-    foreach ($pair in @(@('identity-spike-private.pem','identity_private'),@('identity-spike-public.pem','identity_public'),@('identity-spike-status','identity_status'),@('git-ledger-secret','git_ledger'),@('native-broker-secret','native_broker'))) {
+    foreach ($pair in @(@('identity-spike-private.pem','identity_private'),@('identity-spike-public.pem','identity_public'),@('identity-spike-status','identity_status'),@('git-ledger-secret','git_ledger'),@('native-broker-secret','native_broker'),@('identity-actor-private.pem','actor_private'),@('identity-actor-manifest.json','actor_manifest'))) {
         & $DockerExecutable cp "${coreId}:/tmp/$($pair[0])" (Join-Path $privateRoot $pair[1])
         if ($LASTEXITCODE -ne 0) { throw 'Synthetic key mount preparation failed.' }
         if (!$IsWindows) {
@@ -105,6 +110,47 @@ chmod('/tmp/native-broker-secret',0600);
     Invoke-IdentityCompose up -d --wait identity-core identity-forge | Out-Null
     $servers = $true
     Forge-Phase 'allowed' $setup
+    # Rotate only this run's synthetic actor key; OAuth material is unchanged.
+    Forge-Phase 'jwks_before'
+    $actorPrivatePath = Join-Path $privateRoot 'actor_private'
+    $actorManifestPath = Join-Path $privateRoot 'actor_manifest'
+    $originalPrivate = [IO.File]::ReadAllText($actorPrivatePath)
+    $originalManifest = [IO.File]::ReadAllText($actorManifestPath)
+    $previousActorKid = $env:IDENTITY_FIXTURE_ACTOR_KID
+    $makeActor = @(
+        '<?php',
+        '$key=openssl_pkey_new(["private_key_bits"=>2048,"private_key_type"=>OPENSSL_KEYTYPE_RSA]);',
+        'if ($key === false || !openssl_pkey_export($key,$private)) { exit(2); }',
+        'echo json_encode(["private"=>$private,"public"=>openssl_pkey_get_details($key)["key"]],JSON_THROW_ON_ERROR);'
+    ) -join "`n"
+    $material = $makeActor | & $DockerExecutable @composeArguments exec -T core app-entrypoint php /dev/stdin
+    if ($LASTEXITCODE -ne 0) { throw 'Synthetic rotation key generation failed.' }
+    $material = ($material -join "`n") | ConvertFrom-Json
+    try {
+        $retiredAt = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        $oldKey = ($originalManifest | ConvertFrom-Json).keys[0]
+        $overlap = @{keys=@(
+            @{kid='fixture-actor-a';pem=$oldKey.pem;retiredAt=$retiredAt},
+            @{kid='fixture-actor-b';pem=$material.public;retiredAt=$null}
+        )}
+        [IO.File]::WriteAllText($actorPrivatePath,$material.private,[Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText($actorManifestPath,($overlap | ConvertTo-Json -Depth 6 -Compress),[Text.UTF8Encoding]::new($false))
+        $env:IDENTITY_FIXTURE_ACTOR_KID = 'fixture-actor-b'
+        Invoke-IdentityCompose up -d --wait --force-recreate identity-core | Out-Null
+        Forge-Phase 'jwks_overlap'
+        # Advance only the synthetic manifest retirement timestamp, never host time.
+        $overlap.keys[0].retiredAt = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 301
+        [IO.File]::WriteAllText($actorManifestPath,($overlap | ConvertTo-Json -Depth 6 -Compress),[Text.UTF8Encoding]::new($false))
+        Invoke-IdentityCompose up -d --wait --force-recreate identity-core | Out-Null
+        Forge-Phase 'jwks_retired'
+    } finally {
+        [IO.File]::WriteAllText($actorPrivatePath,$originalPrivate,[Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText($actorManifestPath,$originalManifest,[Text.UTF8Encoding]::new($false))
+        $env:IDENTITY_FIXTURE_ACTOR_KID = $previousActorKid
+        $material = $null
+        $originalPrivate = $null
+        Invoke-IdentityCompose up -d --wait --force-recreate identity-core | Out-Null
+    }
     # These are independent suites with a run-specific cache prefix. Reset only
     # their own limiter records at suite boundaries, never global cache/policy.
     Core-Fixture 'reset_limits' | Out-Null
@@ -224,7 +270,7 @@ chmod('/tmp/native-broker-secret',0600);
     }
     Invoke-IdentityCompose rm --stop --force identity-core identity-forge | Out-Null
     if ($ownedSecrets) {
-        foreach ($name in @('identity_private','identity_public','identity_status','git_ledger','native_broker')) {
+        foreach ($name in @('identity_private','identity_public','identity_status','git_ledger','native_broker','actor_private','actor_manifest')) {
             $path = Join-Path $privateRoot $name
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
         }

@@ -26,12 +26,18 @@ services:
       IDENTITY_PRIVATE_KEY_FILE: /run/secrets/identity_private
       IDENTITY_PUBLIC_KEY_FILE: /run/secrets/identity_public
       IDENTITY_STATUS_SECRET_FILE: /run/secrets/identity_status
+      IDENTITY_JWKS_URL: http://identity-core:8000/.well-known/jwks.json
+      IDENTITY_ACTOR_KEY_ID: ${IDENTITY_FIXTURE_ACTOR_KID:-fixture-actor-a}
+      IDENTITY_ACTOR_PRIVATE_KEY_FILE: /run/secrets/actor_private
+      IDENTITY_ACTOR_PUBLIC_MANIFEST_FILE: /run/secrets/actor_manifest
     secrets:
       - {source: core_test_key, target: test_key}
       - {source: core_test_password, target: test_password}
       - {source: core_test_key, target: app_key}
       - {source: core_test_password, target: db_password}
       - {source: identity_private, target: identity_private}
+      - {source: actor_private, target: actor_private}
+      - {source: actor_manifest, target: actor_manifest}
       - {source: identity_public, target: identity_public}
       - {source: identity_status, target: identity_status}
     networks: [core, identity-spike]
@@ -60,6 +66,8 @@ services:
       REPOSITORY_READ_CA_FILE: /tmp/i39-read-ca.pem
       GIT_BROKER_SIGNING_KEY_FILE: /run/secrets/native_broker
       IDENTITY_PRIVATE_KEY_FILE: ""
+      IDENTITY_ACTOR_PRIVATE_KEY_FILE: ""
+      IDENTITY_ACTOR_PUBLIC_MANIFEST_FILE: ""
     secrets:
       - {source: forge_test_key, target: test_key}
       - {source: forge_test_password, target: test_password}
@@ -86,3 +94,8 @@ secrets:
     file: "${IDENTITY_FIXTURE_SECRET_ROOT}/git_ledger"
   native_broker:
     file: "${IDENTITY_FIXTURE_SECRET_ROOT}/native_broker"
+
+  actor_private:
+    file: "${IDENTITY_FIXTURE_SECRET_ROOT}/actor_private"
+  actor_manifest:
+    file: "${IDENTITY_FIXTURE_SECRET_ROOT}/actor_manifest"
