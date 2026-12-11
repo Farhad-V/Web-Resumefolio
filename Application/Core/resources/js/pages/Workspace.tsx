@@ -21,11 +21,11 @@ export default function Workspace({ profileSummary }: { profileSummary: ProfileS
             </section>
             <section className="workspace-sections" aria-labelledby="preparation-heading">
                 <h2 id="preparation-heading">Your preparation space</h2>
-                <p className="workspace-supporting">Prepare private resume drafts, text files and images. Application tools will follow.</p>
+                <p className="workspace-supporting">Prepare your professional materials and track your applications.</p>
                 <ul>
                     <li><Link href="/workspace/resumes"><span><strong>Resumes</strong><span>Tailored English and German drafts</span></span><span className="workspace-availability">Open drafts <span aria-hidden="true">→</span></span></Link></li>
-                    <li><Link href="/workspace/media"><span><strong>My Files</strong><span>Private text and image library; more media types will follow</span></span><span className="workspace-availability">Open library <span aria-hidden="true">→</span></span></Link></li>
-                    <li><Link href="/workspace/applications"><span><strong>Applications</strong><span>Manually recorded application activity</span></span><span className="workspace-availability">Not available yet <span aria-hidden="true">→</span></span></Link></li>
+                    <li><Link href="/workspace/media"><span><strong>My Files</strong><span>Your private files and media</span></span><span className="workspace-availability">Open library <span aria-hidden="true">→</span></span></Link></li>
+                    <li><Link href="/workspace/applications"><span><strong>Applications</strong><span>Manually recorded application activity</span></span><span className="workspace-availability">Open applications <span aria-hidden="true">→</span></span></Link></li>
                 </ul>
             </section>
             <div className="workspace-footer"><p>English interface. Professional content will keep its own selected language.</p><Link href="/account">Review account & security</Link></div>
