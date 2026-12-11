@@ -1,0 +1,18 @@
+{
+  "enabled": false,
+  "keyFile": "/etc/projectforge/provision.key",
+  "provisionJournal": "/srv/projectforge-git/.provision-journal",
+  "initializerSha256": "REQUIRES_REVIEWED_INITIALIZER_SHA256",
+  "broker": {
+    "enabled": false,
+    "mount": "/srv/projectforge-git",
+    "journal": "/srv/projectforge-git/.broker-journal",
+    "hooksPath": "/usr/local/libexec/projectforge-quota-hooks",
+    "fenceSha256": "REQUIRES_REVIEWED_FENCE_SHA256",
+    "gateSha256": "REQUIRES_REVIEWED_GATE_SHA256",
+    "workerSha256": "REQUIRES_REVIEWED_RECEIVE_WORKER_SHA256",
+    "hookSha256": "REQUIRES_REVIEWED_HOOK_SHA256",
+    "hookProgramSha256": "REQUIRES_REVIEWED_REF_POLICY_SHA256",
+    "stores": {}
+  }
+}
