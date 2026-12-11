@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia;
 use Ramsey\Uuid\Uuid;
 use Tests\TestCase;
 
@@ -152,5 +153,22 @@ class RepositoryCreateEntryTest extends TestCase
         DB::table('identity_sessions')->where('actor_id', $actor->id)->update(['expires_at' => now()->subSecond()]);
         $this->create(['displayName' => 'Demo'])->assertUnauthorized();
         $this->assertSame(0, DB::table('repositories')->where('owner_id', $actor->id)->count());
+    }
+
+    public function test_workspace_pending_requests_are_owner_scoped_and_follow_the_creation_gate(): void
+    {
+        $this->enable();
+        $this->actor();
+        $hidden = $this->create(['displayName' => 'Other owner private request'])->assertStatus(202)->json('data.id');
+        [$owner] = $this->actor();
+        $visible = $this->create(['displayName' => 'My pending request'])->assertStatus(202)->json('data.id');
+        $this->get('/workspace')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('canCreateRepository', true)->has('pendingRepositories', 1)
+            ->where('pendingRepositories.0', ['id' => $visible, 'displayName' => 'My pending request', 'state' => 'provisioning']));
+        DB::table('repository_grants')->where('repository_id', Uuid::fromString($visible)->getBytes())->delete();
+        $this->get('/workspace')->assertInertia(fn (AssertableInertia $page) => $page->has('pendingRepositories', 0));
+        config(['repository_provisioning.enabled' => false]);
+        $this->get('/workspace')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('canCreateRepository', false)->has('pendingRepositories', 0));
     }
 }

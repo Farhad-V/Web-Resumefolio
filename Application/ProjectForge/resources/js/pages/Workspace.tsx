@@ -1,15 +1,19 @@
 import { Head, Link } from '@inertiajs/react';
 import ForgeShell from '../components/ForgeShell';
+import RepositoryCreation from '../components/RepositoryCreation';
+import type { PendingRepository } from '../lib/repositoryCreate';
 
 type Repository = { id: string; displayName: string; role: 'reader' | 'writer' | 'owner' };
 type Props = {
     appName: string;
     coreUrl: string;
     filters: { q: string };
+    canCreateRepository?: boolean;
+    pendingRepositories?: PendingRepository[];
     repositories: { data: Repository[]; total: number; currentPage: number; lastPage: number; previousUrl: string | null; nextUrl: string | null };
 };
 
-export default function Workspace({ appName, coreUrl, filters, repositories }: Props) {
+export default function Workspace({ appName, coreUrl, filters, repositories, canCreateRepository = false, pendingRepositories = [] }: Props) {
     const emptyPage = repositories.total > 0 && repositories.data.length === 0;
     return (
         <ForgeShell appName={appName} coreUrl={coreUrl} signedIn>
@@ -18,6 +22,7 @@ export default function Workspace({ appName, coreUrl, filters, repositories }: P
             <div className="forge-page-heading"><h1>Repositories</h1><p>Active repositories you currently have permission to access.</p></div>
             <div className="forge-workspace-grid">
                 <section aria-label="Permitted repositories">
+                    {canCreateRepository && <RepositoryCreation pendingRepositories={pendingRepositories} />}
                     <form action="/workspace" method="get" className="forge-filter">
                         <div><label htmlFor="repository-filter">Filter repositories</label><input id="repository-filter" name="q" type="search" maxLength={200} defaultValue={filters.q} key={filters.q} /></div>
                         <button className="forge-primary" type="submit">Filter</button>

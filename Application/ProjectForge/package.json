@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "types:check": "tsc --noEmit"
+        "types:check": "tsc --noEmit",
+        "test:repositories": "node --test resources/js/lib/repositoryCreate.test.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

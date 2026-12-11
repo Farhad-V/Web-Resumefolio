@@ -131,7 +131,15 @@ class IdentityController extends Controller
                 }
                 $page = $query->orderBy('r.id')->paginate(25, ['r.id', 'r.display_name', 'g.role'])->appends(['q' => $filter]);
 
-                return $this->workspacePage($request, 'Workspace', ['coreUrl' => config('identity.issuer'), 'filters' => ['q' => $filter],
+                $canCreate = (bool) config('repository_provisioning.enabled');
+                $pending = $canCreate ? DB::table('repositories as r')->join('repository_grants as g', 'g.repository_id', '=', 'r.id')
+                    ->where('r.owner_id', $actor->id)->where('g.user_id', $actor->id)->where('g.role', 'owner')
+                    ->where('r.state', 'provisioning')->orderByDesc('r.created_at')->orderByDesc('r.id')->limit(32)
+                    ->get(['r.id', 'r.display_name', 'r.state'])->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id),
+                        'displayName' => $row->display_name, 'state' => $row->state])->all() : [];
+
+                return $this->workspacePage($request, 'Workspace', ['coreUrl' => config('identity.issuer'),
+                    'canCreateRepository' => $canCreate, 'pendingRepositories' => $pending, 'filters' => ['q' => $filter],
                     'repositories' => ['data' => $page->getCollection()->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id), 'displayName' => $row->display_name, 'role' => $row->role])->all(),
                         'total' => $page->total(), 'currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(),
                         'previousUrl' => $page->previousPageUrl(), 'nextUrl' => $page->nextPageUrl()]]);
