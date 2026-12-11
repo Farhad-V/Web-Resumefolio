@@ -44,18 +44,18 @@ if ($action === 'setup') {
     $now = time();
     $base = ['iss' => 'http://identity-core:8000', 'aud' => 'projectforge-api', 'sub' => $users[0]['id'], 'iat' => $now, 'nbf' => $now, 'exp' => $now + 300,
         'jti' => (string) Uuid::uuid7(), 'scope' => ['identity:inspect'], 'generation' => 1, 'session' => str_repeat('0', 64)];
-    $private = file_get_contents('/tmp/identity-spike-private.pem');
+    $private = file_get_contents('/tmp/identity-actor-private.pem');
     $variants = [];
     foreach (['issuer' => ['iss' => 'https://wrong.invalid'], 'audience' => ['aud' => 'another-api'], 'expired' => ['iat' => $now - 400, 'nbf' => $now - 400, 'exp' => $now - 1],
         'long_lifetime' => ['exp' => $now + 301], 'scope' => ['scope' => ['repository:write']], 'future' => ['iat' => $now + 30, 'nbf' => $now + 30, 'exp' => $now + 300]] as $name => $overrides) {
-        $variants[$name] = JWT::encode([...$base, ...$overrides], $private, 'RS256');
+        $variants[$name] = JWT::encode([...$base, ...$overrides], $private, 'RS256', 'fixture-actor-a');
     }
     $missing = $base;
     unset($missing['exp']);
-    $variants['missing_exp'] = JWT::encode($missing, $private, 'RS256');
+    $variants['missing_exp'] = JWT::encode($missing, $private, 'RS256', 'fixture-actor-a');
     $missing = $base;
     unset($missing['scope']);
-    $variants['missing_scope'] = JWT::encode($missing, $private, 'RS256');
+    $variants['missing_scope'] = JWT::encode($missing, $private, 'RS256', 'fixture-actor-a');
     $variants['algorithm'] = JWT::encode($base, file_get_contents('/tmp/identity-spike-public.pem'), 'HS256');
     echo json_encode(['run' => $run, 'users' => $users, 'password' => $password, 'variants' => $variants], JSON_THROW_ON_ERROR);
     exit;
@@ -88,7 +88,7 @@ if ($action === 'cleanup') {
         DB::table('users')->whereIn('id', $ids)->delete();
     });
     unlink($path);
-    foreach (['/tmp/identity-spike-private.pem', '/tmp/identity-spike-public.pem', '/tmp/identity-spike-status'] as $keyFile) {
+    foreach (['/tmp/identity-spike-private.pem', '/tmp/identity-spike-public.pem', '/tmp/identity-spike-status', '/tmp/identity-actor-private.pem', '/tmp/identity-actor-manifest.json'] as $keyFile) {
         if (file_exists($keyFile)) {
             unlink($keyFile);
         }

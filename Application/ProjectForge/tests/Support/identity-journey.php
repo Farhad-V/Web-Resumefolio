@@ -121,7 +121,9 @@ function admitted(): void
     must(call('GET', $forge.'/api/v1/repositories', ['headers' => ['Authorization' => 'Bearer '.config('identity.status_secret')]])->getStatusCode() === 401, 'Status service credential grants no repository read');
 }
 try {
-    if ($phase === 'allowed') {
+    if (in_array($phase, ['jwks_before', 'jwks_overlap', 'jwks_retired'], true)) {
+        require __DIR__.'/jwks-connected.php';
+    } elseif ($phase === 'allowed') {
         call('GET', $core.'/login');
         must($http->post($core.'/login', ['headers' => ['Accept' => 'application/json'], 'form_params' => ['email' => $context['users'][0]['email'], 'password' => $context['password']]])->getStatusCode() === 419, 'Real HTTP CSRF is enforced');
         login();

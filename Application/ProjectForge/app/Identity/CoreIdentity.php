@@ -15,6 +15,12 @@ use Throwable;
 
 class CoreIdentity
 {
+    private function staticTestKey(): bool
+    {
+        return app()->environment('testing') && config('identity.allow_static_test_key') === true
+            && config('identity.jwks_url') === '';
+    }
+
     public function settings(): void
     {
         abort_unless(extension_loaded('curl'), 503);
@@ -24,7 +30,8 @@ class CoreIdentity
             $fixture = app()->environment('testing') && in_array(parse_url($url, PHP_URL_HOST), ['identity-core', 'identity-forge'], true);
             abort_unless($valid && (parse_url($url, PHP_URL_SCHEME) === 'https' || $fixture), 503);
         }
-        abort_unless(Uuid::isValid(config('identity.client_id')) && strlen(config('identity.status_secret')) >= 32 && config('identity.public_key') !== '', 503);
+        abort_unless(Uuid::isValid(config('identity.client_id')) && strlen(config('identity.status_secret')) >= 32 && ($this->staticTestKey() ? config('identity.public_key') !== ''
+                : config('identity.jwks_url') === rtrim(config('identity.issuer'), '/').'/.well-known/jwks.json'), 503);
     }
 
     public function client(): Client
@@ -89,10 +96,14 @@ class CoreIdentity
     {
         $this->settings();
         abort_unless(strlen($token) <= 8192, 401);
-        try {
-            $c = JWT::decode($token, new Key(config('identity.public_key'), 'RS256'));
-        } catch (Throwable) {
-            abort(401, 'Invalid actor identity.');
+        if ($this->staticTestKey()) {
+            try {
+                $c = JWT::decode($token, new Key(config('identity.public_key'), 'RS256'));
+            } catch (Throwable) {
+                abort(401, 'Invalid actor identity.');
+            }
+        } else {
+            $c = app(ActorJwks::class)->decode($token);
         }
         abort_unless(($c->iss ?? null) === config('identity.issuer') && ($c->aud ?? null) === 'projectforge-api'
             && is_string($c->sub ?? null) && Uuid::isValid($c->sub) && (string) Uuid::fromString($c->sub) === $c->sub

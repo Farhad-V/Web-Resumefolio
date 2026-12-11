@@ -34,6 +34,9 @@ class ForgeRepositoryClientTest extends TestCase
         $this->publicKey = openssl_pkey_get_details($key)['key'];
         config([
             'identity.enabled' => true, 'identity.issuer' => 'https://core.example.test/',
+            'actor_keys.kid' => 'consumer-fixture',
+            'actor_keys.public_manifest' => json_encode(['keys' => [['kid' => 'consumer-fixture', 'pem' => $this->publicKey, 'retiredAt' => null]]], JSON_THROW_ON_ERROR),
+            'actor_keys.private_key' => $private,
             'identity.private_key' => $private,
             'forge_api.enabled' => true, 'forge_api.origin' => 'https://forge.example.test',
             'forge_api.ca_file' => null,

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Identity\ActorKeys;
 use App\Identity\Authority;
 use App\Identity\OAuthToken;
 use App\Models\User;
 use App\Support\DomainUuid;
-use Firebase\JWT\JWT;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
 use Illuminate\Http\Request;
@@ -125,9 +125,9 @@ class IdentityController extends Controller
             [$user,$token] = $this->credential($request);
             abort_unless($user->projectforge_entitlement && Authority::current($user, (int) $token->generation, $token->session_hash), 403);
             $now = time();
-            $jwt = JWT::encode(['iss' => config('identity.issuer'), 'aud' => 'projectforge-api', 'sub' => $user->getAuthIdentifier(),
+            $jwt = app(ActorKeys::class)->sign(['iss' => config('identity.issuer'), 'aud' => 'projectforge-api', 'sub' => $user->getAuthIdentifier(),
                 'iat' => $now, 'nbf' => $now, 'exp' => min($now + 300, $token->expires_at->timestamp), 'jti' => (string) Uuid::uuid7(),
-                'scope' => [$scope], 'generation' => (int) $token->generation, 'session' => $token->session_hash], config('identity.private_key'), 'RS256');
+                'scope' => [$scope], 'generation' => (int) $token->generation, 'session' => $token->session_hash]);
 
             return response()->json(['token' => $jwt, 'tokenType' => 'Bearer'])->header('Cache-Control', 'no-store');
         });

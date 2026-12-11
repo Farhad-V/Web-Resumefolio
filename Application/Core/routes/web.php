@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountAdministrationController;
 use App\Http\Controllers\AccountInvitationController;
 use App\Http\Controllers\ActivateAccountController;
+use App\Http\Controllers\ActorJwksController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ConfirmPasswordController;
 use App\Http\Controllers\EndSessionController;
@@ -38,6 +39,7 @@ use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 Route::get('/', fn () => Inertia::render('Welcome', ['appName' => config('app.name')]))->name('home');
 
 if (config('identity.enabled')) {
+    Route::get('/.well-known/jwks.json', [ActorJwksController::class, 'show'])->middleware('throttle:120,1,actor-jwks');
     Route::get('/identity/authorize', [IdentityController::class, 'authorize'])
         ->middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class, 'throttle:20,1,core-authorize']);
 }
