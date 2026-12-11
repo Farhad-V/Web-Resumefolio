@@ -19,7 +19,13 @@ if ($NativeMode) {
 }
 function Invoke-GitCompose {
     & $DockerExecutable @compose @args
-    if ($LASTEXITCODE -ne 0) { throw 'Synthetic Git fixture operation failed.' }
+    $fixtureExit = $LASTEXITCODE
+    if ($fixtureExit -ne 0) {
+        # Capture only the synthetic canary initializer before finally removes it.
+        # Its diagnostics contain no application credentials or transport payload.
+        & $DockerExecutable @compose logs --no-color --tail 40 isolation-seed | Out-Host
+        throw "Synthetic Git fixture operation failed (exit $fixtureExit)."
+    }
 }
 function Set-Policy($Change) {
     if ($AuthoritySetup) { & $AuthorityControl $Change; return }

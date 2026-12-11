@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__.'/../routes/web.php', api: __DIR__.'/../routes/api.php', commands: __DIR__.'/../routes/console.php', health: '/up')
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trimStrings(except: [fn (Request $request) => $request->is('api/v1/*')]);
-        $middleware->convertEmptyStringsToNull(except: [fn (Request $request) => $request->is('api/v1/*')]);
+        $middleware->trimStrings(except: [fn (Request $request) => $request->is('api/v1/*', 'workspace/repositories', 'workspace/repositories/*')]);
+        $middleware->convertEmptyStringsToNull(except: [fn (Request $request) => $request->is('api/v1/*', 'workspace/repositories', 'workspace/repositories/*')]);
         $middleware->prepend(GuardNativeGit::class);
         $middleware->web(append: [HandleInertiaRequests::class]);
     })
@@ -21,11 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->report(function (Throwable $e) {
             // Versioned API rendering emits bounded diagnostic metadata below.
             // Do not also log raw database queries or exception payloads.
-            return request()->is('api/v1/*') ? false : null;
+            return request()->is('api/v1/*', 'workspace/repositories', 'workspace/repositories/*') ? false : null;
         });
         $exceptions->dontFlash(['code', 'state', 'code_verifier', 'token', 'access_token', 'payload', 'signature', 'nonce']);
         $exceptions->render(function (Throwable $e, Request $request) {
-            if ($request->is('api/v1/*')) {
+            if ($request->is('api/v1/*', 'workspace/repositories', 'workspace/repositories/*')) {
                 return ApiProblem::response($e);
             }
             if ($request->is('identity/*', 'api/identity', 'api/git/authorize', 'api/git/storage', 'api/git/broker/*')) {

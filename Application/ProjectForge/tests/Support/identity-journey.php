@@ -121,7 +121,9 @@ function admitted(): void
     must(call('GET', $forge.'/api/v1/repositories', ['headers' => ['Authorization' => 'Bearer '.config('identity.status_secret')]])->getStatusCode() === 401, 'Status service credential grants no repository read');
 }
 try {
-    if (in_array($phase, ['jwks_before', 'jwks_overlap', 'jwks_retired'], true)) {
+    if ($phase === 'repository_create') {
+        require __DIR__.'/repository-create-connected.php';
+    } elseif (in_array($phase, ['jwks_before', 'jwks_overlap', 'jwks_retired'], true)) {
         require __DIR__.'/jwks-connected.php';
     } elseif ($phase === 'allowed') {
         call('GET', $core.'/login');
@@ -441,6 +443,8 @@ try {
             DB::table('git_storage_operations')->whereIn('repository_id', $repos)->delete();
             DB::table('git_storage_accounts')->whereIn('repository_id', $repos)->delete();
             DB::table('git_native_stores')->whereIn('repository_id', $repos)->delete();
+            must(! DB::table('repository_provision_tickets')->whereIn('repository_id', $repos)->exists(), 'Retain attributed native provisioning tickets for reconciliation');
+            DB::table('repository_provision_requests')->whereIn('repository_id', $repos)->delete();
         });
         DB::table('git_credentials')->whereIn('user_id', $ids)->delete();
         DB::table('repository_grants')->whereIn('repository_id', $repos)->delete();

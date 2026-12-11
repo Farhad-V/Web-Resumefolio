@@ -110,6 +110,7 @@ chmod('/tmp/identity-actor-private.pem',0600);
     Invoke-IdentityCompose up -d --wait identity-core identity-forge | Out-Null
     $servers = $true
     Forge-Phase 'allowed' $setup
+    Forge-Phase 'repository_create'
     # Rotate only this run's synthetic actor key; OAuth material is unchanged.
     Forge-Phase 'jwks_before'
     $actorPrivatePath = Join-Path $privateRoot 'actor_private'
