@@ -59,6 +59,7 @@ services:
       SESSION_COOKIE: identity_forge_test
       CACHE_PREFIX: identity_forge_${IDENTITY_FIXTURE_RUN}_
       GIT_AUTHORITY_ENABLED: "true"
+      REPOSITORY_PROVISIONING_ENABLED: "true"
       GIT_LEDGER_SECRET_FILE: /run/secrets/git_ledger
       GIT_BROKER_ENABLED: "true"
       REPOSITORY_READ_ENABLED: "true"
