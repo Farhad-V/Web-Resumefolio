@@ -59,7 +59,7 @@ body[data-layout=glass] .glass-object-scene{display:block;position:fixed;inset:0
 .glass-object-scene .orb-coral{width:250px;height:250px;left:8%;top:510px;background:radial-gradient(circle at 73% 25%,#ffd383 0,#ff794d 38%,#ff267a 74%,#de1c96 100%);animation-delay:-8s}
 .glass-object-scene .orb-small{width:110px;height:110px;left:36%;top:210px;background:radial-gradient(circle at 28% 22%,#ffa18d,#fb465b 46%,#ce2587);animation-delay:-13s}
 .glass-object-scene .orb-ring{width:310px;height:310px;right:20%;bottom:-120px;background:conic-gradient(from 25deg,#9235ed,#ff4da6,#ffb665,#e544a7,#9235ed);mask:radial-gradient(circle,transparent 0 42%,#000 43%);-webkit-mask:radial-gradient(circle,transparent 0 42%,#000 43%);animation-delay:-4s}
-body[data-layout=glass] :is(.app-header,.navigation,.content){background:rgba(250,248,255,.4);backdrop-filter:blur(19px) saturate(115%);-webkit-backdrop-filter:blur(19px) saturate(115%);box-shadow:inset 0 1px 0 rgba(255,255,255,.78),inset 1px 0 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.35),0 22px 65px rgba(65,36,110,.14)}
+body[data-layout=glass] :is(.app-header,.navigation,.content){background:rgba(250,248,255,.8);backdrop-filter:blur(19px) saturate(115%);-webkit-backdrop-filter:blur(19px) saturate(115%);box-shadow:inset 0 1px 0 rgba(255,255,255,.78),inset 1px 0 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.35),0 22px 65px rgba(65,36,110,.14)}
 body[data-layout=glass] .content{border-radius:30px}
 body[data-layout=glass] .navigation{border-radius:26px}
 body[data-layout=glass] .rows{background:rgba(250,248,255,.72);border-radius:14px}
@@ -68,7 +68,7 @@ body[data-layout=glass] .primary{background:#494285;color:#fff}
 body[data-layout=glass] .row+.row{border-top-color:rgba(65,46,99,.17)}
 :root[data-theme=dark] body[data-layout=glass]{--bg:#131122;--panel:rgba(28,24,47,.9);--ink:#faf7ff;--muted:#e0d9ed;--line:rgba(234,222,255,.22);--control:#b6a8ce;--selected:rgba(136,103,187,.48);--focus:#e0c3ff;--accent:#eadcff;--on:#281a3d}
 :root[data-theme=dark] body[data-layout=glass]::before{background:linear-gradient(130deg,#171124,#080b14 58%,#231734)}
-:root[data-theme=dark] body[data-layout=glass] :is(.app-header,.navigation,.content){background:rgba(35,29,53,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 1px 0 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.14),0 22px 65px rgba(0,0,0,.24)}
+:root[data-theme=dark] body[data-layout=glass] :is(.app-header,.navigation,.content){background:rgba(35,29,53,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 1px 0 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.14),0 22px 65px rgba(0,0,0,.24)}
 :root[data-theme=dark] body[data-layout=glass] .rows{background:rgba(28,24,47,.78)}
 :root[data-theme=dark] body[data-layout=glass] .create{background:rgba(28,24,47,.9)}
 :root[data-theme=dark] body[data-layout=glass] .row+.row{border-top-color:rgba(234,222,255,.2)}
@@ -79,11 +79,19 @@ body[data-layout=glass] .row+.row{border-top-color:rgba(65,46,99,.17)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-layout=glass] :is(.app-header,.navigation,.content){background:#ede7f5}:root[data-theme=dark] body[data-layout=glass] :is(.app-header,.navigation,.content){background:#211b30}}
 @media(prefers-reduced-transparency:reduce){body[data-layout=glass] :is(.review,.app-header,.navigation,.content,.rows,.create,.mobile-menu,.review-footer){background:#ede7f5;backdrop-filter:none;-webkit-backdrop-filter:none}:root[data-theme=dark] body[data-layout=glass] :is(.review,.app-header,.navigation,.content,.rows,.create,.mobile-menu,.review-footer){background:#211b30}}
 @media(forced-colors:active){body[data-layout=glass] .glass-object-scene{display:none}body[data-layout=glass] :is(.app-header,.navigation,.content,.rows,.create){background:Canvas!important;color:CanvasText!important;box-shadow:none!important;border:1px solid CanvasText}}
+/* Reading contrast bounds and explicit animation control; D only. */
+#motion-control{display:none}
+body[data-layout=glass] #motion-control{display:inline-block}
+body[data-layout=glass]{--control:#4f486d}
+:root[data-theme=dark] body[data-layout=glass]{--control:#b6a8ce}
+body[data-layout=glass] input::placeholder{color:var(--muted);opacity:1}
+body[data-layout=glass][data-motion=paused] .glass-object-scene span{animation-play-state:paused;will-change:auto}
+body[data-layout=glass] #motion-control:disabled{cursor:default}
 </style>
 <body data-layout="glass">
 <div class="glass-object-scene" aria-hidden="true"><span class="orb-violet"></span><span class="orb-coral"></span><span class="orb-small"></span><span class="orb-ring"></span></div>
 <header class="review">
- <div class="review-top"><strong>UI/UX layout review · #144</strong><div class="switches"><button id="theme" type="button">Switch to dark</button></div></div>
+ <div class="review-top"><strong>UI/UX layout review · #144</strong><div class="switches"><button id="motion-control" type="button" aria-pressed="false">Pause motion</button><button id="theme" type="button">Switch to dark</button></div></div>
  <p>Design proposal with fictional sample content. Nothing here creates an account, changes saved work or connects to an application service.</p>
  <div class="controls"><label>Layout <select id="layout"><option value="sidebar">A · Persistent sidebar</option><option value="top">B · Compact top navigation</option><option value="task">C · Task-first workspace</option><option value="glass" selected>D · Floating glass</option></select></label><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">ProjectForge</button></div></div>
  <p class="note" id="layout-note">D uses transparent floating surfaces inspired by the owner reference. Review readability as well as depth in both themes.</p>
@@ -135,6 +143,19 @@ $('show-create').onclick=()=>{if(!$('create-form').hidden)return closeCreate();$
 $('create-form').onsubmit=event=>{event.preventDefault();tell('Preview only: no request was saved for '+$('repo-name').value+'.')};
 function filter(){let count=0;document.querySelectorAll('[data-name]').forEach(row=>{row.hidden=!row.dataset.name.toLowerCase().includes($('filter').value.toLowerCase());if(!row.hidden)count++});$('filter-result').textContent=count?count+' '+(count===1?'repository':'repositories')+' shown':'No repositories match. Clear the filter to see all sample projects.'}
 $('filter-form').onsubmit=event=>{event.preventDefault();filter()};$('clear-filter').onclick=()=>{$('filter').value='';filter()};$('check-status').onclick=()=>tell('Simulated check: setup is still pending. No real service was contacted.');renderNav();
+// System reduced motion always wins. The local pause control adds a manual choice.
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+let manuallyPaused = false;
+function syncMotion() {
+    const paused = motionPreference.matches || manuallyPaused;
+    document.body.dataset.motion = paused ? 'paused' : 'running';
+    $('motion-control').disabled = motionPreference.matches;
+    $('motion-control').textContent = motionPreference.matches ? 'Reduced motion enabled' : paused ? 'Resume motion' : 'Pause motion';
+    $('motion-control').setAttribute('aria-pressed',String(paused));
+}
+$('motion-control').onclick = () => { manuallyPaused = !manuallyPaused; syncMotion(); };
+motionPreference.addEventListener('change',syncMotion);
+syncMotion();
 </script>
 </body>
 </html>
