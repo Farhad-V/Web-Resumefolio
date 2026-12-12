@@ -14,7 +14,9 @@ skinparam monochrome reverse
  { Issue identity | Issue identity | Issue identity }
  ==
  <b>Selected issue
- Title / description / version / permitted assignee
+ Title, description, version and permitted assignee
+ { Priority | ^Low / Normal / High^ }
+ { Due date (optional) | YYYY-MM-DD }
  { Move to | ^Permitted state^ | [Move issue] }
  [Save issue]
  Persistent stale / denied / unavailable / confirmed feedback

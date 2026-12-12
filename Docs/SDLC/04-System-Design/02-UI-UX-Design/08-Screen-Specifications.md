@@ -121,62 +121,16 @@ Use the local dark-mode [wireframes](06-Wireframes-And-Prototypes.md) for struct
 | Privacy / recovery | Current authorization and restricted private information. |
 
 
-## 4. Forms, Feedback and Recovery
+## Forms, Feedback and Recovery
 
-The heading retains the existing cross-document anchor. The shared state model below applies through each operation's contract; it is not a universal backend enum.
+Use [states A–J](16-Mvp-Journey-Screen-State-Inventory.md#shared-states) and [feedback rules](09-Interaction-And-Feedback.md). Each operation follows its own contract; these are not universal backend enums.
 
-![Dark-mode PlantUML screen outcomes and safe recovery](Diagrams/screen-outcome-states.svg)
+![Screen outcomes](Diagrams/screen-outcome-states.svg)
 
-[PlantUML source](Diagrams/screen-outcome-states.puml) · [PNG](Diagrams/screen-outcome-states.png)
+[Source](Diagrams/screen-outcome-states.puml) · [PNG](Diagrams/screen-outcome-states.png)
 
-| State | Required interaction meaning |
-| --- | --- |
-| Loading | Identify affected content; keep location understandable; do not imply a write committed |
-| Empty | Distinguish no authorized records, no matches and unavailable service; offer meaningful permitted actions |
-| Invalid input | Identify correction at the field/context and retain safe unrelated input |
-| Denied / expired / hidden | Bounded feedback and allowed access/navigation route without private-resource disclosure |
-| Conflict | Preserve permitted intent and offer review against current version before a new write |
-| Pending / partial | Name actual stage/known result; local save or queue acceptance is not completed external effect |
-| Unknown effect | State uncertainty and resolve the recorded operation; do not claim rollback or offer blind consequential repeat |
-| Confirmed | State exactly what completed and the affected material/resource |
+## Screen acceptance fields
 
-Prevent accidental repeated activation while pending, but retain server command identity as the correctness mechanism. Refresh/back/status lookup must not issue another mutation simply to reconstruct a screen. Cancellation intent does not prove a dispatched effect stopped.
-
-Use persistent in-context feedback for consequential conflicts/pending/unknown outcomes. A disappearing toast is insufficient as their only record. Preserve input only under the selected privacy/session policy; never store passwords/tokens or private content in unsafe URLs, cross-account drafts or unreviewed browser persistence.
-
-## Validation Messages
-
-| Situation | Message obligation | Placement / focus |
-| --- | --- | --- |
-| Field format or required input | Name the affected input and permitted correction without inventing limits | Associated field feedback; error summary when several fields fail |
-| Invalid selection / unavailable artifact | Identify the meaningful selection problem without exposing private paths | Near the selection plus persistent task context |
-| Stale draft / issue | Explain that current state prevents the write and that review is needed | Persistent conflict region with accessible review path |
-| Access cannot be established | Distinguish safe denial from required-authority unavailability under the contract | Bounded task/access feedback; no private existence leak |
-| Pending/unknown operation | Name what is known and the safe status/reconciliation action | Persistent accessible status, not false failure/success |
-
-Do not clear unrelated valid fields after a correctable error. Keep labels/helper/error relationships available to assistive technology. Move focus only when needed for orientation or correction, and return it appropriately after dialogs. Exact validation values and error codes belong in governing requirements and the owning contract, not arbitrary UI copy.
-
-## Responsive and Accessible Behavior
-
-Maintain purpose/resource context, reading order, keyboard actions and meaningful feedback across intended narrow/wide layouts. Stack editing and comparison/preview without hiding essential confirmation or error controls. Long English/German professional content must wrap without silently changing the selected variant.
-
-Use semantic controls, visible focus, meaningful names and appropriate status announcements. Provide alternatives to drag/hover-only tasks. Verify dialogs, error summaries, reflow/enlargement and complete journeys under [Accessibility](10-Accessibility.md) and [Responsive and Localization](11-Responsive-And-Localization.md). A static wireframe does not establish conformance.
-
-## Screen Acceptance Fields
-
-For each implemented screen/state, record:
-
-- Actor, entry route/context, resource identity and current authority preconditions.
-- Visible content/data source, relevant language/revision and private-data exclusions.
-- Inputs, primary/secondary actions, validation and confirmation consequences.
-- Expected normal, denied, stale, pending, unavailable and unknown outcomes as applicable.
-- Keyboard/focus, status announcement, narrow/wide and localization behavior.
-- Owning component/API operation, exact criterion and actual candidate-specific verification evidence.
-
-Publication and submission review identify the exact revision/files before confirmation. Use synthetic data for review and record actual findings separately from expected behavior. No implementation or runtime pass is established here.
-
-## Existing Design Records and Handoff
-
-The screen-scope and forms/recovery guidance above consolidates the earlier record and replaces its light archived image with a local dark PlantUML diagram. Business outcomes remain governed by [Detailed Module Design](../03-Low-Level-Design/03-Detailed-Module-Design.md) and the [API specification](../03-Low-Level-Design/05-API-Specification.md).
-
-Use [Design System](07-Design-System.md) for reusable contracts, [Interaction and Feedback](09-Interaction-And-Feedback.md) for detailed behavior, [Usability Testing](12-Usability-Testing.md) for observation and [Development Handoff](13-Handoff-To-Development.md) for implementation inputs. Link exact criteria and fresh results through [UI/UX Traceability](14-Traceability.md) and the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md).
+Actor/entry; resource/language/version; permitted inputs/actions; result/recovery states; keyboard/focus/feedback; reflow; exact criterion/contract/evidence. Publication/capture review identifies selected material before confirmation. Values live in [17](17-Shared-Mvp-Ux-Ui-Rules.md); [handoff](13-Handoff-To-Development.md) defines the receiving package.
+<!-- Compatibility targets for existing SDLC links. -->
+<a id="4-forms-feedback-and-recovery"></a>

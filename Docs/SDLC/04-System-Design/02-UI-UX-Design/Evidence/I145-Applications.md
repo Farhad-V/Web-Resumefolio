@@ -39,3 +39,7 @@ or employer contact. No save or progress event was submitted in the browser.
 Existing backend tests provide separate evidence. Whole-interface accessibility,
 other Core screens and full #145 acceptance remain pending. Hosted and post-merge
 CI remain pending at submission. Keep #145 open/In Progress.
+
+## Subsequent CI record
+
+[PR #153](https://github.com/Farhad-V/Web-Resumefolio/pull/153) merged; [post-merge CI](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/48969233196) passed on `1da62bc5ddc1018c766c8d615d1ac5a157411490`. This resolves the submission-time CI-pending note above; it adds no new browser/task acceptance.

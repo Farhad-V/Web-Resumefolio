@@ -46,3 +46,7 @@ action, real upload or provider connection was exercised in the preview.
 Whole-interface accessibility, other Core screens and #145 completion remain
 pending. Hosted and post-merge CI are pending at submission. No separate advisor
 review is claimed. Related to #145; keep it open/In Progress.
+
+## Subsequent CI record
+
+[PR #152](https://github.com/Farhad-V/Web-Resumefolio/pull/152) merged; [post-merge CI](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/48965566721) passed on `65d0b268bdc01a75ba1f5bbca514cde0cddfeddc`. This resolves the submission-time CI-pending note above; it adds no new browser/task acceptance.

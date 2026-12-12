@@ -14,7 +14,7 @@ package "Core private workspace" {
  rectangle "Resumes / Portfolio" as resumes
  rectangle "Draft / comparison / preview" as draft
  rectangle "Publication / sharing settings" as share
- rectangle "Cover Letters" as letters
+ rectangle "Authored cover letter" as letters
  rectangle "Job Applications" as apps
  rectangle "Application detail / follow-up" as detail
  rectangle "Exact submitted materials" as history
@@ -24,7 +24,7 @@ package "Core private workspace" {
  dashboard --> resumes
  resumes --> draft
  resumes --> share
- dashboard --> letters
+ detail --> letters
  dashboard --> apps
  apps --> detail
  detail --> history

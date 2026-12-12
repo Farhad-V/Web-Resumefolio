@@ -7,7 +7,7 @@ skinparam ArrowColor #CBD5E1
 skinparam shadowing false
 top to bottom direction
 title Design System Responsibilities and Reuse
-package "Foundations - visual values require review" {
+package "Foundations - selected glass direction; detailed review pending" {
  rectangle "Semantic color / typography / spacing\nFocus / borders / motion / responsive roles" as foundations
 }
 package "Reusable accessible controls" {
