@@ -10,9 +10,9 @@ export default function ApplicationResume({ application }: { application: Applic
 function ResumeForm({ application: app }: { application: Application }) {
     const path = `/applications/${app.id}/resume`;
     const form = useForm({ expectedVersion: app.version, resumeId: app.resumeId ?? '' });
-    return <><Head title="Associated resume" /><main className="mx-auto w-full max-w-3xl space-y-7 px-6 py-10 sm:px-8">
+    return <><Head title="Associated resume" /><main className="workspace-library workspace-applications space-y-7">
         <Link className="inline-flex min-h-11 items-center underline" href="/workspace/applications">Back to applications</Link>
-        <header className="space-y-3"><h1 className="text-3xl font-semibold">Associated resume</h1><p className="break-words text-xl">{app.company} · {app.opportunityTitle}</p></header>
+        <header className="workspace-application-heading space-y-3"><h1 className="text-3xl font-semibold">Associated resume</h1><p className="break-words text-xl">{app.company} · {app.opportunityTitle}</p></header>
         <p className="break-words">Current resume: {app.resumeTitle ?? 'None'}</p>
         <p className="text-muted">Changing this selection affects current preparation only. Recorded material stays unchanged. Saved preparation remains available, but its file choices need a fresh review. Old resume-scoped URLs become unavailable; open this application from the Applications list.</p>
         <DraftErrors errors={form.errors} reload={path} />

@@ -11,9 +11,9 @@ export default function ApplicationDetails({ application, status }: { applicatio
 function DetailsForm({ application: app, status }: { application: Application; status?: string }) {
     const path = app.resumeId ? `/resumes/${app.resumeId}/submission-contexts/${app.id}` : `/applications/${app.id}`;
     const form = useForm({ expectedVersion: app.version, company: app.company, opportunityTitle: app.opportunityTitle, opportunityUrl: app.opportunityUrl ?? '', coverLetter: app.coverLetter, nextAction: app.nextAction ?? '', followUpDate: app.followUpDate ?? '', followUpTimezone: app.followUpTimezone ?? '' });
-    return <><Head title="Application details" /><main className="mx-auto w-full max-w-3xl space-y-7 px-6 py-10 sm:px-8">
+    return <><Head title="Application details" /><main className="workspace-library workspace-applications space-y-7">
         <nav aria-label="Application navigation" className="flex flex-wrap gap-x-6"><Link className="inline-flex min-h-11 items-center underline" href="/workspace/applications">All applications</Link><Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/progress`}>Progress and history</Link>{app.resumeId && <Link className="inline-flex min-h-11 items-center underline" href={path}>Actual material</Link>}<Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/resume`}>{app.resumeId ? 'Change associated resume' : 'Choose a resume for material capture'}</Link></nav>
-        <header className="space-y-3"><h1 className="text-3xl font-semibold">Application details</h1><p className="break-words text-xl">{app.company} · {app.opportunityTitle}</p>
+        <header className="workspace-application-heading space-y-3"><h1 className="text-3xl font-semibold">Application details</h1><p className="break-words text-xl">{app.company} · {app.opportunityTitle}</p>
             <p className="text-muted">Keep your current opportunity and authored letter here. Saving does not send an application, change its progress or replace material already recorded as submitted.</p></header>
         <DraftErrors errors={form.errors} reload={`${path}/details`} />
         {status && <p role="status">{status}</p>}
