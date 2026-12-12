@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import useWorkspaceMotion from './useWorkspaceMotion';
 
 export type WorkspaceContext = {
     accountLabel: string;
@@ -20,6 +21,7 @@ const navigation = [
 export default function WorkspaceShell({ children }: { children: ReactNode }) {
     const page = usePage<{ workspace: WorkspaceContext | null }>();
     const context = page.props.workspace;
+    const { paused, systemReduced, toggleMotion } = useWorkspaceMotion();
     const path = page.url.split('?')[0];
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -49,11 +51,12 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
             </ul>
         </div>}</nav>;
     }
-    return <div className="workspace-shell">
+    return <div className="workspace-shell workspace-glass" data-motion={paused ? 'paused' : 'running'}>
+        <div className="workspace-glass-scene" aria-hidden="true"><span className="workspace-orb-violet" /><span className="workspace-orb-coral" /><span className="workspace-orb-small" /><span className="workspace-orb-ring" /></div>
         <a className="workspace-skip" href="#workspace-main">Skip to content</a>
         <header className="workspace-header">
             <Link className="workspace-brand" href="/workspace">Resumefolio <span>Core workspace</span></Link>
-            <div className="workspace-account"><span>{context.accountLabel}</span><button disabled={busy} onClick={() => router.post('/logout')}>Sign out</button></div>
+            <div className="workspace-account"><button type="button" className="workspace-motion-control" aria-pressed={paused} disabled={systemReduced} onClick={toggleMotion}>{systemReduced ? 'Reduced motion enabled' : paused ? 'Resume motion' : 'Pause motion'}</button><span>{context.accountLabel}</span><button disabled={busy} onClick={() => router.post('/logout')}>Sign out</button></div>
         </header>
         <div className="workspace-frame">
             <aside className="workspace-sidebar">{links()}<p className="workspace-privacy">Your workspace is private.<br />Saving does not publish.</p></aside>
