@@ -1,5 +1,14 @@
 # 14. Traceability
 
+## Current UX/UI-first disposition — 2026-12-12
+
+The owner selected floating glass D; this supersedes earlier blanket unselected-direction wording for that visual direction only. Existing requirements, historical observations, anchors and diagrams below remain preserved. The layout-alternatives prototype covers its recorded paths; complete connected prototypes and owner journey approval remain pending.
+
+Sprint UX-01 review artifacts: [journey/screen/state inventory](16-Mvp-Journey-Screen-State-Inventory.md), [shared design and interaction rules](17-Shared-Mvp-Ux-Ui-Rules.md), [source/criterion trace appendix](18-Mvp-Journey-Source-Trace.md). TECH-0154 and TECH-0155 are in Review, not accepted; exact implementation and evidence limits remain explicit. This note does not claim that every palette/font choice or screen is approved.
+
+The new artifacts refine the existing SDLC and point to current selected/proposed details. They do not replace requirement IDs or their authority. Connected Core/Forge prototypes, observed usability and approval remain #156–#159; backend development stays paused until #159. See [CR-0160](https://github.com/Farhad-V/Web-Resumefolio/issues/160) for change history and impact.
+
+
 [Previous: Handoff to Development](13-Handoff-To-Development.md) · [UI/UX Design introduction](01-Introduction.md) · [Next: Appendices](15-Appendices.md)
 
 UI/UX traceability connects required user behavior to actor/task context, screens and states, reusable components, owning server contracts and verification evidence. The [SRS](../../02-Requirements-Engineering/01-Software-Requirements-Specification/README.md) owns requirement meaning; the [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) owns individual criterion mappings, scope dispositions and actual results. This chapter provides an experience-level map without creating a competing criterion register.
