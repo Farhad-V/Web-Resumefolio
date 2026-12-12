@@ -9,10 +9,11 @@ skinparam monochrome reverse
  Applications > Selected application
  <b>Manual application record
  ==
- { Status | ^Current status^ }
+ Current status (read-only summary)
  { Next action | "Next permitted action          " }
  { Follow-up | "Local value + time-zone context" }
  [Save tracking details]
+ [Review and confirm manual progress event]
  ==
  <b>Actual Submitted Materials
  Submission event / recorded context

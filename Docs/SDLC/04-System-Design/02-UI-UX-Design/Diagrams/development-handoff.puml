@@ -17,6 +17,13 @@ if (Dependent policy / design input unresolved?) then (yes)
  :Resolve before relying on that behavior;
 else (no)
 endif
+:Complete connected Core / Forge prototypes and task review;
+if (Owner UX/UI baseline approved - issue 159?) then (yes)
+ :Map screen actions to existing backend / tests;
+else (no)
+ :Keep backend paused; record blockers and refine design;
+ stop
+endif
 :Implement separately authorized slice with owner-local boundaries;
 :Verify normal, denied, stale, pending
 and interrupted paths as applicable;

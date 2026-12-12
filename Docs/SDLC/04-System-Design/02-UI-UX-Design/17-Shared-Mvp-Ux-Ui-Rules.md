@@ -80,7 +80,7 @@ Narrow layouts use accessible navigation disclosure. Route changes orient focus 
 | Lists/boards | Real item destinations; empty/no-match/unavailable distinct; keyboard alternative to dragging |
 | Downloads | Exact eligible representation; no unrelated language/material fallback |
 
-Use inventory states A–J. Unknown effect requires recorded-outcome checking, not blind repetition. Preserve inputs only within existing privacy/session rules; no new private-content browser storage.
+Use [feedback rules](09-Interaction-And-Feedback.md) and inventory states A–J. Unknown effect requires recorded-outcome checking, not blind repetition. Preserve inputs only within existing privacy/session rules; no new private-content browser storage.
 
 ## Keep outcomes distinct
 

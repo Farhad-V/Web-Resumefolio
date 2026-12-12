@@ -59,3 +59,7 @@ Other Core pages inherit the shell but have not all had page-by-page visual and
 journey review. #145 therefore remains open/In Progress. #144 and #146 are not
 completed by this change. Hosted and post-merge CI are pending at submission.
 Review was performed in the main session; no separate advisor review is claimed.
+
+## Subsequent CI record
+
+[PR #151](https://github.com/Farhad-V/Web-Resumefolio/pull/151) merged; [post-merge CI](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/48961283061) passed on `8cc5afccf72a93faeeda208966797fc6c5a1c1d7`. This resolves the submission-time CI-pending note above; it adds no new browser/task acceptance.
