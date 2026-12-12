@@ -130,3 +130,16 @@
 .workspace-glass .workspace-library input[type=file] { min-width: 0; max-width: 100%; }
 .workspace-glass .workspace-library :is(button,input,select) { max-width: 100%; }
 @media(max-width:48rem) { .workspace-glass .workspace-page-heading > div { flex-basis: 100%; } .workspace-glass .workspace-library-list { padding-inline: 1rem; } .workspace-glass .workspace-section-nav { column-gap: .3rem; } }
+/* #145: application task hierarchy; native forms and request contracts are preserved. */
+.workspace-glass .workspace-application-heading { padding-bottom: 1.5rem; border-bottom: 1px solid var(--workspace-line); }
+.workspace-glass .workspace-application-heading h1 { font-size: 2rem; font-weight: 650; letter-spacing: -.025em; line-height: 1.2; }
+.workspace-glass .workspace-application-heading p { max-width: 70ch; overflow-wrap: anywhere; }
+.workspace-glass .workspace-application-heading .workspace-primary { display: inline-flex; margin-top: 1.25rem; }
+.workspace-glass .workspace-applications form { max-width: 48rem; }
+.workspace-glass .workspace-applications fieldset { min-width: 0; }
+.workspace-glass .workspace-applications :is(input,textarea,select,button) { max-width: 100%; }
+.workspace-glass .workspace-applications .workspace-library-list > li { overflow-wrap: anywhere; }
+.workspace-glass .workspace-applications > nav { row-gap: .5rem; }
+.workspace-glass .workspace-applications > section[aria-label="Actual material completeness"] { padding: 1.25rem; background: var(--surface-panel); border: 1px solid var(--workspace-line); border-radius: .75rem; }
+.workspace-glass .workspace-applications > form + section { margin-top: 2.5rem; }
+@media(max-width:48rem) { .workspace-glass .workspace-application-heading h1 { font-size: 1.75rem; } }

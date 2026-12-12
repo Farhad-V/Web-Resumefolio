@@ -8,11 +8,11 @@ type Item = { id: string; company: string; opportunityTitle: string; resumeTitle
 
 export default function ApplicationIndex({ applications: apps }: { applications: Pages & { items: Item[]; resumes: Pages & { items: Resume[] } } }) {
     const form = useForm({ operationId: crypto.randomUUID(), company: '', opportunityTitle: '', resumeId: null });
-    return <><Head title="Applications" /><main className="mx-auto w-full max-w-3xl space-y-8 px-6 py-10 sm:px-8">
-        <header className="space-y-3"><h1 className="text-3xl font-semibold">Applications</h1><p className="text-muted">Your private opportunities across resumes. Recorded progress is manual; these records do not send material or confirm employer receipt.</p></header>
-        <section aria-labelledby="your-applications" className="space-y-4"><h2 id="your-applications" className="text-xl font-semibold">Your opportunities</h2>
-            {apps.items.length === 0 && <p>No applications recorded yet. Choose a resume below to add an opportunity.</p>}
-            <ul className="divide-y divide-control">{apps.items.map(item => <li key={item.id} className="space-y-2 py-5">
+    return <><Head title="Applications" /><main className="workspace-library workspace-applications space-y-7">
+        <header className="workspace-application-heading space-y-3"><h1 className="text-3xl font-semibold">Applications</h1><p className="text-muted">Your private opportunities across resumes. Recorded progress is manual; these records do not send material or confirm employer receipt.</p><a className="workspace-primary" href="#add-application">Add an opportunity</a></header><nav className="workspace-section-nav" aria-label="Application sections"><a href="#your-applications">Your opportunities</a><a href="#add-application">Add an opportunity</a></nav>
+        <section aria-labelledby="your-applications" className="space-y-4"><h2 id="your-applications" tabIndex={-1} className="text-xl font-semibold">Your opportunities</h2>
+            {apps.items.length === 0 && <p>No applications recorded yet. Add an opportunity below, with or without a resume.</p>}
+            <ul className="workspace-library-list divide-y divide-control">{apps.items.map(item => <li key={item.id} className="space-y-2 py-5">
                 <Link className="inline-flex min-h-11 items-center break-words text-lg font-semibold underline" href={`/applications/${item.id}`}>{item.company} · {item.opportunityTitle}</Link>
                 <p className="break-words text-muted">{item.resumeTitle ?? 'No associated resume'} · {item.status}{item.archived ? ' · Archived' : ''}</p>
                 {item.nextAction && <p className="whitespace-pre-wrap break-words">Next: {item.nextAction}</p>}
@@ -21,7 +21,7 @@ export default function ApplicationIndex({ applications: apps }: { applications:
             </li>)}</ul>
             <nav aria-label="Application pages" className="flex flex-wrap gap-6">{apps.previous && <Link className="inline-flex min-h-11 items-center underline" href={apps.previous}>Previous applications</Link>}{apps.next && <Link className="inline-flex min-h-11 items-center underline" href={apps.next}>More applications</Link>}</nav>
         </section>
-        <section aria-labelledby="add-application" className="space-y-4 border-t border-control pt-7"><h2 id="add-application" className="text-xl font-semibold">Add an opportunity</h2><p>You can choose a resume later.</p>
+        <section aria-labelledby="add-application" className="space-y-4 border-t border-control pt-7"><h2 id="add-application" tabIndex={-1} className="text-xl font-semibold">Add an opportunity</h2><p>You can choose a resume later.</p>
             <DraftErrors errors={form.errors} reload="/workspace/applications" />
             <form className="space-y-5" onSubmit={event => { event.preventDefault(); form.post('/applications'); }}>
                 <label className="block">Company<input className={textControl} required maxLength={255} value={form.data.company} onChange={event => form.setData('company', event.target.value)} /></label>
