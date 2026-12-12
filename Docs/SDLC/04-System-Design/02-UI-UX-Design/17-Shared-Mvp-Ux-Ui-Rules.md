@@ -1,169 +1,114 @@
-# TECH-0155 — Shared MVP UX/UI design and interaction rules
+# Shared MVP UX/UI rules
 
-Revision 1 — 2026-12-12 (Europe/Berlin). Source candidate: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
-Scope: Sprint UX-01 design deliverable for owner review and connected prototypes. No product-code or backend changes. Selected visual direction is D; numerical normalization and new component details below are prototype rules to validate, not an assertion that the owner approved every token or every screen passes.
+TECH-0155 · Review pending · Selected direction: floating glass D.
+[Journey inventory](16-Mvp-Journey-Screen-State-Inventory.md) · [Sources and history](18-Mvp-Journey-Source-Trace.md)
 
-## 1. Precedence and current decisions
+## Visual direction
 
-Existing SRS/RTM and ADR-005/006/007 retain behavior, scope, architecture and requirement IDs. TECH-0154 provides J01–J18, states A–J and findings F01–F10. This document consolidates the shared treatment used by #156/#157; #158 supplies observed task results; #159 records explicit UX/UI approval and implementation handoff.
+- Lavender/blue scene in light mode; dark blue/violet scene in dark mode.
+- Luminous coral/violet objects behind translucent shell surfaces; opaque areas for dense text, forms and confirmations.
+- Decorative objects are non-interactive and convey no status. Avoid nested glass panels.
+- Retain 80% reading surfaces. Use opaque fallback for reduced transparency/no blur, and system colors in forced-color mode.
+- Use the existing system sans. No new font, library or paid asset is selected.
 
-Owner-selected: floating transparent glass surfaces, visible luminous background objects, light and dark modes. Preserve A/B/C alternatives as exploratory history. Glass D selection is distinct from approval of complete journeys. Earlier pending statements in prototype/design documents are historical where superseded by PR #149/#150 and their recorded observations. Exact current rules and limitations are stated here; old observations must not be rewritten into new passes.
+## Palette
 
-No new font package, icon library, paid asset, backend capability or service is selected. Use the existing system sans for task UI. Proposed brand typography outside this scope remains unselected; a new family requires explicit asset/license/loading review. Public/auth/recipient screens share interaction/token semantics but need their own context-appropriate layouts, not an owner sidebar everywhere.
+Current Core values are the prototype starting point. Forge uses its own implementation and preference keys.
 
-## 2. Visual foundation
+| Role | Light | Dark |
+| --- | --- | --- |
+| Opaque panel | #faf8ff | #211b30 |
+| Primary text | #20233e | #faf7ff |
+| Secondary text | #474b69 | #e0d9ed |
+| Group boundary | #b7aecb | #766888 |
+| Interactive boundary | #4f486d | #b6a8ce |
+| Focus | #3b428c | #e0c3ff |
+| Hover | #e2d9f2 | #413250 |
+| Selection | #d3c4ed | #4d3b64 |
+| Primary action background | #494285 | #e5d7ff |
+| Primary action text | #ffffff | #2d1f42 |
+| Action hover | #373265 | #cdb5f1 |
+| Text selection | #cbb8eb | #59446f |
+| Glass reading surface | rgba(250,248,255,.8) | rgba(35,29,53,.8) |
 
-### Material and layers
+Keep existing semantic error/status colors until their actual combinations are reviewed. Pair status colors with text.
 
-Background: lavender/blue in light; near-black blue/violet in dark. Luminous coral/violet spheres/ring establish depth outside and behind surfaces. These are decorative, non-focusable, aria-hidden and pointer-inert. They never convey availability, validation, progress or identity.
+## Type and layout
 
-Three content layers:
-1. Scene: fixed behind the application, clipped to viewport; never creates horizontal scrolling.
-2. Glass shell: translucent header/sidebar/main regions with restrained reflective rim and soft offset shadow. Preserve readable tint; no stacks of nested glass panels.
-3. Reading/control regions: opaque panel fill for dense lists, forms and confirmation detail. Data/selection meaning must not depend on seeing objects through text.
+Prototype values to validate:
 
-Use the existing Core 80% reading surfaces as the initial glass baseline. Blur support is optional enhancement: no-blur and reduced-transparency use opaque panels; forced colors suppress decoration and use system colors. Never lower text opacity or reading-surface opacity to chase greater transparency without retesting actual combinations.
-
-### Semantic palette — observed Core values for prototype reuse
-
-| Role / current variable | Light | Dark | Contract |
-| --- | --- | --- | --- |
-| Panel / --surface-panel | #faf8ff | #211b30 | Opaque text/form/detail surface |
-| Primary text / --text-primary | #20233e | #faf7ff | Titles, body, labels |
-| Secondary text / --text-muted | #474b69 | #e0d9ed | Supporting copy; retain readable contrast |
-| Group boundary / --border-line | #b7aecb | #766888 | Nonessential structure; not sole control boundary |
-| Interactive boundary / --border-interactive | #4f486d | #b6a8ce | Recognizable control perimeter |
-| Focus / --focus-ring | #3b428c | #e0c3ff | Focus independent of selected/hover state |
-| Hover / --surface-hover | #e2d9f2 | #413250 | Supplement visible control affordance |
-| Selection / --surface-selected | #d3c4ed | #4d3b64 | Pair with checked/current text/semantics |
-| Action background | #494285 | #e5d7ff | Primary task action |
-| Action foreground | #ffffff | #2d1f42 | Label on primary action |
-| Action hover | #373265 | #cdb5f1 | Retest label/background pair |
-| Text selection | #cbb8eb | #59446f | Check selected foreground too |
-| Glass reading surface | rgba(250,248,255,.8) | rgba(35,29,53,.8) | Conservative reading bounds below |
-
-Source: Core workspace-glass.css; Forge must receive its own application-scoped implementation later. Sharing visual rules does not share session keys, identity state or private data. Semantic danger/status values remain inherited from each app's existing theme and must be assessed in the actual glass scope; no new success/warning colors are selected here.
-
-Calculated opaque-pair ratios: primary text 14.54:1 light / 15.67:1 dark; secondary text 8.04:1 / 12.12:1; action labels 8.75:1 / 11.18:1. Alpha-compositing bounds for secondary text on the 80% reading surfaces, over arbitrary black/white extremes: 5.02:1 light / 6.18:1 dark. Calculations assume these sRGB values, opaque text and no extra opacity/blend/filter affecting text/surface. They do not certify rendered text, disabled/hover/error/placeholder/selection/control combinations or all backgrounds. Measure the actual states in #158.
-
-### Type, spacing and shape
-
-Prototype normalization (not a new product requirement): system sans; base 1rem, body line-height about 1.5; metadata normally .875rem and never essential information hidden as tiny text. Page heading 2rem desktop / 1.75rem narrow, section heading 1.25rem, field-group/title 1rem–1.125rem. Use weight/size for hierarchy; avoid uppercase decorative labels and gradient text. Existing fluid dashboard/library title rules are recorded implementation differences to normalize in prototypes, not silently changed now.
-
-Use .25rem increments: .5rem label/helper grouping; .75–1rem controls/related actions; 1.5–2rem task sections; 2–2.5rem major sections. Reading measure 65–75ch; form width generally <=48rem unless a real two-column comparison needs more. Never force short data/UI labels to fill prose measure.
-
-Shell corner family approximately 1.25–1.65rem; reading groups .75–1rem; controls .65–.75rem. Compact tags may be pills, page structure may not become equal-card grids. Use clear full boundaries where controls need them; decorative rim/shadow is not an adequate input boundary. One primary action per decision group, not one primary action for an entire multi-task page.
-
-## 3. Navigation and screen composition
-
-Each screen: purpose/current resource → meaningful state/language/revision → main task/action → supporting material → persistent outcome/recovery. Resource lists lead to detail and operation screens. Return links identify destination and preserve permitted context; no secrets or professional text in URLs.
-
-Core desktop navigation: Overview, Private profile, Resumes, My Files, Applications, ProjectForge, Account & security; administration appears only with current authorized context. Narrow layout uses a semantic disclosure/navigation with current location visible. Do not hide essential options only to fit.
-
-Resolve F06: canonical `/applications/{id}` detail/progress/resume selection must keep Applications current. Resume-scoped draft/publication pages keep Resumes current. Resume-scoped actual-material capture must show both application and associated-resume context, a clear application return link, and consistent breadcrumb/section selection established in #156. Do not change backend resource ownership to fix navigation.
-
-Forge: separate branded/receiving context and explicit return to Core; repository list → repository overview → Files / History / Issues / Board. Selected repository and resolved revision/path remain visible. Credential/Git guidance is a separate task, not implied by an issue edit button. Every repository list entry offers an actual detail destination in the prototype; pending requests remain separate from active repositories.
-
-Recipient: minimal published-content layout; selected language/download choices only. No owner sidebar, private draft/history links or forced product-account sign-in under the link-scoped contract. Auth and administration likewise keep task-appropriate chrome and clear return context.
-
-Long editors/capture forms use meaningful section headings and native section links. Focusable heading targets get scroll margin and visible focus; do not make a decorative tab-looking element with no real destination. On navigation, main heading/content receives useful focus; modal close/removal returns it to a meaningful surviving control.
-
-## 4. Component interaction contracts
-
-| Pattern | Required treatment and states |
+| Element | Rule |
 | --- | --- |
-| Link | Real destination, meaningful label, visible focus/hover, current location via aria-current; underline inline text links; announce a new context/tab when used |
-| Button | Native button, operation verb and actual target; normal/hover/focus/disabled/pending; pending label names action; don't turn navigation into a mutation |
-| Input/textarea | Persistent explicit label; stable id; helper/error association; appropriate type; required/optional wording; no placeholder-only instructions; invalid state exposed semantically |
-| Select/checkbox/radio | Native semantics and label; visible current choice; disabled reason where relevant; keyboard support; no silently selected private materials |
-| Error summary | Persistent alert after failed submit, concise per-field links targeting actual controls; aria-invalid and aria-describedby on relevant fields; focus summary when needed, not every keystroke. F07 is an implementation gap to resolve in prototypes/later handoff |
-| Field group | fieldset/legend for related decisions, disabled behavior preserved; do not place a primary save inside a sub-group if it saves the whole resource |
-| Disclosure | Labeled keyboard-operable summary, expanded state, meaningful content order; format/limit detail may expand, essential consequence/error cannot be hidden |
-| Confirmation | Exact resource/language/version/selection and consequence before confirm; safe cancel/return; native dialog only if interruption is justified; focus containment/return if modal |
-| Status | Text and appropriate role/status/alert; pending/unknown/conflict persists; do not rely on color, animation or transient toast |
-| List/table | Resource identity, meaningful metadata/status, real item destination, permitted actions and pagination; keep no-match/empty/unavailable separate |
-| Board | Stable issue, status/priority/assignee/due context; pointer movement optional, keyboard state selector/action mandatory; stale update requires current-state review |
-| Preview/download | Exact selected representation and availability; explicit download versus preview; no alternate language/unrelated fallback; PDF accessibility evaluated separately |
+| Body | 1rem; line-height about 1.5; prose measure 65–75ch |
+| Page heading | 2rem desktop / 1.75rem narrow |
+| Section heading | 1.25rem |
+| Metadata | Normally .875rem; essential information remains readable |
+| Spacing | .5rem label/help; .75–1rem controls; 1.5–2rem sections |
+| Forms | Usually at most 48rem; wider only for useful comparison |
+| Shape | Shell 1.25–1.65rem; reading groups .75–1rem; controls .65–.75rem |
+| Actions | One primary action per decision group; practical 44px control height |
 
-Prototype target convention: 44 CSS-pixel minimum practical control height, generous spacing for adjacent actions. This supplements the governing accessibility chapter; it does not change standard exceptions or imply every existing control passes. Match visible labels/accessibility names. Use authored consistent SVG or an existing licensed icon source, with text labels for critical tasks; decorative shapes have no semantic load.
+Screen order: purpose/resource → language/version/state → main action/content → supporting detail → persistent result/recovery.
 
-## 5. Outcome vocabulary and recovery
+## Navigation
 
-Use TECH-0154 state catalogue A–J, not a universal backend enum. Messages name the known effect and safe next action without exposing processing internals/private paths.
-
-| State | Example interaction meaning |
+| Context | Rule |
 | --- | --- |
-| Invalid | Correct the highlighted field; keep permitted unrelated input and focus repair path |
-| Conflict | The resource changed; review current saved state before another confirmed change |
-| Denied/expired | Access cannot be used; return/sign in through permitted route and recheck authority |
-| Pending | Request received; named operation remains in progress; observe its status |
-| Unknown | Response could not be confirmed; check the same operation before retrying |
-| Unavailable | Required content/service unavailable; do not show zero results as if empty |
-| Confirmed | Name what is now saved/published/recorded/ready, with exact resource context |
+| Core | Overview, Profile, Resumes, My Files, Applications, ProjectForge, Account & security; authorized administration only |
+| Application detail/progress/resume selection | Keep Applications current on `/applications/...` |
+| Resume editor/publication | Keep Resumes current; identify language and revision |
+| Resume-scoped actual-material capture | Identify application and associated resume; provide a clear application return path; finalize active-section treatment in #156 |
+| Forge | Repository list → detail → Files/History/Issues/Board; preserve repository/revision/path |
+| Recipient | Selected content/downloads only; no owner sidebar or private history |
+| Long forms | Section links with focusable heading targets and scroll margin |
 
-Never turn a timeout into false failure/rollback or a queued effect into success. UI prevents accidental repeat while server request identity remains its correctness mechanism. Prototype state controls simulate known outcomes without sending real mutations. When returned to real implementation later, status/retry follows the existing operation contract and current authority.
+Narrow layouts use accessible navigation disclosure. Route changes orient focus to content; dialogs/removals return focus to a useful surviving control. Core and Forge remain independent applications.
 
-Safe input preservation is scoped to current task/session rules; no new localStorage draft autosave, private content in query strings or cross-account recovery promise. Theme/motion preferences contain appearance choices only. Warn before consequential navigation away from unsaved input where the task contract permits, without blocking ordinary safe navigation or pretending every input is durably saved. Cancellation requested is not proof an admitted effect stopped.
+## Controls and feedback
 
-## 6. Preserve product meaning
-
-| User decision | Visible review and distinct outcome |
+| Pattern | Required behavior |
 | --- | --- |
-| Edit/save profile or draft | Exact source/draft and language; keep other drafts/publication unchanged |
-| Apply profile changes | Compare source/draft versions and chosen fields; independent authored text protected |
-| Generate/associate PDF | Exact language/input/variant; available bytes distinct from saved draft/publication |
-| Publish | Reviewed candidate, selected material, explicit separate confirmation; later edits remain private |
-| Configure sharing | Publication/link/password/download choice each explicit; no automatic sending |
-| Manual progress | Status/next action/follow-up are tracking, not delivery, reminder or material capture |
-| Record actual material | Exact sent files/text/time/context, reviewed completeness and explicit confirmation; immutable historical record independent of current publication |
-| Request repository | Request received/pending/ready/Git availability separate; request key retained on uncertainty |
-| Change issue/board | Stable issue/version; issue grant not native Git write |
-| Account duties | Exact target/consequence/current authority; administrator role not general private-content access |
+| Links | Real destination, meaningful name, visible focus, current-location cue |
+| Buttons | Operation verb; accurate pending label; normal/hover/focus/disabled states |
+| Inputs | Persistent label, stable ID, help/error association, appropriate type |
+| Errors | Persistent summary with field links; aria-invalid/aria-describedby; retain permitted input |
+| Selection | Native checkbox/radio/select; clear selected/disabled meaning; no automatic material selection |
+| Groups | fieldset/legend for related decisions; preserve disabled behavior |
+| Disclosures | Keyboard-operable; never hide essential consequences or errors |
+| Confirmation | Exact target/language/version/material and consequence before confirm; safe cancel |
+| Status | Text and suitable announcements; pending/conflict/unknown must persist |
+| Lists/boards | Real item destinations; empty/no-match/unavailable distinct; keyboard alternative to dragging |
+| Downloads | Exact eligible representation; no unrelated language/material fallback |
 
-This table refines presentation of existing requirements. If a design response changes the permitted result or data/API contract, classify and assess a Modified change in CR-0160 before implementation. No new product feature is created by a prototype affordance.
+Use inventory states A–J. Unknown effect requires recorded-outcome checking, not blind repetition. Preserve inputs only within existing privacy/session rules; no new private-content browser storage.
 
-## 7. Responsive, theme, language and motion rules
+## Keep outcomes distinct
 
-Initial Core breakpoints: shell changes near 48rem; wider content reduces columns near 70rem. These are observed values, not a rule that device names determine layout. Prototype layouts must work at available widths with real long content; check 320 CSS-pixel reflow, representative 390 mobile and 1440 desktop, 200% text resizing/enlargement and relevant spacing overrides. Two-dimensional board/table exceptions need explicit rationale and usable alternatives; do not assume all boards are exempt.
+| Action | Meaning |
+| --- | --- |
+| Save/apply | Update selected private source/draft; other drafts/publication remain separate |
+| Generate/associate PDF | Exact language/input/variant; availability is a separate state |
+| Publish | Confirm reviewed material; later edits stay private |
+| Share | Configure publication access; does not send material |
+| Record progress/follow-up | Manual tracking; no delivery or calendar/reminder implication |
+| Capture actual material | Confirm exact sent files/text/time; preserve immutable history |
+| Request repository | Received/pending/ready/Git availability are separate |
+| Change issue/board | Stable identity/version; issue authority is not Git write |
+| Administer account | Exact permitted target/action; no general private-content authority |
 
-At narrow widths: editing/validation before supporting comparison, exact selected target before confirmation, persistent outcome near its task, collapsible global navigation. Controls wrap; metadata/hashes/long filenames cannot force page overflow. Do not truncate essential resource/language/version/error information. Sticky controls must not obscure focus or confirmation.
+## Responsive, language and motion
 
-Appearance remains visible above decorative/isolation layers; saved valid theme wins over system, applied before rendering; no saved choice follows system; same-app tabs synchronize where supported; storage failure leaves current-page switching working. Core and Forge use independent origin/app keys. Do not introduce user/account preference persistence without a separate contract.
+- Check 320px reflow, representative 390/1440px layouts, 200% text resizing and long EN/DE content. Document justified two-dimensional exceptions and alternatives.
+- Stack editing/validation before supporting comparison. Keep selected target before confirmation. Do not truncate essential names, versions or errors; sticky content must not hide focus.
+- English interface; independently maintained EN/DE professional content. No automatic translation or silent missing-language fallback. Preserve date/timezone meaning.
+- Keep Appearance visible. Saved theme wins over system; apply before render; synchronize same-app tabs; current-page changes work if storage fails.
+- Use one slow decorative scene. Pause all objects; retain manual choice; honor system reduced motion. Ordinary status updates still work.
+- Existing scene uses 22-second movement, 16px/-25px translation. Core shell currently changes near 48rem/70rem; validate against content rather than device names.
 
-English UI, independently maintained English/German professional text; annotate content language where appropriate. Switching interface appearance/viewport never changes content language, saves, publishes or repeats a request. Missing eligible language/PDF stays explicit. Date and timezone preserve stored meaning; manual follow-up creates no calendar/reminder.
+## Verification and handoff
 
-Motion: reuse one slow scene movement, never animate every card/form. Existing scene 22-second alternate 16px/-25px translation is an observed baseline. Pause/Resume stops all objects; manual preference survives same-app navigation and syncs same-origin tabs; system reduced motion disables decorative movement and shows a meaningful unavailable/policy-controlled toggle state. Pausing motion must not prevent ordinary status updates. No-blur/reduced-transparency and forced-color alternatives remain functional.
+Calculated ratios, light/dark: primary text 14.54/15.67; secondary 8.04/12.12; action text 8.75/11.18. Secondary text on the 80% glass has conservative bounds of 5.02/6.18 over black/white extremes, assuming opaque text and no extra opacity/blending. These are calculations, not rendered accessibility acceptance.
 
-Runtime limitation: prototype reduced-motion emulation has recorded evidence; the Core React system-preference branch still needs its own runtime check. CSS/hook presence is not that evidence. Do not claim cross-browser preference support without observed configurations.
+Check actual text/placeholder/error/control/focus/selection combinations and complete tasks under [Accessibility](10-Accessibility.md). Core React reduced-motion runtime behavior still needs its own check; prototype emulation is separate evidence.
 
-## 8. Prototype and review coverage
-
-Each connected Core/Forge prototype must expose safe scenario fixtures for A–J where applicable, mark simulated effects, and include realistic empty/populated/long/archived/revoked/stale/unavailable/unknown variants. Provide task goals P01–P09 from TECH-0154 for #158 without prescribing exact clicks to the owner.
-
-Review together: normal task, one consequential alternate path, keyboard/focus, feedback semantics, both themes, narrow/enlarged layouts and long text. Record prototype revision, role/start state, environment/input setup, expected/observed result, help needed, impact, owning correction and retest. Check body/placeholder/control/focus/status combinations on rendered surfaces. Existing reference thresholds are in the canonical accessibility chapter; isolated palette ratios are supporting calculations only.
-
-No new rendered UI was produced by this document. It cannot establish field associations, working navigation, disabled states, assistive behavior, actual motion support or whole-product accessibility. Those are implementation/review outputs of #156/#157/#158 and later real integration checks under #25/#26.
-
-## 9. Canonical-document reconciliation and receiving handoff
-
-The prepared documentation installer copies this document and TECH-0154 inventory/appendix into the UI/UX chapter and adds dated current-disposition links to chapters 06, 07, 13 and 14 plus the I144 prototype README. It preserves existing content/anchors/diagrams. The addendum supersedes earlier blanket 'unselected visual direction/no prototype' statements only for selected D and its recorded covered paths; full connected prototype and owner approval remain pending. A branch/diff is reviewable before commit; applying documentation does not approve the design.
-
-Receiver responsibilities:
-- #155 supplies shared rules; no screen invents its own palette, authority, retry or historical semantics.
-- #156 owns Core connected prototype and resolves F01/F02/F06/F07 through visible tasks.
-- #157 owns Forge connected prototype and makes F03/F04/F05 limitations explicit.
-- #158 observes and retests complete owner tasks; contrast/motion/assistive/browser coverage limits remain explicit.
-- #159 records owner approval, remaining blockers, exact baseline and screen/action-to-existing-backend/test gaps before backend resumes.
-
-TECH-0154 unresolved questions remain design-review inputs rather than new requirements. A rule is assessed using its journey/resource context; historical Core acceptance is not revoked by a redesign. Real backend/native Git/privacy/lifecycle acceptance cannot be substituted by a synthetic success screen.
-
-## 10. Change and impact record
-
-Unique ID: TECH-0155. Title: Consolidate the selected glass design system and interaction rules. Description: shared current/proposed UX/UI rules above, source-grounded numeric palette and canonical reconciliation package. Change Type: Modified; date 2026-12-12 (Europe/Berlin); reason: execute authorized Sprint UX-01 task and resolve TECH-0154-F06/F07/F08.
-Related requirements: existing EIF/QSR and ACC/PRP/PDF/APP/GIT/PKS semantics through TECH-0154 trace anchors and UI/UX chapters 04–14; no new REQ or replaced legacy ID.
-System analysis impact: task/state/current-location distinctions made explicit.
-System architecture impact: no change; independent receiving contexts and contracts retained.
-System design impact: consolidated tokens/layout/component/state/accessibility/prototype handoff.
-Implementation impact: documentation/prototype guidance only; no application/backend changes now.
-Testing impact: numeric contrast calculations added; rendered task/state/assistive checks and owner approval remain pending.
-Scope/cost/schedule/dependencies: no new feature/service/purchase; refinement and verification effort need planning, no quantified estimate or new dates. Depends on inventory #154 (in Review), feeds #156–#159; no implicit approval of #154 or its open design questions. CR-0160 preserves task/history; scope is Review until owner disposition.
+#156/#157 build connected synthetic prototypes; #158 records observations, assistance, fixes and retests; #159 records owner approval and screen-to-backend/test gaps. Mark simulation clearly. Existing requirements remain authoritative; backend development stays paused until #159.
