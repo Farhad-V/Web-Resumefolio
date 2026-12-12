@@ -44,7 +44,7 @@ export default function YoutubeLibrary({ links, csrfToken }: { links: YoutubeLin
         finally { setBusy(false); }
     }
     return <section aria-labelledby="youtube-library" className="mt-12 border-t border-control pt-8">
-        <h2 id="youtube-library" className="text-xl font-semibold">YouTube links</h2>
+        <h2 id="youtube-library" tabIndex={-1} className="text-xl font-semibold">YouTube links</h2>
         <p className="mt-3 text-muted">Save an external video privately, then choose it separately in a resume draft. Saving does not load YouTube or publish your selection. You can save up to 100 different videos.</p>
         <form className="mt-6 space-y-4" onSubmit={event => void submit(event)}><fieldset disabled={busy} className="space-y-4"><legend className="sr-only">Save a YouTube link</legend>
             <label className="block font-medium">YouTube video URL<input required type="url" maxLength={2048} value={url} onChange={event => setUrl(event.target.value)} className={textControl} placeholder="https://www.youtube.com/watch?v=…" /></label>

@@ -104,3 +104,29 @@
 
 /* Keep Appearance visible above the following isolated glass background. */
 .theme-toolbar:has(+ .workspace-shell.workspace-glass) { position: relative; z-index: 1; }
+
+/* #145: library screen hierarchy; all request/state handlers remain in their owning components. */
+.workspace-glass .workspace-page-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: 1.5rem; }
+.workspace-glass .workspace-page-heading > div { flex: 1 1 25rem; min-width: 0; }
+.workspace-glass .workspace-page-heading h1 { font-size: clamp(1.9rem,3vw,2.4rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.2; }
+.workspace-glass .workspace-page-heading p { max-width: 65ch; margin-top: .8rem; color: var(--text-muted); }
+.workspace-glass .workspace-section-nav { display: flex; flex-wrap: wrap; gap: .4rem .8rem; border-block: 1px solid var(--workspace-line); padding-block: .6rem; margin-bottom: 1.5rem; }
+.workspace-glass .workspace-section-nav a { margin: 0; padding: .5rem .7rem; border-radius: .6rem; text-decoration: underline; text-underline-offset: .25em; font-size: .9rem; }
+.workspace-glass .workspace-library-section { margin-top: 2rem; }
+.workspace-glass .workspace-library-section > h2 { margin-bottom: .75rem; }
+.workspace-glass .workspace-library h2[id] { scroll-margin-block: 1.5rem; }
+.workspace-glass .workspace-library h2[id]:focus { outline: 3px solid var(--workspace-focus); outline-offset: 5px; }
+.workspace-glass .workspace-library-list { margin-top: 1rem; padding-inline: 1.25rem; background: var(--surface-panel); border-radius: 1rem; }
+.workspace-glass .workspace-library-list > li + li { border-top: 1px solid var(--workspace-line); }
+.workspace-glass .workspace-library-list h3 { overflow-wrap: anywhere; }
+.workspace-glass .workspace-draft-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.workspace-glass .workspace-draft-language { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .8rem; border: 1px solid var(--border-interactive); border-radius: .65rem; text-decoration: underline; text-underline-offset: .25em; }
+.workspace-glass .workspace-draft-language:hover { background: var(--surface-hover); }
+.workspace-glass .workspace-library-create { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--workspace-line); }
+.workspace-glass .workspace-library-create > form { max-width: 48rem; }
+.workspace-glass .workspace-format-guidance { margin-top: 1rem; max-width: 70ch; }
+.workspace-glass .workspace-format-guidance summary { min-height: 44px; padding-block: .65rem; cursor: pointer; font-weight: 600; }
+.workspace-glass .workspace-format-guidance[open] { padding-bottom: 1rem; border-bottom: 1px solid var(--workspace-line); }
+.workspace-glass .workspace-library input[type=file] { min-width: 0; max-width: 100%; }
+.workspace-glass .workspace-library :is(button,input,select) { max-width: 100%; }
+@media(max-width:48rem) { .workspace-glass .workspace-page-heading > div { flex-basis: 100%; } .workspace-glass .workspace-library-list { padding-inline: 1rem; } .workspace-glass .workspace-section-nav { column-gap: .3rem; } }

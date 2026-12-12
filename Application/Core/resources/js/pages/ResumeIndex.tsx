@@ -21,21 +21,21 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
     function submit(event: FormEvent) { event.preventDefault(); form.post('/resumes'); }
     return <>
         <Head title="Your resume drafts" />
-        <main className="mx-auto w-full max-w-3xl px-6 py-10 sm:px-8 sm:py-14">
-            <h1 className="text-3xl font-semibold">Your resume drafts</h1>
-            <p className="mt-4 max-w-prose text-muted">Make a version for each opportunity. English and German content are written independently, with no automatic translation.</p>
-            <section aria-labelledby="saved-drafts" className="mt-10">
-                <h2 id="saved-drafts" className="text-xl font-semibold">Saved resumes</h2>
-                {resumes.length === 0 ? <p className="mt-4 text-muted">No resume drafts yet. Create your first one below.</p> : <ul className="mt-4 divide-y divide-control">
+        <main className="workspace-library workspace-resumes">
+            <div className="workspace-page-heading"><div><h1>Your resume drafts</h1><p>Make a version for each opportunity. English and German content are written independently, with no automatic translation.</p></div><a className="workspace-primary" href="#new-resume">Create a resume</a></div>
+            <nav className="workspace-section-nav" aria-label="Resume sections"><a href="#saved-drafts">Saved resumes ({resumes.length})</a><a href="#new-resume">Create a resume</a></nav>
+            <section aria-labelledby="saved-drafts" className="workspace-library-section">
+                <h2 id="saved-drafts" tabIndex={-1} className="text-xl font-semibold">Saved resumes</h2>
+                {resumes.length === 0 ? <p className="mt-4 text-muted">No resume drafts yet. Create your first one below.</p> : <ul className="workspace-library-list">
                     {resumes.map(resume => <li key={resume.id} className="py-5">
                         <h3 className="break-words text-lg font-medium">{resume.title}</h3>
-                        <div className="mt-2 flex flex-wrap gap-x-6">{resume.locales.map(locale => <Link key={locale} href={`/resumes/${resume.id}/drafts/${locale}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Open {language[locale]} draft</Link>)}</div>
+                        <div className="workspace-draft-actions">{resume.locales.map(locale => <Link key={locale} href={`/resumes/${resume.id}/drafts/${locale}`} className="workspace-draft-language">Open {language[locale]} draft</Link>)}</div>
                         <OtherLanguage resume={resume} source={source} />
                     </li>)}
                 </ul>}
             </section>
-            <section aria-labelledby="new-resume" className="mt-12 border-t border-control pt-8">
-                <h2 id="new-resume" className="text-xl font-semibold">Create a resume</h2>
+            <section aria-labelledby="new-resume" className="workspace-library-section workspace-library-create">
+                <h2 id="new-resume" tabIndex={-1} className="text-xl font-semibold">Create a resume</h2>
                 <form onSubmit={submit} className="mt-6 space-y-6">
                     <DraftErrors errors={form.errors} reload="/workspace/resumes" />
                     <label className="block font-medium">Resume name<input required maxLength={120} value={form.data.title} onChange={event => form.setData('title', event.target.value)} className={textControl} autoComplete="off" /></label>
