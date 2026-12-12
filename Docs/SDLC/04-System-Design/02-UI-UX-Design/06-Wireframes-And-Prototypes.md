@@ -2,6 +2,14 @@
 
 [Flows](05-User-Flows.md) · [Design system](07-Design-System.md)
 
+## View online
+
+- [Open all 18 journey mockups](https://farhad-v.github.io/Web-Resumefolio/)
+- [Try the interactive A/B/C/D prototype](https://farhad-v.github.io/Web-Resumefolio/layout-alternatives.html)
+- [Prototype index and source locations](Prototypes/README.md)
+
+Fictional review content; full journey approval remains pending.
+
 ## MVP wireframes
 
 Structural references; use [screen specifications](08-Screen-Specifications.md) for states and behavior.
