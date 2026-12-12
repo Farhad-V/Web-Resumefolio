@@ -1,0 +1,106 @@
+/* Owner-selected D: independent Core workspace styling. Public/auth screens retain their styles. */
+.workspace-shell.workspace-glass {
+    --surface-panel: #faf8ff;
+    --workspace-page: #e5def1;
+    --text-primary: #20233e;
+    --text-muted: #474b69;
+    --border-line: #b7aecb;
+    --border-interactive: #4f486d;
+    --focus-ring: #3b428c;
+    --surface-hover: #e2d9f2;
+    --surface-selected: #d3c4ed;
+    --action-background: #494285;
+    --action-foreground: #fff;
+    --action-hover: #373265;
+    --selection-background: #cbb8eb;
+    --glass-reading-surface: rgba(250,248,255,.8);
+    --glass-shadow: 0 18px 48px rgba(65,36,110,.14);
+    --glass-rim: inset 0 1px 0 rgba(255,255,255,.78), inset 1px 0 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(255,255,255,.35);
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+    padding: 1.5rem clamp(.75rem,2vw,2rem) 2rem;
+}
+:root[data-theme=dark] .workspace-shell.workspace-glass {
+    --surface-panel: #211b30;
+    --workspace-page: #131122;
+    --text-primary: #faf7ff;
+    --text-muted: #e0d9ed;
+    --border-line: #766888;
+    --border-interactive: #b6a8ce;
+    --focus-ring: #e0c3ff;
+    --surface-hover: #413250;
+    --surface-selected: #4d3b64;
+    --action-background: #e5d7ff;
+    --action-foreground: #2d1f42;
+    --action-hover: #cdb5f1;
+    --selection-background: #59446f;
+    --glass-reading-surface: rgba(35,29,53,.8);
+    --glass-shadow: 0 18px 48px rgba(0,0,0,.24);
+    --glass-rim: inset 0 1px 0 rgba(255,255,255,.32), inset 1px 0 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.14);
+}
+.workspace-glass::before { content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(130deg,#d9d3ef,#ede7f5 46%,#c9c3e8); }
+:root[data-theme=dark] .workspace-glass::before { background: linear-gradient(130deg,#171124,#080b14 58%,#231734); }
+.workspace-glass .workspace-glass-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.workspace-glass-scene span { position: absolute; display: block; border-radius: 50%; animation: workspace-object-float 22s ease-in-out infinite alternate; }
+.workspace-glass-scene .workspace-orb-violet { width: 440px; height: 440px; right: 4%; top: 180px; background: radial-gradient(circle at 30% 25%,#ee7eff,#bb19ee 35%,#7613d3 68%,#4d259a); }
+.workspace-glass-scene .workspace-orb-coral { width: 250px; height: 250px; left: 8%; top: 510px; background: radial-gradient(circle at 73% 25%,#ffd383,#ff794d 38%,#ff267a 74%,#de1c96); animation-delay: -8s; }
+.workspace-glass-scene .workspace-orb-small { width: 110px; height: 110px; left: 36%; top: 85px; background: radial-gradient(circle at 28% 22%,#ffa18d,#fb465b 46%,#ce2587); animation-delay: -13s; }
+.workspace-glass-scene .workspace-orb-ring { width: 310px; height: 310px; right: 20%; bottom: -120px; background: conic-gradient(from 25deg,#9235ed,#ff4da6,#ffb665,#e544a7,#9235ed); mask: radial-gradient(circle,transparent 0 42%,#000 43%); -webkit-mask: radial-gradient(circle,transparent 0 42%,#000 43%); animation-delay: -4s; }
+.workspace-glass .workspace-header, .workspace-glass .workspace-sidebar, .workspace-glass .workspace-region, .workspace-glass .workspace-mobile { background: var(--glass-reading-surface); backdrop-filter: blur(19px) saturate(115%); -webkit-backdrop-filter: blur(19px) saturate(115%); box-shadow: var(--glass-rim), var(--glass-shadow); border: 0; }
+.workspace-glass .workspace-header { max-width: 90rem; margin-inline: auto; border-radius: 1.4rem; padding: 1.25rem 1.75rem; }
+.workspace-glass .workspace-frame { margin-top: 1.5rem; gap: 1.5rem; align-items: start; }
+.workspace-glass .workspace-sidebar { padding: 1.25rem .9rem; border-radius: 1.4rem; min-height: 0; }
+.workspace-glass .workspace-region { padding: clamp(1.25rem,3vw,2.5rem); border-radius: 1.65rem; min-height: 36rem; }
+.workspace-glass .workspace-brand { font-size: 1.35rem; }
+.workspace-glass .workspace-brand span { border: 0; padding: 0; margin-left: .75rem; }
+.workspace-glass nav a { border-radius: .7rem; }
+.workspace-glass .workspace-privacy { margin-top: 2rem; }
+.workspace-glass .workspace-account { gap: .5rem 1.25rem; }
+.workspace-glass .workspace-account .workspace-motion-control { padding: .5rem .85rem; min-height: 44px; border: 1px solid var(--border-interactive); border-radius: .7rem; background: var(--surface-panel); text-decoration: none; font-weight: 500; }
+.workspace-glass .workspace-motion-control:hover { background: var(--surface-hover); }
+.workspace-glass .workspace-account .workspace-motion-control:disabled { opacity: 1; cursor: default; }
+.workspace-glass .workspace-visit-status:empty { min-height: 0; margin: 0; }
+.workspace-glass :is(input,textarea,select):focus-visible { outline: 3px solid var(--workspace-focus); outline-offset: 3px; }
+.workspace-glass input::placeholder, .workspace-glass textarea::placeholder { color: var(--text-muted); opacity: 1; }
+.workspace-glass .workspace-primary { border-radius: .75rem; justify-content: center; }
+.workspace-glass .workspace-primary:focus-visible { outline-offset: 4px; }
+.workspace-glass .workspace-dashboard-heading { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 1.25rem 2rem; margin-bottom: 2.5rem; }
+.workspace-glass .workspace-dashboard-heading .workspace-introduction { margin-bottom: 0; flex: 1 1 24rem; }
+.workspace-glass .workspace-introduction h1 { font-size: clamp(1.9rem,3vw,2.4rem); margin-bottom: .65rem; }
+.workspace-glass .workspace-dashboard-grid { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 2rem; }
+.workspace-glass .workspace-dashboard-section { padding-bottom: 1.5rem; border-bottom: 1px solid var(--workspace-line); }
+.workspace-glass .workspace-dashboard-section h2 { font-size: 1.2rem; font-weight: 650; margin-bottom: .7rem; }
+.workspace-glass .workspace-dashboard-section p { max-width: 65ch; }
+.workspace-glass .workspace-dashboard-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: .75rem; text-decoration: underline; text-underline-offset: .25em; font-weight: 600; }
+.workspace-glass .workspace-dashboard-note { font-size: .85rem; color: var(--workspace-muted); margin-top: .75rem; }
+.workspace-glass .workspace-sections { margin-top: 2rem; }
+.workspace-glass .workspace-sections ul { background: var(--surface-panel); border: 0; border-radius: 1rem; padding-inline: 1.25rem; overflow: hidden; }
+.workspace-glass .workspace-sections li:last-child { border-bottom: 0; }
+.workspace-glass .workspace-profile { margin-top: 2rem; padding: 1.5rem 0 0; border: 0; border-top: 1px solid var(--workspace-line); border-radius: 0; background: transparent; }
+.workspace-glass .workspace-profile > div { flex-basis: 22rem; }
+.workspace-glass .workspace-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.workspace-glass[data-motion=paused] .workspace-glass-scene span { animation-play-state: paused; }
+@keyframes workspace-object-float { from { transform: translate3d(0,0,0); } to { transform: translate3d(16px,-25px,0); } }
+@media(max-width:70rem) { .workspace-glass .workspace-frame { grid-template-columns: 12.5rem minmax(0,1fr); gap: 1rem; } .workspace-glass .workspace-dashboard-grid { grid-template-columns: 1fr; gap: 1.5rem; } }
+@media(max-width:48rem) {
+    .workspace-shell.workspace-glass { padding-top: .75rem; }
+    .workspace-glass .workspace-header { padding: 1rem 1.25rem; border-radius: 1.15rem; }
+    .workspace-glass .workspace-account { gap: .5rem 1rem; }
+    .workspace-glass .workspace-account > span { flex-basis: 100%; }
+    .workspace-glass .workspace-frame { display: block; margin-top: 1rem; }
+    .workspace-glass .workspace-mobile { padding: .4rem 1.25rem; border-radius: .9rem; margin-bottom: 1rem; }
+    .workspace-glass .workspace-region { padding: 1.5rem 1.25rem; border-radius: 1.3rem; min-height: 0; }
+    .workspace-glass .workspace-orb-violet { width: 330px; height: 330px; right: -170px; top: 340px; }
+    .workspace-glass .workspace-orb-coral { width: 200px; height: 200px; left: -110px; top: 630px; }
+    .workspace-glass .workspace-orb-small { width: 80px; height: 80px; left: 65%; top: 180px; }
+    .workspace-glass .workspace-profile { padding: 1.25rem 0 0; }
+    .workspace-glass .workspace-profile > div { flex-basis: 100%; }
+}
+@media(prefers-reduced-motion:reduce) { .workspace-glass .workspace-glass-scene span { animation: none; } }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .workspace-glass :is(.workspace-header,.workspace-sidebar,.workspace-region,.workspace-mobile) { background: var(--surface-panel); } }
+@media(prefers-reduced-transparency:reduce) { .workspace-glass :is(.workspace-header,.workspace-sidebar,.workspace-region,.workspace-mobile) { background: var(--surface-panel); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+@media(forced-colors:active) { .workspace-glass::before,.workspace-glass .workspace-glass-scene { display: none; } .workspace-glass :is(.workspace-header,.workspace-sidebar,.workspace-region,.workspace-mobile) { background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+
+/* Keep Appearance visible above the following isolated glass background. */
+.theme-toolbar:has(+ .workspace-shell.workspace-glass) { position: relative; z-index: 1; }
