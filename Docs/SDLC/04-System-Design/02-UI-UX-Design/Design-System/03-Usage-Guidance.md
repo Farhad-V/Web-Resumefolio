@@ -21,6 +21,10 @@
 
 Foundations → accessible controls → product patterns → screens. Share visual contracts without merging Core/Forge sessions, data or authority. Keep draft/publication/exact history and permitted selection distinct.
 
+## Component review
+
+Use the [visual catalogue](https://farhad-v.github.io/Web-Resumefolio/design-system/) ([source](Catalogue/index.html)) to inspect each component’s parts, variants and states in light and dark before applying it across screens. Check completeness, readability and narrow layout. The visual plates do not establish native behavior or accessibility acceptance. Record findings under #158 and approval/handoff under #159.
+
 ## Applying the rules
 
 1. Select the journey and screen/state requirements from [16](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) and [08](../Screen-And-Interaction-Design/08-Screen-Specifications.md).

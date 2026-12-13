@@ -1,19 +1,25 @@
 # Visual component catalogue
 
-TECH-0155 · Draft catalogue · Visual/state review pending.
+TECH-0155 · Visual review candidate · Component acceptance pending.
 
-[Specification](01-Design-System-Specification.md) · [Usage guidance](03-Usage-Guidance.md) · [Open catalogue index](Catalogue/index.html)
+**[Open the visual catalogue online](https://farhad-v.github.io/Web-Resumefolio/design-system/)** · [Local source demo](Catalogue/index.html)
 
-| Component group | Variants and states to show |
+[Specification](01-Design-System-Specification.md) · [Usage guidance](03-Usage-Guidance.md)
+
+The catalogue lists **48 component families**, including reusable variants not yet used by existing screens.
+
+| Group | Series covered |
 | --- | --- |
-| Actions | Primary/secondary/link; hover, focus, disabled, pending |
-| Fields | Text/password/date/select; help, valid, invalid, disabled |
-| Selection | Checkbox/radio; selected, unselected, disabled |
-| Feedback | Field errors, error summary, confirmed, pending, unavailable, unknown |
-| Navigation | Current item, keyboard focus, narrow disclosure, Core/Forge/recipient contexts |
-| Dialogs and disclosure | Open/closed, confirmation/cancel, focus entry/return |
-| Lists and tables | Populated, empty, no matches, unavailable, long content |
-| Issue board | Fixed columns, selected item, keyboard move, conflict/denied |
-| Appearance | Both themes, pause/reduced motion, opaque/forced-color fallback |
+| Foundations | Colors, typography, spacing/layout, surfaces/elevation, icon set |
+| Actions | Button variants, button states, links, menus/grouped actions |
+| Forms and selection | Field anatomy, input types/adornments, text areas, selects, checkboxes, radios, switches, sliders, date/time, file selection |
+| Navigation | Main navigation, breadcrumbs, tabs, pagination, steps |
+| Feedback | Badges, alerts, field errors/summaries, loading/progress, outcome/empty states, toasts |
+| Containers | Cards/groups, disclosures, dialogs, drawers, popovers/tooltips, avatars |
+| Data displays | Lists, tables, search/filters, timelines |
+| Files and content | File/media items, upload queues, language/version context, editor/comparison controls |
+| Collaboration | Issue items, board columns and movement controls |
 
-The catalogue index is an entry point; component plates and interactive state examples still need design and review. Existing screen mockups do not establish component acceptance. Keep shared rules in the specification rather than repeating them here.
+Each entry gives its **purpose, parts, variants and states**, followed by the same visual series in **light and dark**. The page has a simple light/dark selector and category index. Illustrations are static: preview controls do not operate or store input.
+
+Review completeness and readability under #158 before accepting components. Native behavior, keyboard/focus and rendered accessibility still need implementation-specific checks; a pictured state is not a functional pass. Unused variants remain design candidates, not new MVP features. Owner approval/handoff remains #159; this catalogue does not complete #155–#159.
