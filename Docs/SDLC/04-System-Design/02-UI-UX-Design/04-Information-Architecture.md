@@ -31,7 +31,7 @@ Keep draft, publication, PDF availability, sharing and historical submission dis
 - No-match, authorized-empty and unavailable results remain distinct.
 - Canonical application routes keep Applications current; resolve resume-scoped capture context in #156.
 
-[Shared rules](17-Shared-Mvp-Ux-Ui-Rules.md) define presentation; [screens](08-Screen-Specifications.md) and owning API contracts define behavior. Hidden controls do not enforce authorization.
+[Shared rules](Design-System/01-Design-System-Specification.md) define presentation; [screens](08-Screen-Specifications.md) and owning API contracts define behavior. Hidden controls do not enforce authorization.
 
 <!-- Compatibility targets for existing SDLC links. -->
 <a id="2-navigation-and-context"></a>

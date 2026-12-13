@@ -1,6 +1,6 @@
 # 2. Design Goals and Principles
 
-[Introduction](01-Introduction.md) · [Users](03-Users.md) · [Shared rules](17-Shared-Mvp-Ux-Ui-Rules.md)
+[Introduction](01-Introduction.md) · [Users](03-Users.md) · [Shared rules](Design-System/01-Design-System-Specification.md)
 
 | Principle | Design decision | Review question |
 | --- | --- | --- |

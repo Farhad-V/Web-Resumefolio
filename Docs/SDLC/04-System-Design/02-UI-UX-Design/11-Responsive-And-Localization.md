@@ -14,7 +14,7 @@
 | Repository/board | Useful file/revision or issue context | Usable detail/list/navigation alternative and keyboard move |
 | Dialog/status | Contextual review/result | No hidden focus/errors/actions |
 
-Check 320px reflow, representative 390/1440px layouts, enlargement and long content under [10](10-Accessibility.md). Values are in [17](17-Shared-Mvp-Ux-Ui-Rules.md). Do not remove essential information to fit; document genuine two-dimensional exceptions. Resize must not save, change selection/language or repeat an operation.
+Check 320px reflow, representative 390/1440px layouts, enlargement and long content under [10](10-Accessibility.md). Values are in [Design system specification](Design-System/01-Design-System-Specification.md). Do not remove essential information to fit; document genuine two-dimensional exceptions. Resize must not save, change selection/language or repeat an operation.
 
 ## Language and data meaning
 

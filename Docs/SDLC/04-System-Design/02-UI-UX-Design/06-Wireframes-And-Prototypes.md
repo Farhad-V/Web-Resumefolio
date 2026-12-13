@@ -1,6 +1,6 @@
 # 6. Wireframes and Prototypes
 
-[Flows](05-User-Flows.md) · [Design system](07-Design-System.md)
+[Flows](05-User-Flows.md) · [Design system](Design-System/03-Usage-Guidance.md)
 
 ## View online
 
@@ -69,4 +69,4 @@ Remaining coverage follows [J01–J18](16-Mvp-Journey-Screen-State-Inventory.md#
 - Keyboard, focus, both themes, reflow and long content work within the artifact's scope.
 - Simulation is identified; approval/evidence links to the exact artifact.
 
-Visual/control rules live in [17](17-Shared-Mvp-Ux-Ui-Rules.md); accessibility checks live in [10](10-Accessibility.md).
+Visual/control rules live in [Design system specification](Design-System/01-Design-System-Specification.md); accessibility checks live in [10](10-Accessibility.md).

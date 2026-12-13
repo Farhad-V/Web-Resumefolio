@@ -1,7 +1,7 @@
 # MVP source and requirement trace
 
 TECH-0154 / TECH-0155 · Source candidate: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
-[Inventory](16-Mvp-Journey-Screen-State-Inventory.md) · [Rules](17-Shared-Mvp-Ux-Ui-Rules.md)
+[Inventory](16-Mvp-Journey-Screen-State-Inventory.md) · [Rules](Design-System/01-Design-System-Specification.md)
 
 ## Requirement anchors
 
