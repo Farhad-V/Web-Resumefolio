@@ -16,7 +16,7 @@ Design reference for the selected MVP: private professional materials, controlle
 | --- | --- |
 | Principles and users? | [02 — Principles](02-Design-Goals-And-Principles.md), [03 — Users](03-Users.md) |
 | Navigation and tasks? | [04 — Navigation](04-Information-Architecture.md), [05 — Flows](05-User-Flows.md) |
-| Layout and visual rules? | [06 — Wireframes/prototype](06-Wireframes-And-Prototypes.md), [07 — Design system](07-Design-System.md), [17 — Shared rules](17-Shared-Mvp-Ux-Ui-Rules.md) |
+| Layout and visual rules? | [06 — Wireframes/prototype](06-Wireframes-And-Prototypes.md), [Specification](Design-System/01-Design-System-Specification.md), [Component catalogue](Design-System/02-Visual-Component-Catalogue.md), [Usage guidance](Design-System/03-Usage-Guidance.md) |
 | Screen and feedback behavior? | [08 — Screens](08-Screen-Specifications.md), [09 — Feedback](09-Interaction-And-Feedback.md) |
 | Accessibility and languages? | [10 — Accessibility](10-Accessibility.md), [11 — Responsive/localization](11-Responsive-And-Localization.md) |
 | Review and handoff? | [12 — Usability](12-Usability-Testing.md), [13 — Handoff](13-Handoff-To-Development.md) |

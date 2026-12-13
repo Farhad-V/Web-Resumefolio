@@ -1,7 +1,7 @@
 # MVP journey and screen inventory
 
 TECH-0154 · Review pending · Source: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
-[Design rules](17-Shared-Mvp-Ux-Ui-Rules.md) · [Requirements and source links](18-Mvp-Journey-Source-Trace.md)
+[Design rules](Design-System/01-Design-System-Specification.md) · [Requirements and source links](18-Mvp-Journey-Source-Trace.md)
 
 ## Journeys
 

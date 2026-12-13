@@ -1,7 +1,7 @@
-# Shared MVP UX/UI rules
+# Design system specification
 
 TECH-0155 · Review pending · Selected direction: floating glass D.
-[Journey inventory](16-Mvp-Journey-Screen-State-Inventory.md) · [Sources and history](18-Mvp-Journey-Source-Trace.md)
+[Journey inventory](../16-Mvp-Journey-Screen-State-Inventory.md) · [Sources and history](../18-Mvp-Journey-Source-Trace.md)
 
 ## Visual direction
 
@@ -80,7 +80,7 @@ Narrow layouts use accessible navigation disclosure. Route changes orient focus 
 | Lists/boards | Real item destinations; empty/no-match/unavailable distinct; keyboard alternative to dragging |
 | Downloads | Exact eligible representation; no unrelated language/material fallback |
 
-Use [feedback rules](09-Interaction-And-Feedback.md) and inventory states A–J. Unknown effect requires recorded-outcome checking, not blind repetition. Preserve inputs only within existing privacy/session rules; no new private-content browser storage.
+Use [feedback rules](../09-Interaction-And-Feedback.md) and inventory states A–J. Unknown effect requires recorded-outcome checking, not blind repetition. Preserve inputs only within existing privacy/session rules; no new private-content browser storage.
 
 ## Keep outcomes distinct
 
@@ -109,6 +109,6 @@ Use [feedback rules](09-Interaction-And-Feedback.md) and inventory states A–J.
 
 Calculated ratios, light/dark: primary text 14.54/15.67; secondary 8.04/12.12; action text 8.75/11.18. Secondary text on the 80% glass has conservative bounds of 5.02/6.18 over black/white extremes, assuming opaque text and no extra opacity/blending. These are calculations, not rendered accessibility acceptance.
 
-Check actual text/placeholder/error/control/focus/selection combinations and complete tasks under [Accessibility](10-Accessibility.md). Core React reduced-motion runtime behavior still needs its own check; prototype emulation is separate evidence.
+Check actual text/placeholder/error/control/focus/selection combinations and complete tasks under [Accessibility](../10-Accessibility.md). Core React reduced-motion runtime behavior still needs its own check; prototype emulation is separate evidence.
 
 #156/#157 build connected synthetic prototypes; #158 records observations, assistance, fixes and retests; #159 records owner approval and screen-to-backend/test gaps. Mark simulation clearly. Existing requirements remain authoritative; backend development stays paused until #159.

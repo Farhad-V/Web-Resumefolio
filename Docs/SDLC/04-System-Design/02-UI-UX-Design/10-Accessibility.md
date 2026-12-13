@@ -42,7 +42,7 @@ Prototype rules use practical 44px controls; that does not alter standard except
 
 Combine automated checks with manual keyboard, assistive, contrast and reflow review. Record criterion, candidate, role/start state, browser/OS/input/assistive settings, steps, expected/observed result, evidence and limits. Retest affected components/journeys after fixes; keep untested criteria visible.
 
-[Usability observations](12-Usability-Testing.md) and accessibility criterion results are distinct. #26 retains release-wide qualification; #158 covers prototype review. [Shared rules](17-Shared-Mvp-Ux-Ui-Rules.md) record glass/motion fallback and pending runtime checks.
+[Usability observations](12-Usability-Testing.md) and accessibility criterion results are distinct. #26 retains release-wide qualification; #158 covers prototype review. [Shared rules](Design-System/01-Design-System-Specification.md) record glass/motion fallback and pending runtime checks.
 
 ## References
 

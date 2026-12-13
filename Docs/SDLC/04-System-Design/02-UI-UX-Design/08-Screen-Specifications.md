@@ -1,6 +1,6 @@
 # 8. Screen Specifications
 
-[Previous: Design System](07-Design-System.md) · [UI/UX Design introduction](01-Introduction.md) · [Next: Interaction and Feedback](09-Interaction-And-Feedback.md)
+[Previous: Design System](Design-System/03-Usage-Guidance.md) · [UI/UX Design introduction](01-Introduction.md) · [Next: Interaction and Feedback](09-Interaction-And-Feedback.md)
 
 ## Screen Behavior and States
 
@@ -131,6 +131,6 @@ Use [states A–J](16-Mvp-Journey-Screen-State-Inventory.md#shared-states) and [
 
 ## Screen acceptance fields
 
-Actor/entry; resource/language/version; permitted inputs/actions; result/recovery states; keyboard/focus/feedback; reflow; exact criterion/contract/evidence. Publication/capture review identifies selected material before confirmation. Values live in [17](17-Shared-Mvp-Ux-Ui-Rules.md); [handoff](13-Handoff-To-Development.md) defines the receiving package.
+Actor/entry; resource/language/version; permitted inputs/actions; result/recovery states; keyboard/focus/feedback; reflow; exact criterion/contract/evidence. Publication/capture review identifies selected material before confirmation. Values live in [Design system specification](Design-System/01-Design-System-Specification.md); [handoff](13-Handoff-To-Development.md) defines the receiving package.
 <!-- Compatibility targets for existing SDLC links. -->
 <a id="4-forms-feedback-and-recovery"></a>

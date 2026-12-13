@@ -11,7 +11,7 @@ Complete Core/Forge prototypes (#156/#157), observe/correct tasks (#158), then r
 | Input | Record/status |
 | --- | --- |
 | Journeys/screens/states/findings | [16 — Inventory](16-Mvp-Journey-Screen-State-Inventory.md), in Review |
-| Selected glass direction/shared rules | [17 — Rules](17-Shared-Mvp-Ux-Ui-Rules.md), in Review; complete journey approval pending |
+| Selected glass direction/shared rules | [Design system specification](Design-System/01-Design-System-Specification.md), in Review; complete journey approval pending |
 | Layout exploration | [A/B/C/D prototype](Prototypes/I144/layout-alternatives.html); coverage in README |
 | Connected prototype coverage | #156/#157 pending |
 | Requirements/source/evidence | [18 — Trace](18-Mvp-Journey-Source-Trace.md) and existing RTM |

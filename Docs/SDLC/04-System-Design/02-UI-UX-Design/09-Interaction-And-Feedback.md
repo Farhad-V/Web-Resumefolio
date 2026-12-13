@@ -47,4 +47,4 @@ Routine reversible editing needs no repeated confirmation. Prefer inline review 
 
 Use persistent labels/help. Preserve inputs only within privacy/session policy, never private drafts or secrets in unsafe URLs/storage. Prevent accidental repeated activation while pending; server request identity still governs repeat safety. Back/refresh/status lookup must not issue another mutation.
 
-Motion/control/responsive rules live in [17](17-Shared-Mvp-Ux-Ui-Rules.md). [Task review](12-Usability-Testing.md) verifies invalid/conflict/denied/cancel/pending/unknown cases alongside keyboard and narrow layouts.
+Motion/control/responsive rules live in [Design system specification](Design-System/01-Design-System-Specification.md). [Task review](12-Usability-Testing.md) verifies invalid/conflict/denied/cancel/pending/unknown cases alongside keyboard and narrow layouts.
