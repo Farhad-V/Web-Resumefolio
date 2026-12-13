@@ -12,15 +12,17 @@ Design reference for the selected MVP: private professional materials, controlle
 
 ## Reading guide
 
+Documents are grouped by concept. Each category keeps its own diagram source/SVG/PNG sets; validation evidence is under `Validation-And-Handoff/Evidence`. Interactive demos remain under `Prototypes`.
+
 | Question | File |
 | --- | --- |
-| Principles and users? | [02 — Principles](02-Design-Goals-And-Principles.md), [03 — Users](03-Users.md) |
-| Navigation and tasks? | [04 — Navigation](04-Information-Architecture.md), [05 — Flows](05-User-Flows.md) |
-| Layout and visual rules? | [06 — Wireframes/prototype](06-Wireframes-And-Prototypes.md), [Specification](Design-System/01-Design-System-Specification.md), [Component catalogue](Design-System/02-Visual-Component-Catalogue.md), [Usage guidance](Design-System/03-Usage-Guidance.md) |
-| Screen and feedback behavior? | [08 — Screens](08-Screen-Specifications.md), [09 — Feedback](09-Interaction-And-Feedback.md) |
-| Accessibility and languages? | [10 — Accessibility](10-Accessibility.md), [11 — Responsive/localization](11-Responsive-And-Localization.md) |
-| Review and handoff? | [12 — Usability](12-Usability-Testing.md), [13 — Handoff](13-Handoff-To-Development.md) |
-| Coverage and sources? | [14 — Trace method](14-Traceability.md), [15 — Assets](15-Appendices.md), [16 — Inventory](16-Mvp-Journey-Screen-State-Inventory.md), [18 — Trace mappings](18-Mvp-Journey-Source-Trace.md) |
+| Principles and users? | [02 — Principles](UX-Foundations/02-Design-Goals-And-Principles.md), [03 — Users](UX-Foundations/03-Users.md) |
+| Navigation and tasks? | [04 — Navigation](Journeys-And-Navigation/04-Information-Architecture.md), [05 — Flows](Journeys-And-Navigation/05-User-Flows.md) |
+| Layout and visual rules? | [06 — Wireframes/prototype](Screen-And-Interaction-Design/06-Wireframes-And-Prototypes.md), [Specification](Design-System/01-Design-System-Specification.md), [Component catalogue](Design-System/02-Visual-Component-Catalogue.md), [Usage guidance](Design-System/03-Usage-Guidance.md) |
+| Screen and feedback behavior? | [08 — Screens](Screen-And-Interaction-Design/08-Screen-Specifications.md), [09 — Feedback](Screen-And-Interaction-Design/09-Interaction-And-Feedback.md) |
+| Accessibility and languages? | [10 — Accessibility](Inclusive-Design/10-Accessibility.md), [11 — Responsive/localization](Inclusive-Design/11-Responsive-And-Localization.md) |
+| Review and handoff? | [12 — Usability](Validation-And-Handoff/12-Usability-Testing.md), [13 — Handoff](Validation-And-Handoff/13-Handoff-To-Development.md) |
+| Coverage and sources? | [14 — Trace method](Validation-And-Handoff/14-Traceability.md), [15 — Assets](15-Appendices.md), [16 — Inventory](Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md), [18 — Trace mappings](Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md) |
 
 ## Authority and status
 

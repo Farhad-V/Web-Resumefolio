@@ -13,4 +13,4 @@ The prototype includes Core/ProjectForge views, light/dark modes and responsive 
 
 Recorded checks: desktop/mobile, both themes, filtering, form focus/return, Pause/Resume and prototype reduced-motion emulation. Reading surfaces use 80% opacity; calculated secondary-text contrast bounds are 5.02:1 light and 6.18:1 dark. Whole-journey and accessibility acceptance remain pending.
 
-Next: [journey inventory](../../16-Mvp-Journey-Screen-State-Inventory.md), [shared rules](../../Design-System/01-Design-System-Specification.md), [trace and preserved history](../../18-Mvp-Journey-Source-Trace.md). Related: #144–#146.
+Next: [journey inventory](../../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md), [shared rules](../../Design-System/01-Design-System-Specification.md), [trace and preserved history](../../Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md). Related: #144–#146.

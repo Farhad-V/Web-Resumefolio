@@ -59,7 +59,7 @@ The chain separates design coverage, actual implementation identity and executed
 | [Security Implementation](08-Security-Implementation.md) | Protected entry, current authority, credential/storage and direct-request enforcement |
 | [Configuration and Environment](09-Configuration-And-Environment.md) | Effective environment targets, isolation, selected flags and secret-safe settings |
 | [Unit Test Design](10-Unit-Test-Design.md) | Deterministic planned rule cases and companion real-facility checks |
-| [UI/UX handoff](../02-UI-UX-Design/13-Handoff-To-Development.md) | Task/screen states, accessibility, responsive language context and safe user recovery |
+| [UI/UX handoff](../02-UI-UX-Design/Validation-And-Handoff/13-Handoff-To-Development.md) | Task/screen states, accessibility, responsive language context and safe user recovery |
 
 Trace current authorization and retention to the actual resource entry/owner, not merely a generic “security” or “files” label. Trace remote uncertainty to its stable operation record and reconciliation, not only an exception class. Shared concerns can require several linked owners without permitting unrestricted writes between them.
 
@@ -111,6 +111,6 @@ Review reverse traces too. A new endpoint/class/effect without a governing task 
 
 Before implementing a slice, establish its exact criteria, owner, operation inputs/results, data/security constraints and planned checks. Before acceptance, attach actual revision-specific code and evidence and keep failed/blocked/unexecuted work visible. Release readiness also depends on applicable operational/security/recovery gates beyond unit results.
 
-Use [HLD Traceability](../01-High-Level-Design/13-Traceability.md), [UI/UX Traceability](../02-UI-UX-Design/14-Traceability.md), the [test strategy](../../05-Agile-Iterative-Development/02-Test-Strategy.md) and [deployment plan](../../06-Deployment-Release/01-Deployment-Plan.md) for cross-stage evidence. Continue to [Appendices](12-Appendices.md) for supporting design records and catalogs.
+Use [HLD Traceability](../01-High-Level-Design/13-Traceability.md), [UI/UX Traceability](../02-UI-UX-Design/Validation-And-Handoff/14-Traceability.md), the [test strategy](../../05-Agile-Iterative-Development/02-Test-Strategy.md) and [deployment plan](../../06-Deployment-Release/01-Deployment-Plan.md) for cross-stage evidence. Continue to [Appendices](12-Appendices.md) for supporting design records and catalogs.
 
 This trace map creates no implementation, executed test, accepted risk or deployment permission. Documentation verification is separate from runtime acceptance.

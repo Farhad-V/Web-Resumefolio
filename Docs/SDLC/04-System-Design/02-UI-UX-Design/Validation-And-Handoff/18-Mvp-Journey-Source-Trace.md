@@ -1,11 +1,11 @@
 # MVP source and requirement trace
 
 TECH-0154 / TECH-0155 · Source candidate: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
-[Inventory](16-Mvp-Journey-Screen-State-Inventory.md) · [Rules](Design-System/01-Design-System-Specification.md)
+[Inventory](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) · [Rules](../Design-System/01-Design-System-Specification.md)
 
 ## Requirement anchors
 
-These are existing IDs and scope links, not new acceptance results. Exact wording and current evidence remain in the [criterion register](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/02-Criterion-Coverage.md).
+These are existing IDs and scope links, not new acceptance results. Exact wording and current evidence remain in the [criterion register](../../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/02-Criterion-Coverage.md).
 
 | Criterion | Journeys |
 | --- | --- |
@@ -30,13 +30,13 @@ These are existing IDs and scope links, not new acceptance results. Exact wordin
 
 | Journey | Main specification |
 | --- | --- |
-| J01, J13 | [Access flow 5.1](05-User-Flows.md#51-invited-access-and-return-context) |
-| J02 | [Dashboard wireframe 6.1](06-Wireframes-And-Prototypes.md#61-dashboard) |
-| J03–J05, J07–J08 | [Tailor/publish flow 5.2](05-User-Flows.md#52-tailor-save-and-publish), [files/PDF flow 5.4](05-User-Flows.md#54-add-private-files-and-produce-pdf) |
-| J06, J09–J10 | [Sharing flow 5.3](05-User-Flows.md#53-configure-sharing-and-view-selected-material), [screen specifications](08-Screen-Specifications.md) |
-| J11–J12 | [Application flow 5.5](05-User-Flows.md#55-track-an-application-and-capture-actual-materials) |
-| J14 | [Administration screen 8.10](08-Screen-Specifications.md#810-authorized-administration) |
-| J15–J18 | [Repository flow 5.6](05-User-Flows.md#56-repository-browsing-issues-and-kanban) |
+| J01, J13 | [Access flow 5.1](../Journeys-And-Navigation/05-User-Flows.md#51-invited-access-and-return-context) |
+| J02 | [Dashboard wireframe 6.1](../Screen-And-Interaction-Design/06-Wireframes-And-Prototypes.md#61-dashboard) |
+| J03–J05, J07–J08 | [Tailor/publish flow 5.2](../Journeys-And-Navigation/05-User-Flows.md#52-tailor-save-and-publish), [files/PDF flow 5.4](../Journeys-And-Navigation/05-User-Flows.md#54-add-private-files-and-produce-pdf) |
+| J06, J09–J10 | [Sharing flow 5.3](../Journeys-And-Navigation/05-User-Flows.md#53-configure-sharing-and-view-selected-material), [screen specifications](../Screen-And-Interaction-Design/08-Screen-Specifications.md) |
+| J11–J12 | [Application flow 5.5](../Journeys-And-Navigation/05-User-Flows.md#55-track-an-application-and-capture-actual-materials) |
+| J14 | [Administration screen 8.10](../Screen-And-Interaction-Design/08-Screen-Specifications.md#810-authorized-administration) |
+| J15–J18 | [Repository flow 5.6](../Journeys-And-Navigation/05-User-Flows.md#56-repository-browsing-issues-and-kanban) |
 
 ## Implementation references
 
@@ -60,7 +60,7 @@ Source links are pinned to the reviewed candidate. Page names in the inventory r
 | [Core shell evidence](Evidence/I145-Core-Glass-Shell.md) | Scoped prior UI checks |
 | [Resumes/files evidence](Evidence/I145-Resumes-MyFiles.md) | Scoped prior library checks |
 | [Applications evidence](Evidence/I145-Applications.md) | Scoped prior application-screen checks |
-| [Later JWKS evidence](../../05-Agile-Iterative-Development/Sprints/Sprint-08/Evidence/I39-Jwks-Rotation.md) | Supersedes the earlier candidate's missing-JWKS finding |
+| [Later JWKS evidence](../../../05-Agile-Iterative-Development/Sprints/Sprint-08/Evidence/I39-Jwks-Rotation.md) | Supersedes the earlier candidate's missing-JWKS finding |
 | [CR-0160](https://github.com/Farhad-V/Web-Resumefolio/issues/160) | Central change and impact record |
 | [Previous detailed documents](https://github.com/Farhad-V/Web-Resumefolio/tree/b868e186c3ec00f1fb413a9b4b3ad53096dd6f8e/Docs/SDLC/04-System-Design/02-UI-UX-Design) | Preserved full inventory, copied route/criterion snapshot and explanatory history |
 

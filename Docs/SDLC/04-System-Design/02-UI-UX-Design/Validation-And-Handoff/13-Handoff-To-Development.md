@@ -10,9 +10,9 @@ Complete Core/Forge prototypes (#156/#157), observe/correct tasks (#158), then r
 
 | Input | Record/status |
 | --- | --- |
-| Journeys/screens/states/findings | [16 — Inventory](16-Mvp-Journey-Screen-State-Inventory.md), in Review |
-| Selected glass direction/shared rules | [Design system specification](Design-System/01-Design-System-Specification.md), in Review; complete journey approval pending |
-| Layout exploration | [A/B/C/D prototype](Prototypes/I144/layout-alternatives.html); coverage in README |
+| Journeys/screens/states/findings | [16 — Inventory](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md), in Review |
+| Selected glass direction/shared rules | [Design system specification](../Design-System/01-Design-System-Specification.md), in Review; complete journey approval pending |
+| Layout exploration | [A/B/C/D prototype](../Prototypes/I144/layout-alternatives.html); coverage in README |
 | Connected prototype coverage | #156/#157 pending |
 | Requirements/source/evidence | [18 — Trace](18-Mvp-Journey-Source-Trace.md) and existing RTM |
 
@@ -39,4 +39,4 @@ React/Inertia presents tasks/native controls; Laravel owners enforce current aut
 
 After the phase gate, map actions to existing backend behavior before adding work. Assess contract/data/security/dependency impact; reuse/refine existing owning issues where possible. Retest affected normal/error/recovery paths and shared controls, then link candidate-specific results in the RTM. A design merge is not product acceptance or deployment authorization.
 
-[API](../03-Low-Level-Design/05-API-Specification.md) · [Database](../03-Low-Level-Design/04-Database-Design.md) · [Frontend ADR](../ADR/ADR-007-React-Inertia-Frontend.md)
+[API](../../03-Low-Level-Design/05-API-Specification.md) · [Database](../../03-Low-Level-Design/04-Database-Design.md) · [Frontend ADR](../../ADR/ADR-007-React-Inertia-Frontend.md)

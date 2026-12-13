@@ -1,6 +1,6 @@
 # 3. Users
 
-[Principles](02-Design-Goals-And-Principles.md) · [Navigation](04-Information-Architecture.md)
+[Principles](02-Design-Goals-And-Principles.md) · [Navigation](../Journeys-And-Navigation/04-Information-Architecture.md)
 
 These are requirements-derived roles, not interview findings or fictional personas. One person can have several roles; permissions do not merge.
 
@@ -22,4 +22,4 @@ These are requirements-derived roles, not interview findings or fictional person
 - Invalid input, stale state, interruptions and changed authority need safe recovery.
 - Keep source, draft, publication and submitted copy understandable; never silently substitute content.
 
-Use [P01–P09](16-Mvp-Journey-Screen-State-Inventory.md#prototype-review-tasks). Observe context recognition, selections, consequences and safe next steps. Separate usability friction, accessibility barriers and functional/authorization failures. Record assistance and retest using the [session protocol](12-Usability-Testing.md).
+Use [P01–P09](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md#prototype-review-tasks). Observe context recognition, selections, consequences and safe next steps. Separate usability friction, accessibility barriers and functional/authorization failures. Record assistance and retest using the [session protocol](../Validation-And-Handoff/12-Usability-Testing.md).

@@ -1,6 +1,6 @@
 # 5. User Flows
 
-[Navigation](04-Information-Architecture.md) · [Wireframes](06-Wireframes-And-Prototypes.md) · [Journey inventory](16-Mvp-Journey-Screen-State-Inventory.md)
+[Navigation](04-Information-Architecture.md) · [Wireframes](../Screen-And-Interaction-Design/06-Wireframes-And-Prototypes.md) · [Journey inventory](16-Mvp-Journey-Screen-State-Inventory.md)
 
 ## 5.1 Invited Access and Return Context
 
@@ -44,9 +44,9 @@ Enter Forge with current entitlement/grants → select repository/revision → b
 
 ## Alternative and recovery paths
 
-Use [states A–J](16-Mvp-Journey-Screen-State-Inventory.md#shared-states) and [feedback rules](09-Interaction-And-Feedback.md). Invalid input permits correction; conflict requires current-state review; denied/expired access returns safely; pending/unknown effects resolve the recorded operation before unsafe repetition. Refresh/back must not repeat a mutation.
+Use [states A–J](16-Mvp-Journey-Screen-State-Inventory.md#shared-states) and [feedback rules](../Screen-And-Interaction-Design/09-Interaction-And-Feedback.md). Invalid input permits correction; conflict requires current-state review; denied/expired access returns safely; pending/unknown effects resolve the recorded operation before unsafe repetition. Refresh/back must not repeat a mutation.
 
-Review P01–P09 with keyboard, focus, long EN/DE content and narrow/enlarged layouts. [Usability testing](12-Usability-Testing.md) records observations; diagrams describe intended behavior only.
+Review P01–P09 with keyboard, focus, long EN/DE content and narrow/enlarged layouts. [Usability testing](../Validation-And-Handoff/12-Usability-Testing.md) records observations; diagrams describe intended behavior only.
 
 <!-- Compatibility targets for existing SDLC links. -->
 <a id="3-consequential-journey-design"></a>

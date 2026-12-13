@@ -15,7 +15,7 @@ This appendix organizes supporting rationale, implementation-view records and ca
 | Guards and outcomes | [Algorithms and Business Rules](06-Algorithms-And-Business-Rules.md), [Error Handling and Logging](07-Error-Handling-And-Logging.md) |
 | Enforcement/configuration | [Security Implementation](08-Security-Implementation.md) and [Configuration and Environment](09-Configuration-And-Environment.md) |
 | Planned checks and evidence | [Unit Test Design](10-Unit-Test-Design.md), [LLD Traceability](11-Traceability.md) and [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) |
-| User-facing contract | [UI/UX handoff](../02-UI-UX-Design/13-Handoff-To-Development.md) and screen/interaction records |
+| User-facing contract | [UI/UX handoff](../02-UI-UX-Design/Validation-And-Handoff/13-Handoff-To-Development.md) and screen/interaction records |
 | Executed setup/testing | [Project Setup](../../05-Agile-Iterative-Development/01-Project-Setup.md) and [Test Strategy](../../05-Agile-Iterative-Development/02-Test-Strategy.md) |
 | Release and recovery | [Deployment Plan](../../06-Deployment-Release/01-Deployment-Plan.md) and [Runbook](../../06-Deployment-Release/02-Runbook.md) |
 

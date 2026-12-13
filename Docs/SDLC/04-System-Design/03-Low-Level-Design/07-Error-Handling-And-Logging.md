@@ -112,7 +112,7 @@ The owner retains actual state and protection before choosing correction/retry/r
 | Database/storage | Separate local rollback from file/Git/remote effects and preserve required artifact/reference protection |
 | Transactional mail | Delivery failure/pending is distinct from committed business state; no unsupported claim of recipient reading/receipt |
 
-User feedback follows [UI/UX Interaction and Feedback](../02-UI-UX-Design/09-Interaction-And-Feedback.md). Product copy should describe task outcomes, not force users to diagnose internal queues or database exceptions.
+User feedback follows [UI/UX Interaction and Feedback](../02-UI-UX-Design/Screen-And-Interaction-Design/09-Interaction-And-Feedback.md). Product copy should describe task outcomes, not force users to diagnose internal queues or database exceptions.
 
 ## 7.6 Retries, Cleanup and Log Availability
 

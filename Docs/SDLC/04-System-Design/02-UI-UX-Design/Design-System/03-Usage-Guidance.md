@@ -1,6 +1,6 @@
 # Usage guidance
 
-[Wireframes](../06-Wireframes-And-Prototypes.md) · [Screens](../08-Screen-Specifications.md)
+[Wireframes](../Screen-And-Interaction-Design/06-Wireframes-And-Prototypes.md) · [Screens](../Screen-And-Interaction-Design/08-Screen-Specifications.md)
 
 ## Current specification
 
@@ -15,17 +15,17 @@
 
 ## Reuse layers
 
-![Design system layers](../Diagrams/design-system-layers.svg)
+![Design system layers](Diagrams/design-system-layers.svg)
 
-[Source](../Diagrams/design-system-layers.puml) · [PNG](../Diagrams/design-system-layers.png)
+[Source](Diagrams/design-system-layers.puml) · [PNG](Diagrams/design-system-layers.png)
 
 Foundations → accessible controls → product patterns → screens. Share visual contracts without merging Core/Forge sessions, data or authority. Keep draft/publication/exact history and permitted selection distinct.
 
 ## Applying the rules
 
-1. Select the journey and screen/state requirements from [16](../16-Mvp-Journey-Screen-State-Inventory.md) and [08](../08-Screen-Specifications.md).
+1. Select the journey and screen/state requirements from [16](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) and [08](../Screen-And-Interaction-Design/08-Screen-Specifications.md).
 2. Use [Design system specification](01-Design-System-Specification.md); record the reason for any page-specific variant.
-3. Check keyboard/focus, feedback, actual contrast combinations, long content and reflow using [10](../10-Accessibility.md)/[11](../11-Responsive-And-Localization.md).
-4. Record shared-component impact and affected retests through [13](../13-Handoff-To-Development.md)/[14](../14-Traceability.md).
+3. Check keyboard/focus, feedback, actual contrast combinations, long content and reflow using [10](../Inclusive-Design/10-Accessibility.md)/[11](../Inclusive-Design/11-Responsive-And-Localization.md).
+4. Record shared-component impact and affected retests through [13](../Validation-And-Handoff/13-Handoff-To-Development.md)/[14](../Validation-And-Handoff/14-Traceability.md).
 
 Use native semantics and text for unfamiliar actions. Keep private media behind its owning access policy. SRS/API contracts govern business meaning; styling or component visibility cannot override them.

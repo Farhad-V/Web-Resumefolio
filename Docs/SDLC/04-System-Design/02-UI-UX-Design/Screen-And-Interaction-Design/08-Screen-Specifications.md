@@ -1,12 +1,12 @@
 # 8. Screen Specifications
 
-[Previous: Design System](Design-System/03-Usage-Guidance.md) · [UI/UX Design introduction](01-Introduction.md) · [Next: Interaction and Feedback](09-Interaction-And-Feedback.md)
+[Previous: Design System](../Design-System/03-Usage-Guidance.md) · [UI/UX Design introduction](../01-Introduction.md) · [Next: Interaction and Feedback](09-Interaction-And-Feedback.md)
 
 ## Screen Behavior and States
 
 A screen specification connects a user task to visible content, permitted inputs/actions, operation outcomes and accessible recovery. Screens below are design responsibilities, not final route names or implemented pages. Exact permissions, versions, request identity, persistence and result codes remain in the owning component/API contracts.
 
-Use the local dark-mode [wireframes](06-Wireframes-And-Prototypes.md) for structure and [User Flows](05-User-Flows.md) for decision order. Preserve independent Core/ProjectForge authority and the separate protected-recipient experience. Personal mail/calendar, AI, advanced review/releases, general Sprints and user workflow/deployment execution remain deferred.
+Use the local dark-mode [wireframes](06-Wireframes-And-Prototypes.md) for structure and [User Flows](../Journeys-And-Navigation/05-User-Flows.md) for decision order. Preserve independent Core/ProjectForge authority and the separate protected-recipient experience. Personal mail/calendar, AI, advanced review/releases, general Sprints and user workflow/deployment execution remain deferred.
 
 ## Screen and Interaction Scope
 
@@ -123,7 +123,7 @@ Use the local dark-mode [wireframes](06-Wireframes-And-Prototypes.md) for struct
 
 ## Forms, Feedback and Recovery
 
-Use [states A–J](16-Mvp-Journey-Screen-State-Inventory.md#shared-states) and [feedback rules](09-Interaction-And-Feedback.md). Each operation follows its own contract; these are not universal backend enums.
+Use [states A–J](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md#shared-states) and [feedback rules](09-Interaction-And-Feedback.md). Each operation follows its own contract; these are not universal backend enums.
 
 ![Screen outcomes](Diagrams/screen-outcome-states.svg)
 
@@ -131,6 +131,6 @@ Use [states A–J](16-Mvp-Journey-Screen-State-Inventory.md#shared-states) and [
 
 ## Screen acceptance fields
 
-Actor/entry; resource/language/version; permitted inputs/actions; result/recovery states; keyboard/focus/feedback; reflow; exact criterion/contract/evidence. Publication/capture review identifies selected material before confirmation. Values live in [Design system specification](Design-System/01-Design-System-Specification.md); [handoff](13-Handoff-To-Development.md) defines the receiving package.
+Actor/entry; resource/language/version; permitted inputs/actions; result/recovery states; keyboard/focus/feedback; reflow; exact criterion/contract/evidence. Publication/capture review identifies selected material before confirmation. Values live in [Design system specification](../Design-System/01-Design-System-Specification.md); [handoff](../Validation-And-Handoff/13-Handoff-To-Development.md) defines the receiving package.
 <!-- Compatibility targets for existing SDLC links. -->
 <a id="4-forms-feedback-and-recovery"></a>

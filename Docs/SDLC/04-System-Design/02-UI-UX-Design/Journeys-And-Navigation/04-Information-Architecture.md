@@ -1,6 +1,6 @@
 # 4. Information Architecture
 
-[Users](03-Users.md) · [Flows](05-User-Flows.md) · [Inventory](16-Mvp-Journey-Screen-State-Inventory.md)
+[Users](../UX-Foundations/03-Users.md) · [Flows](05-User-Flows.md) · [Inventory](16-Mvp-Journey-Screen-State-Inventory.md)
 
 ## Site map
 
@@ -31,7 +31,7 @@ Keep draft, publication, PDF availability, sharing and historical submission dis
 - No-match, authorized-empty and unavailable results remain distinct.
 - Canonical application routes keep Applications current; resolve resume-scoped capture context in #156.
 
-[Shared rules](Design-System/01-Design-System-Specification.md) define presentation; [screens](08-Screen-Specifications.md) and owning API contracts define behavior. Hidden controls do not enforce authorization.
+[Shared rules](../Design-System/01-Design-System-Specification.md) define presentation; [screens](../Screen-And-Interaction-Design/08-Screen-Specifications.md) and owning API contracts define behavior. Hidden controls do not enforce authorization.
 
 <!-- Compatibility targets for existing SDLC links. -->
 <a id="2-navigation-and-context"></a>
