@@ -8,6 +8,7 @@ on:
       - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I144/layout-alternatives.html'
       - '.github/workflows/design-preview.yml'
       - 'Application/tools/build-design-preview.py'
+      - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Design-System/Catalogue/**'
   workflow_dispatch:
 
 permissions:

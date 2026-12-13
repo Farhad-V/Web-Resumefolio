@@ -27,11 +27,23 @@ def build(output):
         if f'href="{source_link}"' not in content:
             raise ValueError(f"Interactive prototype link missing: {relative}")
         content = content.replace(f'href="{source_link}"', f'href="{published_link}"')
+        catalogue_source = "../../../Design-System/Catalogue/index.html" if relative.startswith("journeys/") else "../../Design-System/Catalogue/index.html"
+        catalogue_link = "../design-system/" if relative.startswith("journeys/") else "design-system/"
+        if f'href="{catalogue_source}"' not in content:
+            raise ValueError(f"Design system catalogue link missing: {relative}")
+        content = content.replace(f'href="{catalogue_source}"', f'href="{catalogue_link}"')
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(content, encoding="utf-8")
     shutil.copyfile(gallery / ".nojekyll", output / ".nojekyll")
     shutil.copyfile(PROTOTYPES / "I144/layout-alternatives.html", output / "layout-alternatives.html")
+    catalogue = PROTOTYPES.parent / "Design-System/Catalogue"
+    (output / "design-system").mkdir()
+    for name in ("index.html", "catalogue.css", "catalogue.js"):
+        source = catalogue / name
+        if not source.is_file() or source.is_symlink():
+            raise ValueError(f"Missing regular catalogue asset: {name}")
+        shutil.copyfile(source, output / "design-system" / name)
     class Links(HTMLParser):
         def handle_starttag(self, tag, attrs):
             for key, value in attrs:
@@ -47,7 +59,7 @@ def build(output):
         parser = Links()
         parser.page = page
         parser.feed(page.read_text(encoding="utf-8"))
-    print("Built gallery, 18 journey pages and interactive prototype.")
+    print("Built gallery, 18 journey pages, interactive prototype and design system catalogue.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

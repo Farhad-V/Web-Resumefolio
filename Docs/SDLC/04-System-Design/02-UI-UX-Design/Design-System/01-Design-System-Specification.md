@@ -3,6 +3,10 @@
 TECH-0155 · Review pending · Selected direction: floating glass D.
 [Journey inventory](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) · [Sources and history](../Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md)
 
+[View the component catalogue online](https://farhad-v.github.io/Web-Resumefolio/design-system/) · [Open the source catalogue](Catalogue/index.html)
+
+The catalogue is a review candidate. Component examples require review before use across application screens.
+
 ## Visual direction
 
 - Lavender/blue scene in light mode; dark blue/violet scene in dark mode.
