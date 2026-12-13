@@ -17,6 +17,21 @@ A private workspace for tailored resumes, portfolios, cover letters and manual j
   </tr>
 </table>
 
+## Design system
+
+<table>
+  <tr>
+    <td width="34%" valign="middle">
+      <a href="https://farhad-v.github.io/Web-Resumefolio/design-system/"><img src="Docs/SDLC/04-System-Design/02-UI-UX-Design/Design-System/Catalogue/assets/view-design-system.svg" alt="View design system: 48 component families" width="230"></a><br><br>
+      <a href="Docs/SDLC/04-System-Design/02-UI-UX-Design/Design-System"><img src="Docs/SDLC/04-System-Design/02-UI-UX-Design/Design-System/Catalogue/assets/design-guidance.svg" alt="Read design system specification and usage guidance" width="230"></a>
+      <p>Parts, variants and states.<br>Light and dark examples.<br>Review candidate.</p>
+    </td>
+    <td width="66%">
+      <a href="https://farhad-v.github.io/Web-Resumefolio/design-system/"><img src="Docs/SDLC/04-System-Design/02-UI-UX-Design/Design-System/Catalogue/assets/component-catalogue.jpg" alt="Published design-system catalogue showing matching light and dark button variants" width="720"></a>
+    </td>
+  </tr>
+</table>
+
 **Status:** MVP in development. Current work completes UX/UI prototypes and review; backend work remains paused until [owner UX/UI approval #159](https://github.com/Farhad-V/Web-Resumefolio/issues/159).
 
 ## Product scope
