@@ -1,7 +1,7 @@
 # MVP journey and screen inventory
 
 TECH-0154 · Review pending · Source: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
-[Design rules](Design-System/01-Design-System-Specification.md) · [Requirements and source links](18-Mvp-Journey-Source-Trace.md)
+[Design rules](../Design-System/01-Design-System-Specification.md) · [Requirements and source links](../Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md)
 
 ## Journeys
 
@@ -43,7 +43,7 @@ TECH-0154 · Review pending · Source: `1da62bc5ddc1018c766c8d615d1ac5a157411490
 | I | Confirmed | Name the exact saved/published/recorded result |
 | J | Edited/cancelled/archived/replaced/withdrawn | Explain retained state and permitted next action |
 
-Apply relevant states to each operation; detailed behavior remains in [screen specifications](08-Screen-Specifications.md). Check keyboard/focus, feedback, both themes, reflow and long EN/DE content throughout.
+Apply relevant states to each operation; detailed behavior remains in [screen specifications](../Screen-And-Interaction-Design/08-Screen-Specifications.md). Check keyboard/focus, feedback, both themes, reflow and long EN/DE content throughout.
 
 ## Findings, in review order
 

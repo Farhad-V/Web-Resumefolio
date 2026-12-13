@@ -35,7 +35,7 @@ Personal mail/calendar, AI, advanced review/releases, general Sprints and user w
 | [RTM](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/README.md) | Exact criterion applicability, gates and implementation/execution evidence |
 | [System Analysis](../../03-System-Analysis/01-System-Context-And-Gap-Analysis.md) | Logical domain/scenario inputs and unresolved analysis questions |
 | [HLD](../01-High-Level-Design/01-Introduction.md) | Independent systems, component ownership, data/security and deployment boundaries |
-| [UI/UX](../02-UI-UX-Design/01-Introduction.md) and [development handoff](../02-UI-UX-Design/13-Handoff-To-Development.md) | Task, screen/state, accessibility and input/output presentation contracts |
+| [UI/UX](../02-UI-UX-Design/01-Introduction.md) and [development handoff](../02-UI-UX-Design/Validation-And-Handoff/13-Handoff-To-Development.md) | Task, screen/state, accessibility and input/output presentation contracts |
 | [ADR index](../ADR/Decision-Index.md) | Selected/superseded decisions and rationale |
 | [Implementation baseline ADR](../ADR/ADR-006-Selected-Mvp-Implementation-Baseline.md) | Selected mechanisms and evidence gates |
 | [Frontend ADR](../ADR/ADR-007-React-Inertia-Frontend.md) | React/Inertia within independent Laravel applications and trusted Blade PDF templates |

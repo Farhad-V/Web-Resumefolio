@@ -1,10 +1,10 @@
 # 12. Usability Testing
 
-[Responsive/localization](11-Responsive-And-Localization.md) · [Handoff](13-Handoff-To-Development.md)
+[Responsive/localization](../Inclusive-Design/11-Responsive-And-Localization.md) · [Handoff](13-Handoff-To-Development.md)
 
 ## Plan
 
-Determine whether users can complete MVP tasks, understand results and recover safely. Use [P01–P09](16-Mvp-Journey-Screen-State-Inventory.md#prototype-review-tasks); do not maintain a second task list here.
+Determine whether users can complete MVP tasks, understand results and recover safely. Use [P01–P09](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md#prototype-review-tasks); do not maintain a second task list here.
 
 No participant-session results are recorded in this chapter. Source-review findings F01–F10 and prior browser checks are separate records. #158 owns prototype observation/retesting.
 
@@ -39,6 +39,6 @@ If measuring time/effort, define start/end and interruptions; no statistical cla
 
 [Source](Diagrams/usability-session-cycle.puml) · [PNG](Diagrams/usability-session-cycle.png)
 
-Prototype observations cover simulated scope, not real persistence, authorization or Git. Accessibility uses [criterion checks](10-Accessibility.md); #25/#26 retain integrated/runtime qualification. Close findings only with retest evidence or an explicit accepted limitation. UX/UI baseline approval is separate under #159.
+Prototype observations cover simulated scope, not real persistence, authorization or Git. Accessibility uses [criterion checks](../Inclusive-Design/10-Accessibility.md); #25/#26 retain integrated/runtime qualification. Close findings only with retest evidence or an explicit accepted limitation. UX/UI baseline approval is separate under #159.
 <!-- Compatibility targets for existing SDLC links. -->
 <a id="6-verification-and-handoff"></a>

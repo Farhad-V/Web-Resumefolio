@@ -1,6 +1,6 @@
 # 10. Accessibility
 
-[Feedback](09-Interaction-And-Feedback.md) · [Responsive/localization](11-Responsive-And-Localization.md)
+[Feedback](../Screen-And-Interaction-Design/09-Interaction-And-Feedback.md) · [Responsive/localization](11-Responsive-And-Localization.md)
 
 ## Target and scope
 
@@ -42,11 +42,11 @@ Prototype rules use practical 44px controls; that does not alter standard except
 
 Combine automated checks with manual keyboard, assistive, contrast and reflow review. Record criterion, candidate, role/start state, browser/OS/input/assistive settings, steps, expected/observed result, evidence and limits. Retest affected components/journeys after fixes; keep untested criteria visible.
 
-[Usability observations](12-Usability-Testing.md) and accessibility criterion results are distinct. #26 retains release-wide qualification; #158 covers prototype review. [Shared rules](Design-System/01-Design-System-Specification.md) record glass/motion fallback and pending runtime checks.
+[Usability observations](../Validation-And-Handoff/12-Usability-Testing.md) and accessibility criterion results are distinct. #26 retains release-wide qualification; #158 covers prototype review. [Shared rules](../Design-System/01-Design-System-Specification.md) record glass/motion fallback and pending runtime checks.
 
 ## References
 
-[WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [ARIA practices](https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/) · [Keyboard](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html) · [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) · [SRS quality requirements](../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md)
+[WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [ARIA practices](https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/) · [Keyboard](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html) · [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) · [SRS quality requirements](../../../02-Requirements-Engineering/01-Software-Requirements-Specification/03-Requirements-Specification/14-Quality-Security-And-Recovery-Requirements.md)
 
 <!-- Compatibility targets for existing SDLC links. -->
 <a id="5-accessibility-and-responsive-behavior"></a>

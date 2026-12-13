@@ -1,6 +1,6 @@
 # 2. Design Goals and Principles
 
-[Introduction](01-Introduction.md) · [Users](03-Users.md) · [Shared rules](Design-System/01-Design-System-Specification.md)
+[Introduction](../01-Introduction.md) · [Users](03-Users.md) · [Shared rules](../Design-System/01-Design-System-Specification.md)
 
 | Principle | Design decision | Review question |
 | --- | --- | --- |
@@ -18,6 +18,6 @@
 - React/Inertia within independent Laravel applications; server owners enforce validation and authority.
 - English interface; independent manually maintained EN/DE professional content. No automatic translation.
 - Glass D and both themes are selected. Numerical tokens are the prototype starting point; complete visual/task approval is pending.
-- Existing [SRS](../../02-Requirements-Engineering/01-Software-Requirements-Specification/README.md) meanings remain unchanged. [Feedback](09-Interaction-And-Feedback.md) and [accessibility](10-Accessibility.md) provide detailed checks.
+- Existing [SRS](../../../02-Requirements-Engineering/01-Software-Requirements-Specification/README.md) meanings remain unchanged. [Feedback](../Screen-And-Interaction-Design/09-Interaction-And-Feedback.md) and [accessibility](../Inclusive-Design/10-Accessibility.md) provide detailed checks.
 
-Review [P01–P09](16-Mvp-Journey-Screen-State-Inventory.md#prototype-review-tasks) under #158. Changes to required behavior need impact assessment in CR-0160; visual preference does not waive functional requirements.
+Review [P01–P09](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md#prototype-review-tasks) under #158. Changes to required behavior need impact assessment in CR-0160; visual preference does not waive functional requirements.

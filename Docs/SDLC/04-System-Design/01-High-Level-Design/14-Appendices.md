@@ -29,7 +29,7 @@ A source link or diagram is design context, not evidence of a passing implementa
 
 | Reference | Use |
 | --- | --- |
-| [MVP wireframes](../02-UI-UX-Design/06-Wireframes-And-Prototypes.md#mvp-wireframes) | Intended user journeys and interactions; UI does not replace server authorization |
+| [MVP wireframes](../02-UI-UX-Design/Screen-And-Interaction-Design/06-Wireframes-And-Prototypes.md#mvp-wireframes) | Intended user journeys and interactions; UI does not replace server authorization |
 | [Detailed Module Design](../03-Low-Level-Design/03-Detailed-Module-Design.md) | Owning operations, invariants and component contracts |
 | [MVP physical schema design](../03-Low-Level-Design/04-Database-Design.md#mvp-physical-schema-design) | Record families, keys, constraints, write ordering and engine-specific verification |
 | [MVP API contracts](../03-Low-Level-Design/05-API-Specification.md#mvp-api-contracts) | Scoped requests, errors, request identity, conflicts and retry behavior |
@@ -3366,7 +3366,7 @@ Apply shared rules through [component designs](../03-Low-Level-Design/02-Module-
 | What assets and trust crossings need controls and threat checks? | [02 — Security model](#design-record-06-design-quality-and-security-analysis-02-security-threat-modeling-and-trust-boundaries-md) |
 | How are real processes, queues and dependency health observed? | [03 — Normal operation](#design-record-06-design-quality-and-security-analysis-03-operations-backup-recovery-and-resilience-md--heading-2-normal-operation-and-observation) |
 | How should draft/publication/history, conflicts and uncertain outcomes appear? | [04 — Journey and feedback design](../02-UI-UX-Design/01-Introduction.md) |
-| Which accessibility/client checks are proposed and what evidence is needed? | [04 — Accessibility and verification](../02-UI-UX-Design/10-Accessibility.md#5-accessibility-and-responsive-behavior) |
+| Which accessibility/client checks are proposed and what evidence is needed? | [04 — Accessibility and verification](../02-UI-UX-Design/Inclusive-Design/10-Accessibility.md#5-accessibility-and-responsive-behavior) |
 | What establishes exact coverage and implementation readiness? | [05 — Traceability and gates](#design-record-06-design-quality-and-security-analysis-05-design-review-traceability-and-handoff-md) |
 | Where should actual sanitized findings and measured results be stored? | [Evidence guidance](#design-record-06-design-quality-and-security-analysis-review-and-traceability-evidence-evidence-catalog-md) |
 

@@ -102,7 +102,7 @@ In Retrospective, identify an observed process problem or useful practice and on
 
 Each completed slice should connect requirement/criterion → owning design → actual implementation revision → executed checks → observed outcomes/limitations. Keep credentials, private content and sensitive payloads out of shared logs/screenshots. Synthetic fixtures and isolated stores protect review/test work from unintended live effects.
 
-Use [LLD Traceability](../04-System-Design/03-Low-Level-Design/11-Traceability.md), [UI/UX handoff](../04-System-Design/02-UI-UX-Design/13-Handoff-To-Development.md) and the RTM for cross-stage mapping. Reassess prior evidence after material code, schema, dependency or environment changes.
+Use [LLD Traceability](../04-System-Design/03-Low-Level-Design/11-Traceability.md), [UI/UX handoff](../04-System-Design/02-UI-UX-Design/Validation-And-Handoff/13-Handoff-To-Development.md) and the RTM for cross-stage mapping. Reassess prior evidence after material code, schema, dependency or environment changes.
 
 ## Release and Maintenance Boundary
 

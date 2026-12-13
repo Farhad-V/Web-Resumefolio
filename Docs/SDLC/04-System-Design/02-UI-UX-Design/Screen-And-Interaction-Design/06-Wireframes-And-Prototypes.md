@@ -1,12 +1,12 @@
 # 6. Wireframes and Prototypes
 
-[Flows](05-User-Flows.md) · [Design system](Design-System/03-Usage-Guidance.md)
+[Flows](../Journeys-And-Navigation/05-User-Flows.md) · [Design system](../Design-System/03-Usage-Guidance.md)
 
 ## View online
 
 - [Open all 18 journey mockups](https://farhad-v.github.io/Web-Resumefolio/)
 - [Try the interactive A/B/C/D prototype](https://farhad-v.github.io/Web-Resumefolio/layout-alternatives.html)
-- [Prototype index and source locations](Prototypes/README.md)
+- [Prototype index and source locations](../Prototypes/README.md)
 
 Fictional review content; full journey approval remains pending.
 
@@ -56,11 +56,11 @@ Keep issue/version, permitted assignee, Low/Normal/High priority, optional due d
 
 ## Existing interactive prototype
 
-[Open A/B/C/D alternatives](Prototypes/I144/layout-alternatives.html) · [Coverage/checks](Prototypes/I144/README.md)
+[Open A/B/C/D alternatives](../Prototypes/I144/layout-alternatives.html) · [Coverage/checks](../Prototypes/I144/README.md)
 
 D's floating-glass direction is selected. The prototype covers representative Core/Forge layout, themes, filtering and creation-form interactions with fictional data. Complete connected journeys remain #156/#157; #158 observes owner tasks and #159 records approval.
 
-Remaining coverage follows [J01–J18](16-Mvp-Journey-Screen-State-Inventory.md#journeys), including authentication, profile, files/PDFs, publication/sharing, account/admin and repository detail/history/issues.
+Remaining coverage follows [J01–J18](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md#journeys), including authentication, profile, files/PDFs, publication/sharing, account/admin and repository detail/history/issues.
 
 ## Review checklist
 
@@ -69,4 +69,4 @@ Remaining coverage follows [J01–J18](16-Mvp-Journey-Screen-State-Inventory.md#
 - Keyboard, focus, both themes, reflow and long content work within the artifact's scope.
 - Simulation is identified; approval/evidence links to the exact artifact.
 
-Visual/control rules live in [Design system specification](Design-System/01-Design-System-Specification.md); accessibility checks live in [10](10-Accessibility.md).
+Visual/control rules live in [Design system specification](../Design-System/01-Design-System-Specification.md); accessibility checks live in [10](../Inclusive-Design/10-Accessibility.md).

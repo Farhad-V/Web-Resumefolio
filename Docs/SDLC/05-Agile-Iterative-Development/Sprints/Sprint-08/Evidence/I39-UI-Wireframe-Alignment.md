@@ -4,7 +4,7 @@
 
 Branch `feat/i39-wireframe-repositories`, based on reviewed PR #126 merge `3a7480b94c958c227cbe2aea341afef68a250219`. The delivery PR records its exact head and CI result. This responds to the owner's request to follow the wireframes immediately. It contributes to #39; the issue and Sprint 08 remain in progress.
 
-The controlling references are [wireframes §6.1 and §6.5](../../../../04-System-Design/02-UI-UX-Design/06-Wireframes-And-Prototypes.md), [screen specifications §8.1, §8.8 and §8.9](../../../../04-System-Design/02-UI-UX-Design/08-Screen-Specifications.md), and the [design system](../../../../04-System-Design/02-UI-UX-Design/Design-System/03-Usage-Guidance.md). The wireframes define task hierarchy, context, permission cues and states; their diagram colors are not approved product branding. This change retains the implemented semantic palette and both selected product modes.
+The controlling references are [wireframes §6.1 and §6.5](../../../../04-System-Design/02-UI-UX-Design/Screen-And-Interaction-Design/06-Wireframes-And-Prototypes.md), [screen specifications §8.1, §8.8 and §8.9](../../../../04-System-Design/02-UI-UX-Design/Screen-And-Interaction-Design/08-Screen-Specifications.md), and the [design system](../../../../04-System-Design/02-UI-UX-Design/Design-System/03-Usage-Guidance.md). The wireframes define task hierarchy, context, permission cues and states; their diagram colors are not approved product branding. This change retains the implemented semantic palette and both selected product modes.
 
 ## UI-to-contract mapping
 
