@@ -6,5 +6,5 @@
 
 The mockups show proposed main screens with fictional content. They do not connect to application services. Connected-journey review and owner approval remain pending.
 
-Sources: [journey gallery](../../../../../design-preview/index.html) · [A/B/C/D HTML](I144/layout-alternatives.html).
-The journey files currently live in the repository's `design-preview` folder; this index provides SDLC entry points without duplicating them.
+Sources: [journey gallery](UX01/index.html) · [A/B/C/D HTML](I144/layout-alternatives.html).
+Journey mockup sources are maintained in [UX01](UX01/README.md). GitHub Pages publishes these SDLC sources without a second maintained copy.

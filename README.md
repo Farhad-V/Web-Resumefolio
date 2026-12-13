@@ -2,7 +2,7 @@
 
 A private workspace for tailored resumes, portfolios, cover letters and manual job applications, with an independent Git and Kanban companion.
 
-**Status:** MVP in development. Sprints 01 and 02 were completed: scope/design reviews, isolated local applications and transactional SMTP verification. The next planned work is invited identity and resource authorization ([#10](https://github.com/Farhad-V/Web-Resumefolio/issues/10)). The first stable release is planned as `1.0.0`.
+**Status:** MVP in development. Current work completes UX/UI prototypes and review; backend work remains paused until [owner UX/UI approval #159](https://github.com/Farhad-V/Web-Resumefolio/issues/159).
 
 ## Product scope
 
@@ -20,11 +20,14 @@ Laravel 13, PHP 8.4, React 19, Inertia 3, Tailwind 4, Vite, MySQL 8.4 and Docker
 Application/
   Core/          Main workspace application
   ProjectForge/  Independent Git/Kanban application
-Docs/            Requirements, design and delivery records
-docker/          Container definitions and setup guidance
-tools/           Local setup and verification helpers
-compose.yaml     Local service orchestration
+  docker/        Container definitions and runtime verification contracts
+  tools/         Local setup and verification helpers
+  compose*.yaml  Local service orchestration and isolated overrides
+Docs/            Requirements, design, prototypes and delivery records
+README.md        Project entry point
 ```
+
+Git configuration and GitHub workflows remain in their required hidden root locations. Existing ignored `.local` configuration stays at the repository root; the helpers preserve the checkout's existing Docker project identity.
 
 ## Run locally
 
@@ -33,9 +36,9 @@ Requires Git, PowerShell 7.4+ and a running Docker Desktop engine using Linux co
 ```powershell
 git clone https://github.com/Farhad-V/Web-Resumefolio.git
 cd Web-Resumefolio
-./tools/docker-local.ps1 Prepare
-./tools/docker-local.ps1 Up
-./tools/docker-local.ps1 Check
+./Application/tools/docker-local.ps1 Prepare
+./Application/tools/docker-local.ps1 Up
+./Application/tools/docker-local.ps1 Check
 ```
 
 | Service | Local address |
@@ -47,7 +50,7 @@ cd Web-Resumefolio
 
 `Check` runs both application test suites, formatting/static analysis, HTTP, email isolation and SMTP failure/retry fixtures. Normal local email stays in Mailpit; provider delivery checks require explicit configuration and an authorized recipient.
 
-Use `./tools/docker-local.ps1 Down` to stop services while retaining database volumes. Private configuration is generated under ignored `.local/`; never commit credentials. See [Docker setup](docker/README.md) for rebuilds, troubleshooting prerequisites and optional Resend configuration.
+Use `Application/tools/docker-local.ps1 Down` to stop services while retaining database volumes. Private configuration is generated under ignored `.local/`; never commit credentials. See [Docker setup](Application/docker/README.md) for rebuilds, troubleshooting prerequisites and optional Resend configuration.
 
 ## Continuous integration
 

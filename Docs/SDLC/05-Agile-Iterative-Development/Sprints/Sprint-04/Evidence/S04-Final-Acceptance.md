@@ -24,9 +24,9 @@ units quiesced; the uniquely named profile and UUID directory were removed.
 Reproduce using the documented non-secret SSH target/key-path parameters:
 
 ```powershell
-./tools/check-peer-isolation-host.ps1 -SshTarget <user@host> -IdentityFile <key-path> -DisposableVerification
+./Application/tools/check-peer-isolation-host.ps1 -SshTarget <user@host> -IdentityFile <key-path> -DisposableVerification
 # Explicit regression control; expected to reproduce the unprotected failure:
-./tools/check-peer-isolation-host.ps1 -SshTarget <user@host> -IdentityFile <key-path> -DisposableVerification -Baseline
+./Application/tools/check-peer-isolation-host.ps1 -SshTarget <user@host> -IdentityFile <key-path> -DisposableVerification -Baseline
 ```
 
 ## Requirement-to-evidence map

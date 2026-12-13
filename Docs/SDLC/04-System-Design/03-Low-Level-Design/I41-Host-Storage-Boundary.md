@@ -13,7 +13,7 @@ permit. The initial `/run` fixture hook was skipped on noexec; see corrected evi
 
 The approved volume is identified by its provider ID and filesystem UUID, never by
 an assumed `/dev/sdb` name. The exact deployed artifacts and checksums are in
-`docker/host-storage`. It uses a separate XFS mount, user/project enforcement,
+`Application/docker/host-storage`. It uses a separate XFS mount, user/project enforcement,
 3-GiB aggregate UID allowance, 512-MiB maximum repository allowance and the selected
 physical reserve. Missing/wrong mounts and inactive enforcement deny readiness.
 The bare mountpoint is root-owned mode 000. The fstab nofail option preserves host

@@ -38,7 +38,7 @@ is counted as a passing recovery test.
 Host: existing provisioned XFS volume 107707120, UUID
 `e80ea97a-36a7-4111-894b-f57e97e2eb63`, Ubuntu 24.04.4/kernel 6.8.0-124-generic,
 Git 2.43.0/Python 3.12.3/xfsprogs 6.6.0. Manual tool:
-`tools/check-native-broker-host.ps1`, explicit disposable opt-in and local isolated
+`Application/tools/check-native-broker-host.ps1`, explicit disposable opt-in and local isolated
 Forge MySQL test database. Positive hooks were root-owned under a unique temporary
 `/usr/local/libexec` directory; programs/private key context were under a unique
 `/run` directory. Only the negative hook case intentionally used noexec `/run`.

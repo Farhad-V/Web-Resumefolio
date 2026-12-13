@@ -4,7 +4,7 @@ Date: 2026-12-01. Continuation of the [native backend checkpoint](../../05-Agile
 
 ## Runtime and trust boundary
 
-`compose.git-spike.yaml` is standalone. The helper uses a separate `<local-project>-git` Compose project with an internal network, no published ports, application networks, host source/store mounts, application keys, databases or persistent volumes. The server and client have distinct numeric UIDs (10001/10002), read-only roots, separate private 64-MiB tmpfs work directories, memory/PID limits, dropped capabilities and no privilege escalation. `down` removes both containers/network and their ephemeral state.
+`Application/compose.git-spike.yaml` is standalone. The helper uses a separate `<local-project>-git` Compose project with an internal network, no published ports, application networks, host source/store mounts, application keys, databases or persistent volumes. The server and client have distinct numeric UIDs (10001/10002), read-only roots, separate private 64-MiB tmpfs work directories, memory/PID limits, dropped capabilities and no privilege escalation. `down` removes both containers/network and their ephemeral state.
 
 The dedicated image adds Python only to this fixture, not to the Laravel apps or host. Its pinned PHP base matches the existing Debian base; Git/Python/OpenSSL come from that image's Debian repositories. The Python standard-library HTTP server is explicitly test-only: [Python documents that it is not recommended for production](https://docs.python.org/3/library/http.server.html).
 
@@ -26,6 +26,6 @@ The repository explicitly disables dumb files and enables the selected Smart ser
 
 ## Verification and remaining gate work
 
-`./tools/docker-local.ps1 CheckGit` builds and runs this standalone fixture. `Check` runs it after existing unit/static/isolation/SMTP/identity checks, serially. [Executed evidence](../../05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I38-T02b.md) records real native clone/fetch/push, exact bytes/ref identities, TLS failures, PAT/read-write denial, current synthetic policy changes and receive restrictions.
+`./Application/tools/docker-local.ps1 CheckGit` builds and runs this standalone fixture. `Check` runs it after existing unit/static/isolation/SMTP/identity checks, serially. [Executed evidence](../../05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I38-T02b.md) records real native clone/fetch/push, exact bytes/ref identities, TLS failures, PAT/read-write denial, current synthetic policy changes and receive restrictions.
 
 Ordinary Forge's native Git guard is unchanged and unconditional. This harness cannot accept production ingress, Core/Forge current authority wiring, application grant/PAT storage, deployed OS-user/secret separation, capacity/aggregate reservations, concurrent ref/quota/grant races, recovery or the combined G2 disposition. Those remain explicit mandatory work for I38-T02/T03 and #39/#20/#41. No application deployment or milestone completion is authorized.

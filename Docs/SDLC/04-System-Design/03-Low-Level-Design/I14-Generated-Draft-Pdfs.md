@@ -30,4 +30,4 @@ Downloads reuse owner-authorized private media delivery, including current sessi
 
 ## Upstream references
 
-The [Dompdf security guidance](https://github.com/dompdf/dompdf/wiki/Securing-dompdf) requires private library placement, controlled options, encoded input, validated resources and disabled embedded scripts. [Dompdf 3.1.6](https://github.com/dompdf/dompdf/releases/tag/v3.1.6) is pinned in the Core lockfile. Licensing/dependency records are in `docker/DEPENDENCIES.md`; no upstream package source is modified.
+The [Dompdf security guidance](https://github.com/dompdf/dompdf/wiki/Securing-dompdf) requires private library placement, controlled options, encoded input, validated resources and disabled embedded scripts. [Dompdf 3.1.6](https://github.com/dompdf/dompdf/releases/tag/v3.1.6) is pinned in the Core lockfile. Licensing/dependency records are in `Application/docker/DEPENDENCIES.md`; no upstream package source is modified.

@@ -38,8 +38,8 @@ are time-bound and must be repeated at the actual maintenance boundary.
 PowerShell invocation shape (use the actual existing private-key path locally):
 
 ```powershell
-./tools/check-host-reboot.ps1 Prepare -SshTarget root@178.104.218.211 -IdentityFile <existing-key-path>
-./tools/check-host-reboot.ps1 Verify -RunId <returned-run-id> -SshTarget root@178.104.218.211 -IdentityFile <existing-key-path>
+./Application/tools/check-host-reboot.ps1 Prepare -SshTarget root@178.104.218.211 -IdentityFile <existing-key-path>
+./Application/tools/check-host-reboot.ps1 Verify -RunId <returned-run-id> -SshTarget root@178.104.218.211 -IdentityFile <existing-key-path>
 ```
 
 ## Approved reboot and observations
