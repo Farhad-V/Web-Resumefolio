@@ -4,9 +4,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'design-preview/**'
+      - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/UX01/**'
       - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I144/layout-alternatives.html'
       - '.github/workflows/design-preview.yml'
+      - 'Application/tools/build-design-preview.py'
   workflow_dispatch:
 
 permissions:
@@ -36,11 +37,7 @@ jobs:
       - name: Prepare static preview only
         shell: bash
         run: |
-          mkdir _site
-          cp design-preview/index.html _site/index.html
-          cp design-preview/.nojekyll _site/.nojekyll
-          cp -r design-preview/journeys _site/journeys
-          cp Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I144/layout-alternatives.html _site/layout-alternatives.html
+          python3 Application/tools/build-design-preview.py --output _site
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
       - name: Upload preview

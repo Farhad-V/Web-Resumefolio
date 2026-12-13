@@ -4,7 +4,7 @@
 
 ## Setup Contract and Scope
 
-**Local Docker setup accepted on 2026-11-29.** Establish a reproducible isolated environment for Core and ProjectForge under a separately authorized implementation work item. The local candidate and commands are in [Docker setup](../../../docker/README.md) and [Sprint 02 evidence](Sprints/Sprint-02/Evidence/PBI-030.md); container results are recorded in the linked evidence. This document retains the setup/evidence contract. It creates no application, schema, credential, service or runtime result.
+**Local Docker setup accepted on 2026-11-29.** Establish a reproducible isolated environment for Core and ProjectForge under a separately authorized implementation work item. The local candidate and commands are in [Docker setup](../../../Application/docker/README.md) and [Sprint 02 evidence](Sprints/Sprint-02/Evidence/PBI-030.md); container results are recorded in the linked evidence. This document retains the setup/evidence contract. It creates no application, schema, credential, service or runtime result.
 
 Preserve the selected [ADR baseline](../04-System-Design/ADR/ADR-006-Selected-Mvp-Implementation-Baseline.md) and [frontend amendment](../04-System-Design/ADR/ADR-007-React-Inertia-Frontend.md). Compatible maintained patches and effective runtime values require actual verification. Do not silently substitute a different framework/database or treat installed workstation tools as a working project.
 

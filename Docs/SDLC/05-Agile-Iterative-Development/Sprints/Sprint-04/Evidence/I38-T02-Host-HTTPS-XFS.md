@@ -85,7 +85,7 @@ copy because runtime image source is immutable. No host behavior changed. Full
 default checks and hosted results belong to the PR.
 
 ```powershell
-./tools/check-identity-spike.ps1 -ProjectName <existing-rf-local-project> -HostNative -SshTarget <approved-target> -IdentityFile <existing-key-path> -DisposableXfsVerification
+./Application/tools/check-identity-spike.ps1 -ProjectName <existing-rf-local-project> -HostNative -SshTarget <approved-target> -IdentityFile <existing-key-path> -DisposableXfsVerification
 ```
 
 Keep the purpose keys private. Unconfirmed host quiescence/cleanup retains the

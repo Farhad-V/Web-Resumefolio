@@ -20,7 +20,7 @@ Environment: guarded local Docker project `rf-local-f8256550`, independent synth
 
 - Baseline: the new route test failed HTTP 405 with the existing 192 tests otherwise passing.
 - First integrated run: 198 tests / 2,708 assertions, one incorrect test expectation (401 JSON guest response after revocation was expected as a redirect). Corrected the assertion; no authorization code was weakened.
-- Final commands: `docker exec rf-local-f8256550-core-1 app-entrypoint check` in the guarded isolated test target; `./tools/docker-local.ps1 Up -ProjectName rf-local-f8256550` for guarded migration and both frontend typechecks/builds. Final checks passed: 201 tests / 2,743 assertions; Pint across 182 PHP files; PHPStan with no errors; both frontend typechecks/builds.
+- Final commands: `docker exec rf-local-f8256550-core-1 app-entrypoint check` in the guarded isolated test target; `./Application/tools/docker-local.ps1 Up -ProjectName rf-local-f8256550` for guarded migration and both frontend typechecks/builds. Final checks passed: 201 tests / 2,743 assertions; Pint across 182 PHP files; PHPStan with no errors; both frontend typechecks/builds.
 
 Ignored logs: `.local/i13-youtube-red.log`, `.local/i13-youtube-core.log`, `.local/i13-youtube-final-core.log`, `.local/i13-youtube-up.log`. No secret values or personal media are committed.
 

@@ -43,7 +43,7 @@ separately. Their results must not be relabeled integrated XFS/HTTPS proof.
 
 ## Execution and limitations
 
-Commands: guarded local `tools/docker-local.ps1 Up`, then `Check`; Linux
+Commands: guarded local `Application/tools/docker-local.ps1 Up`, then `Check`; Linux
 `python3 -m unittest discover -s host-storage/tests -p 'test_*.py'` with the Docker
 directory mounted read-only in a networkless, capability-free bounded container.
 No live host operation, public route enablement or application source change is

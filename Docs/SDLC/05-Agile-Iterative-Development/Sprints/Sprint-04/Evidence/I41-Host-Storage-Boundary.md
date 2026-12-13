@@ -14,7 +14,7 @@ diagnosis, fail-closed wrapper and corrected executable-hook crash/negative test
 Public Git remained disabled and the production broker was never installed.
 
 The committed readiness script, worker drop-in, verifier unit and fstab fragment
-match the deployed 2026-12-01 configuration. `docker/host-storage/observed-host.json`
+match the deployed 2026-12-01 configuration. `Application/docker/host-storage/observed-host.json`
 records exact source hashes and actual host measurements. No credential, provider
 API key, private key or deployed application secret is included. This PR itself
 performs no host formatting, mounting, account creation, deployment or enablement.

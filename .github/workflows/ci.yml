@@ -27,17 +27,19 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify static design preview
+        run: python3 Application/tools/build-design-preview.py --output .local/design-preview-ci
       - name: Verify host storage and recovery contracts
-        run: python3 -m unittest discover -s docker/host-storage/tests -p 'test_*.py'
+        run: python3 -m unittest discover -s Application/docker/host-storage/tests -p 'test_*.py'
       - name: Verify immutable native read contracts
-        run: python3 -m unittest discover -s docker/git-reader/tests -p 'test_*.py'
+        run: python3 -m unittest discover -s Application/docker/git-reader/tests -p 'test_*.py'
       - name: Verify native repository initializer
-        run: python3 -m unittest discover -s docker/git-provisioner/tests -p 'test_*.py'
+        run: python3 -m unittest discover -s Application/docker/git-provisioner/tests -p 'test_*.py'
       - name: Verify database initializer source safety
-        run: bash ./tools/check-db-initializer.sh
+        run: bash ./Application/tools/check-db-initializer.sh
       - name: Prepare isolated synthetic configuration
         run: |
-          ./tools/docker-local.ps1 Prepare
+          ./Application/tools/docker-local.ps1 Prepare
           # Compose file secrets retain host permissions on Linux. Permit the
           # non-root app/database users to read these synthetic runner-only files.
           # The 0700 parent directory still denies other host users access.
@@ -48,9 +50,9 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'CI secret mount permission setup failed.' }
           }
       - name: Build and start both applications
-        run: ./tools/docker-local.ps1 Up
+        run: ./Application/tools/docker-local.ps1 Up
       - name: Verify applications and isolation
-        run: ./tools/docker-local.ps1 Check
+        run: ./Application/tools/docker-local.ps1 Check
       - name: Diagnose failed database startup
         if: failure() && hashFiles('.local/docker-secrets/*') != ''
         run: |
@@ -65,4 +67,4 @@ jobs:
           }
       - name: Stop local services
         if: always()
-        run: ./tools/docker-local.ps1 Down
+        run: ./Application/tools/docker-local.ps1 Down
