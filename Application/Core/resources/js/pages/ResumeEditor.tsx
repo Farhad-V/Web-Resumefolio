@@ -29,7 +29,10 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
     }
     function updateSection(id: string, patch: Partial<ResumeSection>) {
         const section = { ...sectionFor(id), ...patch };
-        form.setData('presentation', { ...form.data.presentation, sections: [...form.data.presentation.sections.filter(item => item.entryId !== id), section] });
+        const sections = form.data.presentation.sections;
+        form.setData('presentation', { ...form.data.presentation, sections: sections.some(item => item.entryId === id)
+            ? sections.map(item => item.entryId === id ? section : item)
+            : [...sections, section] });
     }
     function selectedPresentation() {
         return { ...form.data.presentation, sections: form.data.presentation.sections.filter(section => form.data.entries.some(entry => entry.id === section.entryId)).map(section => ({ ...section,
@@ -99,8 +102,8 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
                 <section data-stage="media" className="resume-stage" aria-labelledby="resume-media-title"><h2 id="resume-media-title" className="resume-stage-title">3. Supporting media</h2><p className="resume-stage-intro">Select files and videos for this resume. Attach them to the relevant content card above.</p>
                 <section aria-labelledby="draft-files" className="border-t border-control pt-8">
                     <h2 id="draft-files" className="text-xl font-semibold">Files for this draft</h2>
-                    <p className="mt-3 text-muted">Choose up to 20 private files for this language draft. Nothing is selected automatically. Saving does not publish or share them.</p>
-                    <p className="mt-3 text-sm text-muted">{form.data.selectedArtifactIds.length} of 20 selected. Only language-neutral files and files matching {language[draft.locale]} are offered.</p>
+                    <p className="mt-3 text-muted">Choose up to 20 private files and YouTube links in total for this language draft. Nothing is selected automatically. Saving does not publish or share them.</p>
+                    <p className="mt-3 text-sm text-muted">{form.data.selectedArtifactIds.length + form.data.selectedYoutubeIds.length} of 20 media items selected ({form.data.selectedArtifactIds.length} files, {form.data.selectedYoutubeIds.length} YouTube links). Only language-neutral files and files matching {language[draft.locale]} are offered.</p>
                     {form.data.selectedArtifactIds.length === 0 ? <p className="mt-4 text-muted">No files selected.</p> : <ol className="mt-4 divide-y divide-control">{form.data.selectedArtifactIds.map((id, index) => {
                         const file = files.get(id);
                         return <li key={id} className="py-4"><p className="break-words font-medium">{index + 1}. {file?.name ?? 'Unavailable private file'}</p>
