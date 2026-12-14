@@ -1,0 +1,36 @@
+.resume-editor{font-family:"Segoe UI Variable Text","Segoe UI",Tahoma,system-ui,sans-serif;font-size:1rem;line-height:1.65}
+.resume-editor>h1{font-family:"Segoe UI Variable Display","Segoe UI",Tahoma,system-ui,sans-serif;font-size:clamp(2rem,3vw,2.65rem);font-weight:750;line-height:1.2;letter-spacing:-.025em}
+.resume-editor-nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+.resume-editor-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--border-interactive);border-radius:8px;background:var(--surface-panel);color:var(--text-primary);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.resume-editor-nav a:hover{background:var(--surface-hover)}
+.resume-editor .resume-stage{--stage-accent:#6541b5;--stage-bg:#f5f0ff;min-width:0;scroll-margin-top:24px;padding:clamp(18px,2.4vw,30px);border:1px solid var(--border-line);border-top:6px solid var(--stage-accent);border-radius:14px;background:var(--stage-bg);color:var(--text-primary);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.resume-editor .resume-stage[data-stage=content]{--stage-accent:#086958;--stage-bg:#eefaf5}
+.resume-editor .resume-stage[data-stage=media]{--stage-accent:#885400;--stage-bg:#fff7e6}
+.resume-editor .resume-stage[data-stage=preview]{--stage-accent:#2459ac;--stage-bg:#eff5ff}
+.resume-editor .resume-stage[data-stage=pdf]{--stage-accent:#a32e68;--stage-bg:#fff0f6}
+.resume-editor .resume-stage[data-stage=publish]{--stage-accent:#246b38;--stage-bg:#eff9ec}
+.resume-editor .resume-stage>legend{max-width:100%;padding:4px 10px;background:var(--stage-bg);color:var(--stage-accent);overflow-wrap:anywhere;font-size:clamp(1.4rem,2.1vw,1.8rem);font-weight:750;line-height:1.3}
+.resume-stage-title{font-family:"Segoe UI Variable Display","Segoe UI",Tahoma,system-ui,sans-serif;font-size:clamp(1.4rem,2.1vw,1.8rem);font-weight:750;line-height:1.3;letter-spacing:-.015em;color:var(--stage-accent);margin-bottom:14px}
+.resume-stage-intro{color:var(--text-muted);line-height:1.6;margin-bottom:24px}
+.resume-section-card{--entry-accent:#086958;--entry-badge:#d7f0e5;min-width:0;margin:28px 0;padding:clamp(16px,2vw,24px);border:1px solid var(--entry-accent);border-inline-start:5px solid var(--entry-accent);border-radius:12px;background:var(--surface-panel);color:var(--text-primary)}
+.resume-section-card[data-section-kind=experience],.resume-section-card[data-section-kind=projects]{--entry-accent:#2459ac;--entry-badge:#dceaff}
+.resume-section-card[data-section-kind=skills],.resume-section-card[data-section-kind=languages]{--entry-accent:#6541b5;--entry-badge:#e9ddff}
+.resume-section-card[data-section-kind=education],.resume-section-card[data-section-kind=certificates]{--entry-accent:#885400;--entry-badge:#ffedc5}
+.resume-section-card>legend{max-width:100%;padding:6px 12px;border:1px solid var(--entry-accent);border-radius:8px;background:var(--entry-badge);color:var(--entry-accent);font-size:1.12rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.resume-section-card details{background:var(--surface-panel)}
+.resume-section-actions{margin-top:16px;padding-top:12px;border-top:1px solid var(--border-line)}
+.resume-savebar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:20px;border:1px solid var(--border-interactive);border-radius:10px;background:var(--surface-panel)}
+.resume-savebar p{flex:1 1 220px;min-width:0}
+.resume-pdf-group>section{margin-top:24px;padding-top:24px;border-top:1px solid var(--border-line)}
+.resume-editor :is(input,textarea,select):focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+:root[data-theme=dark] .resume-editor .resume-stage{--stage-accent:#c7afff;--stage-bg:#292039}
+:root[data-theme=dark] .resume-editor .resume-stage[data-stage=content]{--stage-accent:#72ddbd;--stage-bg:#172e29}
+:root[data-theme=dark] .resume-editor .resume-stage[data-stage=media]{--stage-accent:#f2c56e;--stage-bg:#352c1e}
+:root[data-theme=dark] .resume-editor .resume-stage[data-stage=preview]{--stage-accent:#9fc6ff;--stage-bg:#1c2a40}
+:root[data-theme=dark] .resume-editor .resume-stage[data-stage=pdf]{--stage-accent:#ffafd2;--stage-bg:#362032}
+:root[data-theme=dark] .resume-editor .resume-stage[data-stage=publish]{--stage-accent:#9cdda5;--stage-bg:#1d3024}
+:root[data-theme=dark] .resume-section-card{--entry-accent:#72ddbd;--entry-badge:#203c33}
+:root[data-theme=dark] .resume-section-card[data-section-kind=experience],:root[data-theme=dark] .resume-section-card[data-section-kind=projects]{--entry-accent:#9fc6ff;--entry-badge:#233650}
+:root[data-theme=dark] .resume-section-card[data-section-kind=skills],:root[data-theme=dark] .resume-section-card[data-section-kind=languages]{--entry-accent:#c7afff;--entry-badge:#38294d}
+:root[data-theme=dark] .resume-section-card[data-section-kind=education],:root[data-theme=dark] .resume-section-card[data-section-kind=certificates]{--entry-accent:#f2c56e;--entry-badge:#403321}
+@media(max-width:480px){.resume-editor-nav a{flex:1 1 calc(50% - 8px);justify-content:center}.resume-savebar>button{width:100%}.resume-editor .resume-stage{border-radius:10px}}

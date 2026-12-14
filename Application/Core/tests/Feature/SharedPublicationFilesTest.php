@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Artifact;
+use App\Models\ResumeDraft;
 use App\Services\ArtifactContent;
 use App\Services\StorageCapacity;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -20,6 +21,35 @@ use Tests\TestCase;
 class SharedPublicationFilesTest extends TestCase
 {
     use AuthenticatesAccounts, CreatesRecoveryPublication, DatabaseTransactions;
+
+    public function test_explicit_section_pdf_and_template_are_retained_and_require_current_password_scope(): void
+    {
+        $f = $this->fixture('neither');
+        $draft = ResumeDraft::query()->where('resume_id', Uuid::fromString($f['resume'])->getBytes())->sole();
+        $entries = $draft->content_json['entries'];
+        $entries[] = ['id' => (string) Uuid::uuid7(), 'text' => 'The same evidence also supports this skill.'];
+        $presentation = ['template' => 'portfolio', 'sections' => [['entryId' => $entries[0]['id'], 'heading' => 'Project evidence', 'kind' => 'projects', 'artifactIds' => [$f['pdf']], 'youtubeIds' => []]]];
+        $presentation['sections'][] = ['entryId' => $entries[1]['id'], 'heading' => 'Skill evidence', 'kind' => 'skills', 'artifactIds' => [$f['pdf']], 'youtubeIds' => []];
+        $draftPath = '/resumes/'.$f['resume'].'/drafts/en';
+        $this->patchJson($draftPath, ['expectedVersion' => (int) $draft->version, 'entries' => $entries, 'selectedArtifactIds' => [$f['pdf']], 'presentation' => $presentation])->assertRedirect();
+        $review = $this->getJson($draftPath.'/publication')->assertOk()->json('candidate');
+        $this->assertEquals($presentation, $review['snapshot']['presentation']);
+        $publication = $this->postJson($draftPath.'/publications', ['operationId' => (string) Uuid::uuid7(), 'reviewToken' => $review['reviewToken'], 'confirmed' => true,
+            'displayName' => 'Section PDF person', 'contactMethod' => 'sample@fixture.invalid'])->assertCreated()->json('publication.id');
+        $path = '/resumes/'.$f['resume'].'/publications/'.$publication;
+        $command = ['operationId' => (string) Uuid::uuid7(), 'password' => 'Synthetic file sharing phrase!', 'password_confirmation' => 'Synthetic file sharing phrase!', 'includeFiles' => true];
+        $share = $this->postJson($path.'/shares', $command)->assertCreated()->json('share');
+        $this->patchJson($draftPath, ['expectedVersion' => (int) $draft->version + 1, 'entries' => $entries, 'presentation' => ['template' => 'formal', 'sections' => []]])->assertRedirect();
+        $this->get('/shared/files/'.$f['pdf'])->assertForbidden();
+        $this->viewer([...$f, 'share' => $share]);
+        $this->getJson('/shared/view')->assertOk()->assertJsonPath('content.presentation.template', 'portfolio')->assertJsonPath('content.presentation.sections.0.fileIndexes', [0])
+            ->assertJsonPath('content.presentation.sections.1.fileIndexes', [0])
+            ->assertJsonMissingPath('content.presentation.sections.0.entryId')->assertJsonPath('content.downloads.uploaded.state', 'disabled');
+        $this->get('/shared/files/'.$f['pdf'])->assertOk()->assertStreamedContent(PdfFixture::body());
+        $proof = session('viewer');
+        $this->signedIn($f['owner'])->patchJson($path.'/shares/'.$share['id'], ['action' => 'disable', 'expectedGeneration' => $share['generation']])->assertOk();
+        $this->withSession(['viewer' => $proof])->get('/shared/files/'.$f['pdf'])->assertForbidden();
+    }
 
     private function fixture(string $mode = 'uploaded', bool $include = true): array
     {

@@ -59,6 +59,9 @@ trait GeneratesPublicationPdfs
             $snapshot = $publication->snapshot_json;
             $inputs = ['publicationId' => $publicationId, 'title' => $snapshot['title'], 'locale' => $publication->locale, 'version' => $publication->revision_no,
                 'displayName' => $snapshot['displayName'], 'contactMethod' => $snapshot['contactMethod'], 'entries' => $snapshot['entries']];
+            if (isset($snapshot['presentation'])) {
+                $inputs['presentation'] = $snapshot['presentation'];
+            }
             $token = bin2hex(random_bytes(32));
             $row = new GeneratedPublicationPdf;
             $row->forceFill(['id' => Uuid::uuid7()->getBytes(), 'owner_id' => $user->id, 'operation_id' => DomainUuid::bytes($operationId), 'publication_id' => $publication->id,

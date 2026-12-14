@@ -6,6 +6,8 @@
 
 **Quick read — Profiles, resumes and portfolio.** Covers professional presentation and independent resume content. Check publication and history rules when changing shared material.
 
+**Owner refinement · Modified · 2026-12-14:** PRP-D02/D03/D05/D06/D08 retain their IDs. Provide formal, two-column and portfolio templates; changing a template preserves independent resume/language content. Sections can be added, removed, ordered, labelled and associated with explicitly selected image/audio/video/PDF or YouTube evidence. Publication retains the exact layout and associations. [Change, impact and actual checks](../07-Change-And-Baseline/Changes/CR-RESUME-001.md); owner visual acceptance remains pending.
+
 [3. Proposed Requirements](#requirements-specification-profiles-resumes-and-portfolio--heading-3-proposed-requirements) · [6. Open Decisions and Gates](#requirements-specification-profiles-resumes-and-portfolio--heading-6-open-decisions-and-gates) · [Selected Policies and Future Proposals](#requirements-specification-profiles-resumes-and-portfolio--heading-selected-policies-and-future-proposals)
 
 [Domain index](README.md) · [Acceptance trace](../../03-Requirements-Traceability-Matrix/README.md)

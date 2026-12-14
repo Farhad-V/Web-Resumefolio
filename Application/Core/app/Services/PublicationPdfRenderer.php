@@ -11,6 +11,9 @@ class PublicationPdfRenderer extends DraftPdfRenderer
         $canonical = ['publicationId' => $inputs['publicationId'], 'title' => $inputs['title'], 'locale' => $inputs['locale'], 'version' => $inputs['version'],
             'displayName' => $inputs['displayName'], 'contactMethod' => $inputs['contactMethod'],
             'entries' => array_map(fn ($entry) => ['id' => $entry['id'], 'text' => $entry['text']], $inputs['entries'])];
+        if (isset($inputs['presentation'])) {
+            $canonical['presentation'] = ResumePresentation::fingerprint($inputs['presentation']);
+        }
 
         return hash('sha256', json_encode($canonical, JSON_THROW_ON_ERROR), true);
     }

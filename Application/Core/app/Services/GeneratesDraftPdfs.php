@@ -31,6 +31,9 @@ trait GeneratesDraftPdfs
             abort_unless(is_int($limit) && $limit > 0 && $limit <= config('storage_admission.file_bytes.pdf'), 503);
             $reservation = $this->reserve($user, $context, (string) Uuid::uuid7(), 'pdf', $limit);
             $inputs = ['title' => $resume->title, 'locale' => $locale, 'version' => $version, 'entries' => $draft->content_json['entries']];
+            if (isset($draft->content_json['presentation'])) {
+                $inputs['presentation'] = $draft->content_json['presentation'];
+            }
             $token = bin2hex(random_bytes(32));
             $row = new GeneratedDraftPdf;
             $row->forceFill(['id' => Uuid::uuid7()->getBytes(), 'owner_id' => $user->id, 'operation_id' => DomainUuid::bytes($operationId), 'draft_id' => $draft->id,

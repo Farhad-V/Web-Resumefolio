@@ -1,3 +1,6 @@
+@if (isset($snapshot['presentation']))
+    @include('pdf.presentation', ['snapshot' => $snapshot])
+@else
 <!doctype html>
 <html lang="{{ $snapshot['locale'] }}">
 <head>
@@ -22,3 +25,4 @@
     @endforeach
 </body>
 </html>
+@endif
