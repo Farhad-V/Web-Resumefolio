@@ -6,6 +6,8 @@
 
 **Quick read — PDF and controlled sharing.** Covers generated/uploaded PDFs and employer disclosure. Verify permissions and retrieval rules for the intended content and current access state.
 
+**Owner refinement · Modified · 2026-12-14:** recruiter access continues to require the sharing password, including direct application-controlled media routes. New template/section choices are retained in publication/PDF inputs. Explicitly attached evidence PDFs require the share's file scope; generated/uploaded resume-PDF choices remain separate. Web media can play; print output uses a readable layout and a protected web-view link. Existing requirement IDs and legacy download restrictions are preserved. [Change and verification](../07-Change-And-Baseline/Changes/CR-RESUME-001.md).
+
 [3. Proposed Requirements](#requirements-specification-pdf-and-controlled-sharing--heading-3-proposed-requirements) · [6. Open Decisions and Gates](#requirements-specification-pdf-and-controlled-sharing--heading-6-open-decisions-and-gates) · [Selected Policies and Future Proposals](#requirements-specification-pdf-and-controlled-sharing--heading-selected-policies-and-future-proposals)
 
 [Domain index](README.md) · [Acceptance trace](../../03-Requirements-Traceability-Matrix/README.md)

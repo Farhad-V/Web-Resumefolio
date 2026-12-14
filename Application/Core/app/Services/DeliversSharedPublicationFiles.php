@@ -36,7 +36,7 @@ trait DeliversSharedPublicationFiles
         $files = [];
         foreach ($publication->snapshot_json['files'] as $file) {
             // PDF policy applies even if the same PDF was selected as evidence.
-            if ($file['purpose'] !== 'selected_media' || $file['mime'] === 'application/pdf') {
+            if ($file['purpose'] !== 'selected_media' || ($file['mime'] === 'application/pdf' && ! ResumePresentation::pdfEvidence($publication->snapshot_json, $file['id']))) {
                 continue;
             }
             $artifact = $this->sharedArtifact($publication, $file['id'], 'selected_media');
@@ -89,7 +89,7 @@ trait DeliversSharedPublicationFiles
             abort_unless($row->files_enabled, 404);
             if ($variant === 'media') {
                 $artifact = $this->sharedArtifact($publication, $id, 'selected_media');
-                abort_unless($artifact && $artifact->detected_mime !== 'application/pdf', 404);
+                abort_unless($artifact && ($artifact->detected_mime !== 'application/pdf' || ResumePresentation::pdfEvidence($publication->snapshot_json, $id)), 404);
             } else {
                 abort_unless(in_array($variant, ['generated', 'uploaded'], true), 404);
                 $download = $this->sharedDownloads($publication)[$variant];

@@ -32,6 +32,10 @@
 
 [Recorded package details and deferred work](https://github.com/Farhad-V/Web-Resumefolio/blob/1f2acaa351ac306cb57cbe4fe9742e8bd90720d9/docs/MVP/Project-Management/product-backlog.md).
 
+## Current resume refinement
+
+**FEAT-RESUME-001 · New · 2026-12-14:** three independently saved resume templates and section-level media evidence; password-protected recruiter viewing remains required. Refines PBI-012/013/014/015/033, without duplicating or closing them. [Change, impact and verification](../01-Software-Requirements-Specification/07-Change-And-Baseline/Changes/CR-RESUME-001.md). Local implementation/checks passed; owner visual acceptance and hosted CI remain pending.
+
 ## Deferred dashboard email connection
 
 It was confirmed on 2026-11-29 that personal Gmail should be connected through the website dashboard using Google authorization. Reuse the existing items below; this refinement stays after MVP and outside Sprint 02.

@@ -80,9 +80,9 @@ class ResumeDrafts
         });
     }
 
-    public function save(User $user, string $id, string $locale, int $version, array $entries, SessionContext $context, ?array $selectedArtifactIds = null, ?array $selectedYoutubeIds = null): void
+    public function save(User $user, string $id, string $locale, int $version, array $entries, SessionContext $context, ?array $selectedArtifactIds = null, ?array $selectedYoutubeIds = null, ?array $presentation = null): void
     {
-        DB::transaction(function () use ($user, $id, $locale, $version, $entries, $context, $selectedArtifactIds, $selectedYoutubeIds) {
+        DB::transaction(function () use ($user, $id, $locale, $version, $entries, $context, $selectedArtifactIds, $selectedYoutubeIds, $presentation) {
             $actor = $this->actor($user, $context);
             $draft = $this->draft($this->owned($actor, $id, true), $locale, true);
             $this->version($draft, $version);
@@ -95,7 +95,12 @@ class ResumeDrafts
                 $youtube->replace($actor, $draft, $selectedYoutubeIds);
             }
             $baseline = array_intersect_key($draft->content_json['sourceEntries'], array_flip(array_column($entries, 'id')));
-            $draft->forceFill(['version' => $version + 1, 'content_json' => ['entries' => $entries, 'sourceEntries' => $baseline]])->save();
+            $content = ['entries' => $entries, 'sourceEntries' => $baseline];
+            if ($presentation !== null || isset($draft->content_json['presentation'])) {
+                $content['presentation'] = ResumePresentation::normalize($presentation ?? $draft->content_json['presentation'], $entries,
+                    $this->media->selected($draft), $youtube->selected($draft), $presentation !== null);
+            }
+            $draft->forceFill(['version' => $version + 1, 'content_json' => $content])->save();
             $this->audit($actor, $draft, 'resume.draft_saved');
         });
     }
@@ -137,7 +142,11 @@ class ResumeDrafts
                     unset($baseline[$entryId]);
                 }
             }
-            $draft->forceFill(['version' => $version + 1, 'source_profile_version' => $sourceVersion, 'content_json' => ['entries' => $result, 'sourceEntries' => $baseline]])->save();
+            $content = ['entries' => $result, 'sourceEntries' => $baseline];
+            if (isset($draft->content_json['presentation'])) {
+                $content['presentation'] = ResumePresentation::normalize($draft->content_json['presentation'], $result, $this->media->selected($draft), app(PrivateYoutube::class)->selected($draft), false);
+            }
+            $draft->forceFill(['version' => $version + 1, 'source_profile_version' => $sourceVersion, 'content_json' => $content])->save();
             $this->audit($actor, $draft, 'resume.source_applied');
         });
     }

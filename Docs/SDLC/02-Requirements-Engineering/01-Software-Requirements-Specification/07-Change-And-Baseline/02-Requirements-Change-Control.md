@@ -10,9 +10,9 @@ Current implementation choices and scope: [Baseline](https://github.com/Farhad-V
 | Item | Current position |
 | --- | --- |
 | Owner / decision-maker | Farhad; sole delivery and operations owner |
-| Status | Proposed requirements-change procedure — no new product/baseline decision recorded |
+| Status | Procedure remains proposed; actual owner refinement is recorded separately in CR-RESUME-001 |
 | Authority | Existing accepted planning change rules retain their meaning; detailed procedure below is proposed |
-| Current register | CHG-D01: actual documentation request, not an approved product scope change |
+| Current register | CHG-D01: historical documentation request; [CR-RESUME-001](Changes/CR-RESUME-001.md): actual owner-authorised resume refinement |
 | Revision | October 31, 2026 |
 
 **At a glance:** Identify what changed, why, which records/commitments it affects
@@ -111,6 +111,8 @@ decision occurs; do not fabricate populated history to avoid an empty register.
 
 <a id="change-and-baseline-change-control--heading-5-revision-history-and-recheck"></a>
 ## 5. Revision History and Recheck
+
+**2026-12-14 · Modified · [CR-RESUME-001](Changes/CR-RESUME-001.md):** owner-authorised page-by-page implementation replaces the blanket prototype-first pause. Three resume templates and section evidence refine existing PRP/PDF/ACC requirements. FEAT-RESUME-001 remains an implementation slice of existing backlog items; acceptance and deployment are separate. The linked record preserves scope, impact and actual local evidence.
 
 Preserve old references when IDs/structure change and assess reverse impacts.
 Keep primary obligations in their domain files; synchronize glossary/dictionary,

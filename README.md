@@ -32,7 +32,7 @@ A private workspace for tailored resumes, portfolios, cover letters and manual j
   </tr>
 </table>
 
-**Status:** MVP in development. Current work completes UX/UI prototypes and review; backend work remains paused until [owner UX/UI approval #159](https://github.com/Farhad-V/Web-Resumefolio/issues/159).
+**Status:** MVP in development. On 2026-12-14 the owner authorised page-by-page design and implementation from the existing demo, starting with resumes. Full new prototypes are no longer a prerequisite; [UX/UI acceptance](https://github.com/Farhad-V/Web-Resumefolio/issues/159) and release approval remain separate. [Current change](Docs/SDLC/02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/Changes/CR-RESUME-001.md).
 
 ## Product scope
 

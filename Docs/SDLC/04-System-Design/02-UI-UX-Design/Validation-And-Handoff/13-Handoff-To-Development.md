@@ -4,7 +4,9 @@
 
 ## Current phase gate
 
-Complete Core/Forge prototypes (#156/#157), observe/correct tasks (#158), then record owner UX/UI approval and implementation handoff (#159). Backend development stays paused until that decision. Existing backend work remains available for reuse.
+**Owner amendment, 2026-12-14:** Continue page-by-page design and implementation using the existing README demo direction, starting with resumes. A complete new wireframe/prototype package is no longer a prerequisite to this authorised work. Usability review and owner acceptance remain open; this does not approve release or deployment. [Change and verification](../../../02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/Changes/CR-RESUME-001.md).
+
+Previous gate retained as history: complete Core/Forge prototypes (#156/#157), usability review (#158), then owner handoff (#159), with backend development paused. The explicit owner amendment above replaces that blanket pause; existing issue identities and unverified acceptance states are retained.
 
 ## Available inputs
 

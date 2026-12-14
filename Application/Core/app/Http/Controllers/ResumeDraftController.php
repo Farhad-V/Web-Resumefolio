@@ -41,7 +41,7 @@ class ResumeDraftController extends Controller
     private function payload(Resume $resume, ResumeDraft $draft): array
     {
         return ['resumeId' => (string) Uuid::fromBytes($resume->id), 'title' => $resume->title, 'locale' => $draft->locale,
-            'version' => (int) $draft->version, 'entries' => $draft->content_json['entries'], 'selectedArtifactIds' => app(ResumeMedia::class)->selected($draft), 'selectedYoutubeIds' => app(PrivateYoutube::class)->selected($draft)];
+            'version' => (int) $draft->version, 'entries' => $draft->content_json['entries'], 'presentation' => $draft->content_json['presentation'] ?? ['template' => 'formal', 'sections' => []], 'selectedArtifactIds' => app(ResumeMedia::class)->selected($draft), 'selectedYoutubeIds' => app(PrivateYoutube::class)->selected($draft)];
     }
 
     public function show(Request $request, ResumeDrafts $drafts, string $id, string $locale)
@@ -138,15 +138,24 @@ class ResumeDraftController extends Controller
     public function update(Request $request, ResumeDrafts $drafts, string $id, string $locale)
     {
         $drafts->draft($drafts->owned($request->user(), $id), $locale);
-        $this->only($request, ['expectedVersion', 'entries', 'selectedArtifactIds', 'selectedYoutubeIds']);
+        $this->only($request, ['expectedVersion', 'entries', 'selectedArtifactIds', 'selectedYoutubeIds', 'presentation']);
         $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'],
             'entries' => ['present', 'array', 'list', 'max:100'], 'entries.*' => ['required', 'array:id,text'],
             'entries.*.id' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/'], 'entries.*.text' => ['required', 'string', 'max:2000'],
             'selectedArtifactIds' => ['sometimes', 'present', 'array', 'list', 'max:20'], 'selectedArtifactIds.*' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/'],
-            'selectedYoutubeIds' => ['sometimes', 'present', 'array', 'list', 'max:20'], 'selectedYoutubeIds.*' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/']]);
+            'selectedYoutubeIds' => ['sometimes', 'present', 'array', 'list', 'max:20'], 'selectedYoutubeIds.*' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/'],
+            'presentation' => ['sometimes', 'required', 'array:template,sections'],
+            'presentation.template' => ['required_with:presentation', 'in:formal,sidebar,portfolio'],
+            'presentation.sections' => ['present_with:presentation', 'array', 'list', 'max:100'],
+            'presentation.sections.*' => ['required', 'array:entryId,heading,kind,artifactIds,youtubeIds'],
+            'presentation.sections.*.entryId' => ['required', 'uuid', 'distinct:strict'],
+            'presentation.sections.*.heading' => ['present', 'nullable', 'string', 'max:120'],
+            'presentation.sections.*.kind' => ['required', 'in:summary,experience,education,skills,languages,projects,certificates,interests,custom'],
+            'presentation.sections.*.artifactIds' => ['present', 'array', 'list', 'max:20'], 'presentation.sections.*.artifactIds.*' => ['required', 'uuid'],
+            'presentation.sections.*.youtubeIds' => ['present', 'array', 'list', 'max:20'], 'presentation.sections.*.youtubeIds.*' => ['required', 'uuid']]);
 
         return $this->command($request, function () use ($request, $drafts, $id, $locale, $data) {
-            $drafts->save($request->user(), $id, $locale, (int) $data['expectedVersion'], $data['entries'], SessionContext::fromRequest($request), $data['selectedArtifactIds'] ?? null, $data['selectedYoutubeIds'] ?? null);
+            $drafts->save($request->user(), $id, $locale, (int) $data['expectedVersion'], $data['entries'], SessionContext::fromRequest($request), $data['selectedArtifactIds'] ?? null, $data['selectedYoutubeIds'] ?? null, $data['presentation'] ?? null);
 
             return redirect('/resumes/'.$id.'/drafts/'.$locale)->with('status', 'Your private draft was saved.');
         });

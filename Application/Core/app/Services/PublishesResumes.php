@@ -65,6 +65,9 @@ class PublishesResumes
             'draftVersion' => (int) $draft->version, 'sourceProfileVersion' => $draft->source_profile_version === null ? null : (int) $draft->source_profile_version,
             'entries' => array_map(fn ($entry) => ['id' => $entry['id'], 'text' => $entry['text']], $draft->content_json['entries']),
             'downloadMode' => $settings['mode'], 'settingsVersion' => $settings['version'], 'generatedPdfState' => 'not_generated', 'uploadedPdfState' => 'disabled', 'files' => [], 'youtube' => []];
+        if (isset($draft->content_json['presentation'])) {
+            $snapshot['presentation'] = $draft->content_json['presentation'];
+        }
         $selections = DB::table('resume_artifacts')->where('resume_id', $resume->id)->where('owner_id', $actor->id)->where('locale', $locale)
             ->whereIn('purpose', in_array($settings['mode'], ['uploaded', 'both'], true) ? ['selected_media', 'uploaded_pdf'] : ['selected_media'])->orderBy('purpose')->orderBy('position')->get();
         foreach ($selections as $selection) {

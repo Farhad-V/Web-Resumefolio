@@ -131,8 +131,22 @@ class PublicationShares
         return $this->withViewer($proof, function ($row, $publication) {
             $snapshot = $publication->snapshot_json;
 
+            $presentation = null;
+            if (isset($snapshot['presentation'])) {
+                $mediaIds = array_column(array_values(array_filter($snapshot['files'], fn ($file) => $file['purpose'] === 'selected_media'
+                    && ($file['mime'] !== 'application/pdf' || ResumePresentation::pdfEvidence($snapshot, $file['id'])))), 'id');
+                $youtubeIds = array_column($snapshot['youtube'], 'id');
+                $entryIds = array_column($snapshot['entries'], 'id');
+                $presentation = ['template' => $snapshot['presentation']['template'], 'sections' => array_map(function ($section) use ($row, $mediaIds, $youtubeIds, $entryIds) {
+                    return ['entryIndex' => array_search($section['entryId'], $entryIds, true), 'heading' => $section['heading'], 'kind' => $section['kind'],
+                        'fileIndexes' => $row->files_enabled ? array_values(array_filter(array_map(fn ($id) => array_search($id, $mediaIds, true), $section['artifactIds']), fn ($index) => $index !== false)) : [],
+                        'youtubeIndexes' => $row->youtube_enabled ? array_values(array_filter(array_map(fn ($id) => array_search($id, $youtubeIds, true), $section['youtubeIds']), fn ($index) => $index !== false)) : []];
+                }, $snapshot['presentation']['sections'])];
+            }
+
             return ['title' => $snapshot['title'], 'locale' => $snapshot['locale'], 'revision' => (int) $publication->revision_no,
                 'displayName' => $snapshot['displayName'], 'contactMethod' => $snapshot['contactMethod'], 'entries' => array_map(fn ($entry) => ['text' => $entry['text']], $snapshot['entries']),
+                ...($presentation === null ? [] : ['presentation' => $presentation]),
                 ...($row->files_enabled ? ['files' => $this->sharedFiles($publication), 'downloads' => $this->sharedDownloads($publication)] : []),
                 ...($row->youtube_enabled ? ['youtube' => $this->sharedYoutube($publication, $row)] : [])];
         });
