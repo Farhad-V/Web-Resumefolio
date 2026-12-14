@@ -148,11 +148,11 @@ class ResumeDraftController extends Controller
             'presentation.template' => ['required_with:presentation', 'in:formal,sidebar,portfolio'],
             'presentation.sections' => ['present_with:presentation', 'array', 'list', 'max:100'],
             'presentation.sections.*' => ['required', 'array:entryId,heading,kind,artifactIds,youtubeIds'],
-            'presentation.sections.*.entryId' => ['required', 'uuid', 'distinct:strict'],
+            'presentation.sections.*.entryId' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/'],
             'presentation.sections.*.heading' => ['present', 'nullable', 'string', 'max:120'],
             'presentation.sections.*.kind' => ['required', 'in:summary,experience,education,skills,languages,projects,certificates,interests,custom'],
-            'presentation.sections.*.artifactIds' => ['present', 'array', 'list', 'max:20'], 'presentation.sections.*.artifactIds.*' => ['required', 'uuid'],
-            'presentation.sections.*.youtubeIds' => ['present', 'array', 'list', 'max:20'], 'presentation.sections.*.youtubeIds.*' => ['required', 'uuid']]);
+            'presentation.sections.*.artifactIds' => ['present', 'array', 'list', 'max:20'], 'presentation.sections.*.artifactIds.*' => ['required', 'uuid', 'regex:/\A[0-9a-f-]{36}\z/'],
+            'presentation.sections.*.youtubeIds' => ['present', 'array', 'list', 'max:20'], 'presentation.sections.*.youtubeIds.*' => ['required', 'uuid', 'regex:/\A[0-9a-f-]{36}\z/']]);
 
         return $this->command($request, function () use ($request, $drafts, $id, $locale, $data) {
             $drafts->save($request->user(), $id, $locale, (int) $data['expectedVersion'], $data['entries'], SessionContext::fromRequest($request), $data['selectedArtifactIds'] ?? null, $data['selectedYoutubeIds'] ?? null, $data['presentation'] ?? null);
