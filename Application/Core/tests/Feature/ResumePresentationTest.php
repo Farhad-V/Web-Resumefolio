@@ -34,6 +34,15 @@ class ResumePresentationTest extends TestCase
         $this->patchJson($url, ['expectedVersion' => 3, 'entries' => [$entry], 'presentation' => ['template' => 'remote-url', 'sections' => []]])->assertUnprocessable();
         $presentation['sections'][0]['artifactIds'] = [(string) Uuid::uuid7()];
         $this->patchJson($url, ['expectedVersion' => 3, 'entries' => [$entry], 'presentation' => $presentation])->assertUnprocessable();
+        $presentation['sections'][0]['artifactIds'] = [];
+        $presentation['sections'][0]['entryId'] = strtoupper($entry['id']);
+        $this->patchJson($url, ['expectedVersion' => 3, 'entries' => [$entry], 'presentation' => $presentation])
+            ->assertUnprocessable()->assertJsonValidationErrors('presentation.sections.0.entryId');
+        $presentation['sections'][0]['entryId'] = $entry['id'];
+        $presentation['sections'][0]['artifactIds'] = ['AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA'];
+        $presentation['sections'][0]['youtubeIds'] = ['BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBBBB'];
+        $this->patchJson($url, ['expectedVersion' => 3, 'entries' => [$entry], 'presentation' => $presentation])
+            ->assertUnprocessable()->assertJsonValidationErrors(['presentation.sections.0.artifactIds.0', 'presentation.sections.0.youtubeIds.0']);
         $this->assertSame(3, (int) $draft->fresh()->version);
         $this->assertSame('sidebar', $draft->fresh()->content_json['presentation']['template']);
     }
