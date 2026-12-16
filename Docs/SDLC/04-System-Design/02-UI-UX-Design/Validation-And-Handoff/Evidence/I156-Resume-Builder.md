@@ -45,7 +45,7 @@ separate repository-wide ADR approvals.
 | Catalogue link generation | 19/19 passed | Local static build |
 | Theme-aware link integration | 19/19 passed | Generated source checks |
 | Final visual acceptance | 2/2 passed | Owner-reported browser checks |
-| Remote CI for current changes | Pending | Not yet executed |
+| Remote CI for accepted revision | Passed | GitHub Actions run 49796386868 |
 | Public deployment of current changes | Not performed | Owner approval required |
 
 Counts describe distinct verification activities and
@@ -110,14 +110,12 @@ this evidence document.
 
 ## Remaining verification
 
-- Remote CI execution for the current PR changes.
 - Mobile save interaction after header changes.
 - Physical mobile and touch-device testing.
 - Narrow viewport, zoom and short-height edge cases.
 - Comprehensive accessibility and assistive technology testing.
 - Measured contrast compliance.
 - Automated browser end-to-end regression tests.
-- Owner design acceptance.
 - Production API and persistence integration.
 - Remaining Core MVP journeys.
 
@@ -134,3 +132,73 @@ PR #173 remains a separate review activity.
 ## Related source
 
 [Resume Builder prototype documentation](../../Prototypes/I156-Resume-Builder/README.md)
+
+## Remote CI Verification
+
+- Verification date: 2026-12-16
+- Pull request: #174
+- Verified commit: aba96653e70b4163a71f63bcd7d489eda17efc56
+- Workflow: CI
+- Event: pull_request
+- Run ID: 49796386868
+- Job ID: 153416840374
+- Started: 2026-12-16 12:27:09 UTC
+- Completed: 2026-12-16 12:37:53 UTC
+- Duration: 10 minutes 44 seconds
+- Conclusion: success
+
+Verification results:
+
+- Successful jobs: 1
+- Successful steps: 17
+- Failed steps: 0
+- Skipped conditional diagnostic steps: 1
+
+The Node.js setup, JavaScript syntax verification,
+domain unit test execution, static preview build,
+application verification and cleanup steps succeeded.
+
+CI verification applies to the exact commit identified
+above, not to subsequent documentation commits.
+
+Run:
+https://github.com/Farhad-V/Web-Resumefolio/actions/runs/49796386868
+
+## Owner Design Acceptance
+
+- Acceptance date: 2026-12-16
+- Accepted revision: aba96653e70b4163a71f63bcd7d489eda17efc56
+- Related issue: #156 / TECH-0156
+- Pull request: #174
+- Acceptance authority: Project owner
+- Evidence: Explicit owner-submitted acceptance checklist
+
+| ID | Acceptance criterion | Result |
+| --- | --- | --- |
+| UAT-01 | Information Architecture | Accepted |
+| UAT-02 | Cognitive Load | Accepted |
+| UAT-03 | Visual Design | Accepted |
+| UAT-04 | Editing Experience | Accepted |
+| UAT-05 | Live Preview | Accepted |
+| UAT-06 | Template Selection | Accepted |
+| UAT-07 | Save Experience | Accepted |
+| UAT-08 | Progressive Disclosure | Accepted |
+| UAT-09 | Responsive Design | Accepted |
+| UAT-10 | Theme Consistency | Accepted |
+
+Summary:
+
+- Accepted: 10
+- Needs improvement: 0
+- Rejected: 0
+- Design acceptance result: Accepted
+
+Acceptance applies only to the experimental Resume
+Builder design and its demonstrated interaction model.
+
+This acceptance does not establish full accessibility,
+physical mobile-device coverage, production readiness,
+backend integration or completion of issue #156.
+
+Merge authorization and public GitHub Pages deployment
+approval remain separate decisions.

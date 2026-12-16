@@ -7,7 +7,7 @@
 - Development branch: design/156-core-resume-builder
 - Baseline commit: 5ccc200f7bbcb2161eaf577def8822afb095e0cc
 - Development dates: 2026-12-15 through 2026-12-16
-- Status: Experimental prototype; local domain, regression and static build verification completed; remote CI pending
+- Status: Experimental prototype; local verification, remote CI and owner design acceptance completed
 - Production implementation: Not approved
 
 ## 2. Purpose
@@ -308,8 +308,7 @@ These gates precede the heavier application build steps.
 
 Local structural verification: 18 of 18 checks passed.
 
-The modified workflow has not yet been verified by a
-successful remote GitHub Actions run.
+The modified workflow passed remote GitHub Actions CI on 2026-12-16 for commit aba96653e70b4163a71f63bcd7d489eda17efc56.
 
 ## 18. Static Preview Integration
 
@@ -370,9 +369,48 @@ See:
 
 [Resume Builder engineering evidence](../../Validation-And-Handoff/Evidence/I156-Resume-Builder.md)
 
-Remaining verification includes remote CI, physical mobile
-behavior, mobile save interaction, measured contrast,
-comprehensive accessibility and owner design acceptance.
+Remaining verification includes physical mobile behavior,
+mobile save interaction, measured contrast and comprehensive
+accessibility.
 
 Production integration and completion of issue #156 remain
 outside the completion claim for this experimental slice.
+
+## 22. Owner Design Acceptance
+
+- Acceptance date: 2026-12-16
+- Accepted revision: aba96653e70b4163a71f63bcd7d489eda17efc56
+- Related issue: #156 / TECH-0156
+- Pull request: #174
+- Acceptance authority: Project owner
+- Evidence: Explicit owner-submitted acceptance checklist
+
+| ID | Acceptance criterion | Result |
+| --- | --- | --- |
+| UAT-01 | Information Architecture | Accepted |
+| UAT-02 | Cognitive Load | Accepted |
+| UAT-03 | Visual Design | Accepted |
+| UAT-04 | Editing Experience | Accepted |
+| UAT-05 | Live Preview | Accepted |
+| UAT-06 | Template Selection | Accepted |
+| UAT-07 | Save Experience | Accepted |
+| UAT-08 | Progressive Disclosure | Accepted |
+| UAT-09 | Responsive Design | Accepted |
+| UAT-10 | Theme Consistency | Accepted |
+
+Summary:
+
+- Accepted: 10
+- Needs improvement: 0
+- Rejected: 0
+- Design acceptance result: Accepted
+
+Acceptance applies only to the experimental Resume
+Builder design and its demonstrated interaction model.
+
+This acceptance does not establish full accessibility,
+physical mobile-device coverage, production readiness,
+backend integration or completion of issue #156.
+
+Merge authorization and public GitHub Pages deployment
+approval remain separate decisions.
