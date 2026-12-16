@@ -7,7 +7,7 @@
 - Development branch: design/156-core-resume-builder
 - Baseline commit: 5ccc200f7bbcb2161eaf577def8822afb095e0cc
 - Development dates: 2026-12-15 through 2026-12-16
-- Status: Experimental prototype; local verification, remote CI and owner design acceptance completed
+- Status: Experimental prototype; merged, publicly deployed and functionally verified on 2026-12-16
 - Production implementation: Not approved
 
 ## 2. Purpose
@@ -358,10 +358,9 @@ Ten local structural checks passed.
 The existing main-branch deployment guard, permissions,
 concurrency configuration and deployment job were preserved.
 
-GitHub Pages is public. Actual publication requires
-explicit owner approval before merging the current changes.
+GitHub Pages is public. Publication of this experimental prototype required explicit owner approval. The project owner granted that approval on 2026-12-16; publication is recorded in section 23.
 
-No publication of this updated prototype has been verified.
+Publication of the experimental prototype was authorized, completed and verified on 2026-12-16. See section 23.
 
 ## 21. Engineering Evidence
 
@@ -412,5 +411,63 @@ This acceptance does not establish full accessibility,
 physical mobile-device coverage, production readiness,
 backend integration or completion of issue #156.
 
-Merge authorization and public GitHub Pages deployment
-approval remain separate decisions.
+Separate merge and public GitHub Pages deployment
+approvals were granted by the project owner on 2026-12-16.
+The approvals apply only to the experimental prototype.
+
+## 23. Prototype Release and Public Verification
+
+- Release date: 2026-12-16
+- Related issue: #156 / TECH-0156
+- Pull request: #174
+- Authorized revision: ad5ff0f15118bc99c5b7d1cf0de7f4fa28c2ba50
+- Merge commit: 533db1f52b55b52e343751a803c527b9da29df42
+- Owner merge authorization: Approved
+- Owner public deployment authorization: Approved
+- Pull request status: Merged
+- Final pre-merge CI: Passed
+- Post-merge CI: Passed
+- GitHub Pages deployment: Successful
+- Public smoke test scenarios: 10/10 passed
+
+Public prototype:
+
+https://farhad-v.github.io/Web-Resumefolio/resume-builder/index.html
+
+Published resource verification:
+
+- HTTP availability: 8/8 passed.
+- Resume Builder runtime byte integrity: 5/5 passed.
+- Overall exact SHA-256 integrity: 6/8 matched.
+- Content integrity after CRLF-to-LF normalization: 8/8 matched.
+- The two raw hash differences were isolated to line endings
+  in the gallery and Journey J04 HTML files.
+
+Public smoke testing included initialization, editing,
+live preview, section management, template switching,
+validation, simulated saving, theme switching, responsive
+navigation, gallery navigation and initial-state recovery.
+
+The responsive test used a simulated 390 x 844 CSS-pixel
+viewport. It does not establish physical mobile-device
+or touch interaction coverage.
+
+Known release findings:
+
+- Missing favicon request returned HTTP 404.
+- Cross-platform build output is not fully byte-reproducible
+  because two generated HTML files use different line endings.
+
+Neither finding prevented acceptance of the defined
+experimental prototype scope.
+
+Full accessibility assessment, physical mobile testing,
+automated browser end-to-end testing and production
+integration remain outstanding.
+
+This publication is not a production application release.
+Issue #156 remains open. PR #173 remains independent.
+
+Detailed verification evidence:
+
+[Resume Builder engineering evidence](../../Validation-And-Handoff/Evidence/I156-Resume-Builder.md)
