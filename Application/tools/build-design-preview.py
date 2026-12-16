@@ -28,10 +28,33 @@ def build(output):
             raise ValueError(f"Interactive prototype link missing: {relative}")
         content = content.replace(f'href="{source_link}"', f'href="{published_link}"')
         catalogue_source = "../../../Design-System/Catalogue/index.html" if relative.startswith("journeys/") else "../../Design-System/Catalogue/index.html"
-        catalogue_link = "../design-system/" if relative.startswith("journeys/") else "design-system/"
+        catalogue_link = "../design-system/index.html" if relative.startswith("journeys/") else "design-system/index.html"
         if f'href="{catalogue_source}"' not in content:
             raise ValueError(f"Design system catalogue link missing: {relative}")
         content = content.replace(f'href="{catalogue_source}"', f'href="{catalogue_link}"')
+        # Rewrite the interactive Resume Builder links.
+        if relative in ("index.html", "journeys/j04.html"):
+            builder_source = (
+                "../I156-Resume-Builder/index.html"
+                if relative == "index.html"
+                else "../../I156-Resume-Builder/index.html"
+            )
+            builder_link = (
+                "resume-builder/index.html"
+                if relative == "index.html"
+                else "../resume-builder/index.html"
+            )
+            source_href = f'href="{builder_source}"'
+
+            if content.count(source_href) != 1:
+                raise ValueError(
+                    f"Expected Resume Builder link: {relative}"
+                )
+
+            content = content.replace(
+                source_href,
+                f'href="{builder_link}"'
+            )
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(content, encoding="utf-8")
@@ -44,6 +67,44 @@ def build(output):
         if not source.is_file() or source.is_symlink():
             raise ValueError(f"Missing regular catalogue asset: {name}")
         shutil.copyfile(source, output / "design-system" / name)
+    # Publish only approved synthetic Resume Builder runtime assets.
+    resume_builder = PROTOTYPES / "I156-Resume-Builder"
+
+    if (
+        resume_builder.is_symlink()
+        or not resume_builder.is_dir()
+        or not resume_builder.resolve().is_relative_to(PROTOTYPES.resolve())
+    ):
+        raise ValueError("Invalid Resume Builder source directory")
+
+    runtime_assets = (
+        "index.html",
+        "styles.css",
+        "fixtures.js",
+        "resume-domain.js",
+        "app.js",
+    )
+
+    # Validate all sources before copying any Resume Builder asset.
+    for name in runtime_assets:
+        source = resume_builder / name
+
+        if (
+            source.is_symlink()
+            or not source.is_file()
+            or not source.resolve().is_relative_to(resume_builder.resolve())
+        ):
+            raise ValueError(f"Missing regular Resume Builder asset: {name}")
+
+    destination = output / "resume-builder"
+    destination.mkdir()
+
+    for name in runtime_assets:
+        shutil.copyfile(
+            resume_builder / name,
+            destination / name
+        )
+
     class Links(HTMLParser):
         def handle_starttag(self, tag, attrs):
             for key, value in attrs:
@@ -59,7 +120,7 @@ def build(output):
         parser = Links()
         parser.page = page
         parser.feed(page.read_text(encoding="utf-8"))
-    print("Built gallery, 18 journey pages, interactive prototype and design system catalogue.")
+    print("Built gallery, 18 journey pages, interactive layout prototype, design system catalogue and Resume Builder.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
