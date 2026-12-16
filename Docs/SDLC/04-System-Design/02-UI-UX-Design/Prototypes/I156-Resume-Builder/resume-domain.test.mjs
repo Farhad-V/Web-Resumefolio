@@ -1,0 +1,693 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import ResumeDomain from "./resume-domain.js";
+
+const { hasConsistentSectionOrder } = ResumeDomain;
+
+function makeDraft(
+    entryIds = ["entry-1", "entry-2", "entry-3"],
+    presentationIds = entryIds
+) {
+    return {
+        entries: entryIds.map(id => ({ id })),
+        presentation: {
+            sections: presentationIds.map(
+                entryId => ({ entryId })
+            )
+        }
+    };
+}
+
+test("accepts synchronized entry and presentation order", () => {
+    assert.equal(
+        hasConsistentSectionOrder(makeDraft()),
+        true
+    );
+});
+
+test("rejects unequal array lengths", () => {
+    assert.equal(
+        hasConsistentSectionOrder(
+            makeDraft(["a", "b"], ["a"])
+        ),
+        false
+    );
+});
+
+test("rejects duplicate entry identifiers", () => {
+    assert.equal(
+        hasConsistentSectionOrder(
+            makeDraft(["a", "a"], ["a", "b"])
+        ),
+        false
+    );
+});
+
+test("rejects duplicate presentation identifiers", () => {
+    assert.equal(
+        hasConsistentSectionOrder(
+            makeDraft(["a", "b"], ["a", "a"])
+        ),
+        false
+    );
+});
+
+test("rejects presentation identifiers in the wrong order", () => {
+    assert.equal(
+        hasConsistentSectionOrder(
+            makeDraft(["a", "b"], ["b", "a"])
+        ),
+        false
+    );
+});
+
+test("rejects missing matching presentation metadata", () => {
+    assert.equal(
+        hasConsistentSectionOrder(
+            makeDraft(["a", "b"], ["a", "c"])
+        ),
+        false
+    );
+});
+
+test("rejects invalid identifiers", () => {
+    for (const id of ["", " ", null, undefined, 123]) {
+        assert.equal(
+            hasConsistentSectionOrder(
+                makeDraft([id], [id])
+            ),
+            false
+        );
+    }
+});
+
+test("rejects malformed draft structures", () => {
+    for (const draft of [
+        null,
+        undefined,
+        {},
+        { entries: [] },
+        { entries: {}, presentation: { sections: [] } }
+    ]) {
+        assert.equal(
+            hasConsistentSectionOrder(draft),
+            false
+        );
+    }
+});
+
+test("accepts an empty structurally consistent draft", () => {
+    assert.equal(
+        hasConsistentSectionOrder(makeDraft([], [])),
+        true
+    );
+});
+
+test("does not mutate the supplied draft", () => {
+    const draft = makeDraft();
+    const before = JSON.stringify(draft);
+
+    hasConsistentSectionOrder(draft);
+
+    assert.equal(JSON.stringify(draft), before);
+});
+
+const reorderSections = ResumeDomain.reorderSections;
+
+test("moves a section upward", () => {
+    const draft = makeDraft();
+
+    const result = reorderSections(
+        draft, "entry-3", -1
+    );
+
+    assert.deepEqual(
+        result.entries.map(entry => entry.id),
+        ["entry-1", "entry-3", "entry-2"]
+    );
+
+    assert.equal(
+        hasConsistentSectionOrder(result),
+        true
+    );
+});
+
+test("moves a section downward", () => {
+    const draft = makeDraft();
+
+    const result = reorderSections(
+        draft, "entry-1", 1
+    );
+
+    assert.deepEqual(
+        result.entries.map(entry => entry.id),
+        ["entry-2", "entry-1", "entry-3"]
+    );
+
+    assert.equal(
+        hasConsistentSectionOrder(result),
+        true
+    );
+});
+
+test("rejects movement outside array boundaries", () => {
+    const draft = makeDraft();
+
+    assert.strictEqual(
+        reorderSections(draft, "entry-1", -1),
+        draft
+    );
+
+    assert.strictEqual(
+        reorderSections(draft, "entry-3", 1),
+        draft
+    );
+});
+
+test("rejects unknown entry identifiers", () => {
+    const draft = makeDraft();
+
+    assert.strictEqual(
+        reorderSections(draft, "missing-entry", 1),
+        draft
+    );
+});
+
+test("rejects invalid movement directions", () => {
+    const draft = makeDraft();
+
+    for (const direction of [0, 2, -2, "1", null, NaN]) {
+        assert.strictEqual(
+            reorderSections(
+                draft, "entry-2", direction
+            ),
+            draft
+        );
+    }
+});
+
+test("rejects inconsistent input drafts", () => {
+    const draft = makeDraft(
+        ["a", "b"], ["b", "a"]
+    );
+
+    assert.strictEqual(
+        reorderSections(draft, "a", 1),
+        draft
+    );
+});
+
+test("preserves original data and presentation metadata", () => {
+    const draft = makeDraft();
+
+    draft.version = 4;
+    draft.presentation.template = "formal";
+    draft.entries[1].text = "Synthetic content";
+    draft.presentation.sections[1].heading = "Experience";
+
+    const before = JSON.stringify(draft);
+
+    const result = reorderSections(
+        draft, "entry-2", -1
+    );
+
+    assert.equal(JSON.stringify(draft), before);
+    assert.notStrictEqual(result, draft);
+    assert.notStrictEqual(result.entries, draft.entries);
+
+    assert.notStrictEqual(
+        result.presentation.sections,
+        draft.presentation.sections
+    );
+
+    assert.equal(result.version, 4);
+    assert.equal(result.presentation.template, "formal");
+    assert.equal(result.entries[0].text, "Synthetic content");
+
+    assert.equal(
+        result.presentation.sections[0].heading,
+        "Experience"
+    );
+
+    assert.equal(
+        hasConsistentSectionOrder(result),
+        true
+    );
+});
+
+test("rejects sparse entry and presentation arrays", () => {
+    const draft = {
+        entries: new Array(1),
+        presentation: {
+            sections: new Array(1)
+        }
+    };
+
+    assert.equal(
+        hasConsistentSectionOrder(draft),
+        false
+    );
+});
+
+const { addSection, removeSection } = ResumeDomain;
+
+test("creates an entry and matching presentation metadata", () => {
+    const draft = makeDraft();
+
+    const result = addSection(draft, "entry-4", 100);
+
+    assert.equal(result.entries.length, 4);
+
+    assert.deepEqual(result.entries[3], {
+        id: "entry-4",
+        text: ""
+    });
+
+    assert.deepEqual(result.presentation.sections[3], {
+        entryId: "entry-4",
+        heading: "",
+        kind: "custom",
+        artifactIds: [],
+        youtubeIds: []
+    });
+
+    assert.equal(hasConsistentSectionOrder(result), true);
+});
+
+test("rejects duplicate section identifiers", () => {
+    const draft = makeDraft();
+
+    assert.strictEqual(
+        addSection(draft, "entry-1", 100),
+        draft
+    );
+});
+
+test("rejects invalid new section identifiers", () => {
+    const draft = makeDraft();
+
+    for (const id of ["", " ", null, undefined, 123]) {
+        assert.strictEqual(
+            addSection(draft, id, 100),
+            draft
+        );
+    }
+});
+
+test("enforces the maximum section count", () => {
+    const draft = makeDraft();
+
+    assert.strictEqual(
+        addSection(draft, "entry-4", 3),
+        draft
+    );
+
+    assert.equal(
+        addSection(draft, "entry-4", 4).entries.length,
+        4
+    );
+});
+
+test("rejects invalid section limits", () => {
+    const draft = makeDraft();
+
+    for (const limit of [0, -1, 3.5, "100", NaN, Infinity]) {
+        assert.strictEqual(
+            addSection(draft, "entry-4", limit),
+            draft
+        );
+    }
+});
+
+test("adds the first section to an empty draft", () => {
+    const draft = makeDraft([], []);
+
+    const result = addSection(draft, "first", 100);
+
+    assert.equal(result.entries.length, 1);
+    assert.equal(hasConsistentSectionOrder(result), true);
+});
+
+test("removes an entry and matching metadata", () => {
+    const draft = makeDraft();
+
+    const result = removeSection(draft, "entry-2");
+
+    assert.deepEqual(
+        result.entries.map(entry => entry.id),
+        ["entry-1", "entry-3"]
+    );
+
+    assert.deepEqual(
+        result.presentation.sections.map(section => section.entryId),
+        ["entry-1", "entry-3"]
+    );
+
+    assert.equal(hasConsistentSectionOrder(result), true);
+});
+
+test("rejects removal of an unknown section", () => {
+    const draft = makeDraft();
+
+    assert.strictEqual(
+        removeSection(draft, "missing"),
+        draft
+    );
+});
+
+test("removes the final section consistently", () => {
+    const draft = makeDraft(["only"]);
+
+    const result = removeSection(draft, "only");
+
+    assert.deepEqual(result.entries, []);
+    assert.deepEqual(result.presentation.sections, []);
+    assert.equal(hasConsistentSectionOrder(result), true);
+});
+
+test("rejects section management on inconsistent drafts", () => {
+    const draft = makeDraft(
+        ["a", "b"], ["b", "a"]
+    );
+
+    assert.strictEqual(
+        addSection(draft, "c", 100),
+        draft
+    );
+
+    assert.strictEqual(
+        removeSection(draft, "a"),
+        draft
+    );
+});
+
+test("preserves the original draft during creation and removal", () => {
+    const draft = makeDraft();
+
+    draft.version = 3;
+    draft.presentation.template = "portfolio";
+
+    const before = JSON.stringify(draft);
+
+    const added = addSection(draft, "entry-4", 100);
+    const removed = removeSection(draft, "entry-2");
+
+    assert.equal(JSON.stringify(draft), before);
+
+    for (const result of [added, removed]) {
+        assert.notStrictEqual(result, draft);
+        assert.notStrictEqual(result.entries, draft.entries);
+        assert.equal(result.version, 3);
+        assert.equal(result.presentation.template, "portfolio");
+        assert.equal(hasConsistentSectionOrder(result), true);
+    }
+});
+
+test("preserves integrity across consecutive section operations", () => {
+    let draft = makeDraft();
+
+    draft = addSection(draft, "entry-4", 100);
+    draft = reorderSections(draft, "entry-4", -1);
+    draft = removeSection(draft, "entry-2");
+
+    assert.deepEqual(
+        draft.entries.map(entry => entry.id),
+        ["entry-1", "entry-4", "entry-3"]
+    );
+
+    assert.equal(hasConsistentSectionOrder(draft), true);
+});
+
+const {
+    validateDraft,
+    hasUnsavedChanges,
+    saveDraft
+} = ResumeDomain;
+
+const testLimits = Object.freeze({
+    maxEntries: 100,
+    maxContentLength: 2000,
+    maxHeadingLength: 120
+});
+
+function makeValidDraft() {
+    const draft = makeDraft();
+
+    draft.version = 1;
+
+    for (const entry of draft.entries) {
+        entry.text = "Synthetic content";
+    }
+
+    for (const section of draft.presentation.sections) {
+        section.heading = "Synthetic heading";
+    }
+
+    return draft;
+}
+
+test("accepts a valid draft", () => {
+    assert.deepEqual(
+        validateDraft(makeValidDraft(), testLimits),
+        { valid: true }
+    );
+});
+
+test("rejects inconsistent draft relationships", () => {
+    const draft = makeValidDraft();
+    draft.presentation.sections.reverse();
+
+    assert.equal(
+        validateDraft(draft, testLimits).code,
+        "inconsistent-draft"
+    );
+});
+
+test("rejects missing and invalid limits", () => {
+    for (const limits of [
+        null,
+        {},
+        { ...testLimits, maxEntries: 0 },
+        { ...testLimits, maxContentLength: -1 }
+    ]) {
+        assert.equal(
+            validateDraft(makeValidDraft(), limits).code,
+            "invalid-limits"
+        );
+    }
+});
+
+test("rejects excessive section counts", () => {
+    assert.equal(
+        validateDraft(makeValidDraft(), {
+            ...testLimits,
+            maxEntries: 2
+        }).code,
+        "too-many-sections"
+    );
+});
+
+test("rejects empty and whitespace-only content", () => {
+    for (const text of ["", " ", "\n", null, 123]) {
+        const draft = makeValidDraft();
+        draft.entries[1].text = text;
+
+        assert.deepEqual(
+            validateDraft(draft, testLimits),
+            {
+                valid: false,
+                code: "invalid-content",
+                entryId: "entry-2"
+            }
+        );
+    }
+});
+
+test("enforces the content length boundary", () => {
+    const draft = makeValidDraft();
+
+    draft.entries[0].text = "a".repeat(2000);
+
+    assert.equal(
+        validateDraft(draft, testLimits).valid,
+        true
+    );
+
+    draft.entries[0].text = "a".repeat(2001);
+
+    assert.equal(
+        validateDraft(draft, testLimits).code,
+        "content-too-long"
+    );
+});
+
+test("enforces the heading length boundary", () => {
+    const draft = makeValidDraft();
+
+    draft.presentation.sections[0].heading =
+        "a".repeat(120);
+
+    assert.equal(
+        validateDraft(draft, testLimits).valid,
+        true
+    );
+
+    draft.presentation.sections[0].heading =
+        "a".repeat(121);
+
+    assert.equal(
+        validateDraft(draft, testLimits).code,
+        "heading-too-long"
+    );
+});
+
+test("rejects invalid heading types", () => {
+    const draft = makeValidDraft();
+
+    draft.presentation.sections[0].heading = null;
+
+    assert.equal(
+        validateDraft(draft, testLimits).code,
+        "invalid-heading"
+    );
+});
+
+test("accepts an empty optional heading", () => {
+    const draft = makeValidDraft();
+
+    draft.presentation.sections[0].heading = "";
+
+    assert.equal(
+        validateDraft(draft, testLimits).valid,
+        true
+    );
+});
+
+test("rejects invalid revision values", () => {
+    for (const version of [
+        0, -1, 1.5, "1", NaN,
+        Number.MAX_SAFE_INTEGER
+    ]) {
+        const draft = makeValidDraft();
+        draft.version = version;
+
+        assert.equal(
+            validateDraft(draft, testLimits).code,
+            "invalid-version"
+        );
+    }
+});
+
+test("detects unsaved changes", () => {
+    const draft = makeValidDraft();
+    const snapshot = structuredClone(draft);
+
+    assert.equal(
+        hasUnsavedChanges(draft, snapshot),
+        false
+    );
+
+    draft.entries[0].text = "Updated content";
+
+    assert.equal(
+        hasUnsavedChanges(draft, snapshot),
+        true
+    );
+});
+
+test("does not increment revision for unchanged drafts", () => {
+    const draft = makeValidDraft();
+    const snapshot = structuredClone(draft);
+
+    const result = saveDraft(
+        draft, snapshot, testLimits
+    );
+
+    assert.equal(result.status, "unchanged");
+    assert.equal(result.draft.version, 1);
+    assert.strictEqual(result.draft, draft);
+});
+
+test("rejects invalid saves without changing state", () => {
+    const draft = makeValidDraft();
+    const snapshot = structuredClone(draft);
+
+    draft.entries[0].text = "";
+
+    const result = saveDraft(
+        draft, snapshot, testLimits
+    );
+
+    assert.equal(result.status, "invalid");
+    assert.strictEqual(result.draft, draft);
+    assert.strictEqual(result.savedDraft, snapshot);
+    assert.equal(result.draft.version, 1);
+});
+
+test("increments revision after a valid changed save", () => {
+    const draft = makeValidDraft();
+    const snapshot = structuredClone(draft);
+
+    draft.entries[0].text = "Updated content";
+
+    const result = saveDraft(
+        draft, snapshot, testLimits
+    );
+
+    assert.equal(result.status, "saved");
+    assert.equal(result.draft.version, 2);
+    assert.equal(result.savedDraft.version, 2);
+
+    assert.equal(
+        hasUnsavedChanges(result.draft, result.savedDraft),
+        false
+    );
+
+    assert.equal(draft.version, 1);
+    assert.equal(snapshot.version, 1);
+});
+
+test("creates an independent saved snapshot", () => {
+    const draft = makeValidDraft();
+    const snapshot = structuredClone(draft);
+
+    draft.entries[0].text = "First revision";
+
+    const result = saveDraft(
+        draft, snapshot, testLimits
+    );
+
+    result.draft.entries[0].text = "Later edit";
+
+    assert.equal(
+        result.savedDraft.entries[0].text,
+        "First revision"
+    );
+
+    assert.equal(
+        hasUnsavedChanges(result.draft, result.savedDraft),
+        true
+    );
+});
+
+test("preserves existing empty draft save behavior", () => {
+    const snapshot = makeValidDraft();
+
+    let draft = structuredClone(snapshot);
+
+    for (const entry of snapshot.entries) {
+        draft = removeSection(draft, entry.id);
+    }
+
+    const result = saveDraft(
+        draft, snapshot, testLimits
+    );
+
+    assert.equal(result.status, "saved");
+    assert.equal(result.draft.version, 2);
+    assert.deepEqual(result.savedDraft.entries, []);
+    assert.deepEqual(
+        result.savedDraft.presentation.sections,
+        []
+    );
+});
