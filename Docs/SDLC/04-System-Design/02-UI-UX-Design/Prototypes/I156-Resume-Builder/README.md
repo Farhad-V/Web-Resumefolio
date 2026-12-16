@@ -6,8 +6,8 @@
 - Journey: J04 - Create an independent resume
 - Development branch: design/156-core-resume-builder
 - Baseline commit: 5ccc200f7bbcb2161eaf577def8822afb095e0cc
-- Development date: 2026-12-15
-- Status: Experimental prototype; manual regression reviewed
+- Development dates: 2026-12-15 through 2026-12-16
+- Status: Experimental prototype; local domain, regression and static build verification completed; remote CI pending
 - Production implementation: Not approved
 
 ## 2. Purpose
@@ -47,13 +47,16 @@ Implemented:
 | index.html | Semantic document structure |
 | styles.css | Layout, themes and responsive presentation |
 | fixtures.js | Synthetic initial data |
-| app.js | Application state and interaction |
+| app.js | Application state, DOM rendering and interaction |
+| resume-domain.js | Domain operations, invariants, validation and snapshot saving |
+| resume-domain.test.mjs | Automated Node.js domain unit tests |
 | README.md | Technical documentation |
 
 The prototype uses HTML, CSS and vanilla JavaScript.
 
-No framework installation, build process, database
-or running application server is required.
+No framework installation, database or running application server is required for direct browser execution.
+
+Node.js 24 is required for automated domain tests. Python is required for generating the static design preview.
 
 ## 5. Execution
 
@@ -126,7 +129,8 @@ screenshots and reported acceptance-checklist results.
 | TC-RB-016 | Compact accordion | Partial - observed interactions passed |
 | TC-RB-017 | Entry and presentation order consistency | Pass - 8 observed assertions |
 
-The final 14-item regression checklist remains partially verified.
+The original 14-item regression checklist remains partially verified.
+A subsequent ten-scenario regression plan is recorded in section 16.
 Unconfirmed checks must not be recorded as passed.
 
 Observed mobile screenshot evidence includes the
@@ -185,7 +189,8 @@ and measured contrast compliance are not established.
 - No profile source comparison.
 - No accurate multipage document pagination.
 - Template layouts are experimental.
-- Automated functional tests are not included.
+- Automated domain unit tests are included.
+- Automated end-to-end browser tests are not included.
 - The compact header is still subject to further
   accessibility and usability evaluation.
 
@@ -219,3 +224,155 @@ This experimental slice requires:
 - Applicable CI verification.
 
 Production acceptance remains a separate decision.
+
+## 15. Automated Domain Testing
+
+The domain module separates section operations and draft
+validation from browser interaction and DOM rendering.
+
+Responsibilities include:
+
+- Synchronized entry and presentation ordering.
+- Section creation, removal and reordering.
+- Structural invariants and validation limits.
+- Unsaved change detection.
+- Revision handling.
+- Independent saved snapshots.
+
+The module supports classic browser script execution and
+Node.js testing without third-party npm dependencies.
+
+Run from the repository root:
+
+```powershell
+node --test "Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I156-Resume-Builder/resume-domain.test.mjs"
+```
+
+Local verification: 46 tests passed, zero failed,
+zero skipped and zero cancelled.
+
+These tests do not establish exhaustive code coverage,
+production compatibility or browser end-to-end coverage.
+
+## 16. Subsequent Regression Verification
+
+Verification period: 2026-12-15 through 2026-12-16.
+
+| Test ID | Scenario | Successful checks |
+| --- | --- | ---: |
+| INIT | Browser initialization | 9 |
+| TC-REG-001 | Section creation | 11 |
+| TC-REG-002 | Section reordering | 12 |
+| TC-REG-003 | Cancellation and removal | 16 |
+| TC-REG-004 | Invalid save rejection | 14 |
+| TC-REG-005 | Validation recovery and save | 17 |
+| TC-REG-006 | Snapshot isolation | 13 |
+| TC-REG-007 | Template switching | 30 |
+| TC-REG-008 | Responsive navigation | 32 |
+| TC-REG-009 | Manual keyboard accessibility | 8 |
+| TC-REG-010 | Reload and state reset | 17 |
+
+All ten defined scenarios achieved successful final results.
+
+Totals:
+
+- 171 successful browser assertions, including initialization.
+- 8 owner-reported manual keyboard checks.
+- Preliminary probes and unsuccessful attempts excluded.
+
+Earlier removal attempts produced unexpected results.
+Controlled cancellation and removal retests subsequently
+passed. The cause of the earlier discrepancies was not
+conclusively established.
+
+The first reload verification failed while the modified
+state remained visible. After a confirmed browser reload,
+the final seventeen assertions passed.
+
+Responsive navigation was verified at a narrow desktop
+viewport of 691 CSS pixels. This does not establish
+physical mobile device or touch interaction coverage.
+
+## 17. Continuous Integration
+
+The local CI workflow now configures Node.js 24 using
+actions/setup-node pinned to a full commit SHA.
+
+New quality gates:
+
+- Syntax checks for all four JavaScript source/test files.
+- Execution of the 46 domain unit tests.
+- Failure propagation through the CI job.
+
+These gates precede the heavier application build steps.
+
+Local structural verification: 18 of 18 checks passed.
+
+The modified workflow has not yet been verified by a
+successful remote GitHub Actions run.
+
+## 18. Static Preview Integration
+
+The static preview builder includes the following
+explicit runtime asset allowlist:
+
+- index.html
+- styles.css
+- fixtures.js
+- resume-domain.js
+- app.js
+
+Output directory: resume-builder/
+
+README and unit test files are excluded from this
+generated runtime directory.
+
+The UX01 gallery and Journey J04 link to the interactive
+Resume Builder. Source links are rewritten during the build.
+
+All 18 existing journey pages and catalogue assets
+were retained during local build verification.
+
+The five runtime files passed SHA-256 integrity checks.
+
+Navigation acceptance: 5 of 5 checks passed.
+
+## 19. Navigation Defect Corrections
+
+| Finding | Resolution | Verification |
+| --- | --- | --- |
+| UX-NAV-001 | Explicit catalogue index.html links | Local build and owner browser pass |
+| UX-NAV-002 | Theme-aware link styling using existing action tokens | Local build and owner visual pass |
+
+Theme-aware link styling was verified in the generated
+gallery and all 18 journey pages.
+
+Measured contrast compliance remains unverified.
+
+## 20. Publication Configuration
+
+The GitHub Pages workflow includes the I156 prototype
+path filter.
+
+Ten local structural checks passed.
+
+The existing main-branch deployment guard, permissions,
+concurrency configuration and deployment job were preserved.
+
+GitHub Pages is public. Actual publication requires
+explicit owner approval before merging the current changes.
+
+No publication of this updated prototype has been verified.
+
+## 21. Engineering Evidence
+
+See:
+
+[Resume Builder engineering evidence](../../Validation-And-Handoff/Evidence/I156-Resume-Builder.md)
+
+Remaining verification includes remote CI, physical mobile
+behavior, mobile save interaction, measured contrast,
+comprehensive accessibility and owner design acceptance.
+
+Production integration and completion of issue #156 remain
+outside the completion claim for this experimental slice.

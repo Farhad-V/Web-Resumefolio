@@ -110,8 +110,10 @@ function sectionLabel(entry) {
 }
 
 function isDirty() {
-    return JSON.stringify(state.draft)
-        !== JSON.stringify(state.savedDraft);
+    return ResumeDomain.hasUnsavedChanges(
+        state.draft,
+        state.savedDraft
+    );
 }
 
 function selectedIndex() {
@@ -443,28 +445,20 @@ function updateContent(text) {
    ===================================================== */
 
 function addSection() {
-    if (
-        state.draft.entries.length
-        >= limits.maxEntries
-    ) {
+    const id = `prototype-entry-${state.nextId}`;
+
+    const nextDraft = ResumeDomain.addSection(
+        state.draft,
+        id,
+        limits.maxEntries
+    );
+
+    if (nextDraft === state.draft) {
         return;
     }
 
-    const id = `prototype-entry-${state.nextId++}`;
-
-    state.draft.entries.push({
-        id,
-        text: ""
-    });
-
-    state.draft.presentation.sections.push({
-        entryId: id,
-        heading: "",
-        kind: "custom",
-        artifactIds: [],
-        youtubeIds: []
-    });
-
+    state.nextId += 1;
+    state.draft = nextDraft;
     state.selectedId = id;
 
     renderAll();
@@ -479,37 +473,17 @@ function addSection() {
    ===================================================== */
 
 function moveSection(direction) {
-    const index = selectedIndex();
-    const destination = index + direction;
+    const nextDraft = ResumeDomain.reorderSections(
+        state.draft,
+        state.selectedId,
+        direction
+    );
 
-    const entries = state.draft.entries;
-
-    if (
-        index < 0 ||
-        destination < 0 ||
-        destination >= entries.length
-    ) {
+    if (nextDraft === state.draft) {
         return;
     }
 
-    [
-        entries[index],
-        entries[destination]
-    ] = [
-        entries[destination],
-        entries[index]
-    ];
-
-    // Synchronize presentation order with draft entry order.
-    const sectionsByEntryId = new Map(
-        state.draft.presentation.sections.map(
-            section => [section.entryId, section]
-        )
-    );
-
-    state.draft.presentation.sections = entries.map(
-        entry => sectionsByEntryId.get(entry.id)
-    );
+    state.draft = nextDraft;
 
     renderAll();
 
@@ -547,15 +521,16 @@ function removeSection() {
 
     const previousIndex = selectedIndex();
 
-    state.draft.entries =
-        state.draft.entries.filter(
-            item => item.id !== entry.id
-        );
+    const nextDraft = ResumeDomain.removeSection(
+        state.draft,
+        entry.id
+    );
 
-    state.draft.presentation.sections =
-        state.draft.presentation.sections.filter(
-            section => section.entryId !== entry.id
-        );
+    if (nextDraft === state.draft) {
+        return;
+    }
+
+    state.draft = nextDraft;
 
     const nextIndex = Math.min(
         previousIndex,
@@ -585,51 +560,65 @@ function saveDraft() {
         return;
     }
 
-    const invalidEntry = state.draft.entries.find(
-        entry =>
-            !entry.text.trim()
-            || entry.text.length >
-                limits.maxContentLength
+    const result = ResumeDomain.saveDraft(
+        state.draft,
+        state.savedDraft,
+        limits
     );
 
-    if (invalidEntry) {
-        selectSection(invalidEntry.id);
-        setActivePanel("editor-panel");
+    if (result.status === "invalid") {
+        const { code, entryId } = result.validation;
 
-        showError(
-            "Enter valid content before saving "
-            + "this demo draft."
+        if (
+            code === "invalid-content" ||
+            code === "content-too-long"
+        ) {
+            selectSection(entryId);
+            setActivePanel("editor-panel");
+
+            showError(
+                "Enter valid content before saving "
+                + "this demo draft."
+            );
+
+            ui.content.focus();
+            return;
+        }
+
+        if (
+            code === "invalid-heading" ||
+            code === "heading-too-long"
+        ) {
+            selectSection(entryId);
+            setActivePanel("editor-panel");
+
+            showError(
+                code === "heading-too-long"
+                    ? "The section heading is too long."
+                    : "Enter a valid section heading.",
+                ui.heading
+            );
+
+            ui.heading.focus();
+            return;
+        }
+
+        clearError();
+
+        setStatus(
+            "Demo draft not saved: invalid draft state.",
+            "error"
         );
-
-        ui.content.focus();
 
         return;
     }
 
-    const invalidHeading =
-        state.draft.presentation.sections.find(
-            section =>
-                section.heading.length >
-                limits.maxHeadingLength
-        );
-
-    if (invalidHeading) {
-        selectSection(invalidHeading.entryId);
-        setActivePanel("editor-panel");
-
-        showError(
-            "The section heading is too long.",
-            ui.heading
-        );
-
-        ui.heading.focus();
-
+    if (result.status !== "saved") {
         return;
     }
 
-    state.draft.version += 1;
-
-    state.savedDraft = clone(state.draft);
+    state.draft = result.draft;
+    state.savedDraft = result.savedDraft;
 
     clearError();
     renderStatus();
