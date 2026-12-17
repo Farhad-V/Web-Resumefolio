@@ -41,6 +41,28 @@
       <input id="filter" type="search" maxlength="100">
       <p id="results" role="status"></p>
       <ul class="repositories" id="repositories"></ul>
+      <div id="repository-creation" class="issue-section" hidden>
+        <h2>Create a fictional repository</h2>
+        <p>One private demo request per page session. Nothing is sent to a server. Reload to reset the demo.</p>
+        <form id="creation-form">
+          <fieldset>
+            <label for="creation-name">Repository name</label>
+            <input id="creation-name" name="name" maxlength="80" required>
+            <label for="creation-outcome">Simulated request outcome</label>
+            <select id="creation-outcome">
+              <option value="accepted">Accepted</option>
+              <option value="lost-after">Response lost after acceptance</option>
+              <option value="lost-before">Response lost before acceptance</option>
+            </select>
+            <button type="submit">Request repository</button>
+          </fieldset>
+        </form>
+        <p id="creation-status" role="status" tabindex="-1"></p>
+        <div class="actions">
+          <button id="creation-check" type="button" hidden>Check request status</button>
+          <button id="creation-retry" type="button" hidden>Retry original request</button>
+        </div>
+      </div>
     </section>
     <section id="repository" data-screen aria-labelledby="repo-title" hidden>
       <nav aria-label="Repository path">

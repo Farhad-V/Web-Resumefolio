@@ -71,3 +71,40 @@ test("incomplete due pairs, invalid dates and unavailable assignees are rejected
     }
     assert.equal(changeIssue([], repo, "allowed", { type: "create", input: { ...input, due: "2028-02-29", zone: "UTC" } }).issue.due, "2028-02-29");
 });
+
+test("creation keeps a single request through uncertainty, status, and safe retry", () => {
+    const { creationStep, previewRepository } = require("./forge.js");
+    const start = { type: "start", name: "Design portfolio", outcome: "lost-before" };
+    const uncertain = creationStep(null, "allowed", start).request;
+    assert.equal(uncertain.state, "unknown");
+    assert.equal(previewRepository(uncertain), null);
+    assert.equal(creationStep(uncertain, "allowed", { type: "retry" }).error, "invalid-transition");
+    assert.equal(creationStep(uncertain, "allowed", start).error, "invalid-transition");
+    const retryable = creationStep(uncertain, "allowed", { type: "check" }).request;
+    assert.equal(retryable.state, "not-accepted");
+    const pending = creationStep(retryable, "allowed", { type: "retry" }).request;
+    assert.equal(pending.id, uncertain.id);
+    assert.equal(previewRepository(pending).readiness, "pending");
+    assert.equal(previewRepository(pending).revisions, undefined);
+    const ready = creationStep(pending, "allowed", { type: "check" }).request;
+    assert.equal(ready.id, pending.id);
+    assert.equal(previewRepository(ready).readiness, "ready");
+    assert.equal(previewRepository(ready).revisions.length, 0);
+    assert.equal(creationStep(ready, "allowed", { type: "retry" }).error, "invalid-transition");
+});
+
+test("lost acceptance reconciles without retry; creation validates and stays scoped", () => {
+    const { creationStep, previewRepository } = require("./forge.js");
+    const start = { type: "start", name: "  Demo repo  ", outcome: "lost-after" };
+    for (const scope of ["no-grants", "denied", "unavailable", null]) {
+        assert.equal(creationStep(null, scope, start).error, "denied");
+    }
+    for (const name of ["   ", "a".repeat(81), "sample NOTES"]) {
+        assert.equal(creationStep(null, "allowed", { ...start, name }).error, "validation");
+    }
+    const uncertain = creationStep(null, "allowed", start).request;
+    const pending = creationStep(uncertain, "allowed", { type: "check" }).request;
+    assert.equal(previewRepository(pending).name, "Demo repo");
+    assert.equal(creationStep(pending, "denied", { type: "check" }).error, "denied");
+    assert.equal(creationStep(null, "allowed", { ...start, outcome: "accepted" }).request.state, "pending");
+});
