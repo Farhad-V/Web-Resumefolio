@@ -1,0 +1,47 @@
+:root {
+    color-scheme: light;
+    --canvas: #eaf0f8;
+    --surface: #fff;
+    --text: #152840;
+    --muted: #38536c;
+    --line: #9fb3c7;
+    --accent: #194f89;
+    --focus: #6a39c6;
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --canvas: #0e1a2b;
+    --surface: #182b42;
+    --text: #f0f5ff;
+    --muted: #bfcee0;
+    --line: #7590ac;
+    --accent: #a7d2ff;
+    --focus: #e1bbff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: var(--canvas); }
+header, main { width: min(100% - 2rem, 64rem); margin: 1rem auto; }
+header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+a { color: var(--accent); }
+h1, h2 { line-height: 1.2; margin: 0 0 0.75rem; }
+p { margin: 0.5rem 0; overflow-wrap: anywhere; }
+section, .notice { padding: clamp(0.75rem, 2vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: 0.85rem; }
+.summary { margin-top: 1rem; }
+.notice, #material { color: var(--muted); }
+.workspace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; margin: 1rem 0; }
+fieldset { display: grid; gap: 0.45rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+label { display: block; font-weight: 600; }
+button, input, select, textarea { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; min-height: 44px; max-width: 100%; padding: 0.4rem 0.65rem; }
+fieldset button { margin-top: 0.35rem; justify-self: start; color: var(--accent); border-color: var(--accent); }
+button:not(:disabled) { cursor: pointer; }
+:disabled { opacity: 0.65; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+li { overflow-wrap: anywhere; margin: 0.5rem 0; }
+[hidden] { display: none !important; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .75rem 0; }
+.repositories { list-style: none; padding: 0; display: grid; gap: .65rem; }
+.repositories li { padding: .6rem; border: 1px solid var(--line); border-radius: .6rem; }
+.repositories button { color: var(--accent); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--canvas); border-radius: .5rem; }
+code { overflow-wrap: anywhere; }

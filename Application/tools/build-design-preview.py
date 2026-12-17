@@ -62,6 +62,11 @@ def build(output):
             content = content.replace(
                 tracking_href, 'href="../application-tracking/index.html"'
             )
+        if relative == "journeys/j15.html":
+            forge_href = 'href="../../I157-Forge-Entry/index.html"'
+            if content.count(forge_href) != 1:
+                raise ValueError(f"Expected ProjectForge preview link: {relative}")
+            content = content.replace(forge_href, 'href="../projectforge-entry/index.html"')
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(content, encoding="utf-8")
@@ -112,34 +117,42 @@ def build(output):
             destination / name
         )
 
-    tracking = PROTOTYPES / "I156-Application-Tracking"
-    if (
-        tracking.is_symlink()
-        or not tracking.is_dir()
-        or not tracking.resolve().is_relative_to(PROTOTYPES.resolve())
-    ):
-        raise ValueError("Invalid Application Tracking source directory")
+    def copy_interactive_preview(source_dir, target_dir, journey, script):
+        directory = PROTOTYPES / source_dir
+        if (
+            directory.is_symlink()
+            or not directory.is_dir()
+            or not directory.resolve().is_relative_to(PROTOTYPES.resolve())
+        ):
+            raise ValueError(f"Invalid interactive preview source: {source_dir}")
 
-    tracking_assets = ("index.html", "styles.css", "application.js")
-    for name in tracking_assets:
-        source = tracking / name
-        if source.is_symlink() or not source.is_file():
-            raise ValueError(f"Missing regular Application Tracking asset: {name}")
+        assets = ("index.html", "styles.css", script)
+        for name in assets:
+            source = directory / name
+            if source.is_symlink() or not source.is_file():
+                raise ValueError(f"Missing regular preview asset: {source_dir}/{name}")
 
-    tracking_output = output / "application-tracking"
-    tracking_output.mkdir()
-    for name in tracking_assets:
-        if name == "index.html":
-            content = (tracking / name).read_text(encoding="utf-8")
-            backlink = 'href="../UX01/journeys/j11.html"'
-            if content.count(backlink) != 1:
-                raise ValueError("Expected Application Tracking return link")
-            (tracking_output / name).write_text(
-                content.replace(backlink, 'href="../journeys/j11.html"'),
-                encoding="utf-8", newline="\n"
-            )
-        else:
-            shutil.copyfile(tracking / name, tracking_output / name)
+        target = output / target_dir
+        target.mkdir()
+        for name in assets:
+            if name == "index.html":
+                content = (directory / name).read_text(encoding="utf-8")
+                backlink = f'href="../UX01/journeys/{journey}.html"'
+                if content.count(backlink) != 1:
+                    raise ValueError(f"Expected return link: {source_dir}")
+                (target / name).write_text(
+                    content.replace(backlink, f'href="../journeys/{journey}.html"'),
+                    encoding="utf-8", newline="\n"
+                )
+            else:
+                shutil.copyfile(directory / name, target / name)
+
+    copy_interactive_preview(
+        "I156-Application-Tracking", "application-tracking", "j11", "application.js"
+    )
+    copy_interactive_preview(
+        "I157-Forge-Entry", "projectforge-entry", "j15", "forge.js"
+    )
 
     class Links(HTMLParser):
         def handle_starttag(self, tag, attrs):
@@ -156,7 +169,7 @@ def build(output):
         parser = Links()
         parser.page = page
         parser.feed(page.read_text(encoding="utf-8"))
-    print("Built gallery, 18 journey pages, interactive layout prototype, design system catalogue, Resume Builder and Application Tracking.")
+    print("Built gallery, 18 journey pages, interactive layout prototype, design system catalogue, Resume Builder, Application Tracking and ProjectForge Entry.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

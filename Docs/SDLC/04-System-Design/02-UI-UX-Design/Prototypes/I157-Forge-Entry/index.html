@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProjectForge entry | Resumefolio Prototype</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./forge.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../UX01/journeys/j15.html">J15 review sheet</a>
+    <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+  </header>
+  <main>
+    <p class="notice">Fictional prototype. No sign-in, Git action, permission change, or real repository access occurs here.</p>
+    <section id="core" data-screen aria-labelledby="core-title">
+      <h1 id="core-title" tabindex="-1">Core workspace</h1>
+      <p>ProjectForge is a separate application. Access to Core does not grant access to ProjectForge or its repositories.</p>
+      <label for="scenario">Simulated admission outcome</label>
+      <select id="scenario">
+        <option value="allowed">Entitled with a repository grant</option>
+        <option value="no-grants">Entitled without repository grants</option>
+        <option value="denied">Forge entitlement denied</option>
+        <option value="unavailable">Access check unavailable</option>
+      </select>
+      <div class="actions"><button id="open-forge" type="button">Continue to ProjectForge</button></div>
+    </section>
+    <section id="gate" data-screen aria-labelledby="gate-title" hidden>
+      <h1 id="gate-title" tabindex="-1">ProjectForge access</h1>
+      <p id="gate-message" role="status"></p>
+      <div class="actions">
+        <button id="return-gate" type="button" data-core>Return to Core</button>
+      </div>
+    </section>
+    <section id="workspace" data-screen aria-labelledby="workspace-title" hidden>
+      <h1 id="workspace-title" tabindex="-1">ProjectForge repositories</h1>
+      <p>Only repositories granted to this fictional account appear here.</p>
+      <button type="button" data-core>Return to Core</button>
+      <label for="filter">Find a granted repository</label>
+      <input id="filter" type="search" maxlength="100">
+      <p id="results" role="status"></p>
+      <ul class="repositories" id="repositories"></ul>
+    </section>
+    <section id="repository" data-screen aria-labelledby="repo-title" hidden>
+      <nav aria-label="Repository path">
+        <button id="back-repos" type="button">Repositories</button>
+        <span aria-current="page" id="breadcrumb"></span>
+      </nav>
+      <h1 id="repo-title" tabindex="-1"></h1>
+      <p id="repo-context"></p>
+      <p id="repo-files"></p>
+      <pre id="preview" hidden></pre>
+      <button type="button" data-core>Return to Core</button>
+    </section>
+  </main>
+</body>
+</html>
