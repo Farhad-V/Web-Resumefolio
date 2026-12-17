@@ -335,14 +335,23 @@
                         </section>
                         <section aria-labelledby="source-proposed-heading">
                             <h3 id="source-proposed-heading">Proposed profile wording</h3>
+                            <p id="source-revision" class="helper-text"></p>
                             <p id="source-proposed"></p>
                         </section>
                     </div>
                     <p id="source-review-status" class="helper-text" role="status" tabindex="-1"></p>
-                    <button id="apply-source-update" type="button"
-                            class="secondary-button" aria-describedby="source-review-status" disabled>
-                        Apply to this draft
-                    </button>
+                    <div class="section-actions">
+                        <button id="apply-source-update" type="button"
+                                class="secondary-button" aria-describedby="source-review-status" disabled>
+                            Apply to this draft
+                        </button>
+                        <button id="refresh-source-review" type="button" disabled>
+                            Refresh comparison
+                        </button>
+                        <button id="simulate-source-change" type="button">
+                            Simulate a newer profile revision
+                        </button>
+                    </div>
                 </div>
 
             </details>

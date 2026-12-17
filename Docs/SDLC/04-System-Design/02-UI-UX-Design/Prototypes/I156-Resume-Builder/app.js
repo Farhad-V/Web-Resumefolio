@@ -24,7 +24,13 @@ const drafts = ResumeDomain.createDraftWorkspace([
 const state = {
     activePanel: "editor-panel",
     theme: "light",
-    nextId: 1
+    nextId: 1,
+    sourceVersions: Object.fromEntries(
+        Object.entries(ResumeFixtures.profileUpdates).map(([locale, update]) => [
+            locale,
+            { reviewed: update, latest: update }
+        ])
+    )
 };
 
 const limits = ResumeFixtures.limits;
@@ -70,6 +76,9 @@ const ui = {
     sourceCurrent: byId("source-current"),
     sourceProposed: byId("source-proposed"),
     sourceStatus: byId("source-review-status"),
+    sourceRevision: byId("source-revision"),
+    refreshSource: byId("refresh-source-review"),
+    simulateSource: byId("simulate-source-change"),
     applySource: byId("apply-source-update"),
 
     layout: document.querySelector(".builder-layout"),
@@ -227,32 +236,35 @@ function renderStatus() {
 
 function renderSourceReview() {
     const draft = drafts.current.draft;
-    const update = ResumeFixtures.profileUpdates[draft.locale];
-    const review = ResumeDomain.reviewSourceUpdate(draft, update);
+    const { reviewed, latest } = state.sourceVersions[draft.locale];
+    const review = ResumeDomain.reviewSourceUpdate(draft, reviewed, latest.revision);
+    const stale = reviewed.revision !== latest.revision;
     const messages = {
         available: "Ready to apply. Your other draft and sections will not change.",
         applied: "This draft already contains the proposed wording.",
         protected: "Your draft has custom wording. It will not be overwritten.",
+        stale: "The profile changed since this comparison. Refresh before applying.",
         omitted: "This section is not in your draft. It will not be added.",
         unavailable: "No proposed profile update for this draft."
     };
 
     ui.sourceCurrent.lang = review.entry ? draft.locale : "en";
     ui.sourceCurrent.textContent = review.entry?.text || (review.entry ? "—" : "Not in this draft.");
-    ui.sourceProposed.lang = update ? draft.locale : "en";
-    ui.sourceProposed.textContent = update?.newText ?? "No update available.";
+    ui.sourceProposed.lang = draft.locale;
+    ui.sourceProposed.textContent = reviewed.newText;
+    ui.sourceRevision.textContent = `Profile revision ${reviewed.revision}`;
     if (ui.sourceStatus.textContent !== messages[review.status]) {
         ui.sourceStatus.textContent = messages[review.status];
     }
     ui.applySource.disabled = review.status !== "available";
+    ui.refreshSource.disabled = !stale;
+    ui.simulateSource.disabled = latest.revision > ResumeFixtures.profileUpdates[draft.locale].revision;
 }
 
 function applySourceReview() {
     const current = drafts.current;
-    const next = ResumeDomain.applySourceUpdate(
-        current.draft,
-        ResumeFixtures.profileUpdates[current.draft.locale]
-    );
+    const { reviewed, latest } = state.sourceVersions[current.draft.locale];
+    const next = ResumeDomain.applySourceUpdate(current.draft, reviewed, latest.revision);
     if (next === current.draft) {
         return;
     }
@@ -765,6 +777,31 @@ ui.content.addEventListener("input", event => {
 });
 
 ui.applySource.addEventListener("click", applySourceReview);
+
+ui.simulateSource.addEventListener("click", () => {
+    const source = state.sourceVersions[drafts.current.draft.locale];
+    const initial = ResumeFixtures.profileUpdates[drafts.current.draft.locale];
+
+    if (source.latest.revision !== initial.revision) {
+        return;
+    }
+
+    source.latest = {
+        ...initial,
+        revision: initial.revision + 1,
+        priorText: initial.newText,
+        newText: initial.newerText
+    };
+    renderSourceReview();
+    ui.refreshSource.focus();
+});
+
+ui.refreshSource.addEventListener("click", () => {
+    const source = state.sourceVersions[drafts.current.draft.locale];
+    source.reviewed = source.latest;
+    renderSourceReview();
+    ui.sourceStatus.focus();
+});
 
 ui.language.addEventListener("change", event => {
     drafts.switchTo(event.target.value);

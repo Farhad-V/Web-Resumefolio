@@ -750,18 +750,19 @@ test("applying a source update affects only the matching locale and entry before
         entryId: draft.entries[0].id,
         locale: "en",
         originalText: draft.entries[0].text,
+        revision: 2,
         newText: "New source summary"
     };
-    assert.equal(ResumeDomain.reviewSourceUpdate(draft, update).status, "available");
+    assert.equal(ResumeDomain.reviewSourceUpdate(draft, update, 2).status, "available");
 
-    const next = ResumeDomain.applySourceUpdate(draft, update);
+    const next = ResumeDomain.applySourceUpdate(draft, update, 2);
     assert.deepEqual(draft, original);
     assert.equal(next.entries[0].text, update.newText);
     assert.deepEqual(next.entries.slice(1), original.entries.slice(1));
     assert.deepEqual(next.presentation, original.presentation);
     assert.equal(next.version, original.version);
-    assert.equal(ResumeDomain.reviewSourceUpdate(next, update).status, "applied");
-    assert.equal(ResumeDomain.applySourceUpdate(next, update), next);
+    assert.equal(ResumeDomain.reviewSourceUpdate(next, update, 2).status, "applied");
+    assert.equal(ResumeDomain.applySourceUpdate(next, update, 2), next);
 });
 
 test("source review protects custom wording and omitted sections", () => {
@@ -770,6 +771,7 @@ test("source review protects custom wording and omitted sections", () => {
         entryId: draft.entries[0].id,
         locale: "en",
         originalText: draft.entries[0].text,
+        revision: 2,
         newText: "New source summary"
     };
     const customized = structuredClone(draft);
@@ -781,7 +783,30 @@ test("source review protects custom wording and omitted sections", () => {
         [omitted, "omitted"],
         [{ ...draft, locale: "de" }, "unavailable"]
     ]) {
-        assert.equal(ResumeDomain.reviewSourceUpdate(candidate, update).status, expected);
-        assert.equal(ResumeDomain.applySourceUpdate(candidate, update), candidate);
+        assert.equal(ResumeDomain.reviewSourceUpdate(candidate, update, 2).status, expected);
+        assert.equal(ResumeDomain.applySourceUpdate(candidate, update, 2), candidate);
     }
+});
+
+test("a stale source comparison cannot be applied until the newer revision is reviewed", () => {
+    const draft = { ...makeValidDraft(), locale: "en" };
+    const displayed = {
+        locale: "en",
+        entryId: draft.entries[0].id,
+        revision: 2,
+        originalText: draft.entries[0].text,
+        newText: "Second revision"
+    };
+    const latest = {
+        ...displayed,
+        revision: 3,
+        priorText: displayed.newText,
+        newText: "Third revision"
+    };
+
+    assert.equal(ResumeDomain.reviewSourceUpdate(draft, displayed, 3).status, "stale");
+    assert.equal(ResumeDomain.applySourceUpdate(draft, displayed, 3), draft);
+    assert.equal(ResumeDomain.applySourceUpdate(draft, latest, 3).entries[0].text, latest.newText);
+    const previouslyUpdated = ResumeDomain.applySourceUpdate(draft, displayed, 2);
+    assert.equal(ResumeDomain.applySourceUpdate(previouslyUpdated, latest, 3).entries[0].text, latest.newText);
 });

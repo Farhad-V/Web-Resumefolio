@@ -40,7 +40,7 @@ const ResumeDomain = (() => {
         };
     }
 
-    function reviewSourceUpdate(draft, update) {
+    function reviewSourceUpdate(draft, update, currentRevision) {
         if (!update || update.locale !== draft.locale) {
             return { status: "unavailable", entry: null };
         }
@@ -50,19 +50,23 @@ const ResumeDomain = (() => {
             return { status: "omitted", entry: null };
         }
 
+        if (update.revision !== currentRevision) {
+            return { status: "stale", entry };
+        }
+
         if (entry.text === update.newText) {
             return { status: "applied", entry };
         }
 
-        if (entry.text !== update.originalText) {
+        if (entry.text !== update.originalText && entry.text !== update.priorText) {
             return { status: "protected", entry };
         }
 
         return { status: "available", entry };
     }
 
-    function applySourceUpdate(draft, update) {
-        if (reviewSourceUpdate(draft, update).status !== "available") {
+    function applySourceUpdate(draft, update, currentRevision) {
+        if (reviewSourceUpdate(draft, update, currentRevision).status !== "available") {
             return draft;
         }
 
