@@ -45,3 +45,11 @@ li { overflow-wrap: anywhere; margin: 0.5rem 0; }
 .repositories button { color: var(--accent); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--canvas); border-radius: .5rem; }
 code { overflow-wrap: anywhere; }
+.issue-section { padding: 1rem 0; border-top: 1px solid var(--line); margin-top: 1rem; }
+.issue-section h3 { margin: 0.75rem 0 0.35rem; }
+#issue-form { max-width: 42rem; }
+#issue-movement { margin-top: 0.75rem; }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; margin: 1rem 0; }
+.board > div { min-width: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: .6rem; }
+.board ul { padding-inline-start: 1.25rem; }
+.board button { overflow-wrap: anywhere; color: var(--accent); text-align: start; }

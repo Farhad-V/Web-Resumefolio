@@ -62,7 +62,7 @@ def build(output):
             content = content.replace(
                 tracking_href, 'href="../application-tracking/index.html"'
             )
-        if relative == "journeys/j15.html":
+        if relative in ("journeys/j15.html", "journeys/j17.html"):
             forge_href = 'href="../../I157-Forge-Entry/index.html"'
             if content.count(forge_href) != 1:
                 raise ValueError(f"Expected ProjectForge preview link: {relative}")

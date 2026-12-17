@@ -40,8 +40,49 @@ function readRevision(repository, revisionId) {
     return repository.revisions?.find(revision => revision.id === revisionId) ?? null;
 }
 
+const columns = { todo: "To do", in_progress: "In progress", done: "Done" };
+const assignees = ["Alex Morgan", "Sam Lee"];
+const timezones = ["Europe/Berlin", "UTC"];
+
+function changeIssue(issues, repository, scenario, action) {
+    if (scenario !== "allowed" || repository?.readiness !== "ready" || !grants.includes(repository.id)) {
+        return { error: "denied" };
+    }
+    const scoped = issues.filter(issue => issue.repositoryId === repository.id);
+    const previous = action.type === "create" ? null : scoped.find(issue => issue.id === action.id);
+    let issue;
+    if (action.type === "create" || action.type === "edit") {
+        if (action.type === "edit" && !previous) return { error: "missing" };
+        if (previous && previous.revision !== action.revision) return { error: "stale" };
+        const { title, body, priority, assignee, due, zone } = action.input;
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(due) ? new Date(due + "T00:00:00Z") : null;
+        if (!title.trim() || title.trim().length > 120 || body.length > 2000 ||
+            !["Low", "Normal", "High"].includes(priority) ||
+            (assignee && !assignees.includes(assignee)) ||
+            ((due || zone) && (!day || !Number.isFinite(day.valueOf()) ||
+              day.toISOString().slice(0, 10) !== due || !timezones.includes(zone)))) {
+            return { error: "validation" };
+        }
+        issue = {
+            repositoryId: repository.id,
+            id: previous?.id ?? Math.max(0, ...scoped.map(item => item.id)) + 1,
+            revision: (previous?.revision ?? 0) + 1,
+            status: previous?.status ?? "todo",
+            title: title.trim(), body: body.trim(), priority, assignee, due, zone
+        };
+    } else if (action.type === "move") {
+        if (!previous) return { error: "missing" };
+        if (previous.revision !== action.revision) return { error: "stale" };
+        if (!Object.hasOwn(columns, action.status) || action.status === previous.status) return { error: "validation" };
+        issue = { ...previous, status: action.status, revision: previous.revision + 1 };
+    } else {
+        return { error: "validation" };
+    }
+    return { issue, issues: previous ? issues.map(item => item === previous ? issue : item) : [...issues, issue] };
+}
+
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { discoverRepositories, readRevision };
+    module.exports = { discoverRepositories, readRevision, changeIssue };
 }
 
 if (typeof document !== "undefined") {
@@ -53,6 +94,107 @@ if (typeof document !== "undefined") {
     let activeRepository = null;
     const revisionSelect = byId("repository-revision");
     const fileSelect = byId("repository-file");
+
+    const issueForm = byId("issue-form");
+    const fields = ["title", "body", "assignee", "priority", "due", "zone"];
+    let issues = [{
+        repositoryId: "sample-notes", id: 1, revision: 1, status: "todo",
+        title: "Refine portfolio introduction", body: "Clarify the first paragraph.",
+        assignee: "Alex Morgan", priority: "Normal", due: "", zone: ""
+    }];
+    let selectedIssue = null;
+
+    function boardIssue() {
+        return issues.find(item => item.repositoryId === activeRepository?.id && item.id === selectedIssue?.id);
+    }
+
+    function renderBoard() {
+        for (const [status, column] of Object.entries(columns)) {
+            const list = byId("board-" + status);
+            const items = issues.filter(issue => issue.repositoryId === activeRepository?.id && issue.status === status);
+            const rows = items.map(issue => {
+                const row = document.createElement("li");
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = `#${issue.id} ${issue.title}`;
+                button.addEventListener("click", () => loadIssue(issue, true));
+                row.append(button, document.createTextNode(` · ${issue.priority} · ${issue.assignee || "Unassigned"}${issue.due ? " · " + issue.due + " (" + issue.zone + ")" : ""}`));
+                return row;
+            });
+            if (!rows.length) {
+                const empty = document.createElement("li");
+                empty.textContent = "No issues";
+                rows.push(empty);
+            }
+            list.replaceChildren(...rows);
+            list.setAttribute("aria-label", column + " issues");
+        }
+    }
+
+    function loadIssue(issue, focus = false) {
+        selectedIssue = issue ?? null;
+        issueForm.reset();
+        if (issue) for (const key of fields) issueForm.elements.namedItem(key).value = issue[key];
+        byId("issue-editor-title").textContent = issue ? `Edit issue #${issue.id}` : "Create issue";
+        byId("issue-context").textContent = issue ? `${columns[issue.status]} · Revision ${issue.revision}` : "New issues start in To do.";
+        byId("issue-save").textContent = issue ? "Save issue" : "Create issue";
+        byId("issue-movement").hidden = !issue;
+        byId("issue-reload").hidden = true;
+        byId("issue-message").textContent = "";
+        byId("issue-target").replaceChildren(...Object.entries(columns)
+            .filter(([status]) => status !== issue?.status)
+            .map(([status, name]) => new Option(name, status)));
+        if (focus) issueForm.elements.namedItem("title").focus();
+    }
+
+    function applyIssueAction(action) {
+        const result = changeIssue(issues, activeRepository, activeScenario, action);
+        if (result.error) {
+            byId("issue-message").textContent = result.error === "stale"
+                ? "This issue changed elsewhere. Review your input, then load the current version before trying again."
+                : result.error === "validation"
+                    ? "Check the issue fields. If you enter a due date, select a timezone too."
+                    : "No change saved. This issue is not available in the active repository.";
+            byId("issue-reload").hidden = result.error !== "stale";
+            return;
+        }
+        issues = result.issues;
+        renderBoard();
+        loadIssue(result.issue);
+        byId("issue-message").textContent = action.type === "move"
+            ? `Issue #${result.issue.id} moved to ${columns[result.issue.status]}.`
+            : `Issue #${result.issue.id} ${action.type === "create" ? "created" : "saved"}.`;
+    }
+
+    issueForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const input = Object.fromEntries(fields.map(key => [key, issueForm.elements.namedItem(key).value]));
+        applyIssueAction({ type: selectedIssue ? "edit" : "create", id: selectedIssue?.id, revision: selectedIssue?.revision, input });
+    });
+    byId("new-issue").addEventListener("click", () => loadIssue(null, true));
+    byId("issue-move").addEventListener("click", () => {
+        if (selectedIssue && fields.some(key => issueForm.elements.namedItem(key).value !== selectedIssue[key])) {
+            byId("issue-message").textContent = "Save your edits or reselect the issue before moving it.";
+            return;
+        }
+        applyIssueAction({
+            type: "move", id: selectedIssue?.id, revision: selectedIssue?.revision, status: byId("issue-target").value
+        });
+    });
+    byId("issue-concurrent").addEventListener("click", () => {
+        const issue = boardIssue();
+        if (!issue) return;
+        const result = changeIssue(issues, activeRepository, activeScenario, {
+            type: "edit", id: issue.id, revision: issue.revision,
+            input: { ...issue, priority: issue.priority === "High" ? "Normal" : "High" }
+        });
+        if (result.error) return;
+        issues = result.issues;
+        renderBoard();
+        byId("issue-message").textContent = "Simulated another editor saving a newer revision.";
+        byId("issue-reload").hidden = false;
+    });
+    byId("issue-reload").addEventListener("click", () => loadIssue(boardIssue(), true));
 
     function show(screen) {
         document.querySelectorAll("[data-screen]").forEach(panel => {
@@ -71,6 +213,8 @@ if (typeof document !== "undefined") {
         for (const id of ["breadcrumb", "repo-title", "repo-context", "revision-note", "repo-files", "preview"]) {
             byId(id).textContent = "";
         }
+        loadIssue(null);
+        for (const status of Object.keys(columns)) byId("board-" + status).replaceChildren();
         show("core");
     }
 
@@ -86,6 +230,9 @@ if (typeof document !== "undefined") {
         revisionSelect.replaceChildren(...revisions.map(revision => new Option(revision.id, revision.id)));
         byId("revision-controls").hidden = revisions.length === 0;
         showRevision();
+        byId("issue-section").hidden = repository.readiness !== "ready";
+        loadIssue(null);
+        renderBoard();
         show("repository");
     }
 
