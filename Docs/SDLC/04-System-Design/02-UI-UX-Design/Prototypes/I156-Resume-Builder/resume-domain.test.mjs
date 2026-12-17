@@ -691,3 +691,54 @@ test("preserves existing empty draft save behavior", () => {
         []
     );
 });
+
+test("switching locales preserves unsaved text, template and section selection independently", () => {
+    const english = { ...makeValidDraft(), locale: "en" };
+    const german = { ...makeValidDraft(), locale: "de" };
+    german.entries[0].text = "Deutscher Ausgangstext";
+    const workspace = ResumeDomain.createDraftWorkspace([english, german]);
+
+    assert.equal(workspace.current.draft.locale, "en");
+    workspace.current.draft.entries[0].text = "Unsaved English edit";
+    workspace.current.draft.presentation.template = "portfolio";
+    workspace.current.selectedId = english.entries.at(-1).id;
+
+    assert.equal(workspace.switchTo("de"), true);
+    assert.deepEqual(workspace.current.draft, german);
+    assert.equal(workspace.current.selectedId, german.entries[0].id);
+    assert.equal(hasUnsavedChanges(workspace.current.draft, workspace.current.savedDraft), false);
+
+    assert.equal(workspace.switchTo("en"), true);
+    assert.equal(workspace.current.draft.entries[0].text, "Unsaved English edit");
+    assert.equal(workspace.current.draft.presentation.template, "portfolio");
+    assert.equal(workspace.current.selectedId, english.entries.at(-1).id);
+    assert.equal(hasUnsavedChanges(workspace.current.draft, workspace.current.savedDraft), true);
+    assert.notEqual(english.entries[0].text, "Unsaved English edit");
+});
+
+test("saving the German draft changes only its own revision and snapshot", () => {
+    const english = { ...makeValidDraft(), locale: "en" };
+    const german = { ...makeValidDraft(), locale: "de" };
+    const workspace = ResumeDomain.createDraftWorkspace([english, german]);
+    workspace.current.draft.entries[0].text = "Pending English edit";
+
+    assert.equal(workspace.switchTo("de"), true);
+    workspace.current.draft.entries[0].text = "Aktualisierter deutscher Text";
+    const result = saveDraft(workspace.current.draft, workspace.current.savedDraft, testLimits);
+    assert.equal(result.status, "saved");
+    workspace.current.draft = result.draft;
+    workspace.current.savedDraft = result.savedDraft;
+
+    assert.equal(workspace.switchTo("en"), true);
+    assert.equal(workspace.current.draft.version, 1);
+    assert.equal(workspace.current.savedDraft.version, 1);
+    assert.equal(workspace.current.draft.entries[0].text, "Pending English edit");
+    assert.equal(hasUnsavedChanges(workspace.current.draft, workspace.current.savedDraft), true);
+
+    assert.equal(workspace.switchTo("de"), true);
+    assert.equal(workspace.current.draft.version, 2);
+    assert.equal(workspace.current.savedDraft.entries[0].text, "Aktualisierter deutscher Text");
+    assert.equal(hasUnsavedChanges(workspace.current.draft, workspace.current.savedDraft), false);
+    assert.equal(workspace.switchTo("fr"), false);
+    assert.equal(workspace.current.draft.locale, "de");
+});

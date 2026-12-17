@@ -91,6 +91,45 @@ const ResumeFixtures = {
         }
     },
 
+    germanDraft: {
+        resumeId: "demo-resume-de-001",
+        title: "Softwareentwickler",
+        locale: "de",
+        version: 1,
+
+        entries: [
+            {
+                id: "demo-de-entry-001",
+                text: "Softwareentwickler mit Schwerpunkt auf wartbaren Webanwendungen und REST-APIs."
+            },
+            {
+                id: "demo-de-entry-002",
+                text: "Webanwendungen bei einem fiktiven Unternehmen entwickelt und gepflegt."
+            },
+            {
+                id: "demo-de-entry-003",
+                text: "Bachelor in Softwaretechnik an einer fiktiven Hochschule."
+            },
+            {
+                id: "demo-de-entry-004",
+                text: "PHP, Laravel, React, TypeScript, MySQL, Docker und Git."
+            }
+        ],
+
+        selectedArtifactIds: [],
+        selectedYoutubeIds: [],
+
+        presentation: {
+            template: "formal",
+            sections: [
+                { entryId: "demo-de-entry-001", heading: "Kurzprofil", kind: "summary", artifactIds: [], youtubeIds: [] },
+                { entryId: "demo-de-entry-002", heading: "Berufserfahrung", kind: "experience", artifactIds: [], youtubeIds: [] },
+                { entryId: "demo-de-entry-003", heading: "Ausbildung", kind: "education", artifactIds: [], youtubeIds: [] },
+                { entryId: "demo-de-entry-004", heading: "Kenntnisse", kind: "skills", artifactIds: [], youtubeIds: [] }
+            ]
+        }
+    },
+
     media: [],
     youtubeLinks: [],
     renditions: [],

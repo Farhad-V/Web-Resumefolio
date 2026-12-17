@@ -10,6 +10,36 @@
 
 const ResumeDomain = (() => {
 
+    function createDraftWorkspace(fixtures) {
+        const drafts = new Map(
+            fixtures.map(fixture => [
+                fixture.locale,
+                {
+                    draft: structuredClone(fixture),
+                    savedDraft: structuredClone(fixture),
+                    selectedId: fixture.entries[0]?.id ?? null
+                }
+            ])
+        );
+
+        let active = drafts.values().next().value;
+
+        return {
+            get current() {
+                return active;
+            },
+
+            switchTo(locale) {
+                if (!drafts.has(locale)) {
+                    return false;
+                }
+
+                active = drafts.get(locale);
+                return true;
+            }
+        };
+    }
+
     function hasValidUniqueIds(ids) {
         return Array.from(ids).every(
             id => typeof id === "string" && id.trim().length > 0
@@ -273,6 +303,7 @@ const ResumeDomain = (() => {
     }
 
     return Object.freeze({
+        createDraftWorkspace,
         hasConsistentSectionOrder,
         reorderSections,
         addSection,

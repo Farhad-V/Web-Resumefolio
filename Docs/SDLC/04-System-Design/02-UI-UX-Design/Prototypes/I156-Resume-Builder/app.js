@@ -16,14 +16,12 @@
    01. Application state
    ===================================================== */
 
-function clone(value) {
-    return JSON.parse(JSON.stringify(value));
-}
+const drafts = ResumeDomain.createDraftWorkspace([
+    ResumeFixtures.draft,
+    ResumeFixtures.germanDraft
+]);
 
 const state = {
-    draft: clone(ResumeFixtures.draft),
-    savedDraft: clone(ResumeFixtures.draft),
-    selectedId: ResumeFixtures.draft.entries[0]?.id ?? null,
     activePanel: "editor-panel",
     theme: "light",
     nextId: 1
@@ -46,6 +44,7 @@ const ui = {
     saveButton: byId("save-draft"),
     saveStatus: byId("save-status"),
 
+    language: byId("draft-language"),
     template: byId("template-select"),
 
     sectionList: byId("section-list"),
@@ -85,13 +84,13 @@ const ui = {
    ===================================================== */
 
 function selectedEntry() {
-    return state.draft.entries.find(
-        entry => entry.id === state.selectedId
+    return drafts.current.draft.entries.find(
+        entry => entry.id === drafts.current.selectedId
     );
 }
 
 function sectionFor(id) {
-    return state.draft.presentation.sections.find(
+    return drafts.current.draft.presentation.sections.find(
         section => section.entryId === id
     );
 }
@@ -111,14 +110,14 @@ function sectionLabel(entry) {
 
 function isDirty() {
     return ResumeDomain.hasUnsavedChanges(
-        state.draft,
-        state.savedDraft
+        drafts.current.draft,
+        drafts.current.savedDraft
     );
 }
 
 function selectedIndex() {
-    return state.draft.entries.findIndex(
-        entry => entry.id === state.selectedId
+    return drafts.current.draft.entries.findIndex(
+        entry => entry.id === drafts.current.selectedId
     );
 }
 
@@ -203,7 +202,7 @@ function renderStatus() {
     const dirty = isDirty();
 
     ui.context.textContent =
-        `English · Revision ${state.draft.version}`;
+        `${drafts.current.draft.locale === "de" ? "Deutsch" : "English"} · Revision ${drafts.current.draft.version}`;
 
     setStatus(
         dirty
@@ -227,7 +226,7 @@ function renderStatus() {
 function renderSections() {
     ui.sectionList.replaceChildren();
 
-    const count = state.draft.entries.length;
+    const count = drafts.current.draft.entries.length;
 
     ui.sectionCount.textContent = `${count} sections`;
 
@@ -242,7 +241,7 @@ function renderSections() {
         return;
     }
 
-    state.draft.entries.forEach((entry, index) => {
+    drafts.current.draft.entries.forEach((entry, index) => {
         const item = element("li");
 
         const button = element(
@@ -255,7 +254,7 @@ function renderSections() {
 
         button.setAttribute(
             "aria-pressed",
-            String(entry.id === state.selectedId)
+            String(entry.id === drafts.current.selectedId)
         );
 
         button.addEventListener("click", () => {
@@ -313,7 +312,7 @@ function renderEditor() {
     ui.moveUp.disabled = index <= 0;
 
     ui.moveDown.disabled =
-        index >= state.draft.entries.length - 1;
+        index >= drafts.current.draft.entries.length - 1;
 }
 
 function updateContentCount() {
@@ -329,27 +328,28 @@ function updateContentCount() {
 
 function renderPreview() {
     ui.preview.replaceChildren();
+    const german = drafts.current.draft.locale === "de";
 
     ui.preview.dataset.template =
-        state.draft.presentation.template;
+        drafts.current.draft.presentation.template;
 
     const header = element("header");
 
     header.append(
-        element("h3", state.draft.title)
+        element("h3", drafts.current.draft.title)
     );
 
     ui.preview.append(header);
 
-    if (state.draft.entries.length === 0) {
+    if (drafts.current.draft.entries.length === 0) {
         ui.preview.append(
-            element("p", "Add a section to begin.")
+            element("p", german ? "Füge einen Abschnitt hinzu." : "Add a section to begin.")
         );
 
         return;
     }
 
-    state.draft.entries.forEach(entry => {
+    drafts.current.draft.entries.forEach(entry => {
         const section = element("section");
 
         section.append(
@@ -359,7 +359,7 @@ function renderPreview() {
         section.append(
             element(
                 "p",
-                entry.text || "Section content not entered."
+                entry.text || (german ? "Kein Inhalt eingegeben." : "Section content not entered.")
             )
         );
 
@@ -373,10 +373,16 @@ function renderPreview() {
    ===================================================== */
 
 function renderAll() {
-    ui.title.textContent = state.draft.title;
+    const locale = drafts.current.draft.locale;
+    ui.language.value = locale;
+    for (const element of [ui.title, ui.heading, ui.content, ui.preview]) {
+        element.lang = locale;
+    }
+
+    ui.title.textContent = drafts.current.draft.title;
 
     ui.template.value =
-        state.draft.presentation.template;
+        drafts.current.draft.presentation.template;
 
     renderSections();
     renderEditor();
@@ -390,13 +396,13 @@ function renderAll() {
    ===================================================== */
 
 function selectSection(id) {
-    if (!state.draft.entries.some(
+    if (!drafts.current.draft.entries.some(
         entry => entry.id === id
     )) {
         return;
     }
 
-    state.selectedId = id;
+    drafts.current.selectedId = id;
 
     renderSections();
     renderEditor();
@@ -448,18 +454,18 @@ function addSection() {
     const id = `prototype-entry-${state.nextId}`;
 
     const nextDraft = ResumeDomain.addSection(
-        state.draft,
+        drafts.current.draft,
         id,
         limits.maxEntries
     );
 
-    if (nextDraft === state.draft) {
+    if (nextDraft === drafts.current.draft) {
         return;
     }
 
     state.nextId += 1;
-    state.draft = nextDraft;
-    state.selectedId = id;
+    drafts.current.draft = nextDraft;
+    drafts.current.selectedId = id;
 
     renderAll();
     setActivePanel("editor-panel");
@@ -474,16 +480,16 @@ function addSection() {
 
 function moveSection(direction) {
     const nextDraft = ResumeDomain.reorderSections(
-        state.draft,
-        state.selectedId,
+        drafts.current.draft,
+        drafts.current.selectedId,
         direction
     );
 
-    if (nextDraft === state.draft) {
+    if (nextDraft === drafts.current.draft) {
         return;
     }
 
-    state.draft = nextDraft;
+    drafts.current.draft = nextDraft;
 
     renderAll();
 
@@ -522,27 +528,27 @@ function removeSection() {
     const previousIndex = selectedIndex();
 
     const nextDraft = ResumeDomain.removeSection(
-        state.draft,
+        drafts.current.draft,
         entry.id
     );
 
-    if (nextDraft === state.draft) {
+    if (nextDraft === drafts.current.draft) {
         return;
     }
 
-    state.draft = nextDraft;
+    drafts.current.draft = nextDraft;
 
     const nextIndex = Math.min(
         previousIndex,
-        state.draft.entries.length - 1
+        drafts.current.draft.entries.length - 1
     );
 
-    state.selectedId =
-        state.draft.entries[nextIndex]?.id ?? null;
+    drafts.current.selectedId =
+        drafts.current.draft.entries[nextIndex]?.id ?? null;
 
     renderAll();
 
-    if (state.selectedId) {
+    if (drafts.current.selectedId) {
         ui.heading.focus();
     } else {
         setActivePanel("sections-panel");
@@ -561,8 +567,8 @@ function saveDraft() {
     }
 
     const result = ResumeDomain.saveDraft(
-        state.draft,
-        state.savedDraft,
+        drafts.current.draft,
+        drafts.current.savedDraft,
         limits
     );
 
@@ -617,8 +623,8 @@ function saveDraft() {
         return;
     }
 
-    state.draft = result.draft;
-    state.savedDraft = result.savedDraft;
+    drafts.current.draft = result.draft;
+    drafts.current.savedDraft = result.savedDraft;
 
     clearError();
     renderStatus();
@@ -715,8 +721,13 @@ ui.content.addEventListener("input", event => {
     updateContent(event.target.value);
 });
 
+ui.language.addEventListener("change", event => {
+    drafts.switchTo(event.target.value);
+    renderAll();
+});
+
 ui.template.addEventListener("change", event => {
-    state.draft.presentation.template =
+    drafts.current.draft.presentation.template =
         event.target.value;
 
     renderPreview();

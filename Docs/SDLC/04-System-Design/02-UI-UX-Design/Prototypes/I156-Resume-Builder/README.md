@@ -30,7 +30,7 @@ Implemented:
 - Section reordering
 - Live document preview
 - Three experimental template layouts
-- Simulated draft saving
+- Simulated draft saving and switching between independent English/German demo drafts
 - Revision tracking
 - Unsaved changes detection
 - Client-side validation
@@ -182,7 +182,7 @@ and measured contrast compliance are not established.
 
 - No production persistence.
 - English synthetic content only.
-- Independent German-language drafts not implemented.
+- English and German demo drafts have independent working copies, saved snapshots and revision numbers; they do not translate one another. All changes reset on reload.
 - No media upload or attachment management.
 - No PDF generation or downloads.
 - No real publication workflow.
