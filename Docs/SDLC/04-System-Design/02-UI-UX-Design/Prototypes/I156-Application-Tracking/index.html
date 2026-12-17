@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Application tracking | Resumefolio Prototype</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./application.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../UX01/journeys/j11.html">J11 review sheet</a>
+    <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+  </header>
+  <main>
+    <h1>Application tracking</h1>
+    <p class="notice">Fictional data only. Changes reset on reload. Saving here does not send an application, email, calendar event, or reminder.</p>
+    <label for="application">Example application</label>
+    <select id="application">
+      <option value="active">Studio North · Active example</option>
+      <option value="archived">Example Studio · Archived example</option>
+    </select>
+    <section class="summary" aria-labelledby="job">
+      <h2 id="job"></h2>
+      <p id="snapshot"></p>
+      <p id="archive-note" hidden>This application is archived. Its history remains visible, but editing is unavailable.</p>
+      <p id="material">Submitted material: not recorded. A status change does not capture material or prove receipt.</p>
+    </section>
+    <div class="workspace">
+      <section aria-labelledby="follow-heading">
+        <h2 id="follow-heading">Plan a follow-up</h2>
+        <form id="follow-form">
+          <fieldset id="follow-fields">
+            <label for="action">Next action</label>
+            <input id="action" maxlength="160" placeholder="For example: Check the employer portal">
+            <label for="date">Follow-up date</label>
+            <input id="date" type="date">
+            <label for="zone">Time zone for this date</label>
+            <select id="zone">
+              <option value="Europe/Berlin">Europe/Berlin</option>
+              <option value="Europe/London">Europe/London</option>
+              <option value="UTC">UTC</option>
+            </select>
+            <button type="submit">Save follow-up</button>
+          </fieldset>
+        </form>
+        <p id="follow-result" role="status"></p>
+      </section>
+      <section aria-labelledby="progress-heading">
+        <h2 id="progress-heading">Record progress</h2>
+        <form id="progress-form">
+          <fieldset id="progress-fields">
+            <label for="status">Status to record</label>
+            <select id="status"></select>
+            <label for="reason">Note (optional)</label>
+            <textarea id="reason" maxlength="300" rows="2"></textarea>
+            <button type="submit">Record status</button>
+          </fieldset>
+        </form>
+        <p id="progress-result" role="status"></p>
+      </section>
+    </div>
+    <section aria-labelledby="history-heading">
+      <h2 id="history-heading">Progress history</h2>
+      <p id="history-empty">No progress recorded yet.</p>
+      <ol id="history"></ol>
+    </section>
+  </main>
+</body>
+</html>
