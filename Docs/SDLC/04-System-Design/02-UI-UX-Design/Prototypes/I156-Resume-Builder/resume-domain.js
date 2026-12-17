@@ -40,6 +40,16 @@ const ResumeDomain = (() => {
         };
     }
 
+    function createPreviewReceipt(savedDraft) {
+        return {
+            id: `${savedDraft.resumeId}:${savedDraft.locale}:${savedDraft.version}`,
+            resumeId: savedDraft.resumeId,
+            locale: savedDraft.locale,
+            version: savedDraft.version,
+            snapshot: structuredClone(savedDraft)
+        };
+    }
+
     function reviewSourceUpdate(draft, update, currentRevision) {
         if (!update || update.locale !== draft.locale) {
             return { status: "unavailable", entry: null };
@@ -343,6 +353,7 @@ const ResumeDomain = (() => {
 
     return Object.freeze({
         createDraftWorkspace,
+        createPreviewReceipt,
         reviewSourceUpdate,
         applySourceUpdate,
         hasConsistentSectionOrder,

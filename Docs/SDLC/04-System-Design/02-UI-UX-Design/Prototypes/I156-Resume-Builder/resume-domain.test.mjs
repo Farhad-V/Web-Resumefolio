@@ -810,3 +810,19 @@ test("a stale source comparison cannot be applied until the newer revision is re
     const previouslyUpdated = ResumeDomain.applySourceUpdate(draft, displayed, 2);
     assert.equal(ResumeDomain.applySourceUpdate(previouslyUpdated, latest, 3).entries[0].text, latest.newText);
 });
+
+test("a prepared preview captures exact saved content, language and revision", () => {
+    const saved = { ...makeValidDraft(), resumeId: "demo", locale: "en", version: 2 };
+    const original = structuredClone(saved);
+    const receipt = ResumeDomain.createPreviewReceipt(saved);
+
+    saved.entries[0].text = "Later text";
+    saved.presentation.sections[0].heading = "Later heading";
+    saved.version = 3;
+
+    assert.equal(receipt.id, "demo:en:2");
+    assert.deepEqual(receipt.snapshot, original);
+    assert.notEqual(ResumeDomain.createPreviewReceipt(saved).id, receipt.id);
+    assert.notEqual(ResumeDomain.createPreviewReceipt({ ...original, locale: "de" }).id, receipt.id);
+    assert.notEqual(ResumeDomain.createPreviewReceipt({ ...original, resumeId: "other" }).id, receipt.id);
+});
