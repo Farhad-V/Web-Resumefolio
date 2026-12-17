@@ -186,7 +186,7 @@ and measured contrast compliance are not established.
 - No media upload or attachment management.
 - No PDF generation or downloads.
 - No real publication workflow.
-- No profile source comparison.
+- Synthetic profile review compares one locale-specific section update against the working draft. Changes require explicit application and separate simulated save. Custom wording and omitted sections are protected; shared profiles and full stale-version integration are not implemented.
 - No accurate multipage document pagination.
 - Template layouts are experimental.
 - Automated domain unit tests are included.

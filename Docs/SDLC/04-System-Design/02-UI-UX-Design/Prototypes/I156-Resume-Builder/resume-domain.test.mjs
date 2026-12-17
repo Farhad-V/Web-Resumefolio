@@ -742,3 +742,46 @@ test("saving the German draft changes only its own revision and snapshot", () =>
     assert.equal(workspace.switchTo("fr"), false);
     assert.equal(workspace.current.draft.locale, "de");
 });
+
+test("applying a source update affects only the matching locale and entry before save", () => {
+    const draft = { ...makeValidDraft(), locale: "en" };
+    const original = structuredClone(draft);
+    const update = {
+        entryId: draft.entries[0].id,
+        locale: "en",
+        originalText: draft.entries[0].text,
+        newText: "New source summary"
+    };
+    assert.equal(ResumeDomain.reviewSourceUpdate(draft, update).status, "available");
+
+    const next = ResumeDomain.applySourceUpdate(draft, update);
+    assert.deepEqual(draft, original);
+    assert.equal(next.entries[0].text, update.newText);
+    assert.deepEqual(next.entries.slice(1), original.entries.slice(1));
+    assert.deepEqual(next.presentation, original.presentation);
+    assert.equal(next.version, original.version);
+    assert.equal(ResumeDomain.reviewSourceUpdate(next, update).status, "applied");
+    assert.equal(ResumeDomain.applySourceUpdate(next, update), next);
+});
+
+test("source review protects custom wording and omitted sections", () => {
+    const draft = { ...makeValidDraft(), locale: "en" };
+    const update = {
+        entryId: draft.entries[0].id,
+        locale: "en",
+        originalText: draft.entries[0].text,
+        newText: "New source summary"
+    };
+    const customized = structuredClone(draft);
+    customized.entries[0].text = "Tailored wording";
+    const omitted = removeSection(draft, update.entryId);
+
+    for (const [candidate, expected] of [
+        [customized, "protected"],
+        [omitted, "omitted"],
+        [{ ...draft, locale: "de" }, "unavailable"]
+    ]) {
+        assert.equal(ResumeDomain.reviewSourceUpdate(candidate, update).status, expected);
+        assert.equal(ResumeDomain.applySourceUpdate(candidate, update), candidate);
+    }
+});

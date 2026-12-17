@@ -40,6 +40,41 @@ const ResumeDomain = (() => {
         };
     }
 
+    function reviewSourceUpdate(draft, update) {
+        if (!update || update.locale !== draft.locale) {
+            return { status: "unavailable", entry: null };
+        }
+
+        const entry = draft.entries.find(item => item.id === update.entryId);
+        if (!entry) {
+            return { status: "omitted", entry: null };
+        }
+
+        if (entry.text === update.newText) {
+            return { status: "applied", entry };
+        }
+
+        if (entry.text !== update.originalText) {
+            return { status: "protected", entry };
+        }
+
+        return { status: "available", entry };
+    }
+
+    function applySourceUpdate(draft, update) {
+        if (reviewSourceUpdate(draft, update).status !== "available") {
+            return draft;
+        }
+
+        return {
+            ...draft,
+            entries: draft.entries.map(entry => entry.id === update.entryId
+                ? { ...entry, text: update.newText }
+                : entry
+            )
+        };
+    }
+
     function hasValidUniqueIds(ids) {
         return Array.from(ids).every(
             id => typeof id === "string" && id.trim().length > 0
@@ -304,6 +339,8 @@ const ResumeDomain = (() => {
 
     return Object.freeze({
         createDraftWorkspace,
+        reviewSourceUpdate,
+        applySourceUpdate,
         hasConsistentSectionOrder,
         reorderSections,
         addSection,

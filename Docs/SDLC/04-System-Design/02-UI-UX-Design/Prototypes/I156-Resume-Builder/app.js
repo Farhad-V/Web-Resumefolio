@@ -67,6 +67,11 @@ const ui = {
     preview: byId("resume-preview"),
     previewStatus: byId("preview-status"),
 
+    sourceCurrent: byId("source-current"),
+    sourceProposed: byId("source-proposed"),
+    sourceStatus: byId("source-review-status"),
+    applySource: byId("apply-source-update"),
+
     layout: document.querySelector(".builder-layout"),
 
     panels: Array.from(
@@ -216,8 +221,46 @@ function renderStatus() {
         : "Demo snapshot preview · Simulation";
 
     ui.saveButton.disabled = !dirty;
+    renderSourceReview();
 }
 
+
+function renderSourceReview() {
+    const draft = drafts.current.draft;
+    const update = ResumeFixtures.profileUpdates[draft.locale];
+    const review = ResumeDomain.reviewSourceUpdate(draft, update);
+    const messages = {
+        available: "Ready to apply. Your other draft and sections will not change.",
+        applied: "This draft already contains the proposed wording.",
+        protected: "Your draft has custom wording. It will not be overwritten.",
+        omitted: "This section is not in your draft. It will not be added.",
+        unavailable: "No proposed profile update for this draft."
+    };
+
+    ui.sourceCurrent.lang = review.entry ? draft.locale : "en";
+    ui.sourceCurrent.textContent = review.entry?.text || (review.entry ? "—" : "Not in this draft.");
+    ui.sourceProposed.lang = update ? draft.locale : "en";
+    ui.sourceProposed.textContent = update?.newText ?? "No update available.";
+    if (ui.sourceStatus.textContent !== messages[review.status]) {
+        ui.sourceStatus.textContent = messages[review.status];
+    }
+    ui.applySource.disabled = review.status !== "available";
+}
+
+function applySourceReview() {
+    const current = drafts.current;
+    const next = ResumeDomain.applySourceUpdate(
+        current.draft,
+        ResumeFixtures.profileUpdates[current.draft.locale]
+    );
+    if (next === current.draft) {
+        return;
+    }
+
+    current.draft = next;
+    renderAll();
+    ui.sourceStatus.focus();
+}
 
 /* =====================================================
    06. Render the sections panel
@@ -720,6 +763,8 @@ ui.kind.addEventListener("change", event => {
 ui.content.addEventListener("input", event => {
     updateContent(event.target.value);
 });
+
+ui.applySource.addEventListener("click", applySourceReview);
 
 ui.language.addEventListener("change", event => {
     drafts.switchTo(event.target.value);

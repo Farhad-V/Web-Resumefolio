@@ -939,6 +939,32 @@ textarea {
     overflow-wrap: anywhere;
 }
 
+.source-review {
+    padding: 0 1rem 1rem;
+}
+
+.source-review-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+}
+
+.source-review-columns section {
+    min-width: 0;
+    border: 1px solid var(--border-line);
+    border-radius: var(--radius-md);
+    padding: 0.75rem;
+}
+
+.source-review-columns h3 {
+    font-size: 0.95rem;
+}
+
+.operation-panel .source-review p {
+    padding: 0.5rem 0;
+    white-space: pre-wrap;
+}
+
 @media (max-width: 760px) {
 
     .operation-panel summary {

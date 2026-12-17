@@ -130,6 +130,21 @@ const ResumeFixtures = {
         }
     },
 
+    profileUpdates: {
+        en: {
+            locale: "en",
+            entryId: "demo-entry-001",
+            originalText: "Software developer focused on maintainable web applications and REST APIs.",
+            newText: "Software developer building maintainable web applications, REST integrations and reporting tools."
+        },
+        de: {
+            locale: "de",
+            entryId: "demo-de-entry-001",
+            originalText: "Softwareentwickler mit Schwerpunkt auf wartbaren Webanwendungen und REST-APIs.",
+            newText: "Softwareentwickler für wartbare Webanwendungen, REST-Schnittstellen und Berichtswerkzeuge."
+        }
+    },
+
     media: [],
     youtubeLinks: [],
     renditions: [],
