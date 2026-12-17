@@ -48,7 +48,16 @@
         <span aria-current="page" id="breadcrumb"></span>
       </nav>
       <h1 id="repo-title" tabindex="-1"></h1>
-      <p id="repo-context"></p>
+      <p id="repo-context" role="status"></p>
+      <div id="revision-controls" hidden>
+        <label for="repository-revision">Revision</label>
+        <select id="repository-revision"></select>
+        <p id="revision-note"></p>
+      </div>
+      <div id="file-controls" hidden>
+        <label for="repository-file">File path</label>
+        <select id="repository-file"></select>
+      </div>
       <p id="repo-files"></p>
       <pre id="preview" hidden></pre>
       <button type="button" data-core>Return to Core</button>

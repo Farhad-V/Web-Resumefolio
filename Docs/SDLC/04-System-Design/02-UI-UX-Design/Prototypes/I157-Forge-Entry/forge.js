@@ -1,8 +1,26 @@
 "use strict";
 
 const fixtures = [
-    { id: "sample-notes", name: "Sample notes", revision: "demo-r1", readiness: "ready", file: "README.md", text: "# Sample notes\nFictional read-only content." },
-    { id: "sample-empty", name: "Sample empty repository", revision: "demo-r2", readiness: "ready" },
+    {
+        id: "sample-notes", name: "Sample notes", readiness: "ready",
+        revisions: [
+            {
+                id: "demo-r2", note: "Add synthetic project notes",
+                files: [
+                    { path: "README.md", text: "# Sample notes\nTwo files in this fictional revision." },
+                    { path: "docs/review.md", text: "# Review\nSynthetic acceptance notes only." }
+                ]
+            },
+            {
+                id: "demo-r1", note: "Add initial fictional README",
+                files: [{ path: "README.md", text: "# Sample notes\nFictional read-only content." }]
+            }
+        ]
+    },
+    {
+        id: "sample-empty", name: "Sample empty repository", readiness: "ready",
+        revisions: [{ id: "demo-empty", note: "Empty synthetic revision", files: [] }]
+    },
     { id: "sample-pending", name: "Sample pending repository", readiness: "pending" },
     { id: "not-granted", name: "Excluded fictional fixture", readiness: "ready" }
 ];
@@ -17,8 +35,13 @@ function discoverRepositories(scenario, repositoryList, grantIds, query = "") {
     );
 }
 
+function readRevision(repository, revisionId) {
+    if (repository?.readiness !== "ready") return null;
+    return repository.revisions?.find(revision => revision.id === revisionId) ?? null;
+}
+
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { discoverRepositories };
+    module.exports = { discoverRepositories, readRevision };
 }
 
 if (typeof document !== "undefined") {
@@ -27,6 +50,9 @@ if (typeof document !== "undefined") {
     const filter = byId("filter");
     const listing = byId("repositories");
     let activeScenario = null;
+    let activeRepository = null;
+    const revisionSelect = byId("repository-revision");
+    const fileSelect = byId("repository-file");
 
     function show(screen) {
         document.querySelectorAll("[data-screen]").forEach(panel => {
@@ -37,9 +63,12 @@ if (typeof document !== "undefined") {
 
     function returnToCore() {
         activeScenario = null;
+        activeRepository = null;
+        revisionSelect.replaceChildren();
+        fileSelect.replaceChildren();
         filter.value = "";
         listing.replaceChildren();
-        for (const id of ["breadcrumb", "repo-title", "repo-context", "repo-files", "preview"]) {
+        for (const id of ["breadcrumb", "repo-title", "repo-context", "revision-note", "repo-files", "preview"]) {
             byId(id).textContent = "";
         }
         show("core");
@@ -50,18 +79,40 @@ if (typeof document !== "undefined") {
             .find(item => item.id === id);
         if (!repository) return;
 
+        activeRepository = repository;
         byId("breadcrumb").textContent = repository.name;
         byId("repo-title").textContent = repository.name;
-        byId("repo-context").textContent = repository.readiness === "ready"
-            ? `Read-only demo · Revision ${repository.revision}`
-            : "Creation is pending. Repository content is not available yet.";
-        byId("repo-files").textContent = repository.file
-            ? `Path: / ${repository.file}`
-            : repository.readiness === "ready" ? "This revision contains no files." : "No files or revision to display.";
-        const preview = byId("preview");
-        preview.textContent = repository.text ?? "";
-        preview.hidden = !repository.text;
+        const revisions = repository.readiness === "ready" ? repository.revisions ?? [] : [];
+        revisionSelect.replaceChildren(...revisions.map(revision => new Option(revision.id, revision.id)));
+        byId("revision-controls").hidden = revisions.length === 0;
+        showRevision();
         show("repository");
+    }
+
+    function showRevision() {
+        const revision = readRevision(activeRepository, revisionSelect.value);
+        byId("repo-context").textContent = revision
+            ? `Read-only demo · Revision ${revision.id}`
+            : activeRepository?.readiness === "pending"
+                ? "Creation is pending. Repository content is not available yet."
+                : "No revision to display.";
+        byId("revision-note").textContent = revision?.note ?? "";
+        fileSelect.replaceChildren(
+            ...(revision?.files ?? []).map(file => new Option(file.path, file.path))
+        );
+        byId("file-controls").hidden = !revision?.files.length;
+        showFile();
+    }
+
+    function showFile() {
+        const revision = readRevision(activeRepository, revisionSelect.value);
+        const file = revision?.files.find(item => item.path === fileSelect.value);
+        byId("repo-files").textContent = file
+            ? `Path: / ${file.path}`
+            : revision ? "This revision contains no files." : "No files or revision to display.";
+        const preview = byId("preview");
+        preview.textContent = file?.text ?? "";
+        preview.hidden = !file;
     }
 
     function renderRepositories() {
@@ -99,6 +150,8 @@ if (typeof document !== "undefined") {
     byId("back-repos").addEventListener("click", () => show("workspace"));
     document.querySelectorAll("[data-core]").forEach(button => button.addEventListener("click", returnToCore));
     filter.addEventListener("input", renderRepositories);
+    revisionSelect.addEventListener("change", showRevision);
+    fileSelect.addEventListener("change", showFile);
 
     byId("theme").addEventListener("click", event => {
         const dark = document.documentElement.dataset.theme !== "dark";
