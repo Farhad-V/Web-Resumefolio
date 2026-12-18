@@ -20,7 +20,9 @@ const attachmentSamples = [
 const channels = { portal: "Employer portal", email: "Email", other: "Other recorded channel" };
 
 function submissionSnapshot(application, action) {
-    const resume = materialSamples.find(sample => sample.id === action.materialId);
+    const availableResumes = action.availableResumes ?? materialSamples;
+    const availableAttachments = action.availableAttachments ?? attachmentSamples;
+    const resume = availableResumes.find(sample => sample.id === action.materialId);
     const coverLetter = coverLetters.find(sample => sample.id === action.coverId);
     const selected = action.attachmentIds ?? [];
     const submittedOn = action.submittedOn;
@@ -29,12 +31,12 @@ function submissionSnapshot(application, action) {
         && new Date(submittedOn).toISOString().slice(0, 10) === submittedOn;
     if (!resume || (action.coverId && !coverLetter) || !Array.isArray(selected)
         || new Set(selected).size !== selected.length
-        || !selected.every(id => attachmentSamples.some(sample => sample.id === id))
+        || !selected.every(id => availableAttachments.some(sample => sample.id === id))
         || !Object.hasOwn(channels, action.channel) || !validDate) return null;
     return {
         materialId: resume.id, label: resume.label, content: resume.content,
         coverLetter: coverLetter ? { ...coverLetter } : null,
-        attachments: attachmentSamples.filter(sample => selected.includes(sample.id)).map(sample => ({ ...sample })),
+        attachments: availableAttachments.filter(sample => selected.includes(sample.id)).map(sample => ({ ...sample })),
         context: { application: application.title, channel: channels[action.channel], submittedOn }
     };
 }
@@ -137,18 +139,35 @@ if (typeof document !== "undefined") {
     });
 
     const materialSelect = byId("material-version");
-    for (const sample of materialSamples) materialSelect.add(new Option(sample.label, sample.id));
+    const workspace = window.frameElement ? window.parent.resumeFolioPreview : null;
     const coverSelect = byId("cover-version");
     for (const sample of coverLetters) coverSelect.add(new Option(sample.label, sample.id));
-    const attachmentControls = attachmentSamples.map(sample => {
+    let resumes = materialSamples;
+    let attachments = attachmentSamples;
+    let attachmentControls = [];
+    function syncMaterials() {
+        const nextResumes = [...(workspace?.resumes() ?? []), ...materialSamples];
+        const selectedFile = workspace?.attachment();
+        const nextAttachments = selectedFile ? [...attachmentSamples, selectedFile] : attachmentSamples;
+        const material = materialSelect.value;
+        const checked = new Set(attachmentControls.filter(input => input.checked).map(input => input.value));
+        if (JSON.stringify(attachments.map(item => item.id)) !== JSON.stringify(nextAttachments.map(item => item.id))) clearReview();
+        resumes = nextResumes;
+        attachments = nextAttachments;
+        materialSelect.replaceChildren(new Option('Choose an exact revision', ''), ...resumes.map(sample => new Option(sample.label, sample.id)));
+        if (resumes.some(sample => sample.id === material)) materialSelect.value = material;
+        byId("attachment-choices").replaceChildren();
+        attachmentControls = attachments.map(sample => {
         const label = document.createElement("label");
         const input = document.createElement("input");
         input.type = "checkbox";
         input.value = sample.id;
+        input.checked = checked.has(sample.id);
         label.append(input, document.createTextNode(sample.label));
         byId("attachment-choices").append(label);
         return input;
-    });
+        });
+    }
     let nextApplicationId = 1;
     let reviewed = null;
 
@@ -157,6 +176,9 @@ if (typeof document !== "undefined") {
         byId("material-review").hidden = true;
         for (const id of ["material-title", "material-copy", "material-correction"]) byId(id).replaceChildren();
     }
+
+    syncMaterials();
+    window.addEventListener('workspace-preview-shown', syncMaterials);
 
     function renderBundle(container, bundle) {
         const context = document.createElement("p");
@@ -227,6 +249,7 @@ if (typeof document !== "undefined") {
         const application = current();
         if (application.archived || application.pendingCapture) return;
         const options = {
+            availableResumes: resumes, availableAttachments: attachments,
             materialId: materialSelect.value, coverId: coverSelect.value,
             attachmentIds: attachmentControls.filter(input => input.checked).map(input => input.value),
             submittedOn: byId("submission-date").value, channel: byId("submission-channel").value,

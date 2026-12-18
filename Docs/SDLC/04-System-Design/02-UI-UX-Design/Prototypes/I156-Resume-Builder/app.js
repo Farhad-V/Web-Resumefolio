@@ -36,6 +36,37 @@ const state = {
 };
 
 const limits = ResumeFixtures.limits;
+const workspace = window.frameElement ? window.parent.resumeFolioPreview : null;
+function registerSavedResume(draft) {
+    if (!workspace) return;
+    const language = draft.locale.toUpperCase();
+    const id = 'editor-' + draft.locale + '-' + draft.version;
+    const lines = [draft.title, ...draft.entries.flatMap((entry, index) => [
+        '', draft.presentation.sections[index].heading, entry.text
+    ])];
+    workspace.rememberResume({
+        id, language, revision: id,
+        label: (language === 'DE' ? 'German' : 'English') + ' résumé · saved revision ' + draft.version,
+        content: lines.join('\n'), filename: id + '.pdf'
+    });
+}
+registerSavedResume(ResumeFixtures.draft);
+registerSavedResume(ResumeFixtures.germanDraft);
+window.addEventListener('workspace-preview-shown', () => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const update = workspace?.source();
+    if (!update) return;
+    for (const [locale, source] of Object.entries(state.sourceVersions)) {
+        const fixture = ResumeFixtures.profileUpdates[locale];
+        const revision = update.revision + 100;
+        // A shared source is explicitly offered; it never changes either draft on navigation.
+        if (source.latest.revision < revision) {
+            source.latest = { ...fixture, revision, newText: update.summary,
+                priorText: source.reviewed.newText };
+        }
+    }
+    renderSourceReview();
+});
 
 
 /* =====================================================
@@ -742,6 +773,7 @@ function saveDraft() {
 
     drafts.current.draft = result.draft;
     drafts.current.savedDraft = result.savedDraft;
+    registerSavedResume(result.savedDraft);
 
     clearError();
     renderStatus();

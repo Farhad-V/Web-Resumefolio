@@ -52,3 +52,5 @@ li { overflow-wrap: anywhere; margin: 0.5rem 0; }
 #material-review h3 { margin-top: 0; }
 #material-review dd, #capture-history dd { margin-inline-start: 0; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
 #material-review dt, #capture-history dt { font-weight: 600; }
+
+#material-review dd, #capture-history dd { white-space: pre-wrap; }

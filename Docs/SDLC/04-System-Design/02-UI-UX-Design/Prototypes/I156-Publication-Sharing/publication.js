@@ -5,12 +5,12 @@ const fixtures = Object.freeze([
     Object.freeze({ language: "DE", revision: "de-2", content: "Berichtswerkzeuge fuer Fachabteilungen entwickelt.", filename: "sample-de-2.pdf" })
 ]);
 
-function reviewRevision(language, revision) {
-    return fixtures.find(item => item.language === language && item.revision === revision) ?? null;
+function reviewRevision(language, revision, catalog = fixtures) {
+    return catalog.find(item => item.language === language && item.revision === revision) ?? null;
 }
 
-function publish(reviewed) {
-    const saved = reviewRevision(reviewed?.language, reviewed?.revision);
+function publish(reviewed, catalog = fixtures) {
+    const saved = reviewRevision(reviewed?.language, reviewed?.revision, catalog);
     return saved ? { ...saved, enabled: false, protected: false, download: false, withdrawn: false } : null;
 }
 
@@ -22,29 +22,51 @@ function share(publication, options) {
 function recipient(publication, response) {
     if (!publication?.enabled || publication.withdrawn || (publication.protected && response !== "ok")) return null;
     return {
-        language: publication.language, revision: publication.revision,
+        language: publication.language, revision: publication.revision, ...(publication.label ? { label: publication.label } : {}),
         content: publication.content, download: publication.download ? publication.filename : null
     };
 }
 
+const winAnsiExtras = new Map(Array.from("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ").map((ch, index) =>
+    [ch, [128,130,131,132,133,134,135,136,137,138,139,140,142,145,146,147,148,149,150,151,152,153,154,155,156,158,159][index]]
+));
+
+function pdfText(text) {
+    return Array.from(text, ch => {
+        const code = ch.codePointAt(0);
+        const byte = (code >= 32 && code <= 126) || (code >= 160 && code <= 255)
+            ? code : winAnsiExtras.get(ch);
+        if (byte === undefined) throw new RangeError("The sample PDF supports English and German Latin text only.");
+        return byte >= 128 || "\\()".includes(ch) ? "\\" + byte.toString(8).padStart(3, '0') : ch;
+    }).join('');
+}
+
 function samplePdf(view) {
-    const line = ("Fictional " + view.language + " revision " + view.revision + ": " + view.content)
-        .replace(/[\\()]/g, "\\$&");
-    const stream = "BT /F1 11 Tf 36 770 Td (" + line + ") Tj ET\n";
+    const paragraphs = ["Fictional " + view.language + " revision " + view.revision, "", ...view.content.split(/\r?\n/)];
+    const lines = paragraphs.flatMap(line => line.match(/.{1,78}(?:\s|$)|.{1,78}/gu) ?? [""]);
     const objects = [
-        "<< /Type /Catalog /Pages 2 0 R >>",
-        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        "<< /Length " + stream.length + " >>\nstream\n" + stream + "endstream"
+        "<< /Type /Catalog /Pages 2 0 R >>", "",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"
     ];
+    const pages = [];
+    for (let offset = 0; offset < lines.length; offset += 53) {
+        const pageId = objects.length + 1;
+        const stream = "BT /F1 10 Tf 14 TL 36 796 Td\n" +
+            lines.slice(offset, offset + 53).map(line => "(" + pdfText(line) + ") Tj T*").join("\n") + "\nET\n";
+        pages.push(pageId + " 0 R");
+        objects.push(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents " + (pageId + 1) + " 0 R >>",
+            "<< /Length " + stream.length + " >>\nstream\n" + stream + "endstream"
+        );
+    }
+    objects[1] = "<< /Type /Pages /Kids [" + pages.join(" ") + "] /Count " + pages.length + " >>";
     let result = "%PDF-1.4\n";
     const offsets = [];
     objects.forEach((value, i) => { offsets.push(result.length); result += (i + 1) + " 0 obj\n" + value + "\nendobj\n"; });
     const tail = result.length;
-    return result + "xref\n0 6\n0000000000 65535 f \n" +
+    return result + "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n" +
         offsets.map(offset => String(offset).padStart(10, "0") + " 00000 n \n").join("") +
-        "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + tail + "\n%%EOF\n";
+        "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + tail + "\n%%EOF\n";
 }
 
 if (typeof module !== "undefined" && module.exports) module.exports = { reviewRevision, publish, share, recipient, fixtures, samplePdf };
@@ -55,20 +77,30 @@ if (typeof document !== "undefined") {
     let publication = null;
     let accessUnderReview = null;
     let view = null;
-    const label = item => item.language + " · " + item.revision;
+    const label = item => item.label ?? (item.language + " · " + item.revision);
+    const workspace = window.frameElement ? window.parent.resumeFolioPreview : null;
+    const catalog = () => [...(workspace?.resumes() ?? []), ...fixtures];
     const showOwnerStatus = message => {
         $("owner-status").textContent = message;
         $("owner-status").focus();
     };
 
-    for (const item of fixtures) $("revision").add(new Option(label(item), item.revision));
+    function syncRevisions() {
+        const selection = $("revision").value;
+        const items = catalog();
+        $("revision").replaceChildren(new Option('Select a saved revision', ''), ...items.map(item => new Option(label(item), item.revision)));
+        if (items.some(item => item.revision === selection)) $("revision").value = selection;
+    }
+    syncRevisions();
+    window.addEventListener('workspace-preview-shown', syncRevisions);
     $("revision").addEventListener("change", () => {
         revisionUnderReview = null;
         $("review").hidden = true;
     });
     $("review-publish").addEventListener("click", () => {
-        const sample = fixtures.find(item => item.revision === $("revision").value);
-        revisionUnderReview = reviewRevision(sample?.language, sample?.revision);
+        const items = catalog();
+        const sample = items.find(item => item.revision === $("revision").value);
+        revisionUnderReview = reviewRevision(sample?.language, sample?.revision, items);
         if (!revisionUnderReview) { showOwnerStatus("Select an exact saved revision first."); return; }
         $("review-content").textContent = label(sample) + " · " + sample.content + " · " + sample.filename;
         $("review").hidden = false;
@@ -79,7 +111,7 @@ if (typeof document !== "undefined") {
     });
     $("confirm-publish").addEventListener("click", () => {
         if (!revisionUnderReview || publication && !publication.withdrawn) return;
-        publication = publish(revisionUnderReview);
+        publication = publish(revisionUnderReview, catalog());
         revisionUnderReview = null;
         $("review").hidden = true;
         $("publish-fields").disabled = true;
@@ -138,6 +170,7 @@ if (typeof document !== "undefined") {
         $("owner").hidden = true;
         $("sheet-link").hidden = true;
         $("visitor").hidden = false;
+        workspace?.showRecipient(true);
         $("visitor-title").focus();
         $("visitor-verify").hidden = !(publication?.enabled && !publication.withdrawn && publication.protected);
         renderRecipient("wrong");
@@ -147,6 +180,7 @@ if (typeof document !== "undefined") {
     $("leave-recipient").addEventListener("click", () => {
         view = null; $("visitor-copy").textContent = "";
         $("visitor").hidden = true; $("owner").hidden = false;
+        workspace?.showRecipient(false);
         $("sheet-link").hidden = false;
         $("enter-recipient").focus();
     });
@@ -161,7 +195,14 @@ if (typeof document !== "undefined") {
     }
     $("visitor-download").addEventListener("click", () => {
         if (!view?.download) return;
-        const url = URL.createObjectURL(new Blob([samplePdf(view)], { type: "application/pdf" }));
+        let pdf;
+        try { pdf = samplePdf(view); }
+        catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+            $("visitor-status").textContent = error.message + " The original revision is unchanged.";
+            return;
+        }
+        const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
         const link = document.createElement("a");
         link.href = url; link.download = view.download;
         link.click();

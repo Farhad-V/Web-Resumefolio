@@ -27,6 +27,24 @@ test("sample PDF writes the approved language and revision only", () => {
     const { samplePdf } = require("./publication.js");
     const pdf = samplePdf({ language: "DE", revision: "de-2", content: "Fictional German copy." });
     assert.match(pdf, /^%PDF-1\.4/);
-    assert.match(pdf, /DE revision de-2.*Fictional German copy/);
+    assert.match(pdf, /DE revision de-2.*Fictional German copy/s);
     assert.doesNotMatch(pdf, /en-4/);
+});
+
+test("dynamic revisions use the reviewed catalog and retain German marks and page breaks", () => {
+    const { samplePdf } = require("./publication.js");
+    const content = [...Array(54).fill("München"), "Schluss (älter)"].join("\n");
+    const item = { language: "DE", revision: "editor-de-8", content, filename: "editor-de-8.pdf" };
+    const catalog = [item];
+    assert.equal(publish(item), null);
+    const shared = share(publish(reviewRevision("DE", item.revision, catalog), catalog), { enabled: true, download: true });
+    catalog.push({ ...item, revision: "editor-de-9", content: "Later revision" });
+    const view = recipient(shared, "ok");
+    assert.equal(view.content, content);
+    const pdf = samplePdf(view);
+    assert.match(pdf, /\/Count 2/);
+    assert.ok(pdf.includes("M\\374nchen"));
+    assert.ok(pdf.includes("Schluss \\050\\344lter\\051"));
+    assert.doesNotMatch(pdf, /Later revision/);
+    assert.throws(() => samplePdf({ ...view, content: "Unsupported 🌍" }), RangeError);
 });

@@ -82,6 +82,7 @@ def build(output):
         ("I156-Resume-Builder", "resume-builder"),
         ("I156-Application-Tracking", "application-tracking"),
         ("I157-Forge-Entry", "projectforge-entry"),
+        ("I156-Publication-Sharing", "publication-sharing"),
     ):
         source_href = f"../{source}/index.html"
         if layout.count(source_href) != 1:
