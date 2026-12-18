@@ -8,24 +8,29 @@
   <script defer src="./application.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to application workspace</a>
   <header>
     <a href="../UX01/journeys/j11.html">J11 review sheet</a>
     <button id="theme" type="button" aria-pressed="false">Dark mode</button>
   </header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <h1>Application tracking</h1>
+    <nav class="location-nav" aria-label="Application sections"><a href="#job">Current application</a><a href="#follow-heading">Next action</a><a href="#capture-heading">Exact material history</a></nav>
     <p class="notice">Fictional data only. Changes reset on reload. Saving here does not send an application, email, calendar event, or reminder.</p>
     <section aria-labelledby="create-heading">
-      <h2 id="create-heading">New application</h2>
+      <details id="new-application-panel"><summary id="create-heading">New application</summary>
       <form id="create-application">
         <fieldset>
           <label for="job-role">Job title</label>
-          <input id="job-role" maxlength="100" required>
+          <input id="job-role" maxlength="100" required aria-describedby="job-role-error">
+          <p id="job-role-error" class="field-error" hidden></p>
           <label for="employer">Employer</label>
-          <input id="employer" maxlength="100" required>
+          <input id="employer" maxlength="100" required aria-describedby="employer-error">
+          <p id="employer-error" class="field-error" hidden></p>
           <button type="submit">Create sample application</button>
         </fieldset>
       </form>
+      </details>
       <p id="create-result" role="status"></p>
     </section>
     <label for="application">Tracked application</label>
@@ -39,6 +44,7 @@
       <option value="archived">Example Studio · Archived example</option>
     </select>
     <section class="summary" aria-labelledby="job">
+      <p id="application-save-state" role="status">All application edits saved in this demo.</p>
       <h2 id="job"></h2>
       <p id="snapshot"></p>
       <p id="archive-note" hidden>This application is archived. Its history remains visible, but editing is unavailable.</p>
@@ -70,13 +76,15 @@
             <label for="action">Next action</label>
             <input id="action" maxlength="160" placeholder="For example: Check the employer portal">
             <label for="date">Follow-up date</label>
-            <input id="date" type="date">
+            <input id="date" type="date" aria-describedby="follow-date-error">
+            <p id="follow-date-error" class="field-error" hidden></p>
             <label for="zone">Time zone for this date</label>
-            <select id="zone">
+            <select id="zone" aria-describedby="follow-zone-error">
               <option value="Europe/Berlin">Europe/Berlin</option>
               <option value="Europe/London">Europe/London</option>
               <option value="UTC">UTC</option>
             </select>
+            <p id="follow-zone-error" class="field-error" hidden></p>
             <button type="submit">Save follow-up</button>
           </fieldset>
         </form>
@@ -107,20 +115,23 @@
       <form id="capture-form">
         <fieldset id="capture-fields">
           <label for="material-version">Sample résumé version</label>
-          <select id="material-version" required><option value="">Choose an exact revision</option></select>
+          <select id="material-version" required aria-describedby="material-version-error"><option value="">Choose an exact revision</option></select>
+          <p id="material-version-error" class="field-error" hidden></p>
           <label for="cover-version">Sample cover letter (optional)</label>
           <select id="cover-version"><option value="">None used</option></select>
           <fieldset id="attachment-choices"><legend>Sample attachments (optional)</legend></fieldset>
           <label for="submission-date">Sample submission date</label>
-          <input id="submission-date" type="date" required>
+          <input id="submission-date" type="date" required aria-describedby="submission-date-error">
+          <p id="submission-date-error" class="field-error" hidden></p>
           <label for="submission-channel">Submission channel</label>
-          <select id="submission-channel" required>
+          <select id="submission-channel" required aria-describedby="submission-channel-error">
             <option value="">Choose how it was submitted</option>
             <option value="portal">Employer portal</option>
             <option value="email">Email</option>
             <option value="other">Other recorded channel</option>
           </select>
           <label for="capture-outcome">Simulated confirmation outcome</label>
+          <p id="submission-channel-error" class="field-error" hidden></p>
           <select id="capture-outcome"><option value="confirmed">Confirmed</option><option value="unknown">Response lost after recording</option></select>
           <button type="submit">Review exact copy</button>
         </fieldset>

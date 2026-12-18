@@ -35,3 +35,44 @@ select { min-width:0; width:100%; }
 #owner > label { display:grid; min-width:0; gap:.5rem; margin-block:.75rem; }
 
 #review-content, #visitor-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.workflow-guide { color:var(--text); line-height:1.7; }
+#review-publish, #confirm-publish, #review-sharing, #confirm-share { background:var(--action); color:var(--on-action); border-color:var(--action); font-weight:650; }
+#review-publish:hover:enabled, #confirm-publish:hover:enabled, #review-sharing:hover:enabled, #confirm-share:hover:enabled { background:var(--action-hover); color:var(--on-action); border-color:var(--action-hover); text-decoration:underline; text-underline-offset:.2em; }
+#review, #share-review, #withdraw-review { border:1px solid var(--line); border-radius:.65rem; padding:1rem; margin-block:1rem; }
+#share-controls { border-top:1px solid var(--line); margin-top:1.5rem; padding-top:1rem; }
+#revision-help { margin-top:0; font-size:.95rem; }
+.field-error { color:#9c2424; margin:0; }
+:root[data-theme="dark"] .field-error { color:#ffb4ab; }
+[aria-invalid="true"] { border:2px solid currentColor; }
+fieldset label:has(input[type="checkbox"]) { min-height:44px; display:flex; align-items:center; gap:.65rem; }
+input[type="checkbox"] { inline-size:1.15rem; block-size:1.15rem; flex-shrink:0; }
+button:hover:enabled { background:var(--canvas); }
+@media(max-width:480px) { .actions button { flex:1 1 100%; } fieldset button { width:100%; } }
+@media(prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; transition:none !important; } }
+
+.skip-link { position:absolute; inset-inline-start:1rem; top:-8rem; z-index:20; padding:.75rem 1rem; background:var(--surface); color:var(--text); border:2px solid var(--focus); border-radius:.4rem; }
+.skip-link:focus { top:1rem; }
+
+#withdraw, #confirm-withdraw { color:#8c2924; border-color:#8c2924; }
+:root[data-theme=dark] #withdraw, :root[data-theme=dark] #confirm-withdraw { color:#ffb4ab; border-color:#ffb4ab; }
+
+/* QA-04: Core primary action tokens */
+:root {
+    --action: #494285;
+    --on-action: #ffffff;
+    --action-hover: #373265;
+}
+
+:root[data-theme="dark"] {
+    --action: #e5d7ff;
+    --on-action: #2d1f42;
+    --action-hover: #cdb5f1;
+}
+
+@media (forced-colors: active) {
+    :root, :root[data-theme="dark"] {
+        --action: ButtonFace;
+        --on-action: ButtonText;
+        --action-hover: ButtonFace;
+    }
+}

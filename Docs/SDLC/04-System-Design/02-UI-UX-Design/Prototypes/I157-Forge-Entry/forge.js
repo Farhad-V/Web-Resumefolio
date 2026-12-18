@@ -54,6 +54,19 @@ function discoverRepositories(scenario, repositoryList, grantIds, query = "") {
     );
 }
 
+function issueFieldErrors(input) {
+    const errors = {};
+    if (!input.title.trim()) errors.title = "Enter an issue title.";
+    else if (input.title.trim().length > 120) errors.title = "Use 120 characters or fewer.";
+    if (input.body.length > 2000) errors.body = "Use 2,000 characters or fewer.";
+    if (input.due || input.zone) {
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(input.due) ? new Date(input.due + "T00:00:00Z") : null;
+        if (!day || !Number.isFinite(day.valueOf()) || day.toISOString().slice(0,10) !== input.due) errors.due = "Enter a valid due date, or clear both date and timezone.";
+        if (!["Europe/Berlin","UTC"].includes(input.zone)) errors.zone = "Select a timezone for this due date.";
+    }
+    return errors;
+}
+
 function issueHasUnsavedChanges(input, saved) {
     return ["title", "body", "assignee", "priority", "due", "zone"].some(key =>
         input[key] !== (saved?.[key] ?? (key === "priority" ? "Normal" : "")));
@@ -142,7 +155,7 @@ function changeIssue(issues, repository, scenario, action) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { issueHasUnsavedChanges, revisionHistory, discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
+    module.exports = { issueFieldErrors, issueHasUnsavedChanges, revisionHistory, discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
 }
 
 if (typeof document !== "undefined") {
@@ -184,6 +197,11 @@ if (typeof document !== "undefined") {
     function applyCreation(action) {
         const result = creationStep(creation, activeScenario, action);
         if (result.error) {
+            if (result.error === "validation") {
+                const field = byId("creation-name"); field.setAttribute("aria-invalid","true");
+                const error = byId("creation-name-error"); error.textContent = "Enter a unique repository name, from 1 to 80 characters."; error.hidden = false;
+                field.focus();
+            }
             creationStatus.textContent = result.error === "validation"
                 ? "Enter a unique demo name, up to 80 characters."
                 : "This action is not available in the current request state.";
@@ -197,6 +215,7 @@ if (typeof document !== "undefined") {
         else creationStatus.focus();
     }
 
+    byId("creation-name").addEventListener("input", () => { byId("creation-name").removeAttribute("aria-invalid"); byId("creation-name-error").hidden = true; });
     creationForm.addEventListener("submit", event => {
         event.preventDefault();
         applyCreation({ type: "start", name: byId("creation-name").value, outcome: byId("creation-outcome").value });
@@ -205,6 +224,7 @@ if (typeof document !== "undefined") {
     byId("creation-retry").addEventListener("click", () => applyCreation({ type: "retry" }));
 
     const issueForm = byId("issue-form");
+    issueForm.noValidate = true;
     const fields = ["title", "body", "assignee", "priority", "due", "zone"];
     let issues = [{
         repositoryId: "sample-notes", id: 1, revision: 1, status: "todo",
@@ -212,6 +232,66 @@ if (typeof document !== "undefined") {
         assignee: "Alex Morgan", priority: "Normal", due: "", zone: ""
     }];
     let selectedIssue = null;
+    const editState = document.createElement("p"); editState.id = "issue-edit-state"; editState.setAttribute("role","status");
+    issueForm.before(editState);
+    for (const key of fields) {
+        const input = issueForm.elements.namedItem(key);
+        const error = document.createElement("p"); error.id = "issue-error-" + key; error.className = "field-error"; error.hidden = true;
+        input.setAttribute("aria-describedby",error.id); input.after(error);
+    }
+    function clearIssueErrors() {
+        for (const key of fields) { issueForm.elements.namedItem(key).removeAttribute("aria-invalid"); byId("issue-error-"+key).hidden = true; }
+    }
+    function showIssueErrors() {
+        const input = Object.fromEntries(fields.map(key => [key,issueForm.elements.namedItem(key).value]));
+        const errors = issueFieldErrors(input);
+        for (const [key,message] of Object.entries(errors)) { const field=issueForm.elements.namedItem(key); field.setAttribute("aria-invalid","true"); const error=byId("issue-error-"+key); error.textContent=message; error.hidden=false; }
+        const first=Object.keys(errors)[0]; if(first) issueForm.elements.namedItem(first).focus();
+        return Object.keys(errors).length > 0;
+    }
+    function refreshIssueFieldErrors(changedKey) {
+        if (!fields.includes(changedKey)) return;
+
+        const affected = ["due", "zone"].includes(changedKey)
+            ? ["due", "zone"]
+            : [changedKey];
+
+        const input = Object.fromEntries(fields.map(key =>
+            [key, issueForm.elements.namedItem(key).value]));
+
+        const errors = issueFieldErrors(input);
+
+        const hasVisibleError = affected.some(key =>
+            !byId("issue-error-" + key).hidden);
+
+        if (!hasVisibleError) return;
+
+        for (const key of affected) {
+            const field = issueForm.elements.namedItem(key);
+            const error = byId("issue-error-" + key);
+            const message = errors[key];
+
+            if (message) {
+                field.setAttribute("aria-invalid", "true");
+                error.textContent = message;
+                error.hidden = false;
+            } else {
+                field.removeAttribute("aria-invalid");
+                error.textContent = "";
+                error.hidden = true;
+            }
+        }
+    }
+
+    issueForm.addEventListener("input", event => {
+        refreshIssueFieldErrors(event.target.name);
+
+        editState.textContent = issueDirty()
+            ? "Unsaved issue changes. Save before moving or leaving."
+            : selectedIssue
+                ? "Saved issue · Revision " + selectedIssue.revision
+                : "New issue · Not saved yet.";
+    });
 
     function boardIssue() {
         return issues.find(item => item.repositoryId === activeRepository?.id && item.id === selectedIssue?.id);
@@ -260,6 +340,8 @@ if (typeof document !== "undefined") {
     function loadIssue(issue, focus = false) {
         selectedIssue = issue ?? null;
         issueForm.reset();
+        clearIssueErrors();
+        editState.textContent = issue ? "Saved issue · Revision " + issue.revision : "New issue · Not saved yet.";
         if (issue) for (const key of fields) issueForm.elements.namedItem(key).value = issue[key];
         byId("issue-editor-title").textContent = issue ? `Edit issue #${issue.id}` : "Create issue";
         byId("issue-context").textContent = issue ? `${columns[issue.status]} · Revision ${issue.revision}` : "New issues start in To do.";
@@ -282,6 +364,8 @@ if (typeof document !== "undefined") {
                     ? "Check the issue fields. If you enter a due date, select a timezone too."
                     : "No change saved. This issue is not available in the active repository.";
             byId("issue-reload").hidden = result.error !== "stale";
+            if (result.error === "stale") byId("issue-reload").focus();
+            else if (result.error === "validation") showIssueErrors();
             return;
         }
         issues = result.issues;
@@ -294,6 +378,8 @@ if (typeof document !== "undefined") {
 
     issueForm.addEventListener("submit", event => {
         event.preventDefault();
+        clearIssueErrors();
+        if (showIssueErrors()) return;
         const input = Object.fromEntries(fields.map(key => [key, issueForm.elements.namedItem(key).value]));
         applyIssueAction({ type: selectedIssue ? "edit" : "create", id: selectedIssue?.id, revision: selectedIssue?.revision, input });
     });
@@ -479,6 +565,7 @@ if (typeof document !== "undefined") {
                 : !revision.files.length ? "This revision contains no files."
                     : requestedPath ? `Path / ${requestedPath} is not present in revision ${revision.id}. Choose an available file.`
                         : "Choose a file to preview.";
+        byId("breadcrumb").textContent = [activeRepository?.name, revision?.id, file?.path].filter(Boolean).join(" / ");
         const preview = byId("preview");
         preview.textContent = file?.text ?? "";
         preview.hidden = !file;

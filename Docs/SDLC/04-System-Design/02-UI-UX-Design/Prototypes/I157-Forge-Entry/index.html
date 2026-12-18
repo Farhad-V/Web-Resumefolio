@@ -8,11 +8,12 @@
   <script defer src="./forge.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#forge-main">Skip to main content</a>
   <header>
     <a href="../UX01/journeys/j15.html">J15 review sheet</a>
     <button id="theme" type="button" aria-pressed="false">Dark mode</button>
   </header>
-  <main>
+  <main id="forge-main" tabindex="-1">
     <p class="notice">Fictional prototype. No sign-in, Git action, permission change, or real repository access occurs here.</p>
     <section id="core" data-screen aria-labelledby="core-title">
       <h1 id="core-title" tabindex="-1">Core workspace</h1>
@@ -44,10 +45,11 @@
       <div id="repository-creation" class="issue-section" hidden>
         <h2>Create a fictional repository</h2>
         <p>One private demo request per page session. Nothing is sent to a server. Reload to reset the demo.</p>
-        <form id="creation-form">
+        <form id="creation-form" novalidate>
           <fieldset>
             <label for="creation-name">Repository name</label>
-            <input id="creation-name" name="name" maxlength="80" required>
+            <input id="creation-name" name="name" maxlength="80" aria-describedby="creation-name-error" required>
+            <p id="creation-name-error" class="field-error" hidden></p>
             <label for="creation-outcome">Simulated request outcome</label>
             <select id="creation-outcome">
               <option value="accepted">Accepted</option>
