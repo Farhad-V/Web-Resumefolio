@@ -57,7 +57,8 @@ def build(output):
             )
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(content, encoding="utf-8")
+        # Keep generated HTML byte-identical across operating systems.
+        destination.write_text(content, encoding="utf-8", newline="\n")
     shutil.copyfile(gallery / ".nojekyll", output / ".nojekyll")
     shutil.copyfile(PROTOTYPES / "I144/layout-alternatives.html", output / "layout-alternatives.html")
     catalogue = PROTOTYPES.parent / "Design-System/Catalogue"
