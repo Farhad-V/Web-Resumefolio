@@ -41,3 +41,7 @@ The dashboard reads the same in-memory application and saved-draft state as the 
 These are synthetic prototype observations, not owner acceptance or backend integration. Changes still reset on a full reload.
 
 Local Chrome checks on 2026-12-18 covered desktop light mode, 390px dark mode and 320px light mode; keyboard application/language handoffs, follow-up updates, unsaved versus saved revisions, empty follow-up, and separate publication/access summaries. An intentionally unavailable sample script exercised the retry state; restoring it and retrying loaded the summary and returned keyboard focus to its action. Mobile widths were emulated. No browser errors were observed in the checked paths; whole-journey owner/accessibility acceptance remains open.
+
+### Second-factor help — J01 / J13
+
+Under **Account & security**, open **Can’t use your authenticator?** and try the paths with and without a saved recovery code. The latter shows a separate escalation note for a sole administrator; it does not grant access or open a support request. **Password reset** is a distinct sample route and leaves the second factor unchanged. The integrated browser test exercises both choices and keyboard focus return. This is prototype evidence for #156 only: actual identity verification, recovery-code handling and the operational recovery process remain outside this preview and are not accepted by it (#176).
