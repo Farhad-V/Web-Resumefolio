@@ -74,6 +74,7 @@ def build(output):
             content = content.replace(forge_href, 'href="../projectforge-entry/index.html"')
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
+        # Keep generated HTML byte-identical across operating systems.
         destination.write_text(content, encoding="utf-8", newline="\n")
     shutil.copyfile(gallery / ".nojekyll", output / ".nojekyll")
     layout = (PROTOTYPES / "I144/layout-alternatives.html").read_text(encoding="utf-8")
