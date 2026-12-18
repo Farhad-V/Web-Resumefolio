@@ -71,9 +71,14 @@ switch ($Action) {
         foreach ($name in $names) { if (-not (Test-Path (Join-Path $privateRoot $name))) { throw 'Run Prepare first.' } }
         Invoke-Compose config --quiet
         Invoke-Compose build
-        Invoke-Compose up -d --wait
+        # Stop an existing worker before initialization or migration.
+        Invoke-Compose stop core-worker
+        # Initialize shared storage through Core before starting its worker.
+        Invoke-Compose up -d --wait core forge
         foreach ($database in @('core-db','forge-db')) { Invoke-Compose exec -T $database bash /docker-entrypoint-initdb.d/10-test-database.sh }
         foreach ($app in @('core','forge')) { Invoke-Compose exec -T $app app-entrypoint migrate }
+        # Start queue processing only after migrations succeed.
+        Invoke-Compose up -d --wait --no-deps core-worker
         Write-Output 'Local apps started: Core :8180; ProjectForge :8181.'
     }
     'CheckRetry' { Test-LocalRetry }
