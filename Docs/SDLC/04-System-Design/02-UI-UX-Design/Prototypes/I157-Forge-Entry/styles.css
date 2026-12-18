@@ -53,3 +53,6 @@ code { overflow-wrap: anywhere; }
 .board > div { min-width: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: .6rem; }
 .board ul { padding-inline-start: 1.25rem; }
 .board button { overflow-wrap: anywhere; color: var(--accent); text-align: start; }
+
+#git-review-form { max-width: 42rem; }
+#git-fields { grid-template-columns: minmax(0, 1fr); }

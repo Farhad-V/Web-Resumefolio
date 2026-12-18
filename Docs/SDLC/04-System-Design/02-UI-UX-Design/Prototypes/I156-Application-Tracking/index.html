@@ -80,11 +80,23 @@
     </section>
     <section aria-labelledby="capture-heading">
       <h2 id="capture-heading">Submitted material history</h2>
-      <p>Record a fictional copy only after reviewing its exact language and revision. It does not send anything or prove receipt.</p>
+      <p>Record a fictional submission date and channel, the exact résumé revision, and any cover letter or attachments used. This does not send anything or prove receipt.</p>
       <form id="capture-form">
         <fieldset id="capture-fields">
           <label for="material-version">Sample résumé version</label>
-          <select id="material-version"><option value="">Choose an exact revision</option></select>
+          <select id="material-version" required><option value="">Choose an exact revision</option></select>
+          <label for="cover-version">Sample cover letter (optional)</label>
+          <select id="cover-version"><option value="">None used</option></select>
+          <fieldset id="attachment-choices"><legend>Sample attachments (optional)</legend></fieldset>
+          <label for="submission-date">Sample submission date</label>
+          <input id="submission-date" type="date" required>
+          <label for="submission-channel">Submission channel</label>
+          <select id="submission-channel" required>
+            <option value="">Choose how it was submitted</option>
+            <option value="portal">Employer portal</option>
+            <option value="email">Email</option>
+            <option value="other">Other recorded channel</option>
+          </select>
           <label for="capture-outcome">Simulated confirmation outcome</label>
           <select id="capture-outcome"><option value="confirmed">Confirmed</option><option value="unknown">Response lost after recording</option></select>
           <button type="submit">Review exact copy</button>
@@ -92,7 +104,7 @@
       </form>
       <div id="material-review" hidden>
         <h3 id="material-title" tabindex="-1"></h3>
-        <p id="material-copy"></p>
+        <div id="material-copy"></div>
         <p id="material-correction"></p>
         <div class="actions">
           <button id="confirm-capture" type="button">Confirm demo record</button>
