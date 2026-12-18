@@ -2,7 +2,7 @@
 
 const fixtures = [
     {
-        id: "sample-notes", name: "Sample notes", readiness: "ready",
+        id: "sample-notes", name: "Sample notes", readiness: "ready", gitRole: "read",
         revisions: [
             {
                 id: "demo-r2", note: "Add synthetic project notes",
@@ -18,13 +18,32 @@ const fixtures = [
         ]
     },
     {
-        id: "sample-empty", name: "Sample empty repository", readiness: "ready",
+        id: "sample-empty", name: "Sample empty repository", readiness: "ready", gitRole: "write",
         revisions: [{ id: "demo-empty", note: "Empty synthetic revision", files: [] }]
     },
     { id: "sample-pending", name: "Sample pending repository", readiness: "pending" },
     { id: "not-granted", name: "Excluded fictional fixture", readiness: "ready" }
 ];
 const grants = ["sample-notes", "sample-empty", "sample-pending"];
+
+const sampleCredentials = {
+    read: { label: "Read-only sample", scope: "Selected repository · read" },
+    write: { label: "Read/write sample", scope: "Selected repository · read and write" },
+    other: { label: "Sample for another repository", scope: "Different repository" },
+    revoked: { label: "Revoked sample", scope: "Revoked · no usable access" }
+};
+
+function reviewGitAccess(repository, admitted, operation, credential, hostOutcome) {
+    if (!admitted || !repository) return "denied";
+    if (repository.readiness !== "ready") return "pending";
+    if (!["clone", "push"].includes(operation) || !Object.hasOwn(sampleCredentials, credential)
+        || !["accepted", "unavailable"].includes(hostOutcome)) return "invalid";
+    if (credential === "revoked") return "revoked";
+    if (credential === "other") return "wrong-repository";
+    if (operation === "push" && repository.gitRole !== "write") return "repository-read-only";
+    if (operation === "push" && credential !== "write") return "credential-read-only";
+    return hostOutcome === "accepted" ? "allowed" : "unavailable";
+}
 
 function discoverRepositories(scenario, repositoryList, grantIds, query = "") {
     if (scenario !== "allowed" && scenario !== "no-grants") return [];
@@ -38,6 +57,38 @@ function discoverRepositories(scenario, repositoryList, grantIds, query = "") {
 function readRevision(repository, revisionId) {
     if (repository?.readiness !== "ready") return null;
     return repository.revisions?.find(revision => revision.id === revisionId) ?? null;
+}
+
+function creationStep(request, scenario, action) {
+    if (scenario !== "allowed") return { error: "denied" };
+    if (!request && action.type === "start") {
+        const name = action.name.trim();
+        if (!name || name.length > 80 || fixtures.some(repo =>
+            grants.includes(repo.id) && repo.name.toLowerCase() === name.toLowerCase())) {
+            return { error: "validation" };
+        }
+        if (!["accepted", "lost-after", "lost-before"].includes(action.outcome)) return { error: "validation" };
+        return { request: {
+            id: "demo-request-1", name, outcome: action.outcome,
+            state: action.outcome === "accepted" ? "pending" : "unknown"
+        } };
+    }
+    if (action.type === "check" && request?.state === "unknown") {
+        return { request: { ...request, state: request.outcome === "lost-after" ? "pending" : "not-accepted" } };
+    }
+    if (action.type === "retry" && request?.state === "not-accepted") {
+        return { request: { ...request, state: "pending" } };
+    }
+    if (action.type === "check" && request?.state === "pending") {
+        return { request: { ...request, state: "ready" } };
+    }
+    return { error: "invalid-transition" };
+}
+
+function previewRepository(request) {
+    if (!["pending", "ready"].includes(request?.state)) return null;
+    const repository = { id: request.id, name: request.name, readiness: request.state };
+    return request.state === "ready" ? { ...repository, revisions: [] } : repository;
 }
 
 const columns = { todo: "To do", in_progress: "In progress", done: "Done" };
@@ -82,7 +133,7 @@ function changeIssue(issues, repository, scenario, action) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { discoverRepositories, readRevision, changeIssue };
+    module.exports = { discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
 }
 
 if (typeof document !== "undefined") {
@@ -94,6 +145,53 @@ if (typeof document !== "undefined") {
     let activeRepository = null;
     const revisionSelect = byId("repository-revision");
     const fileSelect = byId("repository-file");
+
+    let creation = null;
+    const creationForm = byId("creation-form");
+    const creationStatus = byId("creation-status");
+
+    function visibleRepositories(query = "") {
+        const repository = previewRepository(creation);
+        return discoverRepositories(activeScenario, repository ? [...fixtures, repository] : fixtures,
+            repository ? [...grants, repository.id] : grants, query);
+    }
+
+    function renderCreation() {
+        byId("repository-creation").hidden = activeScenario !== "allowed";
+        creationForm.hidden = Boolean(creation);
+        byId("creation-check").hidden = !["unknown", "pending"].includes(creation?.state);
+        byId("creation-retry").hidden = creation?.state !== "not-accepted";
+        const messages = {
+            unknown: "No response received. Check the original request before retrying.",
+            "not-accepted": "The original request was not accepted. You can now retry it.",
+            pending: "Request accepted. Repository creation is pending; files are not available.",
+            ready: "The fictional repository is ready and contains no files."
+        };
+        creationStatus.textContent = creation ? `${creation.id} · ${creation.name}: ${messages[creation.state]}` : "";
+    }
+
+    function applyCreation(action) {
+        const result = creationStep(creation, activeScenario, action);
+        if (result.error) {
+            creationStatus.textContent = result.error === "validation"
+                ? "Enter a unique demo name, up to 80 characters."
+                : "This action is not available in the current request state.";
+            return;
+        }
+        creation = result.request;
+        renderCreation();
+        renderRepositories();
+        if (!byId("creation-check").hidden) byId("creation-check").focus();
+        else if (!byId("creation-retry").hidden) byId("creation-retry").focus();
+        else creationStatus.focus();
+    }
+
+    creationForm.addEventListener("submit", event => {
+        event.preventDefault();
+        applyCreation({ type: "start", name: byId("creation-name").value, outcome: byId("creation-outcome").value });
+    });
+    byId("creation-check").addEventListener("click", () => applyCreation({ type: "check" }));
+    byId("creation-retry").addEventListener("click", () => applyCreation({ type: "retry" }));
 
     const issueForm = byId("issue-form");
     const fields = ["title", "body", "assignee", "priority", "due", "zone"];
@@ -203,9 +301,71 @@ if (typeof document !== "undefined") {
         byId(screen).querySelector("h1").focus();
     }
 
+    const gitForm = byId("git-review-form");
+    for (const [key, credential] of Object.entries(sampleCredentials)) {
+        byId("git-credential").add(new Option(credential.label, key));
+    }
+
+    function resetGitReview() {
+        byId("git-review-result").textContent = "";
+        byId("git-next-step").hidden = true;
+        byId("git-transfer").hidden = true;
+    }
+
+    function renderGitAccess() {
+        gitForm.reset();
+        resetGitReview();
+        const pending = activeRepository?.readiness !== "ready";
+        byId("git-fields").disabled = pending;
+        byId("git-authority").textContent = pending
+            ? "Setup is not ready. Return to the repository list to check status before choosing a sample credential."
+            : activeRepository.gitRole === "write"
+                ? "Repository grant: read and write. A matching credential and host acceptance are still required."
+                : "Repository grant: read only. Viewing files does not authorize a push.";
+    }
+
+    gitForm.addEventListener("input", resetGitReview);
+    gitForm.addEventListener("submit", event => {
+        event.preventDefault();
+        resetGitReview();
+        const operation = byId("git-operation").value;
+        const credential = byId("git-credential").value;
+        const admitted = visibleRepositories().some(repository => repository.id === activeRepository?.id);
+        const decision = reviewGitAccess(activeRepository, admitted, operation, credential, byId("git-host").value);
+        const messages = {
+            denied: "Git access is not available for this account.",
+            pending: "Git access is unavailable until setup is ready.",
+            invalid: "Choose an operation, a sample credential and a host outcome.",
+            revoked: "The selected sample credential is revoked. Do not retry with it.",
+            "wrong-repository": "This sample credential is scoped to a different repository. Select a credential for this repository.",
+            "repository-read-only": "The repository grant is read-only. A read/write credential cannot widen that grant.",
+            "credential-read-only": "The selected credential permits reads only. The repository grant does not widen credential scope.",
+            unavailable: "The host result is unknown. Do not assume a transfer succeeded; check host status first.",
+            allowed: "The simulated host accepted this credential for the chosen operation."
+        };
+        const status = byId("git-review-result");
+        status.textContent = messages[decision] + (decision !== "denied" && Object.hasOwn(sampleCredentials, credential)
+            ? " Scope: " + sampleCredentials[credential].scope + "." : "");
+        byId("git-next-step").hidden = decision !== "allowed";
+        if (decision === "allowed") {
+            byId("git-guidance").textContent = operation === "clone"
+                ? "A real Git client would use the authorized repository address and a credential scoped to that repository. This preview supplies neither."
+                : "Before a real push, verify the destination repository and branch and use your organization's approved credential flow. This preview supplies no connection details.";
+        }
+        status.focus();
+    });
+    byId("git-transfer-demo").addEventListener("click", () => {
+        if (byId("git-next-step").hidden) return;
+        byId("git-transfer").hidden = false;
+        byId("git-transfer").focus();
+    });
+
     function returnToCore() {
         activeScenario = null;
+        renderCreation();
+        creationStatus.textContent = "";
         activeRepository = null;
+        resetGitReview();
         revisionSelect.replaceChildren();
         fileSelect.replaceChildren();
         filter.value = "";
@@ -219,18 +379,19 @@ if (typeof document !== "undefined") {
     }
 
     function showRepository(id) {
-        const repository = discoverRepositories(activeScenario, fixtures, grants)
+        const repository = visibleRepositories()
             .find(item => item.id === id);
         if (!repository) return;
 
         activeRepository = repository;
+        renderGitAccess();
         byId("breadcrumb").textContent = repository.name;
         byId("repo-title").textContent = repository.name;
         const revisions = repository.readiness === "ready" ? repository.revisions ?? [] : [];
         revisionSelect.replaceChildren(...revisions.map(revision => new Option(revision.id, revision.id)));
         byId("revision-controls").hidden = revisions.length === 0;
         showRevision();
-        byId("issue-section").hidden = repository.readiness !== "ready";
+        byId("issue-section").hidden = repository.readiness !== "ready" || !grants.includes(repository.id);
         loadIssue(null);
         renderBoard();
         show("repository");
@@ -239,10 +400,12 @@ if (typeof document !== "undefined") {
     function showRevision() {
         const revision = readRevision(activeRepository, revisionSelect.value);
         byId("repo-context").textContent = revision
-            ? `Read-only demo · Revision ${revision.id}`
+            ? `Read-only file browser · Revision ${revision.id}`
             : activeRepository?.readiness === "pending"
                 ? "Creation is pending. Repository content is not available yet."
-                : "No revision to display.";
+                : creation && activeRepository?.id === creation.id
+                    ? "Ready. No initial revision or files have been added to this fictional repository."
+                    : "No revision to display.";
         byId("revision-note").textContent = revision?.note ?? "";
         fileSelect.replaceChildren(
             ...(revision?.files ?? []).map(file => new Option(file.path, file.path))
@@ -263,7 +426,7 @@ if (typeof document !== "undefined") {
     }
 
     function renderRepositories() {
-        const visible = discoverRepositories(activeScenario, fixtures, grants, filter.value);
+        const visible = visibleRepositories(filter.value);
         const summary = activeScenario === "no-grants"
             ? "Forge access is allowed, but this fictional account has no repository grants."
             : visible.length === 0 ? "No granted repositories match this search."
@@ -283,6 +446,7 @@ if (typeof document !== "undefined") {
     byId("open-forge").addEventListener("click", () => {
         activeScenario = outcome.value;
         if (activeScenario === "allowed" || activeScenario === "no-grants") {
+            renderCreation();
             renderRepositories();
             show("workspace");
         } else {

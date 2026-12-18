@@ -41,6 +41,28 @@
       <input id="filter" type="search" maxlength="100">
       <p id="results" role="status"></p>
       <ul class="repositories" id="repositories"></ul>
+      <div id="repository-creation" class="issue-section" hidden>
+        <h2>Create a fictional repository</h2>
+        <p>One private demo request per page session. Nothing is sent to a server. Reload to reset the demo.</p>
+        <form id="creation-form">
+          <fieldset>
+            <label for="creation-name">Repository name</label>
+            <input id="creation-name" name="name" maxlength="80" required>
+            <label for="creation-outcome">Simulated request outcome</label>
+            <select id="creation-outcome">
+              <option value="accepted">Accepted</option>
+              <option value="lost-after">Response lost after acceptance</option>
+              <option value="lost-before">Response lost before acceptance</option>
+            </select>
+            <button type="submit">Request repository</button>
+          </fieldset>
+        </form>
+        <p id="creation-status" role="status" tabindex="-1"></p>
+        <div class="actions">
+          <button id="creation-check" type="button" hidden>Check request status</button>
+          <button id="creation-retry" type="button" hidden>Retry original request</button>
+        </div>
+      </div>
     </section>
     <section id="repository" data-screen aria-labelledby="repo-title" hidden>
       <nav aria-label="Repository path">
@@ -60,6 +82,28 @@
       </div>
       <p id="repo-files"></p>
       <pre id="preview" hidden></pre>
+      <div class="issue-section" aria-labelledby="git-access-title">
+        <h2 id="git-access-title">Git access</h2>
+        <p id="git-authority"></p>
+        <p>Use fictional outcomes only. Do not enter a password, token, or real repository address.</p>
+        <form id="git-review-form">
+          <fieldset id="git-fields">
+            <label for="git-operation">Client operation</label>
+            <select id="git-operation"><option value="clone">Clone or fetch</option><option value="push">Push</option></select>
+            <label for="git-credential">Sample credential</label>
+            <select id="git-credential"></select>
+            <label for="git-host">Simulated host outcome</label>
+            <select id="git-host"><option value="accepted">Accept permitted request</option><option value="unavailable">Host check unavailable</option></select>
+            <button type="submit">Review sample Git access</button>
+          </fieldset>
+        </form>
+        <p id="git-review-result" role="status" tabindex="-1"></p>
+        <div id="git-next-step" hidden>
+          <p id="git-guidance"></p>
+          <button type="button" id="git-transfer-demo">Preview transfer outcome</button>
+          <p id="git-transfer" role="status" tabindex="-1" hidden>End of simulation. No transfer was attempted and no repository changed.</p>
+        </div>
+      </div>
       <div id="issue-section" class="issue-section" hidden>
         <h2>Issues and board</h2>
         <p>Changes apply only to this fictional repository and reset on reload. Moving an issue never grants Git access.</p>
