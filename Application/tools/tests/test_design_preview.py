@@ -52,6 +52,17 @@ class DesignPreviewTest(unittest.TestCase):
                     self.assertNotIn(b"\r", actual)
                     self.assertEqual(actual, (expected / name).read_bytes())
 
+
+    def test_resume_builder_initializes_light_without_os_override(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "preview"
+            PREVIEW.build(output)
+            resume = output / "resume-builder"
+            self.assertIn('data-theme="light"', (resume / "index.html").read_text(encoding="utf-8"))
+            script = (resume / "app.js").read_text(encoding="utf-8")
+            self.assertIn('setTheme("light");', script)
+            self.assertNotIn("prefers-color-scheme", script)
+
     def test_resume_builder_icon_does_not_add_a_published_asset(self):
         with tempfile.TemporaryDirectory() as work:
             output = Path(work) / "preview"
