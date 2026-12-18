@@ -30,7 +30,7 @@ Implemented:
 - Section reordering
 - Live document preview
 - Three experimental template layouts
-- Simulated draft saving
+- Simulated draft saving and switching between independent English/German demo drafts
 - Revision tracking
 - Unsaved changes detection
 - Client-side validation
@@ -182,11 +182,11 @@ and measured contrast compliance are not established.
 
 - No production persistence.
 - English synthetic content only.
-- Independent German-language drafts not implemented.
+- English and German demo drafts have independent working copies, saved snapshots and revision numbers; they do not translate one another. All changes reset on reload.
 - No media upload or attachment management.
-- No PDF generation or downloads.
+- Simulated PDF previews pin a saved language and revision. They must be selected explicitly, remain unchanged by later draft edits, and do not produce real PDF files or downloads.
 - No real publication workflow.
-- No profile source comparison.
+- Synthetic profile review compares one locale-specific section update against the working draft. Changes require explicit application and separate simulated save. Custom wording and omitted sections are protected; a simulated newer profile revision demonstrates that stale comparisons must be refreshed before applying. Shared profile storage and real concurrency are not implemented.
 - No accurate multipage document pagination.
 - Template layouts are experimental.
 - Automated domain unit tests are included.

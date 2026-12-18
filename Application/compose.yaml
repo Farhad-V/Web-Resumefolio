@@ -1,6 +1,6 @@
 # Local development only. No published database ports or host source/credential mounts.
 services:
-  core:
+  core: &core-app
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -58,6 +58,12 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     init: true
+  core-worker:
+    <<: *core-app
+    ports: []
+    command: ["sh", "-c", "php /app/docker-target-guard.php dev && exec php artisan queue:work database --queue=default --sleep=3 --timeout=60 --tries=1"]
+    restart: unless-stopped
+    stop_grace_period: 75s
   core-db:
     image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
     environment:

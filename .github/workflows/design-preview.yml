@@ -6,6 +6,8 @@ on:
     paths:
       - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/UX01/**'
       - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I156-Resume-Builder/**'
+      - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I156-Application-Tracking/**'
+      - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I157-Forge-Entry/**'
       - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I144/layout-alternatives.html'
       - '.github/workflows/design-preview.yml'
       - 'Application/tools/build-design-preview.py'

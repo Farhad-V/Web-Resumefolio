@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProjectForge entry | Resumefolio Prototype</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./forge.js"></script>
+</head>
+<body>
+  <header>
+    <a href="../UX01/journeys/j15.html">J15 review sheet</a>
+    <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+  </header>
+  <main>
+    <p class="notice">Fictional prototype. No sign-in, Git action, permission change, or real repository access occurs here.</p>
+    <section id="core" data-screen aria-labelledby="core-title">
+      <h1 id="core-title" tabindex="-1">Core workspace</h1>
+      <p>ProjectForge is a separate application. Access to Core does not grant access to ProjectForge or its repositories.</p>
+      <label for="scenario">Simulated admission outcome</label>
+      <select id="scenario">
+        <option value="allowed">Entitled with a repository grant</option>
+        <option value="no-grants">Entitled without repository grants</option>
+        <option value="denied">Forge entitlement denied</option>
+        <option value="unavailable">Access check unavailable</option>
+      </select>
+      <div class="actions"><button id="open-forge" type="button">Continue to ProjectForge</button></div>
+    </section>
+    <section id="gate" data-screen aria-labelledby="gate-title" hidden>
+      <h1 id="gate-title" tabindex="-1">ProjectForge access</h1>
+      <p id="gate-message" role="status"></p>
+      <div class="actions">
+        <button id="return-gate" type="button" data-core>Return to Core</button>
+      </div>
+    </section>
+    <section id="workspace" data-screen aria-labelledby="workspace-title" hidden>
+      <h1 id="workspace-title" tabindex="-1">ProjectForge repositories</h1>
+      <p>Only repositories granted to this fictional account appear here.</p>
+      <button type="button" data-core>Return to Core</button>
+      <label for="filter">Find a granted repository</label>
+      <input id="filter" type="search" maxlength="100">
+      <p id="results" role="status"></p>
+      <ul class="repositories" id="repositories"></ul>
+      <div id="repository-creation" class="issue-section" hidden>
+        <h2>Create a fictional repository</h2>
+        <p>One private demo request per page session. Nothing is sent to a server. Reload to reset the demo.</p>
+        <form id="creation-form">
+          <fieldset>
+            <label for="creation-name">Repository name</label>
+            <input id="creation-name" name="name" maxlength="80" required>
+            <label for="creation-outcome">Simulated request outcome</label>
+            <select id="creation-outcome">
+              <option value="accepted">Accepted</option>
+              <option value="lost-after">Response lost after acceptance</option>
+              <option value="lost-before">Response lost before acceptance</option>
+            </select>
+            <button type="submit">Request repository</button>
+          </fieldset>
+        </form>
+        <p id="creation-status" role="status" tabindex="-1"></p>
+        <div class="actions">
+          <button id="creation-check" type="button" hidden>Check request status</button>
+          <button id="creation-retry" type="button" hidden>Retry original request</button>
+        </div>
+      </div>
+    </section>
+    <section id="repository" data-screen aria-labelledby="repo-title" hidden>
+      <nav aria-label="Repository path">
+        <button id="back-repos" type="button">Repositories</button>
+        <span aria-current="page" id="breadcrumb"></span>
+      </nav>
+      <h1 id="repo-title" tabindex="-1"></h1>
+      <p id="repo-context" role="status"></p>
+      <div id="revision-controls" hidden>
+        <label for="repository-revision">Revision</label>
+        <select id="repository-revision"></select>
+        <p id="revision-note"></p>
+      </div>
+      <div id="file-controls" hidden>
+        <label for="repository-file">File path</label>
+        <select id="repository-file"></select>
+      </div>
+      <p id="repo-files"></p>
+      <pre id="preview" hidden></pre>
+      <div class="issue-section" aria-labelledby="git-access-title">
+        <h2 id="git-access-title">Git access</h2>
+        <p id="git-authority"></p>
+        <p>Use fictional outcomes only. Do not enter a password, token, or real repository address.</p>
+        <form id="git-review-form">
+          <fieldset id="git-fields">
+            <label for="git-operation">Client operation</label>
+            <select id="git-operation"><option value="clone">Clone or fetch</option><option value="push">Push</option></select>
+            <label for="git-credential">Sample credential</label>
+            <select id="git-credential"></select>
+            <label for="git-host">Simulated host outcome</label>
+            <select id="git-host"><option value="accepted">Accept permitted request</option><option value="unavailable">Host check unavailable</option></select>
+            <button type="submit">Review sample Git access</button>
+          </fieldset>
+        </form>
+        <p id="git-review-result" role="status" tabindex="-1"></p>
+        <div id="git-next-step" hidden>
+          <p id="git-guidance"></p>
+          <button type="button" id="git-transfer-demo">Preview transfer outcome</button>
+          <p id="git-transfer" role="status" tabindex="-1" hidden>End of simulation. No transfer was attempted and no repository changed.</p>
+        </div>
+      </div>
+      <div id="issue-section" class="issue-section" hidden>
+        <h2>Issues and board</h2>
+        <p>Changes apply only to this fictional repository and reset on reload. Moving an issue never grants Git access.</p>
+        <div class="board">
+          <div><h3>To do</h3><ul id="board-todo"></ul></div>
+          <div><h3>In progress</h3><ul id="board-in_progress"></ul></div>
+          <div><h3>Done</h3><ul id="board-done"></ul></div>
+        </div>
+        <button id="new-issue" type="button">New issue</button>
+        <h3 id="issue-editor-title">Create issue</h3>
+        <p id="issue-context"></p>
+        <form id="issue-form" aria-labelledby="issue-editor-title">
+          <fieldset>
+            <label for="issue-title">Issue title</label>
+            <input id="issue-title" name="title" maxlength="120" required>
+            <label for="issue-body">Description</label>
+            <textarea id="issue-body" name="body" maxlength="2000" rows="3"></textarea>
+            <label for="issue-assignee">Assignee</label>
+            <select id="issue-assignee" name="assignee"><option value="">Unassigned</option><option>Alex Morgan</option><option>Sam Lee</option></select>
+            <label for="issue-priority">Priority</label>
+            <select id="issue-priority" name="priority"><option>Low</option><option selected>Normal</option><option>High</option></select>
+            <label for="issue-due">Due date (optional)</label>
+            <input id="issue-due" name="due" type="date">
+            <label for="issue-zone">Due date timezone (required with a due date)</label>
+            <select id="issue-zone" name="zone"><option value="">Select a timezone</option><option>Europe/Berlin</option><option>UTC</option></select>
+            <button id="issue-save" type="submit">Create issue</button>
+          </fieldset>
+        </form>
+        <div id="issue-movement" hidden>
+          <label for="issue-target">Move to</label>
+          <div class="actions">
+            <select id="issue-target"></select>
+            <button id="issue-move" type="button">Move issue</button>
+          </div>
+          <button id="issue-concurrent" type="button">Simulate another edit</button>
+        </div>
+        <p id="issue-message" role="status"></p>
+        <button id="issue-reload" type="button" hidden>Discard unsaved edits and load current version</button>
+      </div>
+      <button type="button" data-core>Return to Core</button>
+    </section>
+  </main>
+</body>
+</html>

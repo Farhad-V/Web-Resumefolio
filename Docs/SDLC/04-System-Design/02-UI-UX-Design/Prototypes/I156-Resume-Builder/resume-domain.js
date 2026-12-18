@@ -10,6 +10,85 @@
 
 const ResumeDomain = (() => {
 
+    function createDraftWorkspace(fixtures) {
+        const drafts = new Map(
+            fixtures.map(fixture => [
+                fixture.locale,
+                {
+                    draft: structuredClone(fixture),
+                    savedDraft: structuredClone(fixture),
+                    selectedId: fixture.entries[0]?.id ?? null
+                }
+            ])
+        );
+
+        let active = drafts.values().next().value;
+
+        return {
+            get current() {
+                return active;
+            },
+
+            switchTo(locale) {
+                if (!drafts.has(locale)) {
+                    return false;
+                }
+
+                active = drafts.get(locale);
+                return true;
+            }
+        };
+    }
+
+    function createPreviewReceipt(savedDraft) {
+        return {
+            id: `${savedDraft.resumeId}:${savedDraft.locale}:${savedDraft.version}`,
+            resumeId: savedDraft.resumeId,
+            locale: savedDraft.locale,
+            version: savedDraft.version,
+            snapshot: structuredClone(savedDraft)
+        };
+    }
+
+    function reviewSourceUpdate(draft, update, currentRevision) {
+        if (!update || update.locale !== draft.locale) {
+            return { status: "unavailable", entry: null };
+        }
+
+        const entry = draft.entries.find(item => item.id === update.entryId);
+        if (!entry) {
+            return { status: "omitted", entry: null };
+        }
+
+        if (update.revision !== currentRevision) {
+            return { status: "stale", entry };
+        }
+
+        if (entry.text === update.newText) {
+            return { status: "applied", entry };
+        }
+
+        if (entry.text !== update.originalText && entry.text !== update.priorText) {
+            return { status: "protected", entry };
+        }
+
+        return { status: "available", entry };
+    }
+
+    function applySourceUpdate(draft, update, currentRevision) {
+        if (reviewSourceUpdate(draft, update, currentRevision).status !== "available") {
+            return draft;
+        }
+
+        return {
+            ...draft,
+            entries: draft.entries.map(entry => entry.id === update.entryId
+                ? { ...entry, text: update.newText }
+                : entry
+            )
+        };
+    }
+
     function hasValidUniqueIds(ids) {
         return Array.from(ids).every(
             id => typeof id === "string" && id.trim().length > 0
@@ -273,6 +352,10 @@ const ResumeDomain = (() => {
     }
 
     return Object.freeze({
+        createDraftWorkspace,
+        createPreviewReceipt,
+        reviewSourceUpdate,
+        applySourceUpdate,
         hasConsistentSectionOrder,
         reorderSections,
         addSection,
