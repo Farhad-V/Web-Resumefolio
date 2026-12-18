@@ -16,20 +16,57 @@
    01. Application state
    ===================================================== */
 
-function clone(value) {
-    return JSON.parse(JSON.stringify(value));
-}
+const drafts = ResumeDomain.createDraftWorkspace([
+    ResumeFixtures.draft,
+    ResumeFixtures.germanDraft
+]);
 
 const state = {
-    draft: clone(ResumeFixtures.draft),
-    savedDraft: clone(ResumeFixtures.draft),
-    selectedId: ResumeFixtures.draft.entries[0]?.id ?? null,
     activePanel: "editor-panel",
     theme: "light",
-    nextId: 1
+    nextId: 1,
+    previewReceipts: new Map(),
+    selectedPreview: new Map(),
+    sourceVersions: Object.fromEntries(
+        Object.entries(ResumeFixtures.profileUpdates).map(([locale, update]) => [
+            locale,
+            { reviewed: update, latest: update }
+        ])
+    )
 };
 
 const limits = ResumeFixtures.limits;
+const workspace = window.frameElement ? window.parent.resumeFolioPreview : null;
+function registerSavedResume(draft) {
+    if (!workspace) return;
+    const language = draft.locale.toUpperCase();
+    const id = 'editor-' + draft.locale + '-' + draft.version;
+    const lines = [draft.title, ...draft.entries.flatMap((entry, index) => [
+        '', draft.presentation.sections[index].heading, entry.text
+    ])];
+    workspace.rememberResume({
+        id, language, revision: id,
+        label: (language === 'DE' ? 'German' : 'English') + ' résumé · saved revision ' + draft.version,
+        content: lines.join('\n'), filename: id + '.pdf'
+    });
+}
+registerSavedResume(ResumeFixtures.draft);
+registerSavedResume(ResumeFixtures.germanDraft);
+window.addEventListener('workspace-preview-shown', () => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const update = workspace?.source();
+    if (!update) return;
+    for (const [locale, source] of Object.entries(state.sourceVersions)) {
+        const fixture = ResumeFixtures.profileUpdates[locale];
+        const revision = update.revision + 100;
+        // A shared source is explicitly offered; it never changes either draft on navigation.
+        if (source.latest.revision < revision) {
+            source.latest = { ...fixture, revision, newText: update.summary,
+                priorText: source.reviewed.newText };
+        }
+    }
+    renderSourceReview();
+});
 
 
 /* =====================================================
@@ -46,6 +83,7 @@ const ui = {
     saveButton: byId("save-draft"),
     saveStatus: byId("save-status"),
 
+    language: byId("draft-language"),
     template: byId("template-select"),
 
     sectionList: byId("section-list"),
@@ -68,6 +106,19 @@ const ui = {
     preview: byId("resume-preview"),
     previewStatus: byId("preview-status"),
 
+    prepareReceipt: byId("prepare-preview-receipt"),
+    receiptStatus: byId("preview-receipt-status"),
+    receiptSelect: byId("preview-receipt-select"),
+    receiptPreview: byId("saved-revision-preview"),
+
+    sourceCurrent: byId("source-current"),
+    sourceProposed: byId("source-proposed"),
+    sourceStatus: byId("source-review-status"),
+    sourceRevision: byId("source-revision"),
+    refreshSource: byId("refresh-source-review"),
+    simulateSource: byId("simulate-source-change"),
+    applySource: byId("apply-source-update"),
+
     layout: document.querySelector(".builder-layout"),
 
     panels: Array.from(
@@ -85,13 +136,13 @@ const ui = {
    ===================================================== */
 
 function selectedEntry() {
-    return state.draft.entries.find(
-        entry => entry.id === state.selectedId
+    return drafts.current.draft.entries.find(
+        entry => entry.id === drafts.current.selectedId
     );
 }
 
 function sectionFor(id) {
-    return state.draft.presentation.sections.find(
+    return drafts.current.draft.presentation.sections.find(
         section => section.entryId === id
     );
 }
@@ -111,14 +162,14 @@ function sectionLabel(entry) {
 
 function isDirty() {
     return ResumeDomain.hasUnsavedChanges(
-        state.draft,
-        state.savedDraft
+        drafts.current.draft,
+        drafts.current.savedDraft
     );
 }
 
 function selectedIndex() {
-    return state.draft.entries.findIndex(
-        entry => entry.id === state.selectedId
+    return drafts.current.draft.entries.findIndex(
+        entry => entry.id === drafts.current.selectedId
     );
 }
 
@@ -203,7 +254,7 @@ function renderStatus() {
     const dirty = isDirty();
 
     ui.context.textContent =
-        `English · Revision ${state.draft.version}`;
+        `${drafts.current.draft.locale === "de" ? "Deutsch" : "English"} · Revision ${drafts.current.draft.version}`;
 
     setStatus(
         dirty
@@ -217,8 +268,50 @@ function renderStatus() {
         : "Demo snapshot preview · Simulation";
 
     ui.saveButton.disabled = !dirty;
+    renderSourceReview();
+    renderReceiptPreview();
 }
 
+
+function renderSourceReview() {
+    const draft = drafts.current.draft;
+    const { reviewed, latest } = state.sourceVersions[draft.locale];
+    const review = ResumeDomain.reviewSourceUpdate(draft, reviewed, latest.revision);
+    const stale = reviewed.revision !== latest.revision;
+    const messages = {
+        available: "Ready to apply. Your other draft and sections will not change.",
+        applied: "This draft already contains the proposed wording.",
+        protected: "Your draft has custom wording. It will not be overwritten.",
+        stale: "The profile changed since this comparison. Refresh before applying.",
+        omitted: "This section is not in your draft. It will not be added.",
+        unavailable: "No proposed profile update for this draft."
+    };
+
+    ui.sourceCurrent.lang = review.entry ? draft.locale : "en";
+    ui.sourceCurrent.textContent = review.entry?.text || (review.entry ? "—" : "Not in this draft.");
+    ui.sourceProposed.lang = draft.locale;
+    ui.sourceProposed.textContent = reviewed.newText;
+    ui.sourceRevision.textContent = `Profile revision ${reviewed.revision}`;
+    if (ui.sourceStatus.textContent !== messages[review.status]) {
+        ui.sourceStatus.textContent = messages[review.status];
+    }
+    ui.applySource.disabled = review.status !== "available";
+    ui.refreshSource.disabled = !stale;
+    ui.simulateSource.disabled = latest.revision > ResumeFixtures.profileUpdates[draft.locale].revision;
+}
+
+function applySourceReview() {
+    const current = drafts.current;
+    const { reviewed, latest } = state.sourceVersions[current.draft.locale];
+    const next = ResumeDomain.applySourceUpdate(current.draft, reviewed, latest.revision);
+    if (next === current.draft) {
+        return;
+    }
+
+    current.draft = next;
+    renderAll();
+    ui.sourceStatus.focus();
+}
 
 /* =====================================================
    06. Render the sections panel
@@ -227,7 +320,7 @@ function renderStatus() {
 function renderSections() {
     ui.sectionList.replaceChildren();
 
-    const count = state.draft.entries.length;
+    const count = drafts.current.draft.entries.length;
 
     ui.sectionCount.textContent = `${count} sections`;
 
@@ -242,7 +335,7 @@ function renderSections() {
         return;
     }
 
-    state.draft.entries.forEach((entry, index) => {
+    drafts.current.draft.entries.forEach((entry, index) => {
         const item = element("li");
 
         const button = element(
@@ -255,7 +348,7 @@ function renderSections() {
 
         button.setAttribute(
             "aria-pressed",
-            String(entry.id === state.selectedId)
+            String(entry.id === drafts.current.selectedId)
         );
 
         button.addEventListener("click", () => {
@@ -313,7 +406,7 @@ function renderEditor() {
     ui.moveUp.disabled = index <= 0;
 
     ui.moveDown.disabled =
-        index >= state.draft.entries.length - 1;
+        index >= drafts.current.draft.entries.length - 1;
 }
 
 function updateContentCount() {
@@ -328,43 +421,98 @@ function updateContentCount() {
    ===================================================== */
 
 function renderPreview() {
-    ui.preview.replaceChildren();
+    renderResumePaper(ui.preview, drafts.current.draft);
+}
 
-    ui.preview.dataset.template =
-        state.draft.presentation.template;
+function renderResumePaper(paper, draft) {
+    paper.replaceChildren();
+    paper.lang = draft.locale;
+    paper.dataset.template = draft.presentation.template;
+
+    const german = draft.locale === "de";
 
     const header = element("header");
 
     header.append(
-        element("h3", state.draft.title)
+        element("h3", draft.title)
     );
 
-    ui.preview.append(header);
+    paper.append(header);
 
-    if (state.draft.entries.length === 0) {
-        ui.preview.append(
-            element("p", "Add a section to begin.")
+    if (draft.entries.length === 0) {
+        paper.append(
+            element("p", german ? "Füge einen Abschnitt hinzu." : "Add a section to begin.")
         );
 
         return;
     }
 
-    state.draft.entries.forEach(entry => {
+    draft.entries.forEach((entry, index) => {
         const section = element("section");
+        const metadata = draft.presentation.sections[index];
 
         section.append(
-            element("h3", sectionLabel(entry))
+            element("h3", metadata?.heading.trim() || kindName(metadata?.kind ?? "custom"))
         );
 
         section.append(
             element(
                 "p",
-                entry.text || "Section content not entered."
+                entry.text || (german ? "Kein Inhalt eingegeben." : "Section content not entered.")
             )
         );
 
-        ui.preview.append(section);
+        paper.append(section);
     });
+}
+
+function renderReceiptPreview() {
+    const { savedDraft } = drafts.current;
+    const receipts = Array.from(state.previewReceipts.values()).filter(receipt =>
+        receipt.resumeId === savedDraft.resumeId && receipt.locale === savedDraft.locale
+    );
+    const options = [{ id: "", name: "Select a prepared revision" }, ...receipts.map(receipt => ({
+        id: receipt.id,
+        name: `Revision ${receipt.version} · Simulated`
+    }))];
+    const signature = JSON.stringify(options);
+    if (ui.receiptSelect.dataset.options !== signature) {
+        populateSelect(ui.receiptSelect, options);
+        ui.receiptSelect.dataset.options = signature;
+    }
+
+    const selected = receipts.find(receipt =>
+        receipt.id === state.selectedPreview.get(savedDraft.locale)
+    );
+    ui.receiptSelect.value = selected?.id ?? "";
+    ui.receiptSelect.disabled = receipts.length === 0;
+    ui.receiptPreview.hidden = !selected;
+    const previewId = selected?.id ?? "";
+    if (ui.receiptPreview.dataset.receiptId !== previewId) {
+        ui.receiptPreview.dataset.receiptId = previewId;
+        if (selected) {
+            renderResumePaper(ui.receiptPreview, selected.snapshot);
+        } else {
+            ui.receiptPreview.replaceChildren();
+        }
+    }
+
+    const status = `Last saved revision: ${savedDraft.version}.`
+        + (isDirty() ? " Current edits are not included." : "")
+        + (receipts.length ? ` Prepared revisions: ${receipts.length}.` : " No previews prepared.");
+    if (ui.receiptStatus.textContent !== status) {
+        ui.receiptStatus.textContent = status;
+    }
+}
+
+function prepareReceipt() {
+    const receipt = ResumeDomain.createPreviewReceipt(drafts.current.savedDraft);
+    if (!state.previewReceipts.has(receipt.id)) {
+        state.previewReceipts.set(receipt.id, receipt);
+    }
+
+    renderReceiptPreview();
+    ui.receiptStatus.focus();
 }
 
 
@@ -373,10 +521,16 @@ function renderPreview() {
    ===================================================== */
 
 function renderAll() {
-    ui.title.textContent = state.draft.title;
+    const locale = drafts.current.draft.locale;
+    ui.language.value = locale;
+    for (const element of [ui.title, ui.heading, ui.content, ui.preview]) {
+        element.lang = locale;
+    }
+
+    ui.title.textContent = drafts.current.draft.title;
 
     ui.template.value =
-        state.draft.presentation.template;
+        drafts.current.draft.presentation.template;
 
     renderSections();
     renderEditor();
@@ -390,13 +544,13 @@ function renderAll() {
    ===================================================== */
 
 function selectSection(id) {
-    if (!state.draft.entries.some(
+    if (!drafts.current.draft.entries.some(
         entry => entry.id === id
     )) {
         return;
     }
 
-    state.selectedId = id;
+    drafts.current.selectedId = id;
 
     renderSections();
     renderEditor();
@@ -448,18 +602,18 @@ function addSection() {
     const id = `prototype-entry-${state.nextId}`;
 
     const nextDraft = ResumeDomain.addSection(
-        state.draft,
+        drafts.current.draft,
         id,
         limits.maxEntries
     );
 
-    if (nextDraft === state.draft) {
+    if (nextDraft === drafts.current.draft) {
         return;
     }
 
     state.nextId += 1;
-    state.draft = nextDraft;
-    state.selectedId = id;
+    drafts.current.draft = nextDraft;
+    drafts.current.selectedId = id;
 
     renderAll();
     setActivePanel("editor-panel");
@@ -474,16 +628,16 @@ function addSection() {
 
 function moveSection(direction) {
     const nextDraft = ResumeDomain.reorderSections(
-        state.draft,
-        state.selectedId,
+        drafts.current.draft,
+        drafts.current.selectedId,
         direction
     );
 
-    if (nextDraft === state.draft) {
+    if (nextDraft === drafts.current.draft) {
         return;
     }
 
-    state.draft = nextDraft;
+    drafts.current.draft = nextDraft;
 
     renderAll();
 
@@ -522,27 +676,27 @@ function removeSection() {
     const previousIndex = selectedIndex();
 
     const nextDraft = ResumeDomain.removeSection(
-        state.draft,
+        drafts.current.draft,
         entry.id
     );
 
-    if (nextDraft === state.draft) {
+    if (nextDraft === drafts.current.draft) {
         return;
     }
 
-    state.draft = nextDraft;
+    drafts.current.draft = nextDraft;
 
     const nextIndex = Math.min(
         previousIndex,
-        state.draft.entries.length - 1
+        drafts.current.draft.entries.length - 1
     );
 
-    state.selectedId =
-        state.draft.entries[nextIndex]?.id ?? null;
+    drafts.current.selectedId =
+        drafts.current.draft.entries[nextIndex]?.id ?? null;
 
     renderAll();
 
-    if (state.selectedId) {
+    if (drafts.current.selectedId) {
         ui.heading.focus();
     } else {
         setActivePanel("sections-panel");
@@ -561,8 +715,8 @@ function saveDraft() {
     }
 
     const result = ResumeDomain.saveDraft(
-        state.draft,
-        state.savedDraft,
+        drafts.current.draft,
+        drafts.current.savedDraft,
         limits
     );
 
@@ -617,8 +771,9 @@ function saveDraft() {
         return;
     }
 
-    state.draft = result.draft;
-    state.savedDraft = result.savedDraft;
+    drafts.current.draft = result.draft;
+    drafts.current.savedDraft = result.savedDraft;
+    registerSavedResume(result.savedDraft);
 
     clearError();
     renderStatus();
@@ -715,8 +870,46 @@ ui.content.addEventListener("input", event => {
     updateContent(event.target.value);
 });
 
+ui.prepareReceipt.addEventListener("click", prepareReceipt);
+ui.receiptSelect.addEventListener("change", event => {
+    state.selectedPreview.set(drafts.current.draft.locale, event.target.value);
+    renderReceiptPreview();
+});
+
+ui.applySource.addEventListener("click", applySourceReview);
+
+ui.simulateSource.addEventListener("click", () => {
+    const source = state.sourceVersions[drafts.current.draft.locale];
+    const initial = ResumeFixtures.profileUpdates[drafts.current.draft.locale];
+
+    if (source.latest.revision !== initial.revision) {
+        return;
+    }
+
+    source.latest = {
+        ...initial,
+        revision: initial.revision + 1,
+        priorText: initial.newText,
+        newText: initial.newerText
+    };
+    renderSourceReview();
+    ui.refreshSource.focus();
+});
+
+ui.refreshSource.addEventListener("click", () => {
+    const source = state.sourceVersions[drafts.current.draft.locale];
+    source.reviewed = source.latest;
+    renderSourceReview();
+    ui.sourceStatus.focus();
+});
+
+ui.language.addEventListener("change", event => {
+    drafts.switchTo(event.target.value);
+    renderAll();
+});
+
 ui.template.addEventListener("change", event => {
-    state.draft.presentation.template =
+    drafts.current.draft.presentation.template =
         event.target.value;
 
     renderPreview();

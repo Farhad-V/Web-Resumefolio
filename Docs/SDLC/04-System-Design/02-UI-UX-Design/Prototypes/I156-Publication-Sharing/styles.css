@@ -31,3 +31,5 @@ button:enabled { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 p { overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
+
+#review-content, #visitor-copy { white-space: pre-wrap; overflow-wrap: anywhere; }

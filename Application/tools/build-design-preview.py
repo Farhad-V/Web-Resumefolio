@@ -74,13 +74,14 @@ def build(output):
             content = content.replace(forge_href, 'href="../projectforge-entry/index.html"')
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(content, encoding="utf-8")
+        destination.write_text(content, encoding="utf-8", newline="\n")
     shutil.copyfile(gallery / ".nojekyll", output / ".nojekyll")
     layout = (PROTOTYPES / "I144/layout-alternatives.html").read_text(encoding="utf-8")
     for source, target in (
         ("I156-Resume-Builder", "resume-builder"),
         ("I156-Application-Tracking", "application-tracking"),
         ("I157-Forge-Entry", "projectforge-entry"),
+        ("I156-Publication-Sharing", "publication-sharing"),
     ):
         source_href = f"../{source}/index.html"
         if layout.count(source_href) != 1:

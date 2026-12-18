@@ -957,6 +957,10 @@ body[data-layout=glass] #motion-control:disabled {
 .sample-review h2 { margin-top:0; }
 .sample-form :disabled { opacity:.65; }
 .sample-status { min-height:1.5em; overflow-wrap:anywhere; }
+.workspace-frame { display:block; width:100%; min-height:32rem; border:0; }
+.workspace-return { margin-bottom:.75rem; }
+body[data-recipient-preview] :is(.review,.app-header,.mobile-menu,.navigation,.workspace-return) { display:none !important; }
+body[data-recipient-preview] .frame { display:block; }
 </style>
 <body data-layout="glass">
 <div class="glass-object-scene" aria-hidden="true"><span class="orb-violet"></span><span class="orb-coral"></span><span class="orb-small"></span><span class="orb-ring"></span></div>
@@ -986,6 +990,10 @@ body[data-layout=glass] #motion-control:disabled {
     <div class="row"><div><strong>Softwareentwicklung</strong><p>German · Private draft</p></div><button data-demo="Draft editing">Open draft</button></div>
    </div><p class="explanation">Drafts and published revisions remain separate. Saving a draft does not publish it.</p></section>
    <div class="section-title"><h2>Private profile & files</h2></div><p class="explanation">Maintain reusable experience and skills, or manage your private files and media.</p><div class="task-links"><button data-demo="Private profile">Open profile</button><button data-demo="Files and media library">Open My Files</button></div>
+  </section>
+  <section id="workspace-preview" hidden aria-label="Interactive workspace preview">
+   <button id="workspace-return" class="workspace-return" type="button">Return to dashboard</button>
+   <div id="workspace-frames"></div>
   </section>
   <section id="forge" hidden>
    <div class="heading"><div><h1>Repositories</h1><p>Your permitted projects, with setup requests kept separate.</p></div><button id="show-create" class="primary" aria-expanded="false" aria-controls="create-form">Create repository</button></div>
@@ -1105,7 +1113,8 @@ const sections = { 'Private profile':'profile-screen', 'My Files':'files-screen'
 const destinations = {
     Resumes: '../I156-Resume-Builder/index.html',
     Applications: '../I156-Application-Tracking/index.html',
-    ProjectForge: '../I157-Forge-Entry/index.html'
+    ProjectForge: '../I157-Forge-Entry/index.html',
+    Publication: '../I156-Publication-Sharing/index.html'
 };
 const shortcuts = {
     'Private profile':'Private profile', 'Files and media library':'My Files',
@@ -1113,6 +1122,79 @@ const shortcuts = {
     'Application tracking':'Applications', 'Application creation':'Applications', 'Application list':'Applications'
 };
 let activeSection = null;
+let activePreview = null;
+const previewFrames = new Map();
+const savedResumes = new Map();
+let profileRevision = 2;
+let profileSummary = null;
+let nextFileRevision = 0;
+const fileRevisions = new Map();
+window.resumeFolioPreview = Object.freeze({
+    rememberResume(item) {
+        if (!savedResumes.has(item.id)) savedResumes.set(item.id, structuredClone(item));
+    },
+    resumes: () => Array.from(savedResumes.values(), item => structuredClone(item)),
+    showRecipient: value => document.body.toggleAttribute("data-recipient-preview", activePreview === "Publication" && value),
+    source: () => profileSummary === null ? null : { revision: profileRevision, summary: profileSummary },
+    attachment: () => selectedMaterial === 'pdf' && files.get('pdf') === 'ready'
+        ? { id: 'library-pdf-' + fileRevisions.get('pdf'), label: 'Work sample.pdf · My Files',
+            content: 'Fictional PDF: a two-step appointment workflow and its usability findings.' }
+        : null
+});
+function frameReady(frame) {
+    const doc = frame.contentDocument;
+    if (!doc?.body || !doc.location.pathname.endsWith('/index.html')) return;
+    if (frame.dataset.ready !== 'true') {
+        frame.dataset.ready = 'true';
+        doc.addEventListener('click', event => {
+            const link = event.target.closest('a[href]');
+            if (!link || link.origin !== location.origin || link.pathname === doc.location.pathname) return;
+            if (link.pathname === new URL(destinations.Publication, location.href).pathname) {
+                event.preventDefault();
+                openDestination('Publication');
+            } else if (link.pathname.includes('/journeys/')) {
+                // A reference sheet is not a workspace transition.
+                link.target = '_blank';
+                link.rel = 'noopener';
+            }
+        });
+        const resize = new ResizeObserver(() => {
+            if (!frame.hidden) frame.style.height = Math.max(512, doc.body.offsetHeight + 24) + 'px';
+        });
+        resize.observe(doc.body);
+    }
+    doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'light';
+    frame.contentWindow.dispatchEvent(new Event('workspace-preview-shown'));
+    const heading = Array.from(doc.querySelectorAll('h1')).find(node => !node.closest('[hidden]'));
+    if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+    }
+}
+function openPreview(label) {
+    showScreen('core', 'workspace-preview');
+    activePreview = label;
+    const menu = document.querySelector('.mobile-menu details');
+    menu.open = false;
+    let frame = previewFrames.get(label);
+    for (const [key, element] of previewFrames) element.hidden = key !== label;
+    if (!frame) {
+        frame = document.createElement('iframe');
+        frame.title = label + ' interactive preview';
+        frame.className = 'workspace-frame';
+        frame.addEventListener('load', () => { if (!frame.hidden && activePreview === label) frameReady(frame); });
+        frame.src = destinations[label];
+        previewFrames.set(label, frame);
+        $('workspace-frames').append(frame);
+        $('workspace-return').focus({preventScroll:true});
+    } else {
+        frameReady(frame);
+        if (frame.contentDocument?.body) frame.style.height = Math.max(512, frame.contentDocument.body.offsetHeight + 24) + 'px';
+    }
+    renderNav();
+    $('workspace-preview').scrollIntoView({block:'start'});
+}
+$('workspace-return').onclick = () => openDestination('Overview');
 function openDestination(label, skipProfileGuard = false) {
     if (!skipProfileGuard && activeSection === 'profile-screen' && label !== 'Private profile' && isProfileDirty()) {
         pendingDestination = label;
@@ -1122,9 +1204,10 @@ function openDestination(label, skipProfileGuard = false) {
         return;
     }
     if (destinations[label]) {
-        window.location.assign(destinations[label]);
+        openPreview(label);
         return;
     }
+    document.querySelector('.mobile-menu details').open = false;
     const isForgeLayout = label === 'Forge layout';
     showScreen(isForgeLayout ? 'forge' : 'core', sections[label] ?? null);
     const heading = $(isForgeLayout ? 'forge' : activeSection ?? 'core').querySelector('h1,h2');
@@ -1231,6 +1314,10 @@ profile.onsubmit = event => {
         $('profile-entries').querySelectorAll('input')[blankEntry].focus();
         return;
     }
+    if (snapshot.fields[1] !== savedProfile.fields[1]) {
+        profileRevision += 1;
+        profileSummary = snapshot.fields[1];
+    }
     savedProfile = snapshot;
     restoreProfile();
     profile.querySelector('[type=submit]').focus();
@@ -1281,7 +1368,7 @@ function renderFiles(focusTarget) {
     list.replaceChildren();
     $('files-empty').hidden = files.size > 0;
     $('selected-material').textContent = selectedMaterial
-        ? 'Selected for preview: ' + sampleFiles[selectedMaterial].name + '. Selection stays in this screen.'
+        ? 'Selected for preview: ' + sampleFiles[selectedMaterial].name + '. A ready PDF is available in Applications; nothing is attached automatically.'
         : 'No material selected.';
     for (const [kind, state] of files) {
         const file = sampleFiles[kind];
@@ -1336,6 +1423,7 @@ $('sample-file-form').onsubmit = event => {
     } else {
         const state = $('file-outcome').value;
         files.set(kind, state);
+        fileRevisions.set(kind, ++nextFileRevision);
         filesStatus.textContent = 'Sample recorded: ' + fileStates[state] + '.';
     }
     openMaterial = kind;
@@ -1554,6 +1642,8 @@ function showScreen(value, section = null) {
         $('remove-review').hidden = true;
     }
     activeSection = section;
+    $('workspace-preview').hidden = section !== 'workspace-preview';
+    if (section !== 'workspace-preview') activePreview = null;
     for (const id of Object.values(sections)) $(id).hidden = id !== section;
     screen=value;
     $('core').hidden=value!=='core' || Boolean(section);
@@ -1574,7 +1664,7 @@ function renderNav() {
             let b=document.createElement('button');
             b.textContent=label;
             b.type='button';
-            if ((index === 0 && !activeSection) || (activeSection && sections[label] === activeSection)) b.setAttribute('aria-current','page');
+            if ((index === 0 && !activeSection) || sections[label] === activeSection || (activePreview === 'Publication' ? label === 'Resumes' : label === activePreview)) b.setAttribute('aria-current','page');
             b.onclick=()=>label==='Repositories'?showScreen('forge'):openDestination(label);
             nav.append(b)
         }
@@ -1595,7 +1685,10 @@ $('layout').onchange=event=> {
 $('theme').onclick=()=> {
     let dark=document.documentElement.dataset.theme!=='dark';
     document.documentElement.dataset.theme=dark?'dark':'light';
-    $('theme').textContent=dark?'Switch to light':'Switch to dark'
+    $('theme').textContent=dark?'Switch to light':'Switch to dark';
+    for (const frame of previewFrames.values()) {
+        if (frame.contentDocument?.documentElement) frame.contentDocument.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    }
 }
 ;
 function closeCreate() {
