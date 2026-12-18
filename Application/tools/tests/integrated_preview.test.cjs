@@ -119,14 +119,51 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.ok(!(await apps.locator('#capture-history').textContent()).includes(changed));
   await back();
   await menu('ProjectForge');
-  await page.frameLocator('iframe[title="ProjectForge interactive preview"]').getByRole('heading',{name:'Core workspace'}).waitFor();
+  const forge = page.frameLocator('iframe[title="ProjectForge interactive preview"]');
+  await forge.getByRole('heading',{name:'Core workspace'}).waitFor();
+  if (width === 390 && await forge.locator('#theme').getAttribute('aria-pressed') === 'false') {
+   await click(forge.locator('#theme'));
+  }
+  await click(forge.locator('#open-forge'));
+  const notes = forge.getByRole('button',{name:'Sample notes',exact:true});
+  await click(notes);
+  assert.equal(await forge.locator('#breadcrumb').textContent(),'Sample notes');
+  await click(forge.locator('#history-panel summary'));
+  const earlier = forge.getByRole('button',{name:/demo-r1/});
+  const later = forge.getByRole('button',{name:/demo-r2/});
+  assert.equal(await later.getAttribute('aria-pressed'),'true');
+  await forge.locator('#repository-file').selectOption('docs/review.md');
+  assert.match(await forge.locator('#preview').textContent(),/Synthetic acceptance notes/);
+  await click(earlier);
+  assert.equal(await earlier.getAttribute('aria-pressed'),'true');
+  assert.equal(await forge.locator('#repository-revision').inputValue(),'demo-r1');
+  assert.match(await forge.locator('#repo-files').textContent(),/docs\/review.md is not present in revision demo-r1/);
+  assert.equal(await forge.locator('#preview').isVisible(),false);
+  await click(later);
+  assert.equal(await forge.locator('#repository-file').inputValue(),'docs/review.md');
+  await forge.locator('#repository-file').selectOption('README.md');
+  assert.match(await forge.locator('#preview').textContent(),/Two files/);
+  await click(earlier);
+  assert.match(await forge.locator('#preview').textContent(),/Fictional read-only content/);
+  const overflow = await forge.locator('html').evaluate(el => [...el.querySelectorAll('body *')]
+   .filter(node => node.getBoundingClientRect().right > el.clientWidth + 1)
+   .slice(0, 10).map(node => node.id || node.tagName));
+  assert.deepEqual(overflow, [], 'Forge repository should reflow without horizontal overflow');
+  await click(forge.locator('#back-repos'));
+  assert.ok(await notes.evaluate(el=>el===el.ownerDocument.activeElement));
+  await click(forge.getByRole('button',{name:'Sample empty repository',exact:true}));
+  assert.match(await forge.locator('#repo-files').textContent(),/no files/i);
+  await click(forge.locator('#back-repos'));
+  await click(forge.getByRole('button',{name:'Sample pending repository',exact:true}));
+  assert.equal(await forge.locator('#revision-controls').isVisible(),false);
+  assert.match(await forge.locator('#repo-context').textContent(),/creation is pending/i);
   await back();
   await menu('Account & security');
   await page.locator('#account-screen').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors,[]);
   assert.deepEqual(external,[]);
-  console.log(width+'×'+height+': exact German history, protected PDF, revocation and six destinations verified');
+  console.log(width+'×'+height+': exact German history, protected PDF, revocation, six destinations and exact Forge history verified');
   await page.close();
  }
  } finally { await browser.close(); }

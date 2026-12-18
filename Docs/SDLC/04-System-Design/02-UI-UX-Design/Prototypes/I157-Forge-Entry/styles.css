@@ -30,7 +30,7 @@ section, .notice { padding: clamp(0.75rem, 2vw, 1.5rem); background: var(--surfa
 .summary { margin-top: 1rem; }
 .notice, #material { color: var(--muted); }
 .workspace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; margin: 1rem 0; }
-fieldset { display: grid; gap: 0.45rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; border: 0; padding: 0; margin: 0; min-width: 0; }
 label { display: block; font-weight: 600; }
 button, input, select, textarea { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; min-height: 44px; max-width: 100%; padding: 0.4rem 0.65rem; }
 fieldset button { margin-top: 0.35rem; justify-self: start; color: var(--accent); border-color: var(--accent); }
@@ -42,7 +42,7 @@ li { overflow-wrap: anywhere; margin: 0.5rem 0; }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .75rem 0; }
 .repositories { list-style: none; padding: 0; display: grid; gap: .65rem; }
 .repositories li { padding: .6rem; border: 1px solid var(--line); border-radius: .6rem; }
-.repositories button { color: var(--accent); }
+.repositories button { overflow-wrap: anywhere; text-align: start; color: var(--accent); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: var(--canvas); border-radius: .5rem; }
 code { overflow-wrap: anywhere; }
 .issue-section { padding: 1rem 0; border-top: 1px solid var(--line); margin-top: 1rem; }
@@ -55,4 +55,3 @@ code { overflow-wrap: anywhere; }
 .board button { overflow-wrap: anywhere; color: var(--accent); text-align: start; }
 
 #git-review-form { max-width: 42rem; }
-#git-fields { grid-template-columns: minmax(0, 1fr); }

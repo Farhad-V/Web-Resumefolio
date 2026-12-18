@@ -75,12 +75,16 @@
         <label for="repository-revision">Revision</label>
         <select id="repository-revision"></select>
         <p id="revision-note"></p>
+        <details id="history-panel">
+          <summary>Revision history</summary>
+          <ul class="repositories" id="revision-history" aria-label="Fictional revisions"></ul>
+        </details>
       </div>
       <div id="file-controls" hidden>
         <label for="repository-file">File path</label>
         <select id="repository-file"></select>
       </div>
-      <p id="repo-files"></p>
+      <p id="repo-files" role="status"></p>
       <pre id="preview" hidden></pre>
       <div class="issue-section" aria-labelledby="git-access-title">
         <h2 id="git-access-title">Git access</h2>
