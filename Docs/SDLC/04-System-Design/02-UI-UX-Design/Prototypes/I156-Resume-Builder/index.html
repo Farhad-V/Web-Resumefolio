@@ -301,9 +301,25 @@
                 <summary>PDF versions and downloads</summary>
 
                 <p>
-                    PDF generation and downloads are not available
-                    in this prototype slice.
+                    Prepare a simulated PDF preview from the last saved revision of
+                    the selected language. Unsaved edits are excluded. This does not
+                    create a PDF file, a download, or a publication.
                 </p>
+                <div class="source-review">
+                    <div class="section-actions">
+                        <button id="prepare-preview-receipt" type="button" class="secondary-button">
+                            Prepare simulated PDF preview
+                        </button>
+                    </div>
+                    <p id="preview-receipt-status" class="helper-text" role="status" tabindex="-1"></p>
+                    <div class="template-control">
+                        <label for="preview-receipt-select">Saved revision to preview</label>
+                        <select id="preview-receipt-select" disabled>
+                            <option value="">Select a prepared revision</option>
+                        </select>
+                    </div>
+                    <article id="saved-revision-preview" class="resume-paper" hidden aria-label="Saved revision preview"></article>
+                </div>
 
             </details>
 
@@ -323,9 +339,36 @@
                 <summary>Review profile changes</summary>
 
                 <p>
-                    Profile comparison will be evaluated
-                    in a separate prototype journey.
+                    Compare one synthetic profile update for the selected language.
+                    Applying it edits this draft only. It does not save or publish it.
                 </p>
+
+                <div class="source-review">
+                    <div class="source-review-columns">
+                        <section aria-labelledby="source-current-heading">
+                            <h3 id="source-current-heading">Current draft wording</h3>
+                            <p id="source-current"></p>
+                        </section>
+                        <section aria-labelledby="source-proposed-heading">
+                            <h3 id="source-proposed-heading">Proposed profile wording</h3>
+                            <p id="source-revision" class="helper-text"></p>
+                            <p id="source-proposed"></p>
+                        </section>
+                    </div>
+                    <p id="source-review-status" class="helper-text" role="status" tabindex="-1"></p>
+                    <div class="section-actions">
+                        <button id="apply-source-update" type="button"
+                                class="secondary-button" aria-describedby="source-review-status" disabled>
+                            Apply to this draft
+                        </button>
+                        <button id="refresh-source-review" type="button" disabled>
+                            Refresh comparison
+                        </button>
+                        <button id="simulate-source-change" type="button">
+                            Simulate a newer profile revision
+                        </button>
+                    </div>
+                </div>
 
             </details>
 
