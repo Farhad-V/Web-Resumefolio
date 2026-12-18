@@ -45,14 +45,15 @@ function registerSavedResume(draft) {
         '', draft.presentation.sections[index].heading, entry.text
     ])];
     workspace.rememberResume({
-        id, language, revision: id,
+        id, language, revision: id, title: draft.title,
         label: (language === 'DE' ? 'German' : 'English') + ' résumé · saved revision ' + draft.version,
         content: lines.join('\n'), filename: id + '.pdf'
     });
 }
 registerSavedResume(ResumeFixtures.draft);
 registerSavedResume(ResumeFixtures.germanDraft);
-window.addEventListener('workspace-preview-shown', () => {
+window.addEventListener('workspace-preview-shown', event => {
+    if (event.detail?.locale && drafts.switchTo(event.detail.locale)) renderAll();
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     const update = workspace?.source();
     if (!update) return;
