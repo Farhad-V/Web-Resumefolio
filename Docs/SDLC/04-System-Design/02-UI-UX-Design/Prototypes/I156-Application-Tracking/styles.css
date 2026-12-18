@@ -42,3 +42,13 @@ li { overflow-wrap: anywhere; margin: 0.5rem 0; }
 #create-application, #capture-form { max-width: 40rem; }
 #capture-heading { margin-top: 0; }
 [aria-labelledby="capture-heading"] { margin-top: 1rem; }
+
+#capture-fields { grid-template-columns: minmax(0, 1fr); }
+#attachment-choices { margin-block: 0.4rem; }
+#attachment-choices legend { font-weight: 600; }
+#attachment-choices label { display: flex; align-items: center; gap: 0.6rem; font-weight: 400; min-height: 44px; }
+#attachment-choices input { min-height: auto; margin: 0; inline-size: 1.1rem; block-size: 1.1rem; }
+#material-review { margin-block: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.85rem; }
+#material-review h3 { margin-top: 0; }
+#material-review dd, #capture-history dd { margin-inline-start: 0; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+#material-review dt, #capture-history dt { font-weight: 600; }

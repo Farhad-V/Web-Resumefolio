@@ -108,3 +108,18 @@ test("lost acceptance reconciles without retry; creation validates and stays sco
     assert.equal(creationStep(pending, "denied", { type: "check" }).error, "denied");
     assert.equal(creationStep(null, "allowed", { ...start, outcome: "accepted" }).request.state, "pending");
 });
+
+test("Git authority must independently pass admission, repository, credential and host checks", () => {
+    const { reviewGitAccess } = require("./forge.js");
+    const repo = { readiness: "ready", gitRole: "write" };
+    assert.equal(reviewGitAccess(repo, false, "clone", "read", "accepted"), "denied");
+    assert.equal(reviewGitAccess({ ...repo, readiness: "pending" }, true, "clone", "read", "accepted"), "pending");
+    assert.equal(reviewGitAccess({ ...repo, gitRole: "read" }, true, "push", "write", "accepted"), "repository-read-only");
+    assert.equal(reviewGitAccess(repo, true, "push", "read", "accepted"), "credential-read-only");
+    assert.equal(reviewGitAccess(repo, true, "clone", "other", "accepted"), "wrong-repository");
+    assert.equal(reviewGitAccess(repo, true, "clone", "revoked", "accepted"), "revoked");
+    assert.equal(reviewGitAccess(repo, true, "clone", "read", "unavailable"), "unavailable");
+    assert.equal(reviewGitAccess(repo, true, "clone", "read", "accepted"), "allowed");
+    assert.equal(reviewGitAccess(repo, true, "push", "write", "accepted"), "allowed");
+    assert.equal(reviewGitAccess(repo, true, "push", "toString", "accepted"), "invalid");
+});
