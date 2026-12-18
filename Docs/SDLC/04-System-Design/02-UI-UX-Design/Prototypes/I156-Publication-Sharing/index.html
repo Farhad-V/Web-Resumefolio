@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Publication and sharing | Resumefolio Prototype</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./publication.js"></script>
+</head>
+<body>
+  <header>
+    <a id="sheet-link" href="../UX01/journeys/j08.html">J08 review sheet</a>
+    <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+  </header>
+  <main>
+    <p class="notice">Fictional data only. This preview creates no live links, uploads, credentials, or public pages. It resets on reload.</p>
+    <section id="owner">
+      <h1>Publication and sharing</h1>
+      <p>Review exactly one pre-saved sample. Unsaved drafts cannot be published, and saving is separate from sharing.</p>
+      <fieldset id="publish-fields">
+        <label for="revision">Saved résumé revision</label>
+        <select id="revision"><option value="">Select a saved revision</option></select>
+        <button id="review-publish" type="button">Review publication</button>
+      </fieldset>
+      <div id="review" hidden>
+        <h2 id="review-title" tabindex="-1">Confirm exact sample publication</h2>
+        <p id="review-content"></p>
+        <div class="actions"><button id="confirm-publish" type="button">Confirm sample publication</button> <button id="cancel-publish" type="button">Cancel publication review</button></div>
+      </div>
+      <div id="share-controls" hidden>
+        <h2>Recipient access</h2>
+        <form id="share-form">
+          <fieldset>
+            <label><input id="access" type="checkbox"> Enable the demo sharing entry</label>
+            <label><input id="protection" type="checkbox"> Simulate password protection</label>
+            <label><input id="download" type="checkbox"> Allow the selected sample PDF only</label>
+            <button id="review-sharing" type="submit">Review access changes</button>
+          </fieldset>
+        </form>
+        <div id="share-review" hidden>
+          <h3 id="share-review-title" tabindex="-1">Confirm access for this revision</h3>
+          <p id="access-review"></p>
+          <div class="actions"><button id="confirm-share" type="button">Confirm access changes</button> <button id="cancel-share" type="button">Cancel access review</button></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="enter-recipient" type="button">Try recipient view</button>
+        <button id="withdraw" type="button" hidden>Review withdrawal</button>
+      </div>
+      <div id="withdraw-review" hidden>
+        <p>Recipients will lose access to this revision. The private draft is unchanged.</p>
+        <div class="actions"><button id="confirm-withdraw" type="button">Confirm sample withdrawal</button> <button id="cancel-withdraw" type="button">Cancel withdrawal</button></div>
+      </div>
+      <p id="owner-status" role="status" tabindex="-1"></p>
+    </section>
+    <section id="visitor" hidden>
+      <h1 id="visitor-title" tabindex="-1">Recipient view</h1>
+      <p id="visitor-status" role="status"></p>
+      <div id="visitor-verify" class="actions" hidden>
+        <button id="verify-wrong" type="button">Try invalid demo password</button>
+        <button id="verify-correct" type="button">Try valid demo password</button>
+      </div>
+      <p id="visitor-copy"></p>
+      <button id="visitor-download" type="button" hidden></button>
+      <p><button id="leave-recipient" type="button">Exit recipient simulation</button></p>
+    </section>
+  </main>
+</body>
+</html>

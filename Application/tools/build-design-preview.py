@@ -55,14 +55,19 @@ def build(output):
                 source_href,
                 f'href="{builder_link}"'
             )
-        if relative == "journeys/j11.html":
+        if relative in ("journeys/j08.html", "journeys/j09.html", "journeys/j10.html"):
+            sharing_href = 'href="../../I156-Publication-Sharing/index.html"'
+            if content.count(sharing_href) != 1:
+                raise ValueError(f"Expected publication preview link: {relative}")
+            content = content.replace(sharing_href, 'href="../publication-sharing/index.html"')
+        if relative in ("journeys/j11.html", "journeys/j12.html"):
             tracking_href = 'href="../../I156-Application-Tracking/index.html"'
             if content.count(tracking_href) != 1:
                 raise ValueError(f"Expected Application Tracking link: {relative}")
             content = content.replace(
                 tracking_href, 'href="../application-tracking/index.html"'
             )
-        if relative == "journeys/j15.html":
+        if relative in ("journeys/j15.html", "journeys/j17.html"):
             forge_href = 'href="../../I157-Forge-Entry/index.html"'
             if content.count(forge_href) != 1:
                 raise ValueError(f"Expected ProjectForge preview link: {relative}")
@@ -71,7 +76,17 @@ def build(output):
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(content, encoding="utf-8")
     shutil.copyfile(gallery / ".nojekyll", output / ".nojekyll")
-    shutil.copyfile(PROTOTYPES / "I144/layout-alternatives.html", output / "layout-alternatives.html")
+    layout = (PROTOTYPES / "I144/layout-alternatives.html").read_text(encoding="utf-8")
+    for source, target in (
+        ("I156-Resume-Builder", "resume-builder"),
+        ("I156-Application-Tracking", "application-tracking"),
+        ("I157-Forge-Entry", "projectforge-entry"),
+    ):
+        source_href = f"../{source}/index.html"
+        if layout.count(source_href) != 1:
+            raise ValueError(f"Expected layout destination: {source}")
+        layout = layout.replace(source_href, f"./{target}/index.html")
+    (output / "layout-alternatives.html").write_text(layout, encoding="utf-8", newline="\n")
     catalogue = PROTOTYPES.parent / "Design-System/Catalogue"
     (output / "design-system").mkdir()
     for name in ("index.html", "catalogue.css", "catalogue.js"):
@@ -112,10 +127,17 @@ def build(output):
     destination.mkdir()
 
     for name in runtime_assets:
-        shutil.copyfile(
-            resume_builder / name,
-            destination / name
-        )
+        source = resume_builder / name
+        if name == "index.html":
+            content = source.read_text(encoding="utf-8")
+            sharing_href = 'href="../I156-Publication-Sharing/index.html"'
+            if content.count(sharing_href) != 1:
+                raise ValueError("Expected Resume Builder publication link")
+            (destination / name).write_text(content.replace(
+                sharing_href, 'href="../publication-sharing/index.html"'
+            ), encoding="utf-8", newline="\n")
+        else:
+            shutil.copyfile(source, destination / name)
 
     def copy_interactive_preview(source_dir, target_dir, journey, script):
         directory = PROTOTYPES / source_dir
@@ -152,6 +174,10 @@ def build(output):
     )
     copy_interactive_preview(
         "I157-Forge-Entry", "projectforge-entry", "j15", "forge.js"
+    )
+
+    copy_interactive_preview(
+        "I156-Publication-Sharing", "publication-sharing", "j08", "publication.js"
     )
 
     class Links(HTMLParser):
