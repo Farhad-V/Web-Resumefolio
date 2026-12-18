@@ -55,7 +55,7 @@ def build(output):
                 source_href,
                 f'href="{builder_link}"'
             )
-        if relative == "journeys/j11.html":
+        if relative in ("journeys/j11.html", "journeys/j12.html"):
             tracking_href = 'href="../../I156-Application-Tracking/index.html"'
             if content.count(tracking_href) != 1:
                 raise ValueError(f"Expected Application Tracking link: {relative}")

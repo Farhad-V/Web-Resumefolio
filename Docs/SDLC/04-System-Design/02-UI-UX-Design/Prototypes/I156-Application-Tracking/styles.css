@@ -38,3 +38,7 @@ button:not(:disabled) { cursor: pointer; }
 :disabled { opacity: 0.65; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 li { overflow-wrap: anywhere; margin: 0.5rem 0; }
+
+#create-application, #capture-form { max-width: 40rem; }
+#capture-heading { margin-top: 0; }
+[aria-labelledby="capture-heading"] { margin-top: 1rem; }

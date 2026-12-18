@@ -37,3 +37,35 @@ test("rejects archived updates and unknown status or time zone", () => {
     assert.strictEqual(recordProgress(original, "Automatic", "", now), original);
     assert.strictEqual(saveFollowUp(original, { ...followUp, zone: "Unknown" }), original);
 });
+
+test("creating a sample application validates both fields and starts a fresh record", () => {
+    const { createApplication } = require("./application.js");
+    assert.equal(createApplication("   ", "Example"), null);
+    assert.equal(createApplication("Role", "x".repeat(101)), null);
+    const first = createApplication(" Developer ", " Sample ");
+    assert.equal(first.title, "Developer · Sample");
+    assert.equal(first.status, "Preparing");
+    assert.deepEqual(first.captures, []);
+    assert.notEqual(first.history, createApplication("Developer", "Sample").history);
+});
+
+test("capture checks reconcile once and corrections keep the old exact copy", () => {
+    const { createApplication, captureMaterial } = require("./application.js");
+    const app = createApplication("Developer", "Sample");
+    const select = { type: "confirm", materialId: "resume-en-v1", outcome: "unknown", recordedAt: "2026-12-18T10:00:00Z" };
+    assert.equal(captureMaterial(app, { ...select, materialId: "not-valid" }), app);
+    const pending = captureMaterial(app, select);
+    assert.deepEqual(pending.captures, []);
+    assert.equal(captureMaterial(pending, select), pending);
+    const confirmed = captureMaterial(pending, { type: "check" });
+    assert.equal(confirmed.captures[0].content, "Built reporting tools for operational teams.");
+    assert.equal(captureMaterial(confirmed, { type: "check" }), confirmed);
+    assert.equal(captureMaterial(confirmed, select), confirmed);
+    const corrected = captureMaterial(confirmed, { ...select, materialId: "resume-de-v1", outcome: "confirmed" });
+    assert.equal(corrected.captures.length, 2);
+    assert.equal(corrected.captures[1].corrects, 1);
+    assert.equal(corrected.captures[0].materialId, "resume-en-v1");
+    assert.equal(confirmed.captures.length, 1);
+    const archived = { ...app, archived: true };
+    assert.equal(captureMaterial(archived, select), archived);
+});
