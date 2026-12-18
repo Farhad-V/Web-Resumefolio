@@ -1065,15 +1065,26 @@ body[data-recipient-preview] .frame { display:block; }
     <article aria-labelledby="sample-entry-title">
      <h2 id="sample-entry-title">Workspace entry and recovery</h2>
      <form id="entry-form" class="rows sample-form">
-      <label>Entry route <select id="entry-route"><option value="invite">Invitation activation</option><option value="signin">Sign in</option><option value="recover">Account recovery</option></select></label>
+      <label>Entry route <select id="entry-route"><option value="invite">Invitation activation</option><option value="signin">Sign in</option><option value="recover">Password reset</option></select></label>
       <label>Sample access outcome <select id="entry-outcome"><option value="allowed">Valid and allowed</option><option value="expired">Expired</option><option value="denied">Denied</option></select></label>
       <div><button type="submit">Review sample entry</button></div>
      </form>
      <p id="entry-message" class="sample-status" role="status" tabindex="-1"></p>
      <div class="sample-actions">
-      <button id="entry-recovery" type="button" hidden>Open sample recovery</button>
+      <button id="entry-recovery" type="button" hidden>Open sample password reset</button>
       <button id="entry-confirm" type="button" hidden>Confirm sample entry</button>
      </div>
+     <button id="factor-help" type="button" aria-expanded="false" aria-controls="factor-guidance">Can’t use your authenticator?</button>
+     <section id="factor-guidance" class="sample-review" aria-labelledby="factor-guidance-title" hidden>
+      <h3 id="factor-guidance-title" tabindex="-1">Second-factor help</h3>
+      <p>Resetting your password does not restore access to your second factor. This preview shows guidance only and never grants workspace access.</p>
+      <div class="sample-actions">
+       <button id="factor-backup" type="button">I have a saved recovery code</button>
+       <button id="factor-no-backup" type="button">I don’t have a recovery code</button>
+       <button id="factor-back" type="button">Back to sign-in options</button>
+      </div>
+      <p id="factor-guidance-status" class="sample-status" role="status" tabindex="-1"></p>
+     </section>
     </article>
     <article aria-labelledby="sample-security-title">
      <h2 id="sample-security-title">Protect your account</h2>
@@ -1592,7 +1603,7 @@ entryForm.onsubmit = event => {
         entryStatus.textContent = {
             invite: 'Activate the fictional invitation, then return to the sample Overview.',
             signin: 'Sign in as the sample member and return to the sample Overview.',
-            recover: 'Finish the fictional recovery, then return to sample sign-in.'
+            recover: 'Finish the fictional password reset, then return to sample sign-in. This does not reset a second factor.'
         }[route];
         $('entry-confirm').hidden = false;
     }
@@ -1609,7 +1620,7 @@ $('entry-confirm').onclick = () => {
     if (entryReview === 'recover') {
         $('entry-route').value = 'signin';
         clearEntryReview();
-        entryStatus.textContent = 'Sample recovery finished. Review sign-in to return. No email was sent.';
+        entryStatus.textContent = 'Sample password reset finished. Your second factor is unchanged. No email was sent.';
         entryStatus.focus();
     } else {
         clearEntryReview();
@@ -1617,6 +1628,29 @@ $('entry-confirm').onclick = () => {
         tell('Sample entry complete. No real account or session changed.');
     }
 };
+
+const factorHelp = $('factor-help');
+const factorGuidance = $('factor-guidance');
+const factorGuidanceStatus = $('factor-guidance-status');
+
+function showFactorGuidance(open) {
+    factorGuidanceStatus.textContent = '';
+    factorHelp.setAttribute('aria-expanded', String(open));
+    factorGuidance.hidden = !open;
+    (open ? $('factor-guidance-title') : factorHelp).focus();
+}
+factorHelp.onclick = () => showFactorGuidance(factorGuidance.hidden);
+$('factor-back').onclick = () => showFactorGuidance(false);
+function explainFactorOption(message) {
+    factorGuidanceStatus.textContent = message;
+    factorGuidanceStatus.focus();
+}
+$('factor-backup').onclick = () => explainFactorOption(
+    'At a sign-in challenge, use the recovery-code option if available. A saved recovery code is not a password. Do not enter or share any code in this preview.'
+);
+$('factor-no-backup').onclick = () => explainFactorOption(
+    'Stay signed out and contact your organization through its approved support channel. If you are the only administrator, ask for the approved administrator recovery process. This preview does not verify identity, send a request, or unlock the account.'
+);
 
 const securityForm = $('security-form');
 const securityStatus = $('account-feedback');
@@ -1752,6 +1786,9 @@ $('reload-admin').onclick = () => {
 function showScreen(value, section = null) {
     if (activeSection === 'account-screen' && section !== activeSection) {
         clearEntryReview();
+        factorHelp.setAttribute('aria-expanded', 'false');
+        factorGuidance.hidden = true;
+        factorGuidanceStatus.textContent = '';
         clearSecurityReview();
         clearAdminReview();
     }
