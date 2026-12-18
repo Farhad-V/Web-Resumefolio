@@ -71,7 +71,17 @@ def build(output):
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(content, encoding="utf-8")
     shutil.copyfile(gallery / ".nojekyll", output / ".nojekyll")
-    shutil.copyfile(PROTOTYPES / "I144/layout-alternatives.html", output / "layout-alternatives.html")
+    layout = (PROTOTYPES / "I144/layout-alternatives.html").read_text(encoding="utf-8")
+    for source, target in (
+        ("I156-Resume-Builder", "resume-builder"),
+        ("I156-Application-Tracking", "application-tracking"),
+        ("I157-Forge-Entry", "projectforge-entry"),
+    ):
+        source_href = f"../{source}/index.html"
+        if layout.count(source_href) != 1:
+            raise ValueError(f"Expected layout destination: {source}")
+        layout = layout.replace(source_href, f"./{target}/index.html")
+    (output / "layout-alternatives.html").write_text(layout, encoding="utf-8", newline="\n")
     catalogue = PROTOTYPES.parent / "Design-System/Catalogue"
     (output / "design-system").mkdir()
     for name in ("index.html", "catalogue.css", "catalogue.js"):

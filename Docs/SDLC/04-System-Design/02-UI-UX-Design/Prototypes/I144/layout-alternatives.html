@@ -940,6 +940,13 @@ body[data-layout=glass][data-motion=paused] .glass-object-scene span {
 body[data-layout=glass] #motion-control:disabled {
     cursor:default
 }
+#profile-form label { display:grid; gap:.3rem; max-width:42rem; }
+#profile-form input,#profile-form textarea,#file-outcome,#auth-outcome {
+    color:var(--ink); background:var(--panel); border:1px solid var(--control);
+    border-radius:7px; padding:.55rem .65rem; max-width:100%; font:inherit;
+}
+#profile-form textarea:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+#profile-form button,#review-session,#sample-file,#confirm-session button { margin:.3rem .25rem .25rem 0; }
 </style>
 <body data-layout="glass">
 <div class="glass-object-scene" aria-hidden="true"><span class="orb-violet"></span><span class="orb-coral"></span><span class="orb-small"></span><span class="orb-ring"></span></div>
@@ -962,7 +969,7 @@ body[data-layout=glass] #motion-control:disabled {
      <div class="row"><div><strong>Frontend developer · Example Studio</strong><p>Next action: prepare interview notes</p></div><div class="meta">Interview<br>Follow-up: 15 Dec</div></div>
      <div class="row"><div><strong>Software engineer · Sample Works</strong><p>Next action: review the job description</p></div><div class="meta">Preparing<br>Not submitted</div></div>
     </div><p class="explanation">Manually tracked activity. Recording an application does not send anything to an employer.</p></section>
-    <section class="block"><div class="section-title"><h2>ProjectForge</h2><button data-screen="forge">Open</button></div><div class="rows"><div class="row"><div><strong>Repositories</strong><p>Review projects you have permission to access.</p></div></div></div><p class="explanation">Separate workspace and session. The preview does not check your actual permissions.</p></section>
+    <section class="block"><div class="section-title"><h2>ProjectForge</h2><button id="open-forge-workspace" type="button">Open</button></div><div class="rows"><div class="row"><div><strong>Repositories</strong><p>Review projects you have permission to access.</p></div></div></div><p class="explanation">Separate workspace and session. The preview does not check your actual permissions.</p></section>
    </div>
    <section class="block"><div class="section-title"><h2>Professional materials</h2><button data-demo="Resume list">View resumes</button></div><div class="rows">
     <div class="row"><div><strong>Frontend developer resume</strong><p>English · Private draft</p></div><button data-demo="Draft editing">Open draft</button></div>
@@ -979,6 +986,33 @@ body[data-layout=glass] #motion-control:disabled {
    <details class="pending"><summary>Setup requests <span class="badge">1 pending</span></summary><p>Requests are separate from ready repositories. Status is checked only when you ask.</p><div class="row"><div><strong>Portfolio source</strong><p id="pending-state">Setup pending · Git is not available yet</p></div><button id="check-status">Preview status check</button></div></details>
    <details class="context"><summary>Access and session information</summary><p>Actual repository access is checked by the application. Repository roles and Git transfer credentials have separate authority. Signing out of ProjectForge keeps your Core session open.</p></details>
   </section>
+  <section id="profile-screen" class="block" hidden>
+   <h1 tabindex="-1">Private profile</h1>
+   <p>Reusable source information. Saving here does not update or publish a résumé.</p>
+   <form id="profile-form" class="rows">
+    <label>Professional headline <input name="headline" value="Web application developer" maxlength="100" required></label>
+    <label>Summary <textarea name="summary" rows="4" maxlength="500">I build accessible tools and clear reports.</textarea></label>
+    <div><button type="submit">Save sample profile</button> <button type="reset">Discard unsaved changes</button></div>
+   </form>
+   <p id="profile-feedback" role="status"></p>
+  </section>
+  <section id="files-screen" class="block" hidden>
+   <h1 tabindex="-1">My Files</h1>
+   <p>Try a fictional file. No real file is read, uploaded, or deleted.</p>
+   <label>Simulated upload outcome <select id="file-outcome"><option value="ready">Ready</option><option value="failed">Rejected</option><option value="interrupted">Interrupted</option></select></label>
+   <button id="sample-file" type="button">Simulate adding a PDF</button>
+   <p id="files-feedback" role="status">No sample PDF has been added.</p>
+   <details id="file-details" hidden><summary>Inspect sample-evidence.pdf</summary><p>Fictional PDF · Ready · Private</p><button id="remove-file" type="button">Remove sample PDF</button></details>
+  </section>
+  <section id="account-screen" class="block" hidden>
+   <h1 tabindex="-1">Account &amp; security</h1>
+   <p>Actions here affect sample sessions only. Never enter a password or recovery code in the prototype.</p>
+   <div class="rows"><p>Current browser · Active · Kept signed in</p><p id="other-session">Sample tablet · Active</p></div>
+   <label>Simulated authentication <select id="auth-outcome"><option value="current">Current</option><option value="expired">Expired</option></select></label>
+   <button id="review-session" type="button">Review ending tablet session</button>
+   <div id="confirm-session" hidden><p>The sample tablet will be signed out. The current browser is unaffected.</p><button id="end-session" type="button">Confirm ending sample session</button> <button id="cancel-session" type="button">Cancel</button></div>
+   <p id="account-feedback" role="status"></p>
+  </section>
  </main>
 </div>
 <footer class="review-footer"><strong>What to compare:</strong> Can you find your next task quickly? Is navigation clear? Does the repository list get enough space? Resize the window to review mobile. A/B/C retain the existing palette. D explores owner-requested floating glass. D is the selected visual direction; complete journey approval remains pending. Live-data behavior is simulated.</footer>
@@ -993,9 +1027,79 @@ function tell(message) {
     clearTimeout(messageTimer);
     messageTimer=setTimeout(()=>$('feedback').hidden=true,5000)
 }
-function showScreen(value) {
+const sections = { 'Private profile':'profile-screen', 'My Files':'files-screen', 'Account & security':'account-screen' };
+const destinations = {
+    Resumes: '../I156-Resume-Builder/index.html',
+    Applications: '../I156-Application-Tracking/index.html',
+    ProjectForge: '../I157-Forge-Entry/index.html'
+};
+const shortcuts = {
+    'Private profile':'Private profile', 'Files and media library':'My Files',
+    'Tailored resume preparation':'Resumes', 'Draft editing':'Resumes', 'Resume list':'Resumes',
+    'Application tracking':'Applications', 'Application creation':'Applications', 'Application list':'Applications'
+};
+let activeSection = null;
+function openDestination(label) {
+    if (destinations[label]) {
+        window.location.assign(destinations[label]);
+        return;
+    }
+    showScreen('core', sections[label] ?? null);
+    const heading = $(activeSection ?? 'core').querySelector('h1,h2');
+    if (heading) {
+        heading.tabIndex = -1;
+        heading.focus();
+    }
+}
+const profile = $('profile-form');
+profile.onsubmit = event => {
+    event.preventDefault();
+    const headline = profile.elements.headline;
+    if (!headline.value.trim()) { $('profile-feedback').textContent = 'Enter a professional headline.'; headline.focus(); return; }
+    for (const field of [headline, profile.elements.summary]) {
+        field.value = field.value.trim();
+        field.defaultValue = field.value;
+    }
+    $('profile-feedback').textContent = 'Sample profile saved. Existing résumé wording is unchanged.';
+};
+profile.onreset = () => { $('profile-feedback').textContent = 'Restored the last saved sample profile.'; };
+$('sample-file').onclick = () => {
+    const state = $('file-outcome').value;
+    $('file-details').hidden = state !== 'ready';
+    $('file-details').open = false;
+    $('files-feedback').textContent = {
+        ready:'Sample PDF added. You can now inspect or remove it.',
+        failed:'Sample file rejected. Nothing was added. Review the file and try again.',
+        interrupted:'The simulated upload stopped. Nothing was added. You can try again.'
+    }[state];
+};
+$('remove-file').onclick = () => {
+    $('file-details').hidden = true;
+    $('files-feedback').textContent = 'Sample PDF removed. No files to show.';
+    $('sample-file').focus();
+};
+$('auth-outcome').onchange = () => { $('confirm-session').hidden = true; $('account-feedback').textContent = ''; };
+$('review-session').onclick = () => {
+    if ($('auth-outcome').value === 'expired') { $('account-feedback').textContent = 'Authentication expired. No session changed. Select Current to simulate signing in again.'; return; }
+    $('confirm-session').hidden = false;
+    $('end-session').focus();
+};
+$('end-session').onclick = () => {
+    if ($('confirm-session').hidden || $('auth-outcome').value !== 'current') return;
+    $('confirm-session').hidden = true;
+    $('other-session').textContent = 'Sample tablet · Ended';
+    $('review-session').disabled = true;
+    $('account-feedback').textContent = 'The sample tablet session ended. This browser remains signed in.';
+    $('account-feedback').tabIndex = -1;
+    $('account-feedback').focus();
+};
+$('cancel-session').onclick = () => { $('confirm-session').hidden = true; $('review-session').focus(); };
+
+function showScreen(value, section = null) {
+    activeSection = section;
+    for (const id of Object.values(sections)) $(id).hidden = id !== section;
     screen=value;
-    $('core').hidden=value!=='core';
+    $('core').hidden=value!=='core' || Boolean(section);
     $('forge').hidden=value!=='forge';
     $('brand').replaceChildren(document.createTextNode(value==='core'?'Resumefolio':'ProjectForge'));
     let sub=document.createElement('span');
@@ -1013,15 +1117,16 @@ function renderNav() {
             let b=document.createElement('button');
             b.textContent=label;
             b.type='button';
-            if(index===0)b.setAttribute('aria-current','page');
-            b.onclick=()=>label==='ProjectForge'?showScreen('forge'):label==='Return to Core'?showScreen('core'):tell(label+' is represented by this design only.');
+            if ((index === 0 && !activeSection) || (activeSection && sections[label] === activeSection)) b.setAttribute('aria-current','page');
+            b.onclick=()=>label==='Repositories'?showScreen('forge'):openDestination(label);
             nav.append(b)
         }
         )
     }
 }
 document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
-document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>tell(b.dataset.demo+' is outside this layout preview.'));
+$('open-forge-workspace').onclick=()=>openDestination('ProjectForge');
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>openDestination(shortcuts[b.dataset.demo]));
 $('layout').onchange=event=> {
     document.body.dataset.layout=event.target.value;
     $('layout-note').textContent= {
