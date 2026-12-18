@@ -946,7 +946,8 @@ body[data-layout=glass] #motion-control:disabled {
     border-radius:7px; padding:.55rem .65rem; max-width:100%; font:inherit;
 }
 .sample-form :is(input,textarea,select):focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
-.sample-form button,#review-session,#confirm-session button { margin:.3rem .25rem .25rem 0; }
+.sample-form button { margin:.3rem .25rem .25rem 0; }
+.sample-account > article + article { border-top:1px solid var(--control); margin-top:1.25rem; padding-top:1.25rem; }
 .sample-list { padding-inline-start:1.55rem; margin-block:.25rem; }
 .sample-list li { padding-block:.5rem; border-bottom:1px solid var(--control); }
 .sample-list :is(input,textarea) { width:100%; min-width:0; }
@@ -1035,12 +1036,56 @@ body[data-layout=glass] #motion-control:disabled {
   </section>
   <section id="account-screen" class="block" hidden>
    <h1 tabindex="-1">Account &amp; security</h1>
-   <p>Actions here affect sample sessions only. Never enter a password or recovery code in the prototype.</p>
-   <div class="rows"><p>Current browser · Active · Kept signed in</p><p id="other-session">Sample tablet · Active</p></div>
-   <label>Simulated authentication <select id="auth-outcome"><option value="current">Current</option><option value="expired">Expired</option></select></label>
-   <button id="review-session" type="button">Review ending tablet session</button>
-   <div id="confirm-session" hidden><p>The sample tablet will be signed out. The current browser is unaffected.</p><button id="end-session" type="button">Confirm ending sample session</button> <button id="cancel-session" type="button">Cancel</button></div>
-   <p id="account-feedback" role="status"></p>
+   <p>Practice with a fictional account. No password, recovery code, email or real sign-in is used.</p>
+   <div class="sample-account">
+    <article aria-labelledby="sample-entry-title">
+     <h2 id="sample-entry-title">Workspace entry and recovery</h2>
+     <form id="entry-form" class="rows sample-form">
+      <label>Entry route <select id="entry-route"><option value="invite">Invitation activation</option><option value="signin">Sign in</option><option value="recover">Account recovery</option></select></label>
+      <label>Sample access outcome <select id="entry-outcome"><option value="allowed">Valid and allowed</option><option value="expired">Expired</option><option value="denied">Denied</option></select></label>
+      <div><button type="submit">Review sample entry</button></div>
+     </form>
+     <p id="entry-message" class="sample-status" role="status" tabindex="-1"></p>
+     <div class="sample-actions">
+      <button id="entry-recovery" type="button" hidden>Open sample recovery</button>
+      <button id="entry-confirm" type="button" hidden>Confirm sample entry</button>
+     </div>
+    </article>
+    <article aria-labelledby="sample-security-title">
+     <h2 id="sample-security-title">Protect your account</h2>
+     <div class="rows"><p>Current browser · Active · Kept signed in</p><p id="other-session">Sample tablet · Active</p><p id="factor-status">Sample second factor · Off</p></div>
+     <form id="security-form" class="rows sample-form">
+      <label>Security action <select id="security-action"><option value="factor">Set up second factor</option><option value="session">End sample tablet session</option><option value="password">Change sample password</option></select></label>
+      <label>Simulated authentication <select id="auth-outcome"><option value="current">Current</option><option value="expired">Expired</option><option value="denied">Denied</option></select></label>
+      <div><button type="submit">Review security action</button></div>
+     </form>
+     <p id="account-feedback" class="sample-status" role="status" tabindex="-1"></p>
+     <button id="reauth" type="button" hidden>Simulate reauthentication</button>
+     <div id="confirm-security" class="sample-actions" hidden>
+      <button id="apply-security" type="button">Confirm sample change</button> <button id="cancel-security" type="button">Cancel security change</button>
+     </div>
+    </article>
+    <article aria-labelledby="sample-admin-title">
+     <h2 id="sample-admin-title">Account administration</h2>
+     <div class="sample-form"><label>Simulated administration authority <select id="admin-role"><option value="member">Member · not authorized</option><option value="admin">Authorized account administrator</option></select></label></div>
+     <p id="admin-message" role="status" tabindex="-1">Account administration is unavailable to members.</p>
+     <div id="admin-controls" hidden>
+      <p>Administrative authority is limited to account entry. Private files, profiles and résumé content are not shown.</p>
+      <form id="admin-form" class="rows sample-form">
+       <label>Sample target <select id="admin-target"><option value="invited">invited@example.test</option><option value="waiting">waiting@example.test</option></select></label>
+       <label>Target state at confirmation <select id="admin-outcome"><option value="current">Unchanged</option><option value="changed">Changed since review</option></select></label>
+       <div><button type="submit">Review sample invitation</button></div>
+      </form>
+      <div id="confirm-admin" class="sample-actions" hidden>
+       <button id="apply-admin" type="button">Confirm sample invitation</button> <button id="cancel-admin" type="button">Cancel invitation review</button>
+      </div>
+      <button id="reload-admin" type="button" hidden>Reload sample account state</button>
+      <h3>Recorded sample actions</h3>
+      <p id="admin-empty">No actions recorded.</p>
+      <ul id="admin-records" class="sample-list"></ul>
+     </div>
+    </article>
+   </div>
   </section>
  </main>
 </div>
@@ -1314,24 +1359,196 @@ $('confirm-remove').onclick = () => {
     addFileButton.focus();
 };
 
-$('auth-outcome').onchange = () => { $('confirm-session').hidden = true; $('account-feedback').textContent = ''; };
-$('review-session').onclick = () => {
-    if ($('auth-outcome').value === 'expired') { $('account-feedback').textContent = 'Authentication expired. No session changed. Select Current to simulate signing in again.'; return; }
-    $('confirm-session').hidden = false;
-    $('end-session').focus();
+const entryForm = $('entry-form');
+const entryStatus = $('entry-message');
+let entryReview = null;
+
+function clearEntryReview() {
+    entryReview = null;
+    $('entry-confirm').hidden = true;
+    $('entry-recovery').hidden = true;
+    entryStatus.textContent = '';
+}
+
+entryForm.addEventListener('input', clearEntryReview);
+entryForm.onsubmit = event => {
+    event.preventDefault();
+    clearEntryReview();
+    const route = $('entry-route').value;
+    const outcome = $('entry-outcome').value;
+    if (outcome !== 'allowed') {
+        entryStatus.textContent = outcome === 'expired'
+            ? 'The sample entry expired. The existing browser session is unchanged.'
+            : 'Access denied for this sample. No new workspace access was granted.';
+        $('entry-recovery').hidden = outcome !== 'expired' || route === 'recover';
+    } else {
+        entryReview = route;
+        entryStatus.textContent = {
+            invite: 'Activate the fictional invitation, then return to the sample Overview.',
+            signin: 'Sign in as the sample member and return to the sample Overview.',
+            recover: 'Finish the fictional recovery, then return to sample sign-in.'
+        }[route];
+        $('entry-confirm').hidden = false;
+    }
+    entryStatus.focus();
 };
-$('end-session').onclick = () => {
-    if ($('confirm-session').hidden || $('auth-outcome').value !== 'current') return;
-    $('confirm-session').hidden = true;
-    $('other-session').textContent = 'Sample tablet · Ended';
-    $('review-session').disabled = true;
-    $('account-feedback').textContent = 'The sample tablet session ended. This browser remains signed in.';
-    $('account-feedback').tabIndex = -1;
-    $('account-feedback').focus();
+$('entry-recovery').onclick = () => {
+    $('entry-route').value = 'recover';
+    $('entry-outcome').value = 'allowed';
+    clearEntryReview();
+    $('entry-route').focus();
 };
-$('cancel-session').onclick = () => { $('confirm-session').hidden = true; $('review-session').focus(); };
+$('entry-confirm').onclick = () => {
+    if (!entryReview || $('entry-outcome').value !== 'allowed') return;
+    if (entryReview === 'recover') {
+        $('entry-route').value = 'signin';
+        clearEntryReview();
+        entryStatus.textContent = 'Sample recovery finished. Review sign-in to return. No email was sent.';
+        entryStatus.focus();
+    } else {
+        clearEntryReview();
+        openDestination('Overview');
+        tell('Sample entry complete. No real account or session changed.');
+    }
+};
+
+const securityForm = $('security-form');
+const securityStatus = $('account-feedback');
+let securityReview = null;
+let factorEnabled = false;
+let tabletActive = true;
+
+function clearSecurityReview() {
+    securityReview = null;
+    $('confirm-security').hidden = true;
+    $('reauth').hidden = true;
+    securityStatus.textContent = '';
+}
+
+securityForm.addEventListener('input', clearSecurityReview);
+securityForm.onsubmit = event => {
+    event.preventDefault();
+    clearSecurityReview();
+    const auth = $('auth-outcome').value;
+    const choice = $('security-action').value;
+    if (auth !== 'current') {
+        securityStatus.textContent = auth === 'expired'
+            ? 'Authentication expired. No change was made. Reauthenticate, then review the action again.'
+            : 'Authentication denied. No change was made.';
+        $('reauth').hidden = auth !== 'expired';
+    } else if (choice === 'session' && !tabletActive) {
+        securityStatus.textContent = 'That sample session has already ended.';
+    } else {
+        securityReview = choice;
+        securityStatus.textContent = {
+            factor: factorEnabled ? 'Remove the sample second factor. The current browser stays signed in.'
+                : 'Enable the sample second factor for future sign-ins. The current browser stays signed in.',
+            session: 'End only the sample tablet session. The current browser stays signed in.',
+            password: 'In this simulation, changing the sample password ends other sample sessions. This browser stays signed in.'
+        }[choice];
+        $('confirm-security').hidden = false;
+    }
+    securityStatus.focus();
+};
+$('reauth').onclick = () => {
+    $('auth-outcome').value = 'current';
+    clearSecurityReview();
+    securityStatus.textContent = 'Sample authentication refreshed. Review the action again before confirming.';
+    securityStatus.focus();
+};
+$('cancel-security').onclick = () => { clearSecurityReview(); $('security-action').focus(); };
+$('apply-security').onclick = () => {
+    if (!securityReview || $('auth-outcome').value !== 'current') return;
+    const choice = securityReview;
+    clearSecurityReview();
+    if (choice === 'factor') {
+        factorEnabled = !factorEnabled;
+        $('factor-status').textContent = 'Sample second factor · ' + (factorEnabled ? 'On' : 'Off');
+        $('security-action').options[0].textContent = factorEnabled ? 'Remove second factor' : 'Set up second factor';
+        securityStatus.textContent = 'The sample second factor changed. This browser remains signed in.';
+    } else {
+        tabletActive = false;
+        $('other-session').textContent = 'Sample tablet · Ended';
+        securityStatus.textContent = (choice === 'password' ? 'Sample password change recorded. ' : 'The sample tablet session ended. ')
+            + 'This browser remains signed in.';
+    }
+    securityStatus.focus();
+};
+
+const adminForm = $('admin-form');
+const adminStatus = $('admin-message');
+const invitationRecords = new Set();
+let adminReview = null;
+let adminNeedsReload = false;
+
+function clearAdminReview() {
+    adminReview = null;
+    $('confirm-admin').hidden = true;
+}
+
+$('admin-role').onchange = () => {
+    clearAdminReview();
+    $('admin-controls').hidden = $('admin-role').value !== 'admin';
+    $('reload-admin').hidden = !adminNeedsReload;
+    adminStatus.textContent = $('admin-controls').hidden
+        ? 'Account administration is unavailable to members.'
+        : adminNeedsReload ? 'Reload sample account state before another review.' : 'Sample administrative permission verified. Choose an invitation target.';
+};
+adminForm.addEventListener('input', event => {
+    if (event.target === $('admin-target')) {
+        clearAdminReview();
+        adminStatus.textContent = 'Target changed. Review the currently selected target.';
+    }
+});
+adminForm.onsubmit = event => {
+    event.preventDefault();
+    clearAdminReview();
+    if ($('admin-role').value !== 'admin') return;
+    const target = $('admin-target').selectedOptions[0].textContent;
+    if (adminNeedsReload) adminStatus.textContent = 'Reload sample account state before another review.';
+    else if (invitationRecords.has(target)) adminStatus.textContent = 'This sample target already has an invitation record.';
+    else {
+        adminReview = target;
+        adminStatus.textContent = 'Review target ' + target + ': record an invitation for account entry only. No private workspace access.';
+        $('confirm-admin').hidden = false;
+    }
+    adminStatus.focus();
+};
+$('cancel-admin').onclick = () => { clearAdminReview(); $('admin-target').focus(); };
+$('apply-admin').onclick = () => {
+    if (!adminReview || $('admin-role').value !== 'admin') return;
+    const target = adminReview;
+    clearAdminReview();
+    if ($('admin-outcome').value === 'changed') {
+        adminNeedsReload = true;
+        $('reload-admin').hidden = false;
+        adminStatus.textContent = 'The sample target changed since review. Nothing was recorded. Reload and review again.';
+    } else {
+        invitationRecords.add(target);
+        $('admin-records').replaceChildren(...Array.from(invitationRecords, recipient => {
+            const row = document.createElement('li');
+            row.textContent = 'Sample invitation recorded · ' + recipient + ' · Account entry only';
+            return row;
+        }));
+        $('admin-empty').hidden = true;
+        adminStatus.textContent = 'Sample invitation recorded. No email was sent.';
+    }
+    adminStatus.focus();
+};
+$('reload-admin').onclick = () => {
+    adminNeedsReload = false;
+    $('admin-outcome').value = 'current';
+    $('reload-admin').hidden = true;
+    adminStatus.textContent = 'Sample target reloaded. Review again before confirming.';
+    adminStatus.focus();
+};
 
 function showScreen(value, section = null) {
+    if (activeSection === 'account-screen' && section !== activeSection) {
+        clearEntryReview();
+        clearSecurityReview();
+        clearAdminReview();
+    }
     if (activeSection === 'files-screen' && section !== activeSection) {
         pendingRemoval = null;
         $('remove-review').hidden = true;
