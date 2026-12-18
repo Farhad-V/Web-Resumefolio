@@ -938,13 +938,8 @@ populateSelect(
     ResumeFixtures.sectionKinds
 );
 
-setTheme(
-    window.matchMedia(
-        "(prefers-color-scheme: dark)"
-    ).matches
-        ? "dark"
-        : "light"
-);
+// Preview visits start in light mode; dark is an explicit choice.
+setTheme("light");
 
 setActivePanel("sections-panel");
 
