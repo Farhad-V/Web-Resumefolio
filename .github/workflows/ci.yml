@@ -52,6 +52,10 @@ jobs:
         run: python3 -m unittest discover -s Application/docker/git-reader/tests -p 'test_*.py'
       - name: Verify application tracking prototype
         run: node --test Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I156-Application-Tracking/application.test.cjs
+      - name: Verify ProjectForge entry prototype
+        run: node --test Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I157-Forge-Entry/forge.test.cjs
+      - name: Verify publication and sharing prototype
+        run: node --test Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I156-Publication-Sharing/publication.test.cjs
       - name: Verify native repository initializer
         run: python3 -m unittest discover -s Application/docker/git-provisioner/tests -p 'test_*.py'
       - name: Verify database initializer source safety
