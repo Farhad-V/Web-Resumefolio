@@ -976,22 +976,71 @@ body[data-layout=glass] #motion-control:disabled {
 .dashboard-links button { flex:1 1 auto; }
 @media(max-width:700px) { .dashboard-row button { width:100%; } }
 @media(max-width:700px) { input,select,textarea { font-size:16px !important; } }
-body[data-recipient-preview] :is(.review,.app-header,.mobile-menu,.navigation,.workspace-return) { display:none !important; }
+body[data-recipient-preview] :is(.review,.app-header,.mobile-menu,.navigation,.workspace-return,.workspace-location,.skip-link) { display:none !important; }
 body[data-recipient-preview] .frame { display:block; }
+
+/* Workflow refinement: consistent location, quiet secondary controls and field feedback. */
+:root { --danger:#9c2539; }
+:root[data-theme=dark] { --danger:#ffb6c3; }
+.skip-link { position:fixed; top:.75rem; left:.75rem; z-index:20; padding:.75rem 1rem; background:var(--panel); color:var(--ink); transform:translateY(-200%); }
+.skip-link:focus { transform:none; }
+.preview-settings { max-width:80rem; }
+.preview-settings > summary { cursor:pointer; padding-block:.5rem; min-height:44px; width:fit-content; }
+.preview-settings[open] > summary { margin-bottom:.5rem; }
+.workspace-location { margin-bottom:1.5rem; color:var(--muted); font-size:.875rem; }
+.workspace-location ol { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; list-style:none; padding:0; margin:0; }
+.workspace-location li+li::before { content:"/"; margin-inline-end:.5rem; }
+.workspace-location [aria-current] { color:var(--ink); font-weight:650; }
+.workspace-location button { border:0; padding:.25rem .5rem; text-decoration:underline; text-underline-offset:.2em; background:transparent; }
+.sample-form { padding:1rem; }
+.sample-form > label { margin-bottom:1rem; }
+.sample-form :is(input,textarea,select) { width:100%; }
+.sample-form input[type=checkbox] { width:1.25rem; min-height:1.25rem; }
+.sample-form label:has(input[type=checkbox]) { display:flex; align-items:center; gap:.75rem; min-height:44px; }
+#profile-form { overflow:visible; }
+.save-state { font-weight:650; margin-block:.75rem; }
+.save-state[data-state=dirty] { color:var(--focus); }
+.field-error { color:var(--danger); font-weight:600; font-size:.875rem; }
+[aria-invalid=true] { border:2px solid var(--danger) !important; }
+button.danger { color:var(--danger); border-color:currentColor; background:var(--panel); }
+.profile-actions { position:sticky; top:0; z-index:2; padding:.75rem; margin:-1rem -1rem 1rem; background:var(--bg); border-bottom:1px solid var(--line); }
+.profile-actions span { color:var(--muted); font-size:.8125rem; }
+.sample-status:not(:empty) { padding-block:.5rem; }
+.sample-form :disabled { opacity:1; color:var(--muted); cursor:not-allowed; border-style:dashed; }
+.add-material > summary, #file-library summary { cursor:pointer; min-height:44px; padding-block:.65rem; }
+.account-sections { display:flex; flex-wrap:wrap; gap:.25rem 1rem; margin-block:1.25rem; }
+.account-sections a { display:inline-flex; align-items:center; }
+#profile-form :is(input,textarea) { scroll-margin-top:10rem; }
+.sample-account h2 { scroll-margin-block:1rem; }
+@media(max-width:700px) {
+ .profile-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+ .profile-actions button { margin:0; padding:.5rem; overflow-wrap:anywhere; }
+ .profile-actions span { grid-column:1 / -1; }
+ .sample-form { padding:.875rem; }
+ .profile-actions { margin-inline:-.875rem; margin-top:-.875rem; }
+ .sample-actions > button { flex:1 1 10rem; }
+ .sample-list { padding-inline-start:1.25rem; }
+ .workspace-location { margin-bottom:1rem; }
+}
+@media(max-width:360px) { .profile-actions span { display:none; } .profile-actions { font-size:.875rem; } }
+@media(max-height:480px) { .profile-actions { position:static; } }
+@media(forced-colors:active) { [aria-invalid=true] { border-color:Highlight !important; } .skip-link,.profile-actions { background:Canvas; color:CanvasText; } }
 </style>
 <body data-layout="glass">
+<a class="skip-link" href="#main-content">Skip to workspace</a>
 <div class="glass-object-scene" aria-hidden="true"><span class="orb-violet"></span><span class="orb-coral"></span><span class="orb-small"></span><span class="orb-ring"></span></div>
 <header class="review">
  <div class="review-top"><strong>UI/UX layout review · #144</strong><div class="switches"><button id="motion-control" type="button" aria-pressed="false">Pause motion</button><button id="theme" type="button">Switch to dark</button></div></div>
  <p>Design proposal with fictional sample content. Nothing here creates an account, changes saved work or connects to an application service.</p>
- <div class="controls"><label>Layout <select id="layout"><option value="sidebar">A · Persistent sidebar</option><option value="top">B · Compact top navigation</option><option value="task">C · Task-first workspace</option><option value="glass" selected>D · Floating glass</option></select></label><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">Forge layout comparison</button></div></div>
- <p class="note" id="layout-note">D uses transparent floating surfaces inspired by the owner reference. Review readability as well as depth in both themes.</p>
+ <details class="preview-settings"><summary>Layout comparison settings</summary><div class="controls"><label>Layout <select id="layout"><option value="sidebar">A · Persistent sidebar</option><option value="top">B · Compact top navigation</option><option value="task">C · Task-first workspace</option><option value="glass" selected>D · Floating glass</option></select></label><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">Forge layout comparison</button></div></div>
+ <p class="note" id="layout-note">D uses transparent floating surfaces inspired by the owner reference. Review readability as well as depth in both themes.</p></details>
 </header>
 <header class="app-header"><div class="brand" id="brand">Resumefolio <span>Private workspace</span></div><div class="account">Sample account<br>Design preview</div></header>
-<div class="mobile-menu"><details><summary>Workspace navigation</summary><nav id="mobile-nav"></nav></details></div>
+<div class="mobile-menu"><details><summary>Navigate · <span id="mobile-location">Overview</span></summary><nav id="mobile-nav" aria-label="Workspace"></nav></details></div>
 <div class="frame">
- <aside class="navigation"><nav id="desktop-nav"></nav><p>Private working space.<br>Saving does not publish.</p></aside>
- <main class="content">
+ <aside class="navigation"><nav id="desktop-nav" aria-label="Workspace"></nav><p>Private working space.<br>Saving does not publish.</p></aside>
+ <main class="content" id="main-content" tabindex="-1">
+  <nav class="workspace-location" aria-label="Current location"><ol><li><button id="location-home" type="button" hidden>Overview</button><span id="location-root">Core</span></li><li id="location-current" aria-current="page">Overview</li></ol></nav>
   <section id="core">
    <div class="heading"><div><h1>Your workspace</h1><p>Keep applications moving and prepare the materials you need next.</p></div><button class="primary" data-demo="Application creation">Create application</button></div>
    <div class="task-intro"><h2>What would you like to work on?</h2><p>Choose a task, then continue with your saved work below.</p><div class="task-links"><button class="primary" data-demo="Tailored resume preparation">Prepare a tailored resume</button><button data-demo="Application tracking">Record an application</button><button data-demo="Private profile">Update your profile</button></div></div>
@@ -1026,49 +1075,52 @@ body[data-recipient-preview] .frame { display:block; }
   <section id="profile-screen" class="block" hidden>
    <h1 tabindex="-1">Private profile</h1>
    <p>Reusable source information. Saving here does not update or publish a résumé.</p>
-   <form id="profile-form" class="rows sample-form">
-    <label>Professional headline <input name="headline" value="Product designer" maxlength="100" required></label>
+   <p id="profile-save-state" class="save-state" role="status">Saved in this demo · Private</p>
+   <form id="profile-form" class="rows sample-form" novalidate>
+    <div class="sample-actions profile-actions"><button id="profile-save" class="primary" type="submit" aria-describedby="profile-save-state">Save profile</button><button id="profile-reset" type="reset">Discard edits</button><span>Private source · Does not publish</span></div>
+    <label>Professional headline <input id="profile-headline" name="headline" value="Product designer" maxlength="100" required aria-describedby="profile-headline-error"><span id="profile-headline-error" class="field-error" hidden></span></label>
     <label>Summary <textarea name="summary" rows="3" maxlength="500">I design tools for clearer decisions.</textarea></label>
     <h2>Source experience</h2>
     <ol id="profile-entries" class="sample-list"></ol>
     <div><button id="add-experience" type="button">Add experience</button></div>
     <label>Education <input name="education" value="Communication design" maxlength="100"></label>
     <label>Skills <input name="skills" value="Research, prototyping" maxlength="160"></label>
-    <div class="sample-actions"><button class="primary" type="submit">Save sample profile</button><button type="reset">Discard unsaved changes</button></div>
    </form>
-   <p id="profile-feedback" class="sample-status" role="status"></p>
+   <p id="profile-feedback" class="sample-status" role="status" tabindex="-1"></p>
    <section id="profile-leave" class="sample-review" aria-labelledby="profile-leave-title" hidden>
     <h2 id="profile-leave-title">Leave without saving?</h2>
     <p>Leaving discards your edits and restores the last saved sample profile.</p>
-    <div class="sample-actions"><button id="profile-stay" type="button">Stay and keep editing</button><button id="profile-discard-leave" type="button">Discard and leave</button></div>
+    <div class="sample-actions"><button id="profile-stay" type="button">Stay and keep editing</button><button id="profile-discard-leave" class="danger" type="button">Discard and leave</button></div>
    </section>
   </section>
   <section id="files-screen" class="block" hidden>
    <h1 tabindex="-1">My Files</h1>
    <p>Practice with sample PDFs, photos and an introduction video link. Nothing is uploaded or opened externally.</p>
-   <form id="sample-file-form" class="rows sample-form">
+   <details class="add-material" open><summary>Add material</summary><form id="sample-file-form" class="rows sample-form" novalidate>
     <label>Sample material <select id="sample-kind"><option value="pdf">Work sample (PDF)</option><option value="photo">Résumé photograph</option><option value="video">Introduction video link</option></select></label>
     <label id="video-link-field" hidden>Sample YouTube link <input id="sample-video-link" type="url" value="https://www.youtube.com/watch?v=demo1234abc" aria-describedby="video-link-help video-link-error" disabled><span id="video-link-help">Use the fictional example. No provider is contacted or embedded.</span></label>
     <p id="video-link-error" role="alert" hidden></p>
     <label>Simulated outcome <select id="file-outcome"><option value="ready">Accepted</option><option value="checking">Checking</option><option value="failed">Rejected</option><option value="interrupted">Interrupted</option></select></label>
     <div><button class="primary" type="submit">Add sample material</button></div>
    </form>
+   </details>
    <p id="files-feedback" class="sample-status" role="status"></p>
    <p id="selected-material">No material selected.</p>
-   <p id="files-empty">No sample material in your library.</p>
+   <p id="files-empty">Your library is empty. Add a sample PDF, photo or video link above, then inspect its status before selecting it.</p>
    <ul id="file-library" class="sample-list"></ul>
    <section id="remove-review" class="sample-review" aria-labelledby="remove-review-title" hidden>
     <h2 id="remove-review-title">Remove sample material?</h2>
     <p id="remove-explanation"></p>
-    <div class="sample-actions"><button id="cancel-remove" type="button">Keep material</button><button id="confirm-remove" type="button">Confirm removal</button></div>
+    <div class="sample-actions"><button id="cancel-remove" type="button">Keep material</button><button id="confirm-remove" class="danger" type="button">Confirm removal</button></div>
    </section>
   </section>
   <section id="account-screen" class="block" hidden>
    <h1 tabindex="-1">Account &amp; security</h1>
    <p>Practice with a fictional account. No password, recovery code, email or real sign-in is used.</p>
+   <nav class="account-sections" aria-label="Account sections"><a href="#sample-entry-title">Entry & recovery</a><a href="#sample-security-title">Security</a><a href="#sample-admin-title">Administration</a></nav>
    <div class="sample-account">
     <article aria-labelledby="sample-entry-title">
-     <h2 id="sample-entry-title">Workspace entry and recovery</h2>
+     <h2 id="sample-entry-title" tabindex="-1">Workspace entry and recovery</h2>
      <form id="entry-form" class="rows sample-form">
       <label>Entry route <select id="entry-route"><option value="invite">Invitation activation</option><option value="signin">Sign in</option><option value="recover">Password reset</option></select></label>
       <label><input id="entry-require-factor" type="checkbox"> Require a sample second factor at sign-in</label>
@@ -1078,7 +1130,7 @@ body[data-recipient-preview] .frame { display:block; }
      <p id="entry-message" class="sample-status" role="status" tabindex="-1"></p>
      <div class="sample-actions">
       <button id="entry-recovery" type="button" hidden>Open sample password reset</button>
-      <button id="entry-confirm" type="button" hidden>Confirm sample entry</button>
+      <button id="entry-confirm" class="primary" type="button" hidden>Confirm sample entry</button>
      </div>
      <form id="factor-form" class="sample-form sample-review" hidden>
       <h3>Complete the sample factor challenge</h3>
@@ -1101,7 +1153,7 @@ body[data-recipient-preview] .frame { display:block; }
      </section>
     </article>
     <article aria-labelledby="sample-security-title">
-     <h2 id="sample-security-title">Protect your account</h2>
+     <h2 id="sample-security-title" tabindex="-1">Protect your account</h2>
      <div class="rows"><p>Current browser · Active · Kept signed in</p><p id="other-session">Sample tablet · Active</p><p id="factor-status">Sample second factor · Off</p></div>
      <form id="security-form" class="rows sample-form">
       <label>Security action <select id="security-action"><option value="factor">Set up second factor</option><option value="session">End sample tablet session</option><option value="password">Change sample password</option></select></label>
@@ -1111,11 +1163,11 @@ body[data-recipient-preview] .frame { display:block; }
      <p id="account-feedback" class="sample-status" role="status" tabindex="-1"></p>
      <button id="reauth" type="button" hidden>Simulate reauthentication</button>
      <div id="confirm-security" class="sample-actions" hidden>
-      <button id="apply-security" type="button">Confirm sample change</button> <button id="cancel-security" type="button">Cancel security change</button>
+      <button id="apply-security" class="primary" type="button">Confirm sample change</button> <button id="cancel-security" type="button">Cancel security change</button>
      </div>
     </article>
     <article aria-labelledby="sample-admin-title">
-     <h2 id="sample-admin-title">Account administration</h2>
+     <h2 id="sample-admin-title" tabindex="-1">Account administration</h2>
      <div class="sample-form"><label>Simulated administration authority <select id="admin-role"><option value="member">Member · not authorized</option><option value="admin">Authorized account administrator</option></select></label></div>
      <p id="admin-message" role="status" tabindex="-1">Account administration is unavailable to members.</p>
      <div id="admin-controls" hidden>
@@ -1302,6 +1354,7 @@ function openPreview(label, intent = null) {
     $('workspace-preview').scrollIntoView({block:'start'});
 }
 $('workspace-return').onclick = () => openDestination('Overview');
+$('location-home').onclick = () => openDestination('Overview');
 function openDestination(label, skipProfileGuard = false, skipForgeGuard = false) {
     if (destinations[label] && activePreview === label) { commitJourney(label); return; }
     if (['ProjectForge','Applications'].includes(activePreview) && !skipForgeGuard) {
@@ -1341,6 +1394,29 @@ let savedProfile = readProfile();
 let pendingDestination = null;
 let profileLeaveOrigin = null;
 const profileStatus = $('profile-feedback');
+profile.addEventListener('input', event => {
+    const field = event.target;
+    field.removeAttribute('aria-invalid');
+    const error = $(field.getAttribute('aria-describedby'));
+    if (error?.classList.contains('field-error')) { error.hidden = true; error.textContent = ''; }
+    if (!profile.querySelector('[aria-invalid=true]') && profileStatus.textContent.startsWith('Profile not saved.')) profileStatus.textContent = '';
+    updateProfileState();
+});
+function updateProfileState() {
+    const dirty = isProfileDirty();
+    $('profile-save-state').dataset.state = dirty ? 'dirty' : 'saved';
+    $('profile-save-state').textContent = dirty ? 'Unsaved changes · Save to keep this sample source' : 'Saved in this demo · Private';
+    $('profile-save').disabled = !dirty;
+    $('profile-reset').disabled = !dirty;
+}
+function clearProfileErrors() {
+    profile.querySelectorAll('[aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
+    profile.querySelectorAll('.field-error').forEach(error => { error.hidden = true; error.textContent = ''; });
+}
+function profileError(field, error, message) {
+    field.setAttribute('aria-invalid','true'); error.hidden = false; error.textContent = message;
+    profileStatus.textContent = 'Profile not saved. ' + message; field.focus();
+}
 
 function readProfile() {
     return {
@@ -1453,8 +1529,12 @@ function renderProfileEntries(focusId, action = 'edit') {
         input.value = entry.title;
         input.maxLength = 100;
         input.required = true;
+        input.id = 'profile-experience-' + entry.id;
+        const error = document.createElement('span');
+        error.id = input.id + '-error'; error.className = 'field-error'; error.hidden = true;
+        input.setAttribute('aria-describedby',error.id);
         input.addEventListener('input', () => { entry.title = input.value; });
-        label.append(input);
+        label.append(input,error);
         const actions = document.createElement('div');
         actions.className = 'sample-actions';
         const move = offset => {
@@ -1473,6 +1553,7 @@ function renderProfileEntries(focusId, action = 'edit') {
             if (!next) $('add-experience').focus();
             profileStatus.textContent = 'Experience removed from unsaved edits.';
         });
+        remove.className = 'danger';
         up.setAttribute('aria-label', 'Move experience ' + (index + 1) + ' up');
         down.setAttribute('aria-label', 'Move experience ' + (index + 1) + ' down');
         remove.setAttribute('aria-label', 'Remove experience ' + (index + 1));
@@ -1486,6 +1567,7 @@ function renderProfileEntries(focusId, action = 'edit') {
             (target.disabled ? input : target).focus();
         }
     });
+    updateProfileState();
 }
 function closeProfileReview() {
     $('profile-leave').hidden = true;
@@ -1496,20 +1578,22 @@ function restoreProfile() {
     savedProfile.fields.forEach((value, index) => { profile.elements[profileFields[index]].value = value; });
     profileEntries = savedProfile.entries.map(entry => ({ ...entry }));
     renderProfileEntries();
+    clearProfileErrors();
     closeProfileReview();
+    updateProfileState();
 }
 profile.onsubmit = event => {
     event.preventDefault();
+    clearProfileErrors();
     const snapshot = readProfile();
     if (!snapshot.fields[0]) {
-        profileStatus.textContent = 'Enter a professional headline.';
-        profile.elements.headline.focus();
+        profileError(profile.elements.headline, $('profile-headline-error'), 'Enter a professional headline.');
         return;
     }
     const blankEntry = snapshot.entries.findIndex(entry => !entry.title);
     if (blankEntry !== -1) {
-        profileStatus.textContent = 'Enter a title for experience ' + (blankEntry + 1) + ' or remove the entry.';
-        $('profile-entries').querySelectorAll('input')[blankEntry].focus();
+        const field = $('profile-entries').querySelectorAll('input')[blankEntry];
+        profileError(field, $(field.id + '-error'), 'Enter a title for experience ' + (blankEntry + 1) + ' or remove the entry.');
         return;
     }
     if (snapshot.fields[1] !== savedProfile.fields[1]) {
@@ -1518,13 +1602,14 @@ profile.onsubmit = event => {
     }
     savedProfile = snapshot;
     restoreProfile();
-    profile.querySelector('[type=submit]').focus();
     profileStatus.textContent = 'Sample profile saved. Existing résumé wording is unchanged.';
+    profileStatus.focus();
 };
 profile.onreset = event => {
     event.preventDefault();
     restoreProfile();
     profileStatus.textContent = 'Restored the last saved sample profile.';
+    profileStatus.focus();
 };
 $('add-experience').onclick = () => {
     const id = nextProfileId++;
@@ -1943,6 +2028,11 @@ function showScreen(value, section = null) {
     renderNav()
 }
 function renderNav() {
+    const current = screen === 'forge' ? 'Forge layout comparison' : activePreview === 'Publication' ? 'Resumes / Publication & sharing' : activePreview || Object.keys(sections).find(key => sections[key] === activeSection) || 'Overview';
+    $('location-current').textContent = current;
+    $('location-root').hidden = current !== 'Overview';
+    $('location-home').hidden = current === 'Overview';
+    $('mobile-location').textContent = activePreview === 'Publication' ? 'Publication & sharing' : current;
     for(const id of ['desktop-nav','mobile-nav']) {
         const nav=$(id);
         nav.replaceChildren();

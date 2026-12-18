@@ -145,3 +145,15 @@ test("history exposes exact ready revision context without mutable file content"
     assert.deepEqual(revisionHistory({...repo,readiness:"pending"}),[]);
     assert.deepEqual(revisionHistory(null),[]);
 });
+
+
+test("inline issue validation links missing title and incomplete due context to their fields", () => {
+    const { issueFieldErrors } = require("./forge.js");
+    const valid={title:"Review",body:"",due:"",zone:""};
+    assert.deepEqual(issueFieldErrors(valid),{});
+    assert.ok(issueFieldErrors({...valid,title:"  "}).title);
+    assert.ok(issueFieldErrors({...valid,body:"x".repeat(2001)}).body);
+    assert.ok(issueFieldErrors({...valid,due:"2026-02-30",zone:"UTC"}).due);
+    assert.ok(issueFieldErrors({...valid,due:"2026-12-18"}).zone);
+    assert.deepEqual(issueFieldErrors({...valid,due:"2026-12-18",zone:"Europe/Berlin"}),{});
+});

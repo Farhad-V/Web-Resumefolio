@@ -66,6 +66,200 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.ok((await page.locator('#dashboard-applications').textContent()).includes('Europe/London'));
   await click(page.getByRole('button',{name:'Create application',exact:true}));
   assert.equal(await dashboardApps.locator('#job-role').evaluate(el=>el===el.ownerDocument.activeElement),true);
+  assert.equal(await dashboardApps.locator('#new-application-panel').evaluate(el=>el.open),true);
+  // QA-01: application creation feedback
+  await dashboardApps.locator('#job-role').fill('QA Software Engineer');
+  await dashboardApps.locator('#employer').fill('QA Sample Employer');
+  await click(dashboardApps.getByRole('button',{name:'Create sample application',exact:true}));
+  assert.equal(await dashboardApps.locator('#new-application-panel').evaluate(el=>el.open),false);
+  assert.equal(await dashboardApps.locator('#create-result').isVisible(),true);
+  assert.equal(await dashboardApps.locator('#create-result').textContent(),'Sample application created in Preparing. Nothing was sent.');
+  assert.equal(await dashboardApps.locator('#application option:checked').textContent(),'QA Software Engineer · QA Sample Employer');
+  assert.equal(await dashboardApps.locator('#application').evaluate(el=>el===el.ownerDocument.activeElement),true);
+  await dashboardApps.locator('#application').selectOption('active');
+
+  // QA-03: Follow-up browser validation
+  {
+    const application = dashboardApps.locator('#application');
+    const action = dashboardApps.locator('#action');
+    const date = dashboardApps.locator('#date');
+    const zone = dashboardApps.locator('#zone');
+    const dateError = dashboardApps.locator('#follow-date-error');
+    const zoneError = dashboardApps.locator('#follow-zone-error');
+    const result = dashboardApps.locator('#follow-result');
+    const snapshot = dashboardApps.locator('#snapshot');
+    const saveState = dashboardApps.locator('#application-save-state');
+    const leaveReview = dashboardApps.locator('#application-leave-review');
+
+    const save = dashboardApps.getByRole('button',{
+      name:'Save follow-up',
+      exact:true
+    });
+
+    const original = {
+      action: await action.inputValue(),
+      date: await date.inputValue(),
+      zone: await zone.inputValue(),
+      snapshot: await snapshot.textContent()
+    };
+
+    // T01: Inject invalid values for defensive validation.
+    // Native date inputs normally sanitize impossible dates.
+    await date.evaluate(el => {
+      el.type = 'text';
+      el.value = '2026-02-30';
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+
+    await zone.evaluate(el => {
+      el.add(new Option('Invalid QA timezone','Invalid/Zone'));
+      el.value = 'Invalid/Zone';
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+
+    await click(save);
+
+    // T02: Independent accessible validation feedback.
+    assert.equal(await dateError.isVisible(),true);
+    assert.equal(await zoneError.isVisible(),true);
+    assert.equal(await date.getAttribute('aria-invalid'),'true');
+    assert.equal(await zone.getAttribute('aria-invalid'),'true');
+    assert.equal(await date.getAttribute('aria-describedby'),'follow-date-error');
+    assert.equal(await zone.getAttribute('aria-describedby'),'follow-zone-error');
+
+    // T03: Focus moves to the first invalid field.
+    assert.equal(
+      await date.evaluate(el=>el===el.ownerDocument.activeElement),
+      true
+    );
+
+    // T04: Invalid submission cannot change saved state.
+    assert.equal(await snapshot.textContent(),original.snapshot);
+    assert.match(await saveState.textContent(),/Unsaved application edits/);
+
+    const previousDateError = await dateError.textContent();
+    const previousZoneError = await zoneError.textContent();
+
+    // T05: Unrelated action edits preserve both errors.
+    await action.fill('QA-03 follow-up validation');
+
+    assert.equal(await dateError.isVisible(),true);
+    assert.equal(await zoneError.isVisible(),true);
+    assert.equal(await dateError.textContent(),previousDateError);
+    assert.equal(await zoneError.textContent(),previousZoneError);
+
+    // T06: Correct the date independently.
+    await date.evaluate(el => {
+      el.type = 'date';
+      el.value = '2027-01-15';
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+
+    assert.equal(await dateError.isVisible(),false);
+    assert.equal(await date.getAttribute('aria-invalid'),null);
+    assert.equal(await zoneError.isVisible(),true);
+    assert.equal(await zone.getAttribute('aria-invalid'),'true');
+
+    // An unresolved timezone must still prevent saving.
+    await click(save);
+
+    assert.equal(await snapshot.textContent(),original.snapshot);
+    assert.equal(await zoneError.isVisible(),true);
+
+    // T07: Correct the remaining timezone error.
+    await zone.selectOption('UTC');
+
+    assert.equal(await zoneError.isVisible(),false);
+    assert.equal(await zone.getAttribute('aria-invalid'),null);
+    assert.equal(await dateError.isVisible(),false);
+
+    // Remove the synthetic invalid option.
+    await zone.evaluate(el => {
+      for (const option of Array.from(el.options)) {
+        if (option.value === 'Invalid/Zone') option.remove();
+      }
+    });
+
+    // T08: Save valid follow-up.
+    await click(save);
+
+    assert.equal(
+      await result.textContent(),
+      'Follow-up saved in this demo only. No reminder was scheduled.'
+    );
+
+    assert.match(await snapshot.textContent(),/QA-03 follow-up validation/);
+    assert.match(await snapshot.textContent(),/2027-01-15/);
+    assert.match(await snapshot.textContent(),/UTC/);
+    assert.match(await saveState.textContent(),/All application edits saved/);
+
+    const savedSnapshot = await snapshot.textContent();
+
+    // Create another invalid unsaved edit.
+    await zone.evaluate(el => {
+      el.add(new Option('Invalid QA timezone','Invalid/Zone'));
+      el.value = 'Invalid/Zone';
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+
+    await click(save);
+
+    assert.equal(await zoneError.isVisible(),true);
+    assert.equal(await snapshot.textContent(),savedSnapshot);
+
+    // T09: Navigation guard and Stay operation.
+    await application.selectOption('archived');
+
+    assert.equal(await leaveReview.isVisible(),true);
+    assert.equal(await application.inputValue(),'active');
+
+    await click(dashboardApps.locator('#application-stay'));
+
+    assert.equal(await leaveReview.isVisible(),false);
+    assert.equal(await application.inputValue(),'active');
+    assert.equal(await zoneError.isVisible(),true);
+    assert.equal(await zone.inputValue(),'Invalid/Zone');
+
+    // T10: Discard unsaved edits and switch application.
+    await application.selectOption('archived');
+
+    assert.equal(await leaveReview.isVisible(),true);
+
+    await click(dashboardApps.locator('#application-discard'));
+
+    assert.equal(await application.inputValue(),'archived');
+    assert.equal(await leaveReview.isVisible(),false);
+    assert.equal(await dateError.isVisible(),false);
+    assert.equal(await zoneError.isVisible(),false);
+    assert.equal(await date.getAttribute('aria-invalid'),null);
+    assert.equal(await zone.getAttribute('aria-invalid'),null);
+
+    // T11: Previously saved follow-up remains intact.
+    await application.selectOption('active');
+
+    assert.equal(await action.inputValue(),'QA-03 follow-up validation');
+    assert.equal(await date.inputValue(),'2027-01-15');
+    assert.equal(await zone.inputValue(),'UTC');
+    assert.equal(await snapshot.textContent(),savedSnapshot);
+
+    await zone.evaluate(el => {
+      for (const option of Array.from(el.options)) {
+        if (option.value === 'Invalid/Zone') option.remove();
+      }
+    });
+
+    // Restore the original integration-test fixture.
+    await action.fill(original.action);
+    await date.fill(original.date);
+    await zone.selectOption(original.zone);
+
+    await click(save);
+
+    assert.equal(await snapshot.textContent(),original.snapshot);
+    assert.match(await saveState.textContent(),/All application edits saved/);
+
+    console.log('QA-03: Follow-up browser validation PASS at '+width+'x'+height);
+  }
   await back();
   await menu('Resumes');
   const editor = page.frameLocator('iframe[title="Resumes interactive preview"]');
@@ -97,8 +291,14 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await apps.locator('#capture-history details').count(),1);
   await back();
   await menu('Private profile');
+  assert.match(await page.locator('#location-current').textContent(),/Private profile/);
+  await page.locator('#profile-headline').fill('   ');
+  await click(page.locator('#profile-save'));
+  assert.equal(await page.locator('#profile-headline').getAttribute('aria-invalid'),'true');
+  assert.equal(await page.locator('#profile-headline').evaluate(el=>el===el.ownerDocument.activeElement),true);
+  await page.locator('#profile-headline').fill('Product designer');
   await page.locator('[name=summary]').fill(changed);
-  await click(page.getByRole('button',{name:'Save sample profile'}));
+  await click(page.getByRole('button',{name:'Save profile'}));
   await menu('Resumes');
   assert.equal(await editor.locator('#section-content').inputValue(),old);
   await editor.locator('#section-content').fill(changed);
@@ -147,7 +347,7 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(forge.locator('#open-forge'));
   const notes = forge.getByRole('button',{name:'Sample notes',exact:true});
   await click(notes);
-  assert.equal(await forge.locator('#breadcrumb').textContent(),'Sample notes');
+  assert.equal(await forge.locator('#breadcrumb').textContent(),'Sample notes / demo-r2 / README.md');
   await click(forge.locator('#history-panel summary'));
   const earlier = forge.getByRole('button',{name:/demo-r1/});
   const later = forge.getByRole('button',{name:/demo-r2/});
@@ -169,6 +369,90 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
    .filter(node => node.getBoundingClientRect().right > el.clientWidth + 1)
    .slice(0, 10).map(node => node.id || node.tagName));
   assert.deepEqual(overflow, [], 'Forge repository should reflow without horizontal overflow');
+  // QA-02: isolated Forge field validation
+  await click(forge.locator('#new-issue'));
+
+  const issueTitle = forge.locator('#issue-title');
+  const issueBody = forge.locator('#issue-body');
+  const issueDue = forge.locator('#issue-due');
+  const issueZone = forge.locator('#issue-zone');
+  const titleError = forge.locator('#issue-error-title');
+  const zoneError = forge.locator('#issue-error-zone');
+  const issueSave = forge.locator('#issue-save');
+  const qaIssueName = 'QA-02 validation isolation';
+
+  // T01: Submit invalid title and incomplete due context.
+  await issueTitle.fill('');
+  await issueDue.fill('2027-01-15');
+  await issueZone.selectOption('');
+  await click(issueSave);
+
+  assert.equal(await titleError.isVisible(),true);
+  assert.equal(await zoneError.isVisible(),true);
+  assert.equal(await issueTitle.getAttribute('aria-invalid'),'true');
+  assert.equal(await issueZone.getAttribute('aria-invalid'),'true');
+  assert.equal(await issueTitle.evaluate(el=>el===el.ownerDocument.activeElement),true);
+
+  const originalTitleError = await titleError.textContent();
+  const originalZoneError = await zoneError.textContent();
+
+  // T02: Unrelated edits must preserve both errors.
+  await issueBody.fill('Synthetic browser regression data.');
+
+  assert.equal(await titleError.isVisible(),true);
+  assert.equal(await zoneError.isVisible(),true);
+  assert.equal(await titleError.textContent(),originalTitleError);
+  assert.equal(await zoneError.textContent(),originalZoneError);
+
+  // T03: Whitespace-only title remains invalid.
+  await issueTitle.fill('   ');
+
+  assert.equal(await titleError.isVisible(),true);
+  assert.equal(await issueTitle.getAttribute('aria-invalid'),'true');
+  assert.equal(await zoneError.isVisible(),true);
+
+  // T04: Correct only the title.
+  await issueTitle.fill(qaIssueName);
+
+  assert.equal(await titleError.isVisible(),false);
+  assert.equal(await issueTitle.getAttribute('aria-invalid'),null);
+  assert.equal(await zoneError.isVisible(),true);
+  assert.equal(await issueZone.getAttribute('aria-invalid'),'true');
+
+  // T05: Invalid issue must not be created.
+  await click(issueSave);
+
+  assert.equal(await zoneError.isVisible(),true);
+  assert.equal(await forge.getByRole('button',{name:/^#\d+ QA-02 validation isolation$/}).count(),0);
+
+  // T06: Correct the dependent timezone.
+  await issueZone.selectOption('Europe/Berlin');
+
+  assert.equal(await zoneError.isVisible(),false);
+  assert.equal(await issueZone.getAttribute('aria-invalid'),null);
+  assert.equal(await issueDue.getAttribute('aria-invalid'),null);
+  assert.equal(await titleError.isVisible(),false);
+
+  // T07: Create the corrected issue.
+  await click(issueSave);
+
+  assert.match(await forge.locator('#issue-message').textContent(),/Issue #\d+ created\./);
+  assert.equal(await forge.getByRole('button',{name:/^#\d+ QA-02 validation isolation$/}).count(),1);
+
+  // T08: Validation feedback resets when opening a new issue.
+  await click(forge.locator('#new-issue'));
+  await click(issueSave);
+
+  assert.equal(await titleError.isVisible(),true);
+
+  await click(forge.locator('#new-issue'));
+
+  assert.equal(await titleError.isVisible(),false);
+  assert.equal(await zoneError.isVisible(),false);
+  assert.equal(await issueTitle.getAttribute('aria-invalid'),null);
+  assert.equal(await issueTitle.inputValue(),'');
+
+  console.log('QA-02: Forge field validation isolation PASS at '+width+'x'+height);
   await click(forge.locator('#back-repos'));
   assert.ok(await notes.evaluate(el=>el===el.ownerDocument.activeElement));
   await click(forge.getByRole('button',{name:'Sample empty repository',exact:true}));

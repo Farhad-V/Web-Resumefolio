@@ -85,9 +85,46 @@ function captureMaterial(application, action) {
         : { ...application, captures: [...history, snapshot] };
 }
 
+function followUpFieldErrors(followUp) {
+    const errors = {};
+
+    const date = followUp?.date;
+    const zone = followUp?.zone;
+    const action = followUp?.action;
+
+    if (typeof date !== "string" ||
+        (date !== "" && (
+            !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            Number.isNaN(Date.parse(date)) ||
+            new Date(date).toISOString().slice(0, 10) !== date
+        ))) {
+        errors.date = "Enter a valid follow-up date.";
+    }
+
+    if (!zones.includes(zone)) {
+        errors.zone = "Choose an available time zone.";
+    }
+
+    if (typeof action !== "string" || action.length > 160) {
+        errors.action = "Enter a next action of up to 160 characters.";
+    }
+
+    return errors;
+}
+
 function saveFollowUp(application, followUp) {
-    if (application.archived || !zones.includes(followUp.zone)) return application;
-    return { ...application, followUp: { ...followUp, action: followUp.action.trim() } };
+    if (application.archived ||
+        Object.keys(followUpFieldErrors(followUp)).length) {
+        return application;
+    }
+
+    return {
+        ...application,
+        followUp: {
+            ...followUp,
+            action: followUp.action.trim()
+        }
+    };
 }
 
 function setArchived(application, archived) {
@@ -118,11 +155,22 @@ function recordProgress(application, nextStatus, reason, recordedAt) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { saveFollowUp, recordProgress, createApplication, captureMaterial, setArchived, editApplication };
+    module.exports = { saveFollowUp, followUpFieldErrors, recordProgress, createApplication, captureMaterial, setArchived, editApplication };
 }
 
 if (typeof document !== "undefined") {
     const byId = id => document.getElementById(id);
+    for (const [id, message] of [['job-role','Enter the job title, up to 100 characters.'],['employer','Enter the employer name, up to 100 characters.']]) {
+        const field = byId(id);
+        field.addEventListener('invalid', () => {
+            field.setAttribute('aria-invalid','true');
+            byId(id + '-error').textContent = message;
+            byId(id + '-error').hidden = false;
+        });
+        field.addEventListener('input', () => {
+            field.removeAttribute('aria-invalid'); byId(id + '-error').hidden = true;
+        });
+    }
     const applications = {
         active: {
             title: "Product Designer · Studio North",
@@ -153,6 +201,21 @@ if (typeof document !== "undefined") {
     });
 
     const materialSelect = byId("material-version");
+    const captureErrors = {
+        'material-version':'Choose an available exact saved résumé revision.',
+        'submission-date':'Enter a valid sample submission date.',
+        'submission-channel':'Choose the recorded submission channel.'
+    };
+    function showCaptureError(id) {
+        byId(id).setAttribute('aria-invalid','true');
+        byId(id+'-error').textContent = captureErrors[id];
+        byId(id+'-error').hidden = false;
+    }
+    for (const id of Object.keys(captureErrors)) {
+        byId(id).addEventListener('invalid', () => showCaptureError(id));
+        byId(id).addEventListener('input', () => { byId(id).removeAttribute('aria-invalid'); byId(id+'-error').hidden = true; });
+        byId(id).addEventListener('change', () => { byId(id).removeAttribute('aria-invalid'); byId(id+'-error').hidden = true; });
+    }
     const workspace = window.frameElement ? window.parent.resumeFolioPreview : null;
     const coverSelect = byId("cover-version");
     for (const sample of coverLetters) coverSelect.add(new Option(sample.label, sample.id));
@@ -200,7 +263,7 @@ if (typeof document !== "undefined") {
             loadApplication();
             byId('job').tabIndex = -1;
             byId('job').focus();
-        } else if (intent?.create) byId('job-role').focus();
+        } else if (intent?.create) { byId('new-application-panel').open = true; byId('job-role').focus(); }
     });
 
     function reportDashboard() {
@@ -265,6 +328,13 @@ if (typeof document !== "undefined") {
         const application = createApplication(byId("job-role").value, byId("employer").value);
         if (!application) {
             byId("create-result").textContent = "Enter both a job title and an employer.";
+            for (const id of ['job-role','employer']) {
+                const invalid = !byId(id).value.trim();
+                byId(id).setAttribute('aria-invalid',String(invalid));
+                byId(id+'-error').hidden = !invalid;
+                byId(id+'-error').textContent = id === 'job-role' ? 'Enter a job title, not only spaces.' : 'Enter an employer name, not only spaces.';
+            }
+            (!byId('job-role').value.trim() ? byId('job-role') : byId('employer')).focus();
             return;
         }
         const id = "sample-" + nextApplicationId++;
@@ -272,6 +342,7 @@ if (typeof document !== "undefined") {
         selection.add(new Option(application.title, id));
         selection.value = id;
         event.target.reset();
+        byId('new-application-panel').open = false;
         loadApplication();
         byId("create-result").textContent = "Sample application created in Preparing. Nothing was sent.";
         selection.focus();
@@ -290,7 +361,13 @@ if (typeof document !== "undefined") {
             outcome: byId("capture-outcome").value
         };
         const bundle = submissionSnapshot(application, options);
-        if (!bundle) { byId("capture-result").textContent = "Choose an exact revision, channel and valid sample submission date."; return; }
+        if (!bundle) {
+            const invalid = !resumes.some(item => item.id === materialSelect.value) ? 'material-version'
+                : !byId('submission-date').value || !byId('submission-date').validity.valid ? 'submission-date'
+                : 'submission-channel';
+            showCaptureError(invalid); byId(invalid).focus();
+            byId("capture-result").textContent = "Review the highlighted field. Your other selections are retained."; return;
+        }
         reviewed = { ...options, applicationId: selection.value };
         byId("material-title").textContent = "Review this submission record";
         renderBundle(byId("material-copy"), bundle);
@@ -362,6 +439,7 @@ if (typeof document !== "undefined") {
         status.value = application.status;
         byId("reason").value = "";
         byId("follow-result").textContent = "";
+        clearFollowUpErrors();
         byId("progress-result").textContent = "";
         byId("capture-result").textContent = application.pendingCapture
             ? "Outcome unknown. Check the original capture before retrying." : "";
@@ -370,17 +448,130 @@ if (typeof document !== "undefined") {
         renderCapture();
         renderSummary();
         renderHistory();
+        updateSaveState();
     }
+
+    function readFollowUp() {
+        return {
+            action: byId("action").value,
+            date: byId("date").value,
+            zone: byId("zone").value
+        };
+    }
+
+    function currentFollowUpErrors() {
+        const errors = followUpFieldErrors(readFollowUp());
+
+        if (!byId("date").validity.valid) {
+            errors.date = "Enter a valid follow-up date.";
+        }
+
+        return errors;
+    }
+
+    function renderFollowUpFieldError(key, message) {
+        const field = byId(key);
+        const error = byId("follow-" + key + "-error");
+
+        if (message) {
+            field.setAttribute("aria-invalid", "true");
+            error.textContent = message;
+            error.hidden = false;
+        } else {
+            field.removeAttribute("aria-invalid");
+            error.textContent = "";
+            error.hidden = true;
+        }
+    }
+
+    function clearFollowUpErrors() {
+        for (const key of ["date", "zone"]) {
+            renderFollowUpFieldError(key);
+        }
+        byId("action").removeAttribute("aria-invalid");
+    }
+
+    function refreshFollowUpError(key) {
+        const error = byId("follow-" + key + "-error");
+
+        if (error.hidden) return;
+
+        const errors = currentFollowUpErrors();
+
+        renderFollowUpFieldError(key, errors[key]);
+    }
+
+    for (const key of ["date", "zone"]) {
+        for (const eventName of ["input", "change"]) {
+            byId(key).addEventListener(eventName, () => {
+                refreshFollowUpError(key);
+                byId("follow-result").textContent = "";
+            });
+        }
+    }
+
+    byId("action").addEventListener("input", () => {
+        byId("follow-result").textContent = "";
+
+        if (byId("action").hasAttribute("aria-invalid")) {
+            const message = currentFollowUpErrors().action;
+
+            if (message) {
+                byId("follow-result").textContent = message;
+            } else {
+                byId("action").removeAttribute("aria-invalid");
+            }
+        }
+    });
+
+    byId("follow-form").noValidate = true;
 
     byId("follow-form").addEventListener("submit", event => {
         event.preventDefault();
+
         const application = current();
+
         if (application.archived) return;
-        applications[selection.value] = saveFollowUp(application, {
-            action: byId("action").value, date: byId("date").value, zone: byId("zone").value
-        });
+
+        byId("follow-result").textContent = "";
+
+        const errors = currentFollowUpErrors();
+
+        for (const key of ["date", "zone"]) {
+            renderFollowUpFieldError(key, errors[key]);
+        }
+
+        if (errors.action) {
+            byId("action").setAttribute("aria-invalid", "true");
+            byId("follow-result").textContent = errors.action;
+        } else {
+            byId("action").removeAttribute("aria-invalid");
+        }
+
+        const firstInvalid = ["action", "date", "zone"]
+            .find(key => errors[key]);
+
+        if (firstInvalid) {
+            byId(firstInvalid).focus();
+            return;
+        }
+
+        const next = saveFollowUp(application, readFollowUp());
+
+        if (next === application) {
+            byId("follow-result").textContent =
+                "Follow-up was not saved. Review the entered values.";
+            return;
+        }
+
+        applications[selection.value] = next;
+
         renderSummary();
-        byId("follow-result").textContent = "Follow-up saved in this demo only. No reminder was scheduled.";
+
+        byId("follow-result").textContent =
+            "Follow-up saved in this demo only. No reminder was scheduled.";
+
+        updateSaveState();
     });
 
     byId("progress-form").addEventListener("submit", event => {
@@ -393,6 +584,7 @@ if (typeof document !== "undefined") {
         renderSummary();
         renderHistory();
         byId("progress-result").textContent = "Status recorded in this demo only. No application was sent.";
+        updateSaveState();
     });
 
     byId("theme").addEventListener("click", event => {
@@ -412,6 +604,15 @@ if (typeof document !== "undefined") {
             || byId('zone').value !== application.followUp.zone
             || status.value !== application.status
             || byId('reason').value.trim() !== '';
+    }
+    function updateSaveState() {
+        byId('application-save-state').textContent = hasUnsavedApplicationEdits()
+            ? 'Unsaved application edits. Save each changed section before leaving.'
+            : 'All application edits saved in this demo.';
+    }
+    for (const id of ['application-title','action','date','zone','status','reason']) {
+        byId(id).addEventListener('input', updateSaveState);
+        byId(id).addEventListener('change', updateSaveState);
     }
     window.applicationPreviewNavigate = action => {
         if (!hasUnsavedApplicationEdits()) { action(); return; }
@@ -436,6 +637,7 @@ if (typeof document !== "undefined") {
         byId('application-title').removeAttribute('aria-invalid');
         byId('details-result').textContent = 'Unsaved detail edits discarded.';
         byId('application-title').focus();
+        updateSaveState();
     });
     byId('application-details').addEventListener('submit', event => {
         event.preventDefault();
@@ -453,6 +655,7 @@ if (typeof document !== "undefined") {
         clearReview();
         renderSummary();
         byId('details-result').textContent = 'Sample details saved. Earlier submitted-material records keep their original context.';
+        updateSaveState();
     });
     function reviewArchive() {
         const application = current();

@@ -48,7 +48,7 @@
 
             <button type="button"
                     class="primary-button"
-                    id="save-draft">
+                    id="save-draft" aria-describedby="save-status">
                 Save demo draft
             </button>
 
@@ -93,9 +93,9 @@
                 <select id="resume-choice"></select>
                 <details class="create-resume-disclosure">
                     <summary>Create an independent resume</summary>
-                    <form id="create-resume">
+                    <form id="create-resume" novalidate>
                         <label for="new-resume-title">New independent resume title</label>
-                        <input id="new-resume-title" maxlength="100" required>
+                        <input id="new-resume-title" aria-describedby="create-resume-status" maxlength="100" required>
                         <label for="new-resume-source">Starting content</label>
                         <select id="new-resume-source">
                             <option value="copy">Copy current saved sections</option>
@@ -310,8 +310,19 @@
             <details class="operation-panel">
 
                 <summary>Supporting media</summary>
-<label for="supporting-media">Ready sample material</label><select id="supporting-media"><option value="">Choose a sample</option></select>
-<button type="button" id="attach-media">Associate with selected section</button><button type="button" id="remove-media">Remove section association</button><p id="media-status" role="status"></p>
+                <div class="operation-controls">
+                    <div class="field">
+                        <label for="supporting-media">Ready sample material</label>
+                        <select id="supporting-media" aria-describedby="media-status">
+                            <option value="">Choose a sample</option>
+                        </select>
+                    </div>
+                    <div class="section-actions">
+                        <button type="button" id="attach-media" class="primary-button">Associate with selected section</button>
+                        <button type="button" id="remove-media" class="secondary-button">Remove section association</button>
+                    </div>
+                    <p id="media-status" role="status"></p>
+                </div>
 
                 <p>
                     Attach supporting files to selected sections.
@@ -323,13 +334,45 @@
             <details class="operation-panel">
 
                 <summary>PDF versions and downloads</summary>
-<label for="pdf-kind">PDF variant</label><select id="pdf-kind"><option value="generated">Generated sample</option><option value="uploaded">Uploaded sample association</option></select>
-<label for="pdf-language">Sample language</label><select id="pdf-language"><option value="en">English</option><option value="de">German</option></select>
-<label for="pdf-outcome">Simulated outcome</label><select id="pdf-outcome"><option value="ready">Ready</option><option value="processing">Processing</option><option value="invalid">Invalid</option><option value="unavailable">Unavailable</option></select>
-<button type="button" id="associate-pdf">Associate sample PDF</button>
-<label for="pdf-artifact">Exact variant</label><select id="pdf-artifact"><option value="">Select a variant</option></select>
-<button type="button" id="select-pdf">Select ready PDF</button><button type="button" id="download-pdf" disabled>Download selected sample PDF</button>
-<p id="pdf-status" role="status">No variant selected. Fictional associations only; downloads are text-only renditions of saved snapshots.</p>
+                <div class="operation-controls">
+                    <div class="field">
+                        <label for="pdf-kind">PDF variant</label>
+                        <select id="pdf-kind">
+                            <option value="generated">Generated sample</option>
+                            <option value="uploaded">Uploaded sample association</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="pdf-language">Sample language</label>
+                        <select id="pdf-language" aria-describedby="pdf-status">
+                            <option value="en">English</option>
+                            <option value="de">German</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="pdf-outcome">Simulated outcome</label>
+                        <select id="pdf-outcome">
+                            <option value="ready">Ready</option>
+                            <option value="processing">Processing</option>
+                            <option value="invalid">Invalid</option>
+                            <option value="unavailable">Unavailable</option>
+                        </select>
+                    </div>
+                    <div class="section-actions">
+                        <button type="button" id="associate-pdf" class="secondary-button" aria-describedby="pdf-status">Associate sample PDF</button>
+                    </div>
+                    <div class="field">
+                        <label for="pdf-artifact">Exact variant</label>
+                        <select id="pdf-artifact" aria-describedby="pdf-status">
+                            <option value="">Select a variant</option>
+                        </select>
+                    </div>
+                    <div class="section-actions">
+                        <button type="button" id="select-pdf" class="primary-button" aria-describedby="pdf-status">Select ready PDF</button>
+                        <button type="button" id="download-pdf" class="secondary-button" aria-describedby="pdf-status" disabled>Download selected sample PDF</button>
+                    </div>
+                    <p id="pdf-status" role="status">No variant selected. Fictional associations only; downloads are text-only renditions of saved snapshots.</p>
+                </div>
 
                 <p>
                     Prepare a simulated PDF preview from the last saved revision of

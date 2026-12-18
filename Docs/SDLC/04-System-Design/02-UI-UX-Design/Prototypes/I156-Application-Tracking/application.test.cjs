@@ -130,3 +130,177 @@ test("rejects malformed or unavailable submission context and materials", () => 
     assert.deepEqual(withoutOptional.captures[0].attachments, []);
     assert.equal(withoutOptional.captures[0].coverLetter, null);
 });
+
+// QA-03: Follow-up domain regression
+{
+    const test = require("node:test");
+    const assert = require("node:assert/strict");
+
+    const {
+        followUpFieldErrors,
+        saveFollowUp
+    } = require("./application.js");
+
+    const valid = {
+        action: "Review application",
+        date: "2026-12-22",
+        zone: "Europe/Berlin"
+    };
+
+    function fixture() {
+        return {
+            archived: false,
+            followUp: {
+                action: "",
+                date: "",
+                zone: "Europe/Berlin"
+            }
+        };
+    }
+
+    test("QA-03: accepts valid follow-up", () => {
+        assert.deepEqual(followUpFieldErrors(valid), {});
+    });
+
+    test("QA-03: permits an empty date", () => {
+        assert.deepEqual(
+            followUpFieldErrors({...valid, date: ""}),
+            {}
+        );
+    });
+
+    test("QA-03: rejects impossible calendar dates", () => {
+        assert.ok(
+            followUpFieldErrors({
+                ...valid, date: "2026-02-30"
+            }).date
+        );
+    });
+
+    test("QA-03: rejects invalid leap-year dates", () => {
+        assert.ok(
+            followUpFieldErrors({
+                ...valid, date: "2027-02-29"
+            }).date
+        );
+    });
+
+    test("QA-03: accepts valid leap-year dates", () => {
+        assert.deepEqual(
+            followUpFieldErrors({
+                ...valid, date: "2028-02-29"
+            }),
+            {}
+        );
+    });
+
+    test("QA-03: rejects malformed dates", () => {
+        assert.ok(
+            followUpFieldErrors({
+                ...valid, date: "22/12/2026"
+            }).date
+        );
+    });
+
+    test("QA-03: rejects unsupported timezones", () => {
+        assert.ok(
+            followUpFieldErrors({
+                ...valid, zone: "Invalid/Zone"
+            }).zone
+        );
+    });
+
+    test("QA-03: accepts supported timezones", () => {
+        for (const zone of [
+            "Europe/Berlin",
+            "Europe/London",
+            "UTC"
+        ]) {
+            assert.deepEqual(
+                followUpFieldErrors({...valid, zone}),
+                {}
+            );
+        }
+    });
+
+    test("QA-03: reports independent field errors", () => {
+        const errors = followUpFieldErrors({
+            ...valid,
+            date: "2026-02-30",
+            zone: "Invalid/Zone"
+        });
+
+        assert.ok(errors.date);
+        assert.ok(errors.zone);
+    });
+
+    test("QA-03: enforces action length boundary", () => {
+        assert.deepEqual(
+            followUpFieldErrors({
+                ...valid, action: "a".repeat(160)
+            }),
+            {}
+        );
+
+        assert.ok(
+            followUpFieldErrors({
+                ...valid, action: "a".repeat(161)
+            }).action
+        );
+    });
+
+    test("QA-03: rejects missing follow-up", () => {
+        const errors = followUpFieldErrors(undefined);
+
+        assert.ok(errors.date);
+        assert.ok(errors.zone);
+        assert.ok(errors.action);
+    });
+
+    test("QA-03: invalid update preserves original state", () => {
+        const application = fixture();
+
+        const next = saveFollowUp(application, {
+            ...valid,
+            date: "2026-02-30"
+        });
+
+        assert.strictEqual(next, application);
+    });
+
+    test("QA-03: archived application cannot be updated", () => {
+        const archived = {
+            ...fixture(),
+            archived: true
+        };
+
+        assert.strictEqual(
+            saveFollowUp(archived, valid),
+            archived
+        );
+    });
+
+    test("QA-03: valid updates remain immutable", () => {
+        const application = fixture();
+
+        const before = JSON.stringify(application);
+
+        const next = saveFollowUp(application, valid);
+
+        assert.notStrictEqual(next, application);
+        assert.deepEqual(next.followUp, valid);
+        assert.equal(JSON.stringify(application), before);
+    });
+
+    test("QA-03: trims action whitespace", () => {
+        const next = saveFollowUp(fixture(), {
+            ...valid,
+            action: "  Review application  "
+        });
+
+        assert.equal(
+            next.followUp.action,
+            "Review application"
+        );
+    });
+}

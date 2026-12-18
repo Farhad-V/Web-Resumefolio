@@ -986,3 +986,60 @@ textarea {
 .create-resume-disclosure form { min-width:0; }
 .create-resume-disclosure input { box-sizing:border-box; width:100%; min-width:0; font:inherit; }
 .create-resume-disclosure button { white-space:normal; }
+
+/* Keep every creation and auxiliary control as usable as the main editor. */
+#create-resume :is(input, select),
+.operation-panel > :is(select, input, button),
+.create-resume-disclosure summary {
+    min-height:44px;
+    font:inherit;
+}
+#create-resume :is(input, select), .operation-panel > :is(select, input) {
+    color:var(--text-primary);
+    background:var(--surface-control);
+    border:1px solid var(--border-interactive);
+    border-radius:var(--radius-sm);
+    padding:.6rem;
+}
+[aria-invalid="true"] { border:2px solid var(--danger) !important; }
+#save-status { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+#save-status[data-state="dirty"] { font-weight:650; }
+#pdf-status, #media-status, #create-resume-status { overflow-wrap:anywhere; }
+@media (max-width:760px) {
+    #create-resume :is(input, select), .operation-panel > :is(input, select) { font-size:1rem; }
+    .operation-panel > button { width:100%; min-height:44px; }
+}
+
+/* Selecting an exact variant is the primary step; download remains a separate action. */
+#pdf-status[data-state="selected"] {
+    background:var(--surface-selected);
+    border:1px solid var(--border-interactive);
+    border-radius:var(--radius-sm);
+    padding:.75rem;
+    color:var(--text-primary);
+    font-weight:600;
+}
+@media (max-width:760px) {
+    #save-status { line-height:1.4; margin:0; }
+}
+
+.operation-controls {
+    display:grid;
+    gap:1rem;
+    padding:1rem;
+    min-width:0;
+}
+.operation-controls .field { margin:0; display:grid; gap:.4rem; min-width:0; }
+.operation-controls :is(input, select, button) { min-height:44px; max-width:100%; min-width:0; }
+.operation-controls select {
+    width:100%; font:inherit; padding:.6rem;
+    color:var(--text-primary); background:var(--surface-control);
+    border:1px solid var(--border-interactive); border-radius:var(--radius-sm);
+}
+.operation-controls .section-actions { margin:0; gap:.6rem; }
+.operation-controls > p { padding:0; margin:0; }
+#pdf-status[data-state="error"] { color:var(--danger); font-weight:600; }
+@media (max-width:760px) {
+    .operation-controls select { font-size:1rem; }
+    .operation-controls .section-actions button { width:100%; }
+}

@@ -109,6 +109,7 @@ if (typeof document !== "undefined") {
     syncRevisions();
     window.addEventListener('workspace-preview-shown', syncRevisions);
     $("revision").addEventListener("change", () => {
+        $('revision').removeAttribute('aria-invalid'); $('revision-error').hidden = true;
         revisionUnderReview = null;
         $("review").hidden = true;
     });
@@ -116,7 +117,11 @@ if (typeof document !== "undefined") {
         const items = catalog();
         const sample = items.find(item => item.revision === $("revision").value);
         revisionUnderReview = reviewRevision(sample?.language, sample?.revision, items);
-        if (!revisionUnderReview) { showOwnerStatus("Select an exact saved revision first."); return; }
+        if (!revisionUnderReview) {
+            $('revision').setAttribute('aria-invalid','true');
+            $('revision-error').textContent = 'Choose an available saved revision before reviewing publication.';
+            $('revision-error').hidden = false; $('revision').focus(); return;
+        }
         $("review-content").textContent = label(sample) + " · " + sample.content + " · " + sample.filename;
         $("review").hidden = false;
         $("review-title").focus();

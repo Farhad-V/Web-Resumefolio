@@ -255,12 +255,12 @@ function renderStatus() {
     const dirty = isDirty();
 
     ui.context.textContent =
-        `${drafts.current.draft.locale === "de" ? "Deutsch" : "English"} · Revision ${drafts.current.draft.version}`;
+        `${drafts.current.draft.locale === "de" ? "Deutsch" : "English"} · Saved revision ${drafts.current.savedDraft.version}`;
 
     setStatus(
         dirty
-            ? "Unsaved demo changes"
-            : "Demo snapshot — memory only",
+            ? `Unsaved ${drafts.current.draft.locale.toUpperCase()} changes · saved revision ${drafts.current.savedDraft.version}`
+            : `Saved revision ${drafts.current.savedDraft.version} · ${drafts.current.draft.locale.toUpperCase()} · memory only`,
         dirty ? "dirty" : "saved"
     );
 
@@ -784,7 +784,7 @@ function saveDraft() {
     renderStatus();
 
     setStatus(
-        "Demo saved in memory only",
+        `Saved revision ${drafts.current.savedDraft.version} · ${drafts.current.draft.locale.toUpperCase()} · memory only`,
         "saved"
     );
 }
@@ -989,7 +989,14 @@ let customResumeId = 0;
 byId('create-resume').addEventListener('submit', event => {
     event.preventDefault();
     const title = byId('new-resume-title').value.trim();
-    if (!title) return;
+    const titleControl = byId('new-resume-title');
+    if (!title) {
+        titleControl.setAttribute('aria-invalid', 'true');
+        byId('create-resume-status').textContent = 'Enter a resume title before creating an independent draft.';
+        titleControl.focus();
+        return;
+    }
+    titleControl.removeAttribute('aria-invalid');
     const fixture = structuredClone(drafts.current.savedDraft);
     fixture.resumeId = 'custom-' + (++customResumeId);
     fixture.title = title;
@@ -1022,8 +1029,11 @@ byId('attach-media').onclick = () => {
     const item = (workspace?.media?.() ?? []).find(item => item.id === byId('supporting-media').value);
     if (!entry || !item) {
         byId('media-status').textContent = 'Select a section and ready sample material first. Open My Files to add a sample.';
+        byId('supporting-media').setAttribute('aria-invalid', 'true');
+        byId('supporting-media').focus();
         return;
     }
+    byId('supporting-media').removeAttribute('aria-invalid');
     entry.sampleMedia = structuredClone(item);
     byId('media-status').textContent = item.label + ' associated with this section in the unsaved draft.';
     renderStatus();
@@ -1048,6 +1058,8 @@ function refreshPdfVariants() {
         item.artifactId
     ));
     byId('pdf-language').value = saved.locale;
+    byId('pdf-artifact').removeAttribute('aria-invalid');
+    byId('pdf-status').dataset.state = 'idle';
     byId('pdf-status').textContent = 'No PDF selected for this saved revision. Review a ready variant explicitly.';
     byId('pdf-artifact').replaceChildren(new Option('Select a variant', ''), ...options);
     selectedPdf = null;
@@ -1062,9 +1074,12 @@ byId('associate-pdf').onclick = () => {
         byId('pdf-outcome').value
     );
     if (!item) {
-        byId('pdf-status').textContent = 'Sample language must match the current draft. Nothing associated.';
+        byId('pdf-status').textContent = 'Choose ' + drafts.current.savedDraft.locale.toUpperCase() + ' to match this saved draft. Nothing was associated.';
+        byId('pdf-language').setAttribute('aria-invalid', 'true');
+        byId('pdf-language').focus();
         return;
     }
+    byId('pdf-language').removeAttribute('aria-invalid');
     pdfArtifacts.set(item.artifactId, item);
     refreshPdfVariants();
     byId('pdf-status').textContent = item.kind + ' sample: ' + item.status
@@ -1078,12 +1093,19 @@ byId('select-pdf').onclick = () => {
         drafts.current.savedDraft
     );
     byId('download-pdf').disabled = !selectedPdf;
+    byId('pdf-status').dataset.state = selectedPdf ? 'selected' : 'error';
     byId('pdf-status').textContent = selectedPdf
-        ? 'Exact ' + selectedPdf.kind + ' sample selected for saved revision ' + selectedPdf.version
+        ? 'Selected ' + selectedPdf.locale.toUpperCase() + ' ' + selectedPdf.kind + ' PDF · saved revision ' + selectedPdf.version
             + '. Unsaved changes excluded. Publication requires separate review.'
         : 'Select a ready variant matching the current saved language and revision. '
             + 'Stale, processing, invalid and unavailable samples cannot be selected.';
-    if (selectedPdf) workspace?.rememberPdfArtifact?.(structuredClone(selectedPdf));
+    if (!selectedPdf) {
+        byId('pdf-artifact').setAttribute('aria-invalid', 'true');
+        byId('pdf-artifact').focus();
+        return;
+    }
+    byId('pdf-artifact').removeAttribute('aria-invalid');
+    workspace?.rememberPdfArtifact?.(structuredClone(selectedPdf));
 };
 
 byId('download-pdf').onclick = () => {
@@ -1119,3 +1141,8 @@ byId('download-pdf').onclick = () => {
 window.addEventListener('workspace-preview-shown', refreshPdfVariants);
 byId('resume-choice').addEventListener('change', refreshPdfVariants);
 byId('draft-language').addEventListener('change', refreshPdfVariants);
+
+// Correcting a field clears its invalid marker without discarding entered values.
+for (const id of ['new-resume-title', 'pdf-language', 'pdf-artifact', 'supporting-media']) {
+    byId(id).addEventListener('input', () => byId(id).removeAttribute('aria-invalid'));
+}
