@@ -9,6 +9,45 @@ const materialSamples = [
     { id: "resume-de-v1", label: "German résumé · revision 1", content: "Berichtswerkzeuge für Fachabteilungen entwickelt." }
 ];
 
+const coverLetters = [
+    { id: "cover-en-v1", label: "English cover letter · revision 1", content: "I would like to help the Studio North team design clearer public services." },
+    { id: "cover-de-v1", label: "German cover letter · revision 1", content: "Ich möchte Studio North dabei unterstützen, öffentliche Dienstleistungen verständlicher zu gestalten." }
+];
+const attachmentSamples = [
+    { id: "work-v1", label: "Work sample.pdf · revision 1", content: "A sample two-step appointment workflow and its usability findings." },
+    { id: "certificate-v1", label: "Training record.pdf · revision 1", content: "Sample training record: accessible service design, 12 hours." }
+];
+const channels = { portal: "Employer portal", email: "Email", other: "Other recorded channel" };
+
+function submissionSnapshot(application, action) {
+    const resume = materialSamples.find(sample => sample.id === action.materialId);
+    const coverLetter = coverLetters.find(sample => sample.id === action.coverId);
+    const selected = action.attachmentIds ?? [];
+    const submittedOn = action.submittedOn;
+    const validDate = typeof submittedOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(submittedOn)
+        && !Number.isNaN(Date.parse(submittedOn))
+        && new Date(submittedOn).toISOString().slice(0, 10) === submittedOn;
+    if (!resume || (action.coverId && !coverLetter) || !Array.isArray(selected)
+        || new Set(selected).size !== selected.length
+        || !selected.every(id => attachmentSamples.some(sample => sample.id === id))
+        || !Object.hasOwn(channels, action.channel) || !validDate) return null;
+    return {
+        materialId: resume.id, label: resume.label, content: resume.content,
+        coverLetter: coverLetter ? { ...coverLetter } : null,
+        attachments: attachmentSamples.filter(sample => selected.includes(sample.id)).map(sample => ({ ...sample })),
+        context: { application: application.title, channel: channels[action.channel], submittedOn }
+    };
+}
+
+function sameSubmission(latest, snapshot) {
+    return latest?.materialId === snapshot.materialId
+        && latest.coverLetter?.id === snapshot.coverLetter?.id
+        && latest.context?.submittedOn === snapshot.context.submittedOn
+        && latest.context?.channel === snapshot.context.channel
+        && latest.attachments.length === snapshot.attachments.length
+        && latest.attachments.every((file, i) => file.id === snapshot.attachments[i].id);
+}
+
 function createApplication(role, employer) {
     role = role.trim();
     employer = employer.trim();
@@ -29,15 +68,13 @@ function captureMaterial(application, action) {
         return { ...application, pendingCapture: null, captures: [...history, pending] };
     }
     if (action.type !== "confirm" || pending) return application;
-    const material = materialSamples.find(sample => sample.id === action.materialId);
-    if (!material || !["confirmed", "unknown"].includes(action.outcome)) return application;
+    if (!["confirmed", "unknown"].includes(action.outcome)) return application;
+    const bundle = submissionSnapshot(application, action);
     const latest = history.at(-1);
-    if (latest?.materialId === material.id) return application;
+    if (!bundle || sameSubmission(latest, bundle)) return application;
     const snapshot = {
+        ...bundle,
         id: history.length + 1,
-        materialId: material.id,
-        label: material.label,
-        content: material.content,
         recordedAt: action.recordedAt,
         corrects: latest?.id ?? null
     };
@@ -101,13 +138,44 @@ if (typeof document !== "undefined") {
 
     const materialSelect = byId("material-version");
     for (const sample of materialSamples) materialSelect.add(new Option(sample.label, sample.id));
+    const coverSelect = byId("cover-version");
+    for (const sample of coverLetters) coverSelect.add(new Option(sample.label, sample.id));
+    const attachmentControls = attachmentSamples.map(sample => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = sample.id;
+        label.append(input, document.createTextNode(sample.label));
+        byId("attachment-choices").append(label);
+        return input;
+    });
     let nextApplicationId = 1;
     let reviewed = null;
 
     function clearReview() {
         reviewed = null;
         byId("material-review").hidden = true;
-        for (const id of ["material-title", "material-copy", "material-correction"]) byId(id).textContent = "";
+        for (const id of ["material-title", "material-copy", "material-correction"]) byId(id).replaceChildren();
+    }
+
+    function renderBundle(container, bundle) {
+        const context = document.createElement("p");
+        context.textContent = bundle.context.application + " · " + bundle.context.channel + " · " + bundle.context.submittedOn;
+        const materials = document.createElement("dl");
+        for (const [label, content] of [
+            [bundle.label, bundle.content],
+            [bundle.coverLetter?.label ?? "Cover letter", bundle.coverLetter?.content ?? "None recorded"],
+            ...(bundle.attachments.length
+                ? bundle.attachments.map(file => [file.label, file.content])
+                : [["Attachments", "None recorded"]])
+        ]) {
+            const term = document.createElement("dt");
+            term.textContent = label;
+            const description = document.createElement("dd");
+            description.textContent = content;
+            materials.append(term, description);
+        }
+        container.replaceChildren(context, materials);
     }
 
     function renderCapture() {
@@ -127,8 +195,8 @@ if (typeof document !== "undefined") {
             const summary = document.createElement("summary");
             summary.textContent = '#' + entry.id + ' ' + entry.label +
                 (entry.corrects ? ' · Corrects #' + entry.corrects : '');
-            const body = document.createElement("p");
-            body.textContent = entry.content;
+            const body = document.createElement("div");
+            renderBundle(body, entry);
             const time = document.createElement("p");
             time.textContent = 'Recorded ' + dateFormat.format(new Date(entry.recordedAt)) + ' UTC';
             detail.append(summary, body, time);
@@ -158,17 +226,23 @@ if (typeof document !== "undefined") {
         event.preventDefault();
         const application = current();
         if (application.archived || application.pendingCapture) return;
-        const sample = materialSamples.find(item => item.id === materialSelect.value);
-        if (!sample) { byId("capture-result").textContent = "Choose an exact résumé revision."; return; }
-        reviewed = { applicationId: selection.value, materialId: sample.id, outcome: byId("capture-outcome").value };
-        byId("material-title").textContent = sample.label;
-        byId("material-copy").textContent = sample.content;
+        const options = {
+            materialId: materialSelect.value, coverId: coverSelect.value,
+            attachmentIds: attachmentControls.filter(input => input.checked).map(input => input.value),
+            submittedOn: byId("submission-date").value, channel: byId("submission-channel").value,
+            outcome: byId("capture-outcome").value
+        };
+        const bundle = submissionSnapshot(application, options);
+        if (!bundle) { byId("capture-result").textContent = "Choose an exact revision, channel and valid sample submission date."; return; }
+        reviewed = { ...options, applicationId: selection.value };
+        byId("material-title").textContent = "Review this submission record";
+        renderBundle(byId("material-copy"), bundle);
         byId("material-correction").textContent = application.captures?.length
             ? "This adds a correction. The previous confirmed copy will remain in history." : "This creates the first recorded copy.";
         byId("material-review").hidden = false;
         byId("material-title").focus();
     });
-    for (const input of [materialSelect, byId("capture-outcome")]) input.addEventListener("change", clearReview);
+    byId("capture-form").addEventListener("input", clearReview);
     byId("cancel-capture").addEventListener("click", () => { clearReview(); materialSelect.focus(); });
     byId("confirm-capture").addEventListener("click", () => {
         if (!reviewed || reviewed.applicationId !== selection.value) return;
