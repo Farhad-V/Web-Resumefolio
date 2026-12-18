@@ -691,3 +691,138 @@ test("preserves existing empty draft save behavior", () => {
         []
     );
 });
+
+test("switching locales preserves unsaved text, template and section selection independently", () => {
+    const english = { ...makeValidDraft(), locale: "en" };
+    const german = { ...makeValidDraft(), locale: "de" };
+    german.entries[0].text = "Deutscher Ausgangstext";
+    const workspace = ResumeDomain.createDraftWorkspace([english, german]);
+
+    assert.equal(workspace.current.draft.locale, "en");
+    workspace.current.draft.entries[0].text = "Unsaved English edit";
+    workspace.current.draft.presentation.template = "portfolio";
+    workspace.current.selectedId = english.entries.at(-1).id;
+
+    assert.equal(workspace.switchTo("de"), true);
+    assert.deepEqual(workspace.current.draft, german);
+    assert.equal(workspace.current.selectedId, german.entries[0].id);
+    assert.equal(hasUnsavedChanges(workspace.current.draft, workspace.current.savedDraft), false);
+
+    assert.equal(workspace.switchTo("en"), true);
+    assert.equal(workspace.current.draft.entries[0].text, "Unsaved English edit");
+    assert.equal(workspace.current.draft.presentation.template, "portfolio");
+    assert.equal(workspace.current.selectedId, english.entries.at(-1).id);
+    assert.equal(hasUnsavedChanges(workspace.current.draft, workspace.current.savedDraft), true);
+    assert.notEqual(english.entries[0].text, "Unsaved English edit");
+});
+
+test("saving the German draft changes only its own revision and snapshot", () => {
+    const english = { ...makeValidDraft(), locale: "en" };
+    const german = { ...makeValidDraft(), locale: "de" };
+    const workspace = ResumeDomain.createDraftWorkspace([english, german]);
+    workspace.current.draft.entries[0].text = "Pending English edit";
+
+    assert.equal(workspace.switchTo("de"), true);
+    workspace.current.draft.entries[0].text = "Aktualisierter deutscher Text";
+    const result = saveDraft(workspace.current.draft, workspace.current.savedDraft, testLimits);
+    assert.equal(result.status, "saved");
+    workspace.current.draft = result.draft;
+    workspace.current.savedDraft = result.savedDraft;
+
+    assert.equal(workspace.switchTo("en"), true);
+    assert.equal(workspace.current.draft.version, 1);
+    assert.equal(workspace.current.savedDraft.version, 1);
+    assert.equal(workspace.current.draft.entries[0].text, "Pending English edit");
+    assert.equal(hasUnsavedChanges(workspace.current.draft, workspace.current.savedDraft), true);
+
+    assert.equal(workspace.switchTo("de"), true);
+    assert.equal(workspace.current.draft.version, 2);
+    assert.equal(workspace.current.savedDraft.entries[0].text, "Aktualisierter deutscher Text");
+    assert.equal(hasUnsavedChanges(workspace.current.draft, workspace.current.savedDraft), false);
+    assert.equal(workspace.switchTo("fr"), false);
+    assert.equal(workspace.current.draft.locale, "de");
+});
+
+test("applying a source update affects only the matching locale and entry before save", () => {
+    const draft = { ...makeValidDraft(), locale: "en" };
+    const original = structuredClone(draft);
+    const update = {
+        entryId: draft.entries[0].id,
+        locale: "en",
+        originalText: draft.entries[0].text,
+        revision: 2,
+        newText: "New source summary"
+    };
+    assert.equal(ResumeDomain.reviewSourceUpdate(draft, update, 2).status, "available");
+
+    const next = ResumeDomain.applySourceUpdate(draft, update, 2);
+    assert.deepEqual(draft, original);
+    assert.equal(next.entries[0].text, update.newText);
+    assert.deepEqual(next.entries.slice(1), original.entries.slice(1));
+    assert.deepEqual(next.presentation, original.presentation);
+    assert.equal(next.version, original.version);
+    assert.equal(ResumeDomain.reviewSourceUpdate(next, update, 2).status, "applied");
+    assert.equal(ResumeDomain.applySourceUpdate(next, update, 2), next);
+});
+
+test("source review protects custom wording and omitted sections", () => {
+    const draft = { ...makeValidDraft(), locale: "en" };
+    const update = {
+        entryId: draft.entries[0].id,
+        locale: "en",
+        originalText: draft.entries[0].text,
+        revision: 2,
+        newText: "New source summary"
+    };
+    const customized = structuredClone(draft);
+    customized.entries[0].text = "Tailored wording";
+    const omitted = removeSection(draft, update.entryId);
+
+    for (const [candidate, expected] of [
+        [customized, "protected"],
+        [omitted, "omitted"],
+        [{ ...draft, locale: "de" }, "unavailable"]
+    ]) {
+        assert.equal(ResumeDomain.reviewSourceUpdate(candidate, update, 2).status, expected);
+        assert.equal(ResumeDomain.applySourceUpdate(candidate, update, 2), candidate);
+    }
+});
+
+test("a stale source comparison cannot be applied until the newer revision is reviewed", () => {
+    const draft = { ...makeValidDraft(), locale: "en" };
+    const displayed = {
+        locale: "en",
+        entryId: draft.entries[0].id,
+        revision: 2,
+        originalText: draft.entries[0].text,
+        newText: "Second revision"
+    };
+    const latest = {
+        ...displayed,
+        revision: 3,
+        priorText: displayed.newText,
+        newText: "Third revision"
+    };
+
+    assert.equal(ResumeDomain.reviewSourceUpdate(draft, displayed, 3).status, "stale");
+    assert.equal(ResumeDomain.applySourceUpdate(draft, displayed, 3), draft);
+    assert.equal(ResumeDomain.applySourceUpdate(draft, latest, 3).entries[0].text, latest.newText);
+    const previouslyUpdated = ResumeDomain.applySourceUpdate(draft, displayed, 2);
+    assert.equal(ResumeDomain.applySourceUpdate(previouslyUpdated, latest, 3).entries[0].text, latest.newText);
+});
+
+test("a prepared preview captures exact saved content, language and revision", () => {
+    const saved = { ...makeValidDraft(), resumeId: "demo", locale: "en", version: 2 };
+    const original = structuredClone(saved);
+    const receipt = ResumeDomain.createPreviewReceipt(saved);
+
+    saved.entries[0].text = "Later text";
+    saved.presentation.sections[0].heading = "Later heading";
+    saved.version = 3;
+
+    assert.equal(receipt.id, "demo:en:2");
+    assert.deepEqual(receipt.snapshot, original);
+    assert.notEqual(ResumeDomain.createPreviewReceipt(saved).id, receipt.id);
+    assert.notEqual(ResumeDomain.createPreviewReceipt({ ...original, locale: "de" }).id, receipt.id);
+    assert.notEqual(ResumeDomain.createPreviewReceipt({ ...original, resumeId: "other" }).id, receipt.id);
+});
