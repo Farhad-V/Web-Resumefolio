@@ -940,13 +940,23 @@ body[data-layout=glass][data-motion=paused] .glass-object-scene span {
 body[data-layout=glass] #motion-control:disabled {
     cursor:default
 }
-#profile-form label { display:grid; gap:.3rem; max-width:42rem; }
-#profile-form input,#profile-form textarea,#file-outcome,#auth-outcome {
+.sample-form label { display:grid; gap:.3rem; max-width:42rem; }
+.sample-form input,.sample-form textarea,.sample-form select,#auth-outcome {
     color:var(--ink); background:var(--panel); border:1px solid var(--control);
     border-radius:7px; padding:.55rem .65rem; max-width:100%; font:inherit;
 }
-#profile-form textarea:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
-#profile-form button,#review-session,#sample-file,#confirm-session button { margin:.3rem .25rem .25rem 0; }
+.sample-form :is(input,textarea,select):focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+.sample-form button { margin:.3rem .25rem .25rem 0; }
+.sample-account > article + article { border-top:1px solid var(--control); margin-top:1.25rem; padding-top:1.25rem; }
+.sample-list { padding-inline-start:1.55rem; margin-block:.25rem; }
+.sample-list li { padding-block:.5rem; border-bottom:1px solid var(--control); }
+.sample-list :is(input,textarea) { width:100%; min-width:0; }
+.sample-list label { margin-bottom:.35rem; }
+.sample-actions { display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; }
+.sample-review { margin-block:1rem; padding:.75rem; border:1px solid var(--control); border-radius:12px; }
+.sample-review h2 { margin-top:0; }
+.sample-form :disabled { opacity:.65; }
+.sample-status { min-height:1.5em; overflow-wrap:anywhere; }
 </style>
 <body data-layout="glass">
 <div class="glass-object-scene" aria-hidden="true"><span class="orb-violet"></span><span class="orb-coral"></span><span class="orb-small"></span><span class="orb-ring"></span></div>
@@ -989,29 +999,93 @@ body[data-layout=glass] #motion-control:disabled {
   <section id="profile-screen" class="block" hidden>
    <h1 tabindex="-1">Private profile</h1>
    <p>Reusable source information. Saving here does not update or publish a résumé.</p>
-   <form id="profile-form" class="rows">
-    <label>Professional headline <input name="headline" value="Web application developer" maxlength="100" required></label>
-    <label>Summary <textarea name="summary" rows="4" maxlength="500">I build accessible tools and clear reports.</textarea></label>
-    <div><button type="submit">Save sample profile</button> <button type="reset">Discard unsaved changes</button></div>
+   <form id="profile-form" class="rows sample-form">
+    <label>Professional headline <input name="headline" value="Product designer" maxlength="100" required></label>
+    <label>Summary <textarea name="summary" rows="3" maxlength="500">I design tools for clearer decisions.</textarea></label>
+    <h2>Source experience</h2>
+    <ol id="profile-entries" class="sample-list"></ol>
+    <div><button id="add-experience" type="button">Add experience</button></div>
+    <label>Education <input name="education" value="Communication design" maxlength="100"></label>
+    <label>Skills <input name="skills" value="Research, prototyping" maxlength="160"></label>
+    <div class="sample-actions"><button class="primary" type="submit">Save sample profile</button><button type="reset">Discard unsaved changes</button></div>
    </form>
-   <p id="profile-feedback" role="status"></p>
+   <p id="profile-feedback" class="sample-status" role="status"></p>
+   <section id="profile-leave" class="sample-review" aria-labelledby="profile-leave-title" hidden>
+    <h2 id="profile-leave-title">Leave without saving?</h2>
+    <p>Leaving discards your edits and restores the last saved sample profile.</p>
+    <div class="sample-actions"><button id="profile-stay" type="button">Stay and keep editing</button><button id="profile-discard-leave" type="button">Discard and leave</button></div>
+   </section>
   </section>
   <section id="files-screen" class="block" hidden>
    <h1 tabindex="-1">My Files</h1>
-   <p>Try a fictional file. No real file is read, uploaded, or deleted.</p>
-   <label>Simulated upload outcome <select id="file-outcome"><option value="ready">Ready</option><option value="failed">Rejected</option><option value="interrupted">Interrupted</option></select></label>
-   <button id="sample-file" type="button">Simulate adding a PDF</button>
-   <p id="files-feedback" role="status">No sample PDF has been added.</p>
-   <details id="file-details" hidden><summary>Inspect sample-evidence.pdf</summary><p>Fictional PDF · Ready · Private</p><button id="remove-file" type="button">Remove sample PDF</button></details>
+   <p>Practice with sample PDFs, photos and an introduction video link. Nothing is uploaded or opened externally.</p>
+   <form id="sample-file-form" class="rows sample-form">
+    <label>Sample material <select id="sample-kind"><option value="pdf">Work sample (PDF)</option><option value="photo">Résumé photograph</option><option value="video">Introduction video link</option></select></label>
+    <label>Simulated outcome <select id="file-outcome"><option value="ready">Accepted</option><option value="checking">Checking</option><option value="failed">Rejected</option><option value="interrupted">Interrupted</option></select></label>
+    <div><button class="primary" type="submit">Add sample material</button></div>
+   </form>
+   <p id="files-feedback" class="sample-status" role="status"></p>
+   <p id="selected-material">No material selected.</p>
+   <p id="files-empty">No sample material in your library.</p>
+   <ul id="file-library" class="sample-list"></ul>
+   <section id="remove-review" class="sample-review" aria-labelledby="remove-review-title" hidden>
+    <h2 id="remove-review-title">Remove sample material?</h2>
+    <p id="remove-explanation"></p>
+    <div class="sample-actions"><button id="cancel-remove" type="button">Keep material</button><button id="confirm-remove" type="button">Confirm removal</button></div>
+   </section>
   </section>
   <section id="account-screen" class="block" hidden>
    <h1 tabindex="-1">Account &amp; security</h1>
-   <p>Actions here affect sample sessions only. Never enter a password or recovery code in the prototype.</p>
-   <div class="rows"><p>Current browser · Active · Kept signed in</p><p id="other-session">Sample tablet · Active</p></div>
-   <label>Simulated authentication <select id="auth-outcome"><option value="current">Current</option><option value="expired">Expired</option></select></label>
-   <button id="review-session" type="button">Review ending tablet session</button>
-   <div id="confirm-session" hidden><p>The sample tablet will be signed out. The current browser is unaffected.</p><button id="end-session" type="button">Confirm ending sample session</button> <button id="cancel-session" type="button">Cancel</button></div>
-   <p id="account-feedback" role="status"></p>
+   <p>Practice with a fictional account. No password, recovery code, email or real sign-in is used.</p>
+   <div class="sample-account">
+    <article aria-labelledby="sample-entry-title">
+     <h2 id="sample-entry-title">Workspace entry and recovery</h2>
+     <form id="entry-form" class="rows sample-form">
+      <label>Entry route <select id="entry-route"><option value="invite">Invitation activation</option><option value="signin">Sign in</option><option value="recover">Account recovery</option></select></label>
+      <label>Sample access outcome <select id="entry-outcome"><option value="allowed">Valid and allowed</option><option value="expired">Expired</option><option value="denied">Denied</option></select></label>
+      <div><button type="submit">Review sample entry</button></div>
+     </form>
+     <p id="entry-message" class="sample-status" role="status" tabindex="-1"></p>
+     <div class="sample-actions">
+      <button id="entry-recovery" type="button" hidden>Open sample recovery</button>
+      <button id="entry-confirm" type="button" hidden>Confirm sample entry</button>
+     </div>
+    </article>
+    <article aria-labelledby="sample-security-title">
+     <h2 id="sample-security-title">Protect your account</h2>
+     <div class="rows"><p>Current browser · Active · Kept signed in</p><p id="other-session">Sample tablet · Active</p><p id="factor-status">Sample second factor · Off</p></div>
+     <form id="security-form" class="rows sample-form">
+      <label>Security action <select id="security-action"><option value="factor">Set up second factor</option><option value="session">End sample tablet session</option><option value="password">Change sample password</option></select></label>
+      <label>Simulated authentication <select id="auth-outcome"><option value="current">Current</option><option value="expired">Expired</option><option value="denied">Denied</option></select></label>
+      <div><button type="submit">Review security action</button></div>
+     </form>
+     <p id="account-feedback" class="sample-status" role="status" tabindex="-1"></p>
+     <button id="reauth" type="button" hidden>Simulate reauthentication</button>
+     <div id="confirm-security" class="sample-actions" hidden>
+      <button id="apply-security" type="button">Confirm sample change</button> <button id="cancel-security" type="button">Cancel security change</button>
+     </div>
+    </article>
+    <article aria-labelledby="sample-admin-title">
+     <h2 id="sample-admin-title">Account administration</h2>
+     <div class="sample-form"><label>Simulated administration authority <select id="admin-role"><option value="member">Member · not authorized</option><option value="admin">Authorized account administrator</option></select></label></div>
+     <p id="admin-message" role="status" tabindex="-1">Account administration is unavailable to members.</p>
+     <div id="admin-controls" hidden>
+      <p>Administrative authority is limited to account entry. Private files, profiles and résumé content are not shown.</p>
+      <form id="admin-form" class="rows sample-form">
+       <label>Sample target <select id="admin-target"><option value="invited">invited@example.test</option><option value="waiting">waiting@example.test</option></select></label>
+       <label>Target state at confirmation <select id="admin-outcome"><option value="current">Unchanged</option><option value="changed">Changed since review</option></select></label>
+       <div><button type="submit">Review sample invitation</button></div>
+      </form>
+      <div id="confirm-admin" class="sample-actions" hidden>
+       <button id="apply-admin" type="button">Confirm sample invitation</button> <button id="cancel-admin" type="button">Cancel invitation review</button>
+      </div>
+      <button id="reload-admin" type="button" hidden>Reload sample account state</button>
+      <h3>Recorded sample actions</h3>
+      <p id="admin-empty">No actions recorded.</p>
+      <ul id="admin-records" class="sample-list"></ul>
+     </div>
+    </article>
+   </div>
   </section>
  </main>
 </div>
@@ -1039,63 +1113,446 @@ const shortcuts = {
     'Application tracking':'Applications', 'Application creation':'Applications', 'Application list':'Applications'
 };
 let activeSection = null;
-function openDestination(label) {
+function openDestination(label, skipProfileGuard = false) {
+    if (!skipProfileGuard && activeSection === 'profile-screen' && label !== 'Private profile' && isProfileDirty()) {
+        pendingDestination = label;
+        profileLeaveOrigin = document.activeElement;
+        $('profile-leave').hidden = false;
+        $('profile-stay').focus();
+        return;
+    }
     if (destinations[label]) {
         window.location.assign(destinations[label]);
         return;
     }
-    showScreen('core', sections[label] ?? null);
-    const heading = $(activeSection ?? 'core').querySelector('h1,h2');
+    const isForgeLayout = label === 'Forge layout';
+    showScreen(isForgeLayout ? 'forge' : 'core', sections[label] ?? null);
+    const heading = $(isForgeLayout ? 'forge' : activeSection ?? 'core').querySelector('h1,h2');
     if (heading) {
         heading.tabIndex = -1;
         heading.focus();
     }
 }
 const profile = $('profile-form');
+const profileFields = ['headline', 'summary', 'education', 'skills'];
+let profileEntries = [
+    { id: 1, title: 'Product designer at Studio North' },
+    { id: 2, title: 'Design researcher at Field Notes' }
+];
+let nextProfileId = 3;
+let savedProfile = readProfile();
+let pendingDestination = null;
+let profileLeaveOrigin = null;
+const profileStatus = $('profile-feedback');
+
+function readProfile() {
+    return {
+        fields: profileFields.map(name => profile.elements[name].value.trim()),
+        entries: profileEntries.map(entry => ({ ...entry, title: entry.title.trim() }))
+    };
+}
+function isProfileDirty() {
+    return JSON.stringify(readProfile()) !== JSON.stringify(savedProfile);
+}
+function makeButton(label, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', action);
+    return button;
+}
+function renderProfileEntries(focusId, action = 'edit') {
+    const list = $('profile-entries');
+    list.replaceChildren();
+    profileEntries.forEach((entry, index) => {
+        const row = document.createElement('li');
+        const label = document.createElement('label');
+        label.textContent = 'Experience ' + (index + 1);
+        const input = document.createElement('input');
+        input.value = entry.title;
+        input.maxLength = 100;
+        input.required = true;
+        input.addEventListener('input', () => { entry.title = input.value; });
+        label.append(input);
+        const actions = document.createElement('div');
+        actions.className = 'sample-actions';
+        const move = offset => {
+            const target = index + offset;
+            if (target < 0 || target >= profileEntries.length) return;
+            [profileEntries[index], profileEntries[target]] = [profileEntries[target], profileEntries[index]];
+            renderProfileEntries(entry.id, offset < 0 ? 'up' : 'down');
+            profileStatus.textContent = 'Experience moved to position ' + (target + 1) + '. Save to keep the new order.';
+        };
+        const up = makeButton('Move up', () => move(-1));
+        const down = makeButton('Move down', () => move(1));
+        const remove = makeButton('Remove entry', () => {
+            profileEntries.splice(index, 1);
+            const next = profileEntries[Math.min(index, profileEntries.length - 1)];
+            renderProfileEntries(next?.id);
+            if (!next) $('add-experience').focus();
+            profileStatus.textContent = 'Experience removed from unsaved edits.';
+        });
+        up.setAttribute('aria-label', 'Move experience ' + (index + 1) + ' up');
+        down.setAttribute('aria-label', 'Move experience ' + (index + 1) + ' down');
+        remove.setAttribute('aria-label', 'Remove experience ' + (index + 1));
+        up.disabled = index === 0;
+        down.disabled = index === profileEntries.length - 1;
+        actions.append(up, down, remove);
+        row.append(label, actions);
+        list.append(row);
+        if (entry.id === focusId) {
+            const target = { edit: input, up, down }[action];
+            (target.disabled ? input : target).focus();
+        }
+    });
+}
+function closeProfileReview() {
+    $('profile-leave').hidden = true;
+    pendingDestination = null;
+    profileLeaveOrigin = null;
+}
+function restoreProfile() {
+    savedProfile.fields.forEach((value, index) => { profile.elements[profileFields[index]].value = value; });
+    profileEntries = savedProfile.entries.map(entry => ({ ...entry }));
+    renderProfileEntries();
+    closeProfileReview();
+}
 profile.onsubmit = event => {
     event.preventDefault();
-    const headline = profile.elements.headline;
-    if (!headline.value.trim()) { $('profile-feedback').textContent = 'Enter a professional headline.'; headline.focus(); return; }
-    for (const field of [headline, profile.elements.summary]) {
-        field.value = field.value.trim();
-        field.defaultValue = field.value;
+    const snapshot = readProfile();
+    if (!snapshot.fields[0]) {
+        profileStatus.textContent = 'Enter a professional headline.';
+        profile.elements.headline.focus();
+        return;
     }
-    $('profile-feedback').textContent = 'Sample profile saved. Existing résumé wording is unchanged.';
+    const blankEntry = snapshot.entries.findIndex(entry => !entry.title);
+    if (blankEntry !== -1) {
+        profileStatus.textContent = 'Enter a title for experience ' + (blankEntry + 1) + ' or remove the entry.';
+        $('profile-entries').querySelectorAll('input')[blankEntry].focus();
+        return;
+    }
+    savedProfile = snapshot;
+    restoreProfile();
+    profile.querySelector('[type=submit]').focus();
+    profileStatus.textContent = 'Sample profile saved. Existing résumé wording is unchanged.';
 };
-profile.onreset = () => { $('profile-feedback').textContent = 'Restored the last saved sample profile.'; };
-$('sample-file').onclick = () => {
-    const state = $('file-outcome').value;
-    $('file-details').hidden = state !== 'ready';
-    $('file-details').open = false;
-    $('files-feedback').textContent = {
-        ready:'Sample PDF added. You can now inspect or remove it.',
-        failed:'Sample file rejected. Nothing was added. Review the file and try again.',
-        interrupted:'The simulated upload stopped. Nothing was added. You can try again.'
-    }[state];
+profile.onreset = event => {
+    event.preventDefault();
+    restoreProfile();
+    profileStatus.textContent = 'Restored the last saved sample profile.';
 };
-$('remove-file').onclick = () => {
-    $('file-details').hidden = true;
-    $('files-feedback').textContent = 'Sample PDF removed. No files to show.';
-    $('sample-file').focus();
+$('add-experience').onclick = () => {
+    const id = nextProfileId++;
+    profileEntries.push({ id, title: '' });
+    renderProfileEntries(id);
+    profileStatus.textContent = 'New unsaved experience added.';
 };
-$('auth-outcome').onchange = () => { $('confirm-session').hidden = true; $('account-feedback').textContent = ''; };
-$('review-session').onclick = () => {
-    if ($('auth-outcome').value === 'expired') { $('account-feedback').textContent = 'Authentication expired. No session changed. Select Current to simulate signing in again.'; return; }
-    $('confirm-session').hidden = false;
-    $('end-session').focus();
+$('profile-stay').onclick = () => {
+    const origin = profileLeaveOrigin;
+    closeProfileReview();
+    (origin instanceof HTMLButtonElement && origin.isConnected ? origin : profile.elements.headline).focus();
 };
-$('end-session').onclick = () => {
-    if ($('confirm-session').hidden || $('auth-outcome').value !== 'current') return;
-    $('confirm-session').hidden = true;
-    $('other-session').textContent = 'Sample tablet · Ended';
-    $('review-session').disabled = true;
-    $('account-feedback').textContent = 'The sample tablet session ended. This browser remains signed in.';
-    $('account-feedback').tabIndex = -1;
-    $('account-feedback').focus();
+$('profile-discard-leave').onclick = () => {
+    const destination = pendingDestination;
+    restoreProfile();
+    profileStatus.textContent = 'Restored the last saved sample profile.';
+    if (destination) openDestination(destination, true);
 };
-$('cancel-session').onclick = () => { $('confirm-session').hidden = true; $('review-session').focus(); };
+renderProfileEntries();
+
+const sampleFiles = {
+    pdf: { name: 'Work sample.pdf', type: 'Fictional PDF' },
+    photo: { name: 'Résumé photograph.jpg', type: 'Fictional image' },
+    video: { name: 'Introduction video', type: 'Fictional video link · no external player' }
+};
+const fileStates = {
+    ready: 'Ready', checking: 'Checking',
+    failed: 'Rejected · unsupported sample', interrupted: 'Interrupted · result unknown',
+    retry: 'No saved record · retry available'
+};
+const files = new Map();
+let selectedMaterial = null;
+let pendingRemoval = null;
+let openMaterial = null;
+const filesStatus = $('files-feedback');
+const addFileButton = $('sample-file-form').querySelector('button');
+function renderFiles(focusTarget) {
+    const list = $('file-library');
+    list.replaceChildren();
+    $('files-empty').hidden = files.size > 0;
+    $('selected-material').textContent = selectedMaterial
+        ? 'Selected for preview: ' + sampleFiles[selectedMaterial].name + '. Selection stays in this screen.'
+        : 'No material selected.';
+    for (const [kind, state] of files) {
+        const file = sampleFiles[kind];
+        const row = document.createElement('li');
+        const details = document.createElement('details');
+        details.open = openMaterial === kind;
+        const summary = document.createElement('summary');
+        summary.textContent = file.name + ' · ' + fileStates[state];
+        const description = document.createElement('p');
+        description.textContent = file.type + ' · Private. ' + (state === 'ready'
+            ? 'Available to select in this prototype.'
+            : 'Unavailable for selection.');
+        const actions = document.createElement('div');
+        actions.className = 'sample-actions';
+        if (state === 'ready') {
+            actions.append(makeButton(selectedMaterial === kind ? 'Clear selection' : 'Select material', () => {
+                selectedMaterial = selectedMaterial === kind ? null : kind;
+                filesStatus.textContent = selectedMaterial ? 'Sample selected. Nothing was attached or shared.' : 'Selection cleared.';
+                openMaterial = kind;
+                renderFiles(kind);
+            }));
+        } else if (state === 'checking' || state === 'interrupted' || state === 'retry') {
+            const actionLabel = { checking: 'Check processing', interrupted: 'Check recorded outcome', retry: 'Retry sample' }[state];
+            actions.append(makeButton(actionLabel, () => {
+                const next = state === 'interrupted' ? 'retry' : 'ready';
+                files.set(kind, next);
+                filesStatus.textContent = next === 'retry'
+                    ? 'No saved record found. You can now retry this same sample.'
+                    : 'Sample is now ready. No duplicate was created.';
+                openMaterial = kind;
+                renderFiles(kind);
+            }));
+        }
+        actions.append(makeButton('Review removal', () => {
+            pendingRemoval = kind;
+            $('remove-explanation').textContent = file.name + (selectedMaterial === kind
+                ? ' will be removed and its selection cleared.' : ' will be removed from this sample library.');
+            $('remove-review').hidden = false;
+            $('cancel-remove').focus();
+        }));
+        details.append(summary, description, actions);
+        row.append(details);
+        list.append(row);
+        if (kind === focusTarget) summary.focus();
+    }
+}
+$('sample-file-form').onsubmit = event => {
+    event.preventDefault();
+    const kind = $('sample-kind').value;
+    if (files.has(kind)) {
+        filesStatus.textContent = 'That sample already has a record. Inspect its status before taking another action.';
+    } else {
+        const state = $('file-outcome').value;
+        files.set(kind, state);
+        filesStatus.textContent = 'Sample recorded: ' + fileStates[state] + '.';
+    }
+    openMaterial = kind;
+    renderFiles(kind);
+};
+$('cancel-remove').onclick = () => {
+    const kind = pendingRemoval;
+    pendingRemoval = null;
+    $('remove-review').hidden = true;
+    if (kind) { openMaterial = kind; renderFiles(kind); }
+};
+$('confirm-remove').onclick = () => {
+    if (!pendingRemoval) return;
+    files.delete(pendingRemoval);
+    if (selectedMaterial === pendingRemoval) selectedMaterial = null;
+    pendingRemoval = null;
+    openMaterial = null;
+    $('remove-review').hidden = true;
+    filesStatus.textContent = 'Sample material removed.';
+    renderFiles();
+    addFileButton.focus();
+};
+
+const entryForm = $('entry-form');
+const entryStatus = $('entry-message');
+let entryReview = null;
+
+function clearEntryReview() {
+    entryReview = null;
+    $('entry-confirm').hidden = true;
+    $('entry-recovery').hidden = true;
+    entryStatus.textContent = '';
+}
+
+entryForm.addEventListener('input', clearEntryReview);
+entryForm.onsubmit = event => {
+    event.preventDefault();
+    clearEntryReview();
+    const route = $('entry-route').value;
+    const outcome = $('entry-outcome').value;
+    if (outcome !== 'allowed') {
+        entryStatus.textContent = outcome === 'expired'
+            ? 'The sample entry expired. The existing browser session is unchanged.'
+            : 'Access denied for this sample. No new workspace access was granted.';
+        $('entry-recovery').hidden = outcome !== 'expired' || route === 'recover';
+    } else {
+        entryReview = route;
+        entryStatus.textContent = {
+            invite: 'Activate the fictional invitation, then return to the sample Overview.',
+            signin: 'Sign in as the sample member and return to the sample Overview.',
+            recover: 'Finish the fictional recovery, then return to sample sign-in.'
+        }[route];
+        $('entry-confirm').hidden = false;
+    }
+    entryStatus.focus();
+};
+$('entry-recovery').onclick = () => {
+    $('entry-route').value = 'recover';
+    $('entry-outcome').value = 'allowed';
+    clearEntryReview();
+    $('entry-route').focus();
+};
+$('entry-confirm').onclick = () => {
+    if (!entryReview || $('entry-outcome').value !== 'allowed') return;
+    if (entryReview === 'recover') {
+        $('entry-route').value = 'signin';
+        clearEntryReview();
+        entryStatus.textContent = 'Sample recovery finished. Review sign-in to return. No email was sent.';
+        entryStatus.focus();
+    } else {
+        clearEntryReview();
+        openDestination('Overview');
+        tell('Sample entry complete. No real account or session changed.');
+    }
+};
+
+const securityForm = $('security-form');
+const securityStatus = $('account-feedback');
+let securityReview = null;
+let factorEnabled = false;
+let tabletActive = true;
+
+function clearSecurityReview() {
+    securityReview = null;
+    $('confirm-security').hidden = true;
+    $('reauth').hidden = true;
+    securityStatus.textContent = '';
+}
+
+securityForm.addEventListener('input', clearSecurityReview);
+securityForm.onsubmit = event => {
+    event.preventDefault();
+    clearSecurityReview();
+    const auth = $('auth-outcome').value;
+    const choice = $('security-action').value;
+    if (auth !== 'current') {
+        securityStatus.textContent = auth === 'expired'
+            ? 'Authentication expired. No change was made. Reauthenticate, then review the action again.'
+            : 'Authentication denied. No change was made.';
+        $('reauth').hidden = auth !== 'expired';
+    } else if (choice === 'session' && !tabletActive) {
+        securityStatus.textContent = 'That sample session has already ended.';
+    } else {
+        securityReview = choice;
+        securityStatus.textContent = {
+            factor: factorEnabled ? 'Remove the sample second factor. The current browser stays signed in.'
+                : 'Enable the sample second factor for future sign-ins. The current browser stays signed in.',
+            session: 'End only the sample tablet session. The current browser stays signed in.',
+            password: 'In this simulation, changing the sample password ends other sample sessions. This browser stays signed in.'
+        }[choice];
+        $('confirm-security').hidden = false;
+    }
+    securityStatus.focus();
+};
+$('reauth').onclick = () => {
+    $('auth-outcome').value = 'current';
+    clearSecurityReview();
+    securityStatus.textContent = 'Sample authentication refreshed. Review the action again before confirming.';
+    securityStatus.focus();
+};
+$('cancel-security').onclick = () => { clearSecurityReview(); $('security-action').focus(); };
+$('apply-security').onclick = () => {
+    if (!securityReview || $('auth-outcome').value !== 'current') return;
+    const choice = securityReview;
+    clearSecurityReview();
+    if (choice === 'factor') {
+        factorEnabled = !factorEnabled;
+        $('factor-status').textContent = 'Sample second factor · ' + (factorEnabled ? 'On' : 'Off');
+        $('security-action').options[0].textContent = factorEnabled ? 'Remove second factor' : 'Set up second factor';
+        securityStatus.textContent = 'The sample second factor changed. This browser remains signed in.';
+    } else {
+        tabletActive = false;
+        $('other-session').textContent = 'Sample tablet · Ended';
+        securityStatus.textContent = (choice === 'password' ? 'Sample password change recorded. ' : 'The sample tablet session ended. ')
+            + 'This browser remains signed in.';
+    }
+    securityStatus.focus();
+};
+
+const adminForm = $('admin-form');
+const adminStatus = $('admin-message');
+const invitationRecords = new Set();
+let adminReview = null;
+let adminNeedsReload = false;
+
+function clearAdminReview() {
+    adminReview = null;
+    $('confirm-admin').hidden = true;
+}
+
+$('admin-role').onchange = () => {
+    clearAdminReview();
+    $('admin-controls').hidden = $('admin-role').value !== 'admin';
+    $('reload-admin').hidden = !adminNeedsReload;
+    adminStatus.textContent = $('admin-controls').hidden
+        ? 'Account administration is unavailable to members.'
+        : adminNeedsReload ? 'Reload sample account state before another review.' : 'Sample administrative permission verified. Choose an invitation target.';
+};
+adminForm.addEventListener('input', event => {
+    if (event.target === $('admin-target')) {
+        clearAdminReview();
+        adminStatus.textContent = 'Target changed. Review the currently selected target.';
+    }
+});
+adminForm.onsubmit = event => {
+    event.preventDefault();
+    clearAdminReview();
+    if ($('admin-role').value !== 'admin') return;
+    const target = $('admin-target').selectedOptions[0].textContent;
+    if (adminNeedsReload) adminStatus.textContent = 'Reload sample account state before another review.';
+    else if (invitationRecords.has(target)) adminStatus.textContent = 'This sample target already has an invitation record.';
+    else {
+        adminReview = target;
+        adminStatus.textContent = 'Review target ' + target + ': record an invitation for account entry only. No private workspace access.';
+        $('confirm-admin').hidden = false;
+    }
+    adminStatus.focus();
+};
+$('cancel-admin').onclick = () => { clearAdminReview(); $('admin-target').focus(); };
+$('apply-admin').onclick = () => {
+    if (!adminReview || $('admin-role').value !== 'admin') return;
+    const target = adminReview;
+    clearAdminReview();
+    if ($('admin-outcome').value === 'changed') {
+        adminNeedsReload = true;
+        $('reload-admin').hidden = false;
+        adminStatus.textContent = 'The sample target changed since review. Nothing was recorded. Reload and review again.';
+    } else {
+        invitationRecords.add(target);
+        $('admin-records').replaceChildren(...Array.from(invitationRecords, recipient => {
+            const row = document.createElement('li');
+            row.textContent = 'Sample invitation recorded · ' + recipient + ' · Account entry only';
+            return row;
+        }));
+        $('admin-empty').hidden = true;
+        adminStatus.textContent = 'Sample invitation recorded. No email was sent.';
+    }
+    adminStatus.focus();
+};
+$('reload-admin').onclick = () => {
+    adminNeedsReload = false;
+    $('admin-outcome').value = 'current';
+    $('reload-admin').hidden = true;
+    adminStatus.textContent = 'Sample target reloaded. Review again before confirming.';
+    adminStatus.focus();
+};
 
 function showScreen(value, section = null) {
+    if (activeSection === 'account-screen' && section !== activeSection) {
+        clearEntryReview();
+        clearSecurityReview();
+        clearAdminReview();
+    }
+    if (activeSection === 'files-screen' && section !== activeSection) {
+        pendingRemoval = null;
+        $('remove-review').hidden = true;
+    }
     activeSection = section;
     for (const id of Object.values(sections)) $(id).hidden = id !== section;
     screen=value;
@@ -1124,7 +1581,7 @@ function renderNav() {
         )
     }
 }
-document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>showScreen(b.dataset.screen));
+document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>openDestination(b.dataset.screen==='core'?'Overview':'Forge layout'));
 $('open-forge-workspace').onclick=()=>openDestination('ProjectForge');
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>openDestination(shortcuts[b.dataset.demo]));
 $('layout').onchange=event=> {

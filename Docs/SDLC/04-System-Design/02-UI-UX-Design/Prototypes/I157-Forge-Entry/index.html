@@ -82,6 +82,28 @@
       </div>
       <p id="repo-files"></p>
       <pre id="preview" hidden></pre>
+      <div class="issue-section" aria-labelledby="git-access-title">
+        <h2 id="git-access-title">Git access</h2>
+        <p id="git-authority"></p>
+        <p>Use fictional outcomes only. Do not enter a password, token, or real repository address.</p>
+        <form id="git-review-form">
+          <fieldset id="git-fields">
+            <label for="git-operation">Client operation</label>
+            <select id="git-operation"><option value="clone">Clone or fetch</option><option value="push">Push</option></select>
+            <label for="git-credential">Sample credential</label>
+            <select id="git-credential"></select>
+            <label for="git-host">Simulated host outcome</label>
+            <select id="git-host"><option value="accepted">Accept permitted request</option><option value="unavailable">Host check unavailable</option></select>
+            <button type="submit">Review sample Git access</button>
+          </fieldset>
+        </form>
+        <p id="git-review-result" role="status" tabindex="-1"></p>
+        <div id="git-next-step" hidden>
+          <p id="git-guidance"></p>
+          <button type="button" id="git-transfer-demo">Preview transfer outcome</button>
+          <p id="git-transfer" role="status" tabindex="-1" hidden>End of simulation. No transfer was attempted and no repository changed.</p>
+        </div>
+      </div>
       <div id="issue-section" class="issue-section" hidden>
         <h2>Issues and board</h2>
         <p>Changes apply only to this fictional repository and reset on reload. Moving an issue never grants Git access.</p>
