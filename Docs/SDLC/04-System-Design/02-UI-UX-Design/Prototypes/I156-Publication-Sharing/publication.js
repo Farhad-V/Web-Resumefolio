@@ -14,6 +14,17 @@ function publish(reviewed, catalog = fixtures) {
     return saved ? { ...saved, enabled: false, protected: false, download: false, withdrawn: false } : null;
 }
 
+function publicationStep(operation, action, reviewed, catalog = fixtures) {
+    if (!operation) {
+        const snapshot = publish(reviewed, catalog);
+        if (!snapshot || !['confirmed','unknown','unavailable'].includes(action)) return null;
+        return { snapshot, state:action };
+    }
+    if (action === 'check' && operation.state === 'unknown') return {...operation, state:'confirmed'};
+    if (action === 'retry' && operation.state === 'unavailable') return {...operation, state:'confirmed'};
+    return operation;
+}
+
 function share(publication, options) {
     if (!publication || publication.withdrawn) return null;
     return { ...publication, enabled: options.enabled === true, protected: options.protected === true, download: options.download === true };
@@ -69,12 +80,13 @@ function samplePdf(view) {
         "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + tail + "\n%%EOF\n";
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = { reviewRevision, publish, share, recipient, fixtures, samplePdf };
+if (typeof module !== "undefined" && module.exports) module.exports = { reviewRevision, publish, share, recipient, fixtures, samplePdf, publicationStep };
 
 if (typeof document !== "undefined") {
     const $ = id => document.getElementById(id);
     let revisionUnderReview = null;
     let publication = null;
+    let publicationOperation = null;
     let accessUnderReview = null;
     let view = null;
     const label = item => item.label ?? (item.language + " · " + item.revision);
@@ -112,9 +124,12 @@ if (typeof document !== "undefined") {
     $("cancel-publish").addEventListener("click", () => {
         $("review").hidden = true; revisionUnderReview = null; $("revision").focus();
     });
-    $("confirm-publish").addEventListener("click", () => {
-        if (!revisionUnderReview || publication && !publication.withdrawn) return;
-        publication = publish(revisionUnderReview, catalog());
+    function settlePublication() {
+        if (publicationOperation?.state !== 'confirmed') return;
+        publication = {...publicationOperation.snapshot};
+        publicationOperation = null;
+        $('check-publication').hidden = true;
+        $('retry-publication').hidden = true;
         reportPublication();
         revisionUnderReview = null;
         $("review").hidden = true;
@@ -124,7 +139,22 @@ if (typeof document !== "undefined") {
         $("withdraw-review").hidden = true;
         $("share-form").reset();
         showOwnerStatus("Sample publication saved: " + label(publication) + ". Recipient access is off until confirmed separately.");
+    }
+    $("confirm-publish").addEventListener("click", () => {
+        if (!revisionUnderReview || publicationOperation || publication && !publication.withdrawn) return;
+        publicationOperation = publicationStep(null, $('publish-outcome').value, revisionUnderReview, catalog());
+        if (!publicationOperation) return;
+        if (publicationOperation.state === 'confirmed') { settlePublication(); return; }
+        $('review').hidden = true;
+        $('publish-fields').disabled = true;
+        $('check-publication').hidden = publicationOperation.state !== 'unknown';
+        $('retry-publication').hidden = publicationOperation.state !== 'unavailable';
+        showOwnerStatus(publicationOperation.state === 'unknown'
+            ? 'Publication outcome unknown. Check the original operation before another publication. Recipient access remains off.'
+            : 'Publication service unavailable. Nothing was accepted. Retry retains the exact reviewed revision.');
     });
+    $('check-publication').addEventListener('click', () => { publicationOperation = publicationStep(publicationOperation,'check'); settlePublication(); });
+    $('retry-publication').addEventListener('click', () => { publicationOperation = publicationStep(publicationOperation,'retry'); settlePublication(); });
     $("share-form").addEventListener("change", () => {
         accessUnderReview = null;
         $("share-review").hidden = true;
@@ -219,5 +249,6 @@ if (typeof document !== "undefined") {
         document.documentElement.dataset.theme = dark ? "dark" : "light";
         event.currentTarget.textContent = dark ? "Light mode" : "Dark mode";
         event.currentTarget.setAttribute("aria-pressed", String(dark));
+        workspace?.themeChanged?.(dark ? 'dark' : 'light');
     });
 }

@@ -40,20 +40,20 @@ const workspace = window.frameElement ? window.parent.resumeFolioPreview : null;
 function registerSavedResume(draft) {
     if (!workspace) return;
     const language = draft.locale.toUpperCase();
-    const id = 'editor-' + draft.locale + '-' + draft.version;
+    const id = 'editor-' + draft.locale + '-' + (draft.resumeId.startsWith('custom-') ? draft.resumeId + '-' : '') + draft.version;
     const lines = [draft.title, ...draft.entries.flatMap((entry, index) => [
         '', draft.presentation.sections[index].heading, entry.text
     ])];
     workspace.rememberResume({
-        id, language, revision: id, title: draft.title,
-        label: (language === 'DE' ? 'German' : 'English') + ' résumé · saved revision ' + draft.version,
+        id, language, revision: id, title: draft.title, resumeId: draft.resumeId, version: draft.version,
+        label: (draft.resumeId.startsWith('custom-') ? draft.title + ' · ' : '') + (language === 'DE' ? 'German' : 'English') + ' résumé · saved revision ' + draft.version,
         content: lines.join('\n'), filename: id + '.pdf'
     });
 }
 registerSavedResume(ResumeFixtures.draft);
 registerSavedResume(ResumeFixtures.germanDraft);
 window.addEventListener('workspace-preview-shown', event => {
-    if (event.detail?.locale && drafts.switchTo(event.detail.locale)) renderAll();
+    if (event.detail?.locale && drafts.switchTo(event.detail.locale, event.detail.resumeId)) renderAll();
     setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     const update = workspace?.source();
     if (!update) return;
@@ -522,6 +522,9 @@ function prepareReceipt() {
    ===================================================== */
 
 function renderAll() {
+    const choice = document.getElementById("resume-choice");
+    choice.replaceChildren(...drafts.list().map(draft => new Option(draft.title + " · " + draft.locale.toUpperCase(), draft.resumeId + ":" + draft.locale)));
+    choice.value = drafts.current.draft.resumeId + ":" + drafts.current.draft.locale;
     const locale = drafts.current.draft.locale;
     ui.language.value = locale;
     for (const element of [ui.title, ui.heading, ui.content, ui.preview]) {
@@ -775,6 +778,7 @@ function saveDraft() {
     drafts.current.draft = result.draft;
     drafts.current.savedDraft = result.savedDraft;
     registerSavedResume(result.savedDraft);
+    refreshPdfVariants();
 
     clearError();
     renderStatus();
@@ -948,7 +952,9 @@ ui.themeToggle.addEventListener("click", () => {
             ? "dark"
             : "light"
     );
+    workspace?.themeChanged?.(state.theme);
 });
+window.addEventListener('workspace-preview-theme', event => setTheme(event.detail));
 
 ui.navigation.forEach(button => {
     button.addEventListener("click", () => {
@@ -977,3 +983,139 @@ setTheme("light");
 setActivePanel("sections-panel");
 
 renderAll();
+
+// Independent named draft creation uses saved content only, never unsaved edits.
+let customResumeId = 0;
+byId('create-resume').addEventListener('submit', event => {
+    event.preventDefault();
+    const title = byId('new-resume-title').value.trim();
+    if (!title) return;
+    const fixture = structuredClone(drafts.current.savedDraft);
+    fixture.resumeId = 'custom-' + (++customResumeId);
+    fixture.title = title;
+    fixture.version = 1;
+    if (byId('new-resume-source').value === 'empty') {
+        fixture.entries = [];
+        fixture.presentation.sections = [];
+    }
+    drafts.add(fixture);
+    refreshPdfVariants();
+    registerSavedResume(fixture);
+    renderAll();
+    byId('create-resume-status').textContent = 'Independent ' + fixture.locale.toUpperCase() + ' sample draft created in memory. The original is unchanged.';
+    byId('resume-choice').focus();
+});
+byId('resume-choice').addEventListener('change', event => {
+    const [resumeId, locale] = event.target.value.split(':');
+    drafts.switchTo(locale, resumeId);
+    renderAll();
+});
+function refreshSupportingMedia() {
+    const select = byId('supporting-media');
+    const selected = select.value;
+    select.replaceChildren(new Option('Choose ready sample material', ''), ...(workspace?.media?.() ?? []).map(item => new Option(item.label, item.id)));
+    if (Array.from(select.options).some(option => option.value === selected)) select.value = selected;
+}
+window.addEventListener('workspace-preview-shown', refreshSupportingMedia);
+byId('attach-media').onclick = () => {
+    const entry = selectedEntry();
+    const item = (workspace?.media?.() ?? []).find(item => item.id === byId('supporting-media').value);
+    if (!entry || !item) {
+        byId('media-status').textContent = 'Select a section and ready sample material first. Open My Files to add a sample.';
+        return;
+    }
+    entry.sampleMedia = structuredClone(item);
+    byId('media-status').textContent = item.label + ' associated with this section in the unsaved draft.';
+    renderStatus();
+};
+byId('remove-media').onclick = () => {
+    const entry = selectedEntry();
+    if (entry) delete entry.sampleMedia;
+    byId('media-status').textContent = 'Section association removed from unsaved edits.';
+    renderStatus();
+};
+refreshSupportingMedia();
+const pdfArtifacts = new Map();
+let selectedPdf = null;
+
+function refreshPdfVariants() {
+    const saved = drafts.current.savedDraft;
+    const matching = Array.from(pdfArtifacts.values()).filter(item =>
+        item.resumeId === saved.resumeId && item.locale === saved.locale
+    );
+    const options = matching.map(item => new Option(
+        item.kind + ' / revision ' + item.version + ' / ' + item.status,
+        item.artifactId
+    ));
+    byId('pdf-language').value = saved.locale;
+    byId('pdf-status').textContent = 'No PDF selected for this saved revision. Review a ready variant explicitly.';
+    byId('pdf-artifact').replaceChildren(new Option('Select a variant', ''), ...options);
+    selectedPdf = null;
+    byId('download-pdf').disabled = true;
+}
+
+byId('associate-pdf').onclick = () => {
+    const item = ResumeDomain.associatePdf(
+        drafts.current.savedDraft,
+        byId('pdf-kind').value,
+        byId('pdf-language').value,
+        byId('pdf-outcome').value
+    );
+    if (!item) {
+        byId('pdf-status').textContent = 'Sample language must match the current draft. Nothing associated.';
+        return;
+    }
+    pdfArtifacts.set(item.artifactId, item);
+    refreshPdfVariants();
+    byId('pdf-status').textContent = item.kind + ' sample: ' + item.status
+        + '. Select a ready variant explicitly. Re-associate after checking a pending or failed sample.';
+};
+
+byId('select-pdf').onclick = () => {
+    selectedPdf = ResumeDomain.selectPdf(
+        Array.from(pdfArtifacts.values()),
+        byId('pdf-artifact').value,
+        drafts.current.savedDraft
+    );
+    byId('download-pdf').disabled = !selectedPdf;
+    byId('pdf-status').textContent = selectedPdf
+        ? 'Exact ' + selectedPdf.kind + ' sample selected for saved revision ' + selectedPdf.version
+            + '. Unsaved changes excluded. Publication requires separate review.'
+        : 'Select a ready variant matching the current saved language and revision. '
+            + 'Stale, processing, invalid and unavailable samples cannot be selected.';
+    if (selectedPdf) workspace?.rememberPdfArtifact?.(structuredClone(selectedPdf));
+};
+
+byId('download-pdf').onclick = () => {
+    const item = selectedPdf && ResumeDomain.selectPdf(
+        Array.from(pdfArtifacts.values()), selectedPdf.artifactId, drafts.current.savedDraft
+    );
+    if (!item) {
+        byId('pdf-status').textContent = 'Saved revision changed. Select a current ready variant.';
+        byId('download-pdf').disabled = true;
+        return;
+    }
+    const draft = item.snapshot;
+    const content = [draft.title, ...draft.entries.flatMap((entry, index) => [
+        draft.presentation.sections[index].heading, entry.text
+    ])].join('\n');
+    let pdf;
+    try {
+        pdf = ResumeDomain.samplePdf({
+            language: draft.locale.toUpperCase(), revision: String(draft.version), content
+        });
+    } catch (error) {
+        byId('pdf-status').textContent = error.message;
+        return;
+    }
+    const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'fictional-' + draft.locale + '-' + item.kind + '-v' + draft.version + '.pdf';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+window.addEventListener('workspace-preview-shown', refreshPdfVariants);
+byId('resume-choice').addEventListener('change', refreshPdfVariants);
+byId('draft-language').addEventListener('change', refreshPdfVariants);

@@ -826,3 +826,42 @@ test("a prepared preview captures exact saved content, language and revision", (
     assert.notEqual(ResumeDomain.createPreviewReceipt({ ...original, locale: "de" }).id, receipt.id);
     assert.notEqual(ResumeDomain.createPreviewReceipt({ ...original, resumeId: "other" }).id, receipt.id);
 });
+
+
+test("named drafts in the same language retain independent unsaved content", () => {
+    const fixture = { ...makeDraft(), resumeId: "first", locale: "en" };
+    const workspace = ResumeDomain.createDraftWorkspace([fixture]);
+    workspace.current.draft.entries[0].text = "Unsaved first wording";
+    assert.equal(workspace.add({ ...fixture, resumeId: "second" }), true);
+    workspace.current.draft.entries[0].text = "Second wording";
+    assert.equal(workspace.switchTo("en", "first"), true);
+    assert.equal(workspace.current.draft.entries[0].text, "Unsaved first wording");
+    assert.equal(workspace.current.savedDraft.entries[0].text, undefined);
+    assert.equal(workspace.switchTo("en", "missing"), false);
+    assert.equal(workspace.list().length, 2);
+});
+
+test("new empty independent drafts do not inherit selected sections", () => {
+    const workspace = ResumeDomain.createDraftWorkspace([{ ...makeDraft(), resumeId: "first", locale: "de" }]);
+    assert.equal(workspace.add({ ...makeDraft([], []), resumeId: "empty", locale: "de" }), true);
+    assert.equal(workspace.current.selectedId, null);
+    assert.equal(ResumeDomain.hasConsistentSectionOrder(workspace.current.draft), true);
+    assert.equal(workspace.add({ ...makeDraft(), resumeId: "empty", locale: "de" }), false);
+});
+
+test("PDF association captures saved bytes and denies wrong languages and stale variants",()=>{
+ const saved={...makeDraft(),resumeId:'a',locale:'de',version:2};saved.entries[0].text='Gespeicherte Fassung';
+ const ready=ResumeDomain.associatePdf(saved,'uploaded','de','ready');
+ saved.entries[0].text='Later edit';
+ assert.equal(ready.snapshot.entries[0].text,'Gespeicherte Fassung');
+ assert.equal(ResumeDomain.associatePdf(saved,'generated','en','ready'),null);
+ assert.equal(ResumeDomain.selectPdf([ready],ready.artifactId,saved).kind,'uploaded');
+ assert.equal(ResumeDomain.selectPdf([ready],ready.artifactId,{...saved,version:3}),null);
+ assert.equal(ResumeDomain.selectPdf([ready],ready.artifactId,{...saved,resumeId:'other'}),null);
+});
+test("only ready PDF variants can be selected and German sample bytes remain representable",()=>{
+ const saved={...makeDraft(),resumeId:'a',locale:'de',version:1};
+ for(const status of ['processing','invalid','unavailable']){const item=ResumeDomain.associatePdf(saved,'generated','de',status);assert.equal(ResumeDomain.selectPdf([item],item.artifactId,saved),null);}
+ const pdf=ResumeDomain.samplePdf({language:'DE',revision:'1',content:'Köln und München'});
+ assert.ok(pdf.startsWith('%PDF-1.4'));assert.ok(pdf.includes('WinAnsiEncoding'));assert.ok(pdf.includes('xref'));
+});

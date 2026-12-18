@@ -7,6 +7,8 @@ TECH-0154 · Review pending · Source: `1da62bc5ddc1018c766c8d615d1ac5a157411490
 
 **Present** means source exists, not a new test pass. Shared states A–J are listed below.
 
+The 2026-12-18 [connected prototype review package](../Validation-And-Handoff/Evidence/Connected-Prototype-Review.md) records current J01–J18 simulation coverage and developer checks. The findings below retain their original main-application/source context; prototype corrections do not close backend acceptance or owner-review gates.
+
 | ID | Journey | Existing screens | Main design need | Owner |
 | --- | --- | --- | --- | --- |
 | [J01](https://farhad-v.github.io/Web-Resumefolio/journeys/j01.html) | Invitation → activation/sign-in/recovery → workspace | ActivateAccount, AuthForm | Valid, expired and denied access; safe return | #10, #156 |

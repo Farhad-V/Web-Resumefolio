@@ -940,7 +940,8 @@ body[data-layout=glass][data-motion=paused] .glass-object-scene span {
 body[data-layout=glass] #motion-control:disabled {
     cursor:default
 }
-.sample-form label { display:grid; gap:.3rem; max-width:42rem; }
+.sample-form label { display:grid; gap:.3rem; max-width:42rem; min-width:0; }
+.sample-form select { min-width:0; width:100%; }
 .sample-form input,.sample-form textarea,.sample-form select,#auth-outcome {
     color:var(--ink); background:var(--panel); border:1px solid var(--control);
     border-radius:7px; padding:.55rem .65rem; max-width:100%; font:inherit;
@@ -974,6 +975,7 @@ body[data-layout=glass] #motion-control:disabled {
 .dashboard-links { display:flex; flex-wrap:wrap; gap:.5rem; }
 .dashboard-links button { flex:1 1 auto; }
 @media(max-width:700px) { .dashboard-row button { width:100%; } }
+@media(max-width:700px) { input,select,textarea { font-size:16px !important; } }
 body[data-recipient-preview] :is(.review,.app-header,.mobile-menu,.navigation,.workspace-return) { display:none !important; }
 body[data-recipient-preview] .frame { display:block; }
 </style>
@@ -982,7 +984,7 @@ body[data-recipient-preview] .frame { display:block; }
 <header class="review">
  <div class="review-top"><strong>UI/UX layout review · #144</strong><div class="switches"><button id="motion-control" type="button" aria-pressed="false">Pause motion</button><button id="theme" type="button">Switch to dark</button></div></div>
  <p>Design proposal with fictional sample content. Nothing here creates an account, changes saved work or connects to an application service.</p>
- <div class="controls"><label>Layout <select id="layout"><option value="sidebar">A · Persistent sidebar</option><option value="top">B · Compact top navigation</option><option value="task">C · Task-first workspace</option><option value="glass" selected>D · Floating glass</option></select></label><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">ProjectForge</button></div></div>
+ <div class="controls"><label>Layout <select id="layout"><option value="sidebar">A · Persistent sidebar</option><option value="top">B · Compact top navigation</option><option value="task">C · Task-first workspace</option><option value="glass" selected>D · Floating glass</option></select></label><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">Forge layout comparison</button></div></div>
  <p class="note" id="layout-note">D uses transparent floating surfaces inspired by the owner reference. Review readability as well as depth in both themes.</p>
 </header>
 <header class="app-header"><div class="brand" id="brand">Resumefolio <span>Private workspace</span></div><div class="account">Sample account<br>Design preview</div></header>
@@ -1012,6 +1014,7 @@ body[data-recipient-preview] .frame { display:block; }
    <div id="workspace-frames"></div>
   </section>
   <section id="forge" hidden>
+   <p class="explanation">Layout comparison only. Use ProjectForge from the Core dashboard to try repository creation, history, issues and Git-access journeys.</p>
    <div class="heading"><div><h1>Repositories</h1><p>Your permitted projects, with setup requests kept separate.</p></div><button id="show-create" class="primary" aria-expanded="false" aria-controls="create-form">Create repository</button></div>
    <form class="create" id="create-form" hidden><h2>Create a private repository</h2><p>Only you have access initially. Git stays unavailable until setup is confirmed.</p><label>Repository name<input id="repo-name" maxlength="120" required autocomplete="off"></label><div class="actions"><button class="primary">Preview request</button><button type="button" id="cancel-create">Cancel</button></div><p>This demonstration does not save a request.</p></form>
    <form class="toolbar" id="filter-form"><label>Find a repository<input id="filter" type="search" placeholder="Filter by repository name"></label><button>Filter</button><button type="button" id="clear-filter">Clear</button></form>
@@ -1045,6 +1048,8 @@ body[data-recipient-preview] .frame { display:block; }
    <p>Practice with sample PDFs, photos and an introduction video link. Nothing is uploaded or opened externally.</p>
    <form id="sample-file-form" class="rows sample-form">
     <label>Sample material <select id="sample-kind"><option value="pdf">Work sample (PDF)</option><option value="photo">Résumé photograph</option><option value="video">Introduction video link</option></select></label>
+    <label id="video-link-field" hidden>Sample YouTube link <input id="sample-video-link" type="url" value="https://www.youtube.com/watch?v=demo1234abc" aria-describedby="video-link-help video-link-error" disabled><span id="video-link-help">Use the fictional example. No provider is contacted or embedded.</span></label>
+    <p id="video-link-error" role="alert" hidden></p>
     <label>Simulated outcome <select id="file-outcome"><option value="ready">Accepted</option><option value="checking">Checking</option><option value="failed">Rejected</option><option value="interrupted">Interrupted</option></select></label>
     <div><button class="primary" type="submit">Add sample material</button></div>
    </form>
@@ -1066,6 +1071,7 @@ body[data-recipient-preview] .frame { display:block; }
      <h2 id="sample-entry-title">Workspace entry and recovery</h2>
      <form id="entry-form" class="rows sample-form">
       <label>Entry route <select id="entry-route"><option value="invite">Invitation activation</option><option value="signin">Sign in</option><option value="recover">Account recovery</option></select></label>
+      <label><input id="entry-require-factor" type="checkbox"> Require a sample second factor at sign-in</label>
       <label>Sample access outcome <select id="entry-outcome"><option value="allowed">Valid and allowed</option><option value="expired">Expired</option><option value="denied">Denied</option></select></label>
       <div><button type="submit">Review sample entry</button></div>
      </form>
@@ -1074,6 +1080,14 @@ body[data-recipient-preview] .frame { display:block; }
       <button id="entry-recovery" type="button" hidden>Open sample recovery</button>
       <button id="entry-confirm" type="button" hidden>Confirm sample entry</button>
      </div>
+     <form id="factor-form" class="sample-form sample-review" hidden>
+      <h3>Complete the sample factor challenge</h3>
+      <p>No real codes are entered. A recovery sample can be used once; password recovery does not remove a second factor.</p>
+      <label>Verification method <select id="factor-method"><option value="factor">Authenticator sample</option><option value="recovery">One-use recovery sample</option></select></label>
+      <label>Challenge outcome <select id="factor-outcome"><option value="valid">Valid</option><option value="invalid">Incorrect</option><option value="expired">Expired</option></select></label>
+      <div><button type="submit">Verify sample challenge</button><button type="button" id="factor-refresh">Start a fresh sample challenge</button></div>
+      <p id="factor-feedback" role="status" tabindex="-1"></p>
+     </form>
     </article>
     <article aria-labelledby="sample-security-title">
      <h2 id="sample-security-title">Protect your account</h2>
@@ -1094,14 +1108,16 @@ body[data-recipient-preview] .frame { display:block; }
      <div class="sample-form"><label>Simulated administration authority <select id="admin-role"><option value="member">Member · not authorized</option><option value="admin">Authorized account administrator</option></select></label></div>
      <p id="admin-message" role="status" tabindex="-1">Account administration is unavailable to members.</p>
      <div id="admin-controls" hidden>
-      <p>Administrative authority is limited to account entry. Private files, profiles and résumé content are not shown.</p>
+      <p>Administrative authority is limited to account duties. Private files, profiles and résumé content are not shown. Self-administration is not offered.</p>
       <form id="admin-form" class="rows sample-form">
-       <label>Sample target <select id="admin-target"><option value="invited">invited@example.test</option><option value="waiting">waiting@example.test</option></select></label>
+       <label>Sample target <select id="admin-target"><option value="invited">invited@example.test</option><option value="waiting">waiting@example.test</option><option value="member">member@example.test</option></select></label>
+       <label>Account action <select id="admin-action"><option value="invite">Issue invitation</option><option value="suspend">Suspend account</option><option value="restore">Reactivate suspended account</option><option value="revoke">End target sessions</option></select></label>
+       <p id="admin-target-state">Invited · revision 1</p>
        <label>Target state at confirmation <select id="admin-outcome"><option value="current">Unchanged</option><option value="changed">Changed since review</option></select></label>
-       <div><button type="submit">Review sample invitation</button></div>
+       <div><button type="submit">Review sample account action</button></div>
       </form>
       <div id="confirm-admin" class="sample-actions" hidden>
-       <button id="apply-admin" type="button">Confirm sample invitation</button> <button id="cancel-admin" type="button">Cancel invitation review</button>
+       <button id="apply-admin" type="button">Confirm sample account action</button> <button id="cancel-admin" type="button">Cancel account review</button>
       </div>
       <button id="reload-admin" type="button" hidden>Reload sample account state</button>
       <h3>Recorded sample actions</h3>
@@ -1115,6 +1131,7 @@ body[data-recipient-preview] .frame { display:block; }
 </div>
 <footer class="review-footer"><strong>What to compare:</strong> Can you find your next task quickly? Is navigation clear? Does the repository list get enough space? Resize the window to review mobile. A/B/C retain the existing palette. D explores owner-requested floating glass. D is the selected visual direction; complete journey approval remains pending. Live-data behavior is simulated.</footer>
 <div id="feedback" class="feedback" role="status" hidden></div>
+<script src="./workspace-domain.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let screen='core';
@@ -1139,9 +1156,12 @@ const shortcuts = {
 };
 let activeSection = null;
 let activePreview = null;
+let acceptedJourneyHash = location.hash;
+let pendingJourneyHash = null;
 const previewFrames = new Map();
 const previewIntents = new Map();
 const savedResumes = new Map();
+const selectedPdfArtifacts = new Map();
 let applicationSummaries = null;
 let dashboardFilter = 'all';
 let publicationSummary = null;
@@ -1164,14 +1184,45 @@ window.resumeFolioPreview = Object.freeze({
         applicationSummaries = structuredClone(items); renderDashboard();
     },
     rememberPublication(item) { publicationSummary = structuredClone(item); renderDashboard(); },
-    resumes: () => Array.from(savedResumes.values(), item => structuredClone(item)),
+    rememberPdfArtifact(item) {
+        if (item.status !== 'ready') return;
+        const draft = item.snapshot;
+        const id = 'pdf-' + item.artifactId;
+        selectedPdfArtifacts.set(id, {
+            id, revision:id, language:item.locale.toUpperCase(), resumeId:item.resumeId, title:draft.title,
+            label:draft.title + ' · ' + item.locale.toUpperCase() + ' · saved revision ' + item.version + ' · ' + item.kind + ' sample PDF',
+            content:[draft.title,...draft.entries.flatMap((entry,index) => [draft.presentation.sections[index].heading,entry.text])].join('\n'),
+            filename:'fictional-' + item.locale + '-' + item.kind + '-v' + item.version + '.pdf'
+        });
+    },
+    resumes: () => [...savedResumes.values(), ...selectedPdfArtifacts.values()].map(item => structuredClone(item)),
     showRecipient: value => document.body.toggleAttribute("data-recipient-preview", activePreview === "Publication" && value),
+    themeChanged: theme => { if (['light','dark'].includes(theme)) setWorkspaceTheme(theme); },
+    returnToCore: () => openDestination('Overview'),
     source: () => profileSummary === null ? null : { revision: profileRevision, summary: profileSummary },
+    media: () => [...files].filter(([,state]) => state === 'ready').map(([kind]) => ({
+        id:'library-' + kind + '-' + fileRevisions.get(kind), kind,
+        label:sampleFiles[kind].name, content:kind === 'video' ? videoLinks.get(kind) : sampleFiles[kind].type,
+        selected:selectedMaterial === kind
+    })),
     attachment: () => selectedMaterial === 'pdf' && files.get('pdf') === 'ready'
         ? { id: 'library-pdf-' + fileRevisions.get('pdf'), label: 'Work sample.pdf · My Files',
             content: 'Fictional PDF: a two-step appointment workflow and its usability findings.' }
         : null
 });
+function setFrameTheme(frame, theme) {
+    const doc = frame.contentDocument;
+    if (!doc?.documentElement) return;
+    doc.documentElement.dataset.theme = theme;
+    const button = doc.getElementById('theme-toggle') ?? doc.getElementById('theme');
+    if (button) { button.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode'; button.setAttribute('aria-pressed',String(theme === 'dark')); }
+    frame.contentWindow.dispatchEvent(new CustomEvent('workspace-preview-theme',{detail:theme}));
+}
+function setWorkspaceTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $('theme').textContent = theme === 'dark' ? 'Switch to light' : 'Switch to dark';
+    for (const frame of previewFrames.values()) setFrameTheme(frame,theme);
+}
 function frameReady(frame) {
     const doc = frame.contentDocument;
     if (!doc?.body || !doc.location.pathname.endsWith('/index.html')) return;
@@ -1194,7 +1245,7 @@ function frameReady(frame) {
         });
         resize.observe(doc.body);
     }
-    doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'light';
+    setFrameTheme(frame, document.documentElement.dataset.theme || 'light');
     const heading = Array.from(doc.querySelectorAll('h1')).find(node => !node.closest('[hidden]'));
     if (heading) {
         heading.tabIndex = -1;
@@ -1216,7 +1267,15 @@ function ensurePreview(label) {
     $('workspace-frames').append(frame);
     return frame;
 }
+function commitJourney(label) {
+    const requested = pendingJourneyHash?.slice(1);
+    const next = requested && journeyDestinations[requested] === label ? pendingJourneyHash : '';
+    history.replaceState(null, '', location.pathname + location.search + next);
+    acceptedJourneyHash = next;
+    pendingJourneyHash = null;
+}
 function openPreview(label, intent = null) {
+    commitJourney(label);
     showScreen('core', 'workspace-preview');
     activePreview = label;
     previewIntents.set(label, intent);
@@ -1232,7 +1291,13 @@ function openPreview(label, intent = null) {
     $('workspace-preview').scrollIntoView({block:'start'});
 }
 $('workspace-return').onclick = () => openDestination('Overview');
-function openDestination(label, skipProfileGuard = false) {
+function openDestination(label, skipProfileGuard = false, skipForgeGuard = false) {
+    if (destinations[label] && activePreview === label) { commitJourney(label); return; }
+    if (['ProjectForge','Applications'].includes(activePreview) && !skipForgeGuard) {
+        const frame = previewFrames.get(activePreview)?.contentWindow;
+        const guard = activePreview === 'ProjectForge' ? frame?.forgePreviewNavigate : frame?.applicationPreviewNavigate;
+        if (guard) { guard(() => openDestination(label, skipProfileGuard, true)); return; }
+    }
     if (!skipProfileGuard && activeSection === 'profile-screen' && label !== 'Private profile' && isProfileDirty()) {
         pendingDestination = label;
         profileLeaveOrigin = document.activeElement;
@@ -1245,6 +1310,7 @@ function openDestination(label, skipProfileGuard = false) {
         return;
     }
     document.querySelector('.mobile-menu details').open = false;
+    commitJourney(label);
     const isForgeLayout = label === 'Forge layout';
     showScreen(isForgeLayout ? 'forge' : 'core', sections[label] ?? null);
     const heading = $(isForgeLayout ? 'forge' : activeSection ?? 'core').querySelector('h1,h2');
@@ -1333,9 +1399,10 @@ function renderDashboard() {
     drafts.setAttribute('aria-busy', String(savedResumes.size === 0));
     if (!savedResumes.size && dashboardLoadFailed) unavailable(drafts, 'Resumes');
     if (savedResumes.size) {
-        drafts.replaceChildren(...['EN','DE'].map(language => {
-            const item = [...savedResumes.values()].filter(item => item.language === language).at(-1);
-            if (!item) return document.createTextNode('');
+        const latestDrafts = new Map();
+        for (const item of savedResumes.values()) latestDrafts.set((item.resumeId ?? 'default') + ':' + item.language, item);
+        drafts.replaceChildren(...[...latestDrafts.values()].map(item => {
+            const language = item.language;
             const row = document.createElement('div'); row.className = 'row dashboard-row';
             const body = document.createElement('div');
             const name = document.createElement('strong'); name.textContent = item.title;
@@ -1343,7 +1410,9 @@ function renderDashboard() {
             const revision = document.createElement('p'); revision.textContent = item.label;
             const privacy = document.createElement('p'); privacy.textContent = 'Private saved draft · Unsaved edits are not included.';
             body.append(name, revision, privacy);
-            row.append(body, makeButton('Open ' + (language === 'DE' ? 'German' : 'English') + ' draft', () => openPreview('Resumes', { locale:language.toLowerCase() })));
+            const open = makeButton('Open ' + (language === 'DE' ? 'German' : 'English') + ' draft', () => openPreview('Resumes', { locale:language.toLowerCase(), resumeId:item.resumeId }));
+            if (latestDrafts.size > 2) open.setAttribute('aria-label', 'Open ' + item.title + ' · ' + language);
+            row.append(body, open);
             return row;
         }));
     }
@@ -1476,6 +1545,7 @@ const fileStates = {
     retry: 'No saved record · retry available'
 };
 const files = new Map();
+const videoLinks = new Map();
 let selectedMaterial = null;
 let pendingRemoval = null;
 let openMaterial = null;
@@ -1486,7 +1556,7 @@ function renderFiles(focusTarget) {
     list.replaceChildren();
     $('files-empty').hidden = files.size > 0;
     $('selected-material').textContent = selectedMaterial
-        ? 'Selected for preview: ' + sampleFiles[selectedMaterial].name + '. A ready PDF is available in Applications; nothing is attached automatically.'
+        ? 'Selected for preview: ' + sampleFiles[selectedMaterial].name + (selectedMaterial === 'pdf' ? '. This ready PDF is available in Applications; nothing is attached automatically.' : '. Associate this media explicitly in Resume Builder; nothing is attached automatically.')
         : 'No material selected.';
     for (const [kind, state] of files) {
         const file = sampleFiles[kind];
@@ -1499,9 +1569,19 @@ function renderFiles(focusTarget) {
         description.textContent = file.type + ' · Private. ' + (state === 'ready'
             ? 'Available to select in this prototype.'
             : 'Unavailable for selection.');
+        if (kind === 'video' && videoLinks.has(kind)) description.append(document.createTextNode(' ' + videoLinks.get(kind)));
         const actions = document.createElement('div');
         actions.className = 'sample-actions';
         if (state === 'ready') {
+            if (kind === 'video') {
+                const player = document.createElement('p'); player.hidden = true;
+                player.textContent = 'Local sample player: fictional introduction video. No external player, cookies or provider request was loaded.';
+                const preview = makeButton('Show local video preview', () => {
+                    player.hidden = !player.hidden; preview.setAttribute('aria-expanded', String(!player.hidden));
+                });
+                preview.setAttribute('aria-expanded','false');
+                actions.append(preview); details.append(player);
+            }
             actions.append(makeButton(selectedMaterial === kind ? 'Clear selection' : 'Select material', () => {
                 selectedMaterial = selectedMaterial === kind ? null : kind;
                 filesStatus.textContent = selectedMaterial ? 'Sample selected. Nothing was attached or shared.' : 'Selection cleared.';
@@ -1523,7 +1603,7 @@ function renderFiles(focusTarget) {
         actions.append(makeButton('Review removal', () => {
             pendingRemoval = kind;
             $('remove-explanation').textContent = file.name + (selectedMaterial === kind
-                ? ' will be removed and its selection cleared.' : ' will be removed from this sample library.');
+                ? ' will be removed and its selection cleared. Previously recorded submission copies remain unchanged.' : ' will be removed from this sample library. Previously recorded submission copies remain unchanged.');
             $('remove-review').hidden = false;
             $('cancel-remove').focus();
         }));
@@ -1536,6 +1616,15 @@ function renderFiles(focusTarget) {
 $('sample-file-form').onsubmit = event => {
     event.preventDefault();
     const kind = $('sample-kind').value;
+    $('video-link-error').hidden = true; $('sample-video-link').removeAttribute('aria-invalid');
+    if (kind === 'video') {
+        const link = WorkspacePreviewDomain.videoLink($('sample-video-link').value);
+        if (!link) {
+            $('video-link-error').textContent = 'Enter a supported HTTPS YouTube watch, short or video link with an 11-character video ID.';
+            $('video-link-error').hidden = false; $('sample-video-link').setAttribute('aria-invalid','true'); $('sample-video-link').focus(); return;
+        }
+        if (!files.has(kind)) videoLinks.set(kind, link.url);
+    }
     if (files.has(kind)) {
         filesStatus.textContent = 'That sample already has a record. Inspect its status before taking another action.';
     } else {
@@ -1547,6 +1636,11 @@ $('sample-file-form').onsubmit = event => {
     openMaterial = kind;
     renderFiles(kind);
 };
+$('sample-kind').onchange = () => {
+    const video = $('sample-kind').value === 'video';
+    $('video-link-field').hidden = !video; $('sample-video-link').disabled = !video; $('sample-video-link').required = video;
+    $('video-link-error').hidden = true; $('sample-video-link').removeAttribute('aria-invalid');
+};
 $('cancel-remove').onclick = () => {
     const kind = pendingRemoval;
     pendingRemoval = null;
@@ -1556,6 +1650,7 @@ $('cancel-remove').onclick = () => {
 $('confirm-remove').onclick = () => {
     if (!pendingRemoval) return;
     files.delete(pendingRemoval);
+    videoLinks.delete(pendingRemoval);
     if (selectedMaterial === pendingRemoval) selectedMaterial = null;
     pendingRemoval = null;
     openMaterial = null;
@@ -1568,11 +1663,13 @@ $('confirm-remove').onclick = () => {
 const entryForm = $('entry-form');
 const entryStatus = $('entry-message');
 let entryReview = null;
+let factorState = { verified:false, usedRecovery:false, status:'pending' };
 
 function clearEntryReview() {
     entryReview = null;
     $('entry-confirm').hidden = true;
     $('entry-recovery').hidden = true;
+    $('factor-form').hidden = true;
     entryStatus.textContent = '';
 }
 
@@ -1611,11 +1708,28 @@ $('entry-confirm').onclick = () => {
         clearEntryReview();
         entryStatus.textContent = 'Sample recovery finished. Review sign-in to return. No email was sent.';
         entryStatus.focus();
+    } else if (entryReview === 'signin' && ($('entry-require-factor').checked || factorEnabled)) {
+        factorState = { ...factorState, verified:false, status:'pending' };
+        $('entry-confirm').hidden = true; $('factor-form').hidden = false;
+        $('factor-feedback').textContent = 'A second factor is required before sample entry.';
+        $('factor-method').focus();
     } else {
         clearEntryReview();
         openDestination('Overview');
         tell('Sample entry complete. No real account or session changed.');
     }
+};
+$('factor-form').onsubmit = event => {
+    event.preventDefault();
+    factorState = WorkspacePreviewDomain.factorChallenge(factorState, { method:$('factor-method').value, outcome:$('factor-outcome').value });
+    const messages = { expired:'This challenge expired. Start a fresh challenge before another attempt.', invalid:'The sample was not accepted. Review the method and try again.', 'used-recovery':'That recovery sample was already consumed. Use the authenticator sample or contact account administration.' };
+    if (factorState.verified) { clearEntryReview(); openDestination('Overview'); tell('Sample second factor verified. No real account session changed.'); }
+    else { $('factor-feedback').textContent = messages[factorState.status]; $('factor-feedback').focus(); }
+};
+$('factor-refresh').onclick = () => {
+    factorState = { ...factorState, verified:false, status:'pending' };
+    $('factor-outcome').value = 'valid'; $('factor-feedback').textContent = 'New sample challenge. A used recovery sample stays consumed.';
+    $('factor-method').focus();
 };
 
 const securityForm = $('security-form');
@@ -1683,7 +1797,12 @@ $('apply-security').onclick = () => {
 
 const adminForm = $('admin-form');
 const adminStatus = $('admin-message');
-const invitationRecords = new Set();
+const adminAccounts = new Map([
+    ['invited',{status:'invited',revision:1,inviteSent:false,sessions:0}],
+    ['waiting',{status:'invited',revision:1,inviteSent:false,sessions:0}],
+    ['member',{status:'active',revision:1,inviteSent:false,sessions:2}]
+]);
+const administrationRecords = [];
 let adminReview = null;
 let adminNeedsReload = false;
 
@@ -1701,21 +1820,26 @@ $('admin-role').onchange = () => {
         : adminNeedsReload ? 'Reload sample account state before another review.' : 'Sample administrative permission verified. Choose an invitation target.';
 };
 adminForm.addEventListener('input', event => {
-    if (event.target === $('admin-target')) {
+    if (event.target === $('admin-target') || event.target === $('admin-action')) {
         clearAdminReview();
-        adminStatus.textContent = 'Target changed. Review the currently selected target.';
+        const account = adminAccounts.get($('admin-target').value);
+        $('admin-target-state').textContent = account.status + ' · revision ' + account.revision + ' · ' + account.sessions + ' sample sessions';
+        adminStatus.textContent = 'Target or action changed. Review the current selection.';
     }
 });
 adminForm.onsubmit = event => {
     event.preventDefault();
     clearAdminReview();
     if ($('admin-role').value !== 'admin') return;
+    const id = $('admin-target').value;
     const target = $('admin-target').selectedOptions[0].textContent;
+    const kind = $('admin-action').value;
+    const account = adminAccounts.get(id);
     if (adminNeedsReload) adminStatus.textContent = 'Reload sample account state before another review.';
-    else if (invitationRecords.has(target)) adminStatus.textContent = 'This sample target already has an invitation record.';
+    else if (WorkspacePreviewDomain.accountAction(account,{kind,revision:account.revision},'admin').error) adminStatus.textContent = 'This action is unavailable for the current target state. Select an eligible action or account.';
     else {
-        adminReview = target;
-        adminStatus.textContent = 'Review target ' + target + ': record an invitation for account entry only. No private workspace access.';
+        adminReview = { id, target, kind, revision:account.revision };
+        adminStatus.textContent = 'Review ' + $('admin-action').selectedOptions[0].textContent + ' for ' + target + ' at revision ' + account.revision + '. No access to private workspace content is granted.';
         $('confirm-admin').hidden = false;
     }
     adminStatus.focus();
@@ -1723,21 +1847,27 @@ adminForm.onsubmit = event => {
 $('cancel-admin').onclick = () => { clearAdminReview(); $('admin-target').focus(); };
 $('apply-admin').onclick = () => {
     if (!adminReview || $('admin-role').value !== 'admin') return;
-    const target = adminReview;
+    const review = adminReview;
     clearAdminReview();
     if ($('admin-outcome').value === 'changed') {
+        const current = adminAccounts.get(review.id);
+        adminAccounts.set(review.id, { ...current, revision:current.revision + 1 });
         adminNeedsReload = true;
         $('reload-admin').hidden = false;
         adminStatus.textContent = 'The sample target changed since review. Nothing was recorded. Reload and review again.';
     } else {
-        invitationRecords.add(target);
-        $('admin-records').replaceChildren(...Array.from(invitationRecords, recipient => {
+        const result = WorkspacePreviewDomain.accountAction(adminAccounts.get(review.id), {kind:review.kind,revision:review.revision}, $('admin-role').value);
+        if (result.error) { adminStatus.textContent = 'The action was not accepted. Reload and review current account state.'; adminStatus.focus(); return; }
+        adminAccounts.set(review.id,result.account);
+        administrationRecords.push(review.target + ' · ' + review.kind + ' · ' + result.account.status + ' · revision ' + result.account.revision);
+        $('admin-target-state').textContent = result.account.status + ' · revision ' + result.account.revision + ' · ' + result.account.sessions + ' sample sessions';
+        $('admin-records').replaceChildren(...administrationRecords.map(record => {
             const row = document.createElement('li');
-            row.textContent = 'Sample invitation recorded · ' + recipient + ' · Account entry only';
+            row.textContent = 'Sample action recorded · ' + record;
             return row;
         }));
         $('admin-empty').hidden = true;
-        adminStatus.textContent = 'Sample invitation recorded. No email was sent.';
+        adminStatus.textContent = 'Sample account action recorded. No real account, access or email changed.';
     }
     adminStatus.focus();
 };
@@ -1745,6 +1875,8 @@ $('reload-admin').onclick = () => {
     adminNeedsReload = false;
     $('admin-outcome').value = 'current';
     $('reload-admin').hidden = true;
+    const account = adminAccounts.get($('admin-target').value);
+    $('admin-target-state').textContent = account.status + ' · revision ' + account.revision + ' · ' + account.sessions + ' sample sessions';
     adminStatus.textContent = 'Sample target reloaded. Review again before confirming.';
     adminStatus.focus();
 };
@@ -1801,12 +1933,7 @@ $('layout').onchange=event=> {
 }
 ;
 $('theme').onclick=()=> {
-    let dark=document.documentElement.dataset.theme!=='dark';
-    document.documentElement.dataset.theme=dark?'dark':'light';
-    $('theme').textContent=dark?'Switch to light':'Switch to dark';
-    for (const frame of previewFrames.values()) {
-        if (frame.contentDocument?.documentElement) frame.contentDocument.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    }
+    setWorkspaceTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 }
 ;
 function closeCreate() {
@@ -1870,6 +1997,27 @@ syncMotion();
 ensurePreview('Applications');
 ensurePreview('Resumes');
 startDashboardTimeout();
+const journeyDestinations = {
+    J01:'Account & security', J02:'Overview', J03:'Private profile',
+    J04:'Resumes', J05:'Resumes', J06:'My Files', J07:'Resumes',
+    J08:'Publication', J09:'Publication', J10:'Publication',
+    J11:'Applications', J12:'Applications', J13:'Account & security',
+    J14:'Account & security', J15:'ProjectForge', J16:'ProjectForge',
+    J17:'ProjectForge', J18:'ProjectForge'
+};
+const requestedJourney = location.hash.slice(1);
+if (Object.hasOwn(journeyDestinations,requestedJourney)) {
+    pendingJourneyHash = location.hash;
+    openDestination(journeyDestinations[requestedJourney]);
+}
+window.addEventListener('hashchange', () => {
+    const requested = location.hash;
+    const label = journeyDestinations[requested.slice(1)];
+    if (!label) return;
+    history.replaceState(null, '', location.pathname + location.search + acceptedJourneyHash);
+    pendingJourneyHash = requested;
+    openDestination(label);
+});
 </script>
 </body>
 </html>

@@ -21,6 +21,8 @@
         <label for="revision">Saved résumé revision</label>
         <select id="revision"><option value="">Select a saved revision</option></select>
         <button id="review-publish" type="button">Review publication</button>
+        <label for="publish-outcome">Simulated publication response</label>
+        <select id="publish-outcome"><option value="confirmed">Confirmed</option><option value="unknown">Response lost after acceptance</option><option value="unavailable">Service unavailable before acceptance</option></select>
       </fieldset>
       <div id="review" hidden>
         <h2 id="review-title" tabindex="-1">Confirm exact sample publication</h2>
@@ -28,6 +30,7 @@
         <div class="actions"><button id="confirm-publish" type="button">Confirm sample publication</button> <button id="cancel-publish" type="button">Cancel publication review</button></div>
       </div>
       <div id="share-controls" hidden>
+        <p id="publication-pending" role="status" hidden></p>
         <h2>Recipient access</h2>
         <form id="share-form">
           <fieldset>
@@ -52,6 +55,8 @@
         <div class="actions"><button id="confirm-withdraw" type="button">Confirm sample withdrawal</button> <button id="cancel-withdraw" type="button">Cancel withdrawal</button></div>
       </div>
       <p id="owner-status" role="status" tabindex="-1"></p>
+      <button id="check-publication" type="button" hidden>Check original publication</button>
+      <button id="retry-publication" type="button" hidden>Retry reviewed publication</button>
     </section>
     <section id="visitor" hidden>
       <h1 id="visitor-title" tabindex="-1">Recipient view</h1>

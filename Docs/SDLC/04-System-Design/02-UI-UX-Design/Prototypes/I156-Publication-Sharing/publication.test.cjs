@@ -1,4 +1,19 @@
 const test = require("node:test");
+test('uncertain publication reconciles the original exact snapshot and unavailable retry keeps access off', () => {
+    const assert = require('node:assert/strict');
+    const { publicationStep, fixtures } = require('./publication.js');
+    const pending = publicationStep(null,'unknown',fixtures[0]);
+    assert.equal(pending.state,'unknown');
+    assert.equal(publicationStep(pending,'retry'),pending);
+    const settled = publicationStep(pending,'check');
+    assert.equal(settled.state,'confirmed');
+    assert.equal(settled.snapshot.revision,fixtures[0].revision);
+    assert.equal(settled.snapshot.enabled,false);
+    assert.equal(publicationStep(settled,'check'),settled);
+    const unavailable = publicationStep(null,'unavailable',fixtures[1]);
+    assert.equal(publicationStep(unavailable,'retry').snapshot.revision,fixtures[1].revision);
+    assert.equal(publicationStep(null,'unknown',{language:'XX',revision:'missing'}),null);
+});
 const assert = require("node:assert/strict");
 const { reviewRevision, publish, share, recipient, fixtures } = require("./publication.js");
 

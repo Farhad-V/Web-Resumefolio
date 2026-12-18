@@ -2,6 +2,8 @@
 from pathlib import Path
 import argparse
 import shutil
+import hashlib
+import re
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
 
@@ -27,6 +29,7 @@ def build(output):
         if f'href="{source_link}"' not in content:
             raise ValueError(f"Interactive prototype link missing: {relative}")
         content = content.replace(f'href="{source_link}"', f'href="{published_link}"')
+        content = content.replace(f'href="{source_link}#J', f'href="{published_link}#J')
         catalogue_source = "../../../Design-System/Catalogue/index.html" if relative.startswith("journeys/") else "../../Design-System/Catalogue/index.html"
         catalogue_link = "../design-system/index.html" if relative.startswith("journeys/") else "design-system/index.html"
         if f'href="{catalogue_source}"' not in content:
@@ -89,6 +92,10 @@ def build(output):
             raise ValueError(f"Expected layout destination: {source}")
         layout = layout.replace(source_href, f"./{target}/index.html")
     (output / "layout-alternatives.html").write_text(layout, encoding="utf-8", newline="\n")
+    workspace_domain = PROTOTYPES / "I144/workspace-domain.js"
+    if workspace_domain.is_symlink() or not workspace_domain.is_file():
+        raise ValueError("Missing regular workspace preview domain asset")
+    shutil.copyfile(workspace_domain, output / "workspace-domain.js")
     catalogue = PROTOTYPES.parent / "Design-System/Catalogue"
     (output / "design-system").mkdir()
     for name in ("index.html", "catalogue.css", "catalogue.js"):
@@ -181,6 +188,23 @@ def build(output):
     copy_interactive_preview(
         "I156-Publication-Sharing", "publication-sharing", "j08", "publication.js"
     )
+
+    # Changed runtime assets get new URLs without widening the published allowlist.
+    # A normal page refresh can therefore replace a previously cached prototype.
+    for page in output.rglob("*.html"):
+        def version_asset(match):
+            value = match.group(2)
+            link = urlsplit(value)
+            if link.scheme or link.netloc or not link.path.endswith((".js", ".css")):
+                return match.group(0)
+            asset = (page.parent / unquote(link.path)).resolve()
+            if not asset.is_relative_to(output) or not asset.is_file():
+                raise ValueError(f"Invalid preview asset: {value}")
+            version = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+            return match.group(1) + link.path + "?v=" + version + match.group(3)
+        content = page.read_text(encoding="utf-8")
+        content = re.sub(r'''((?:src|href)=["'])([^"']+)(["'])''', version_asset, content)
+        page.write_text(content, encoding="utf-8", newline="\n")
 
     class Links(HTMLParser):
         def handle_starttag(self, tag, attrs):

@@ -975,3 +975,14 @@ textarea {
         padding: 0.75rem;
     }
 }
+
+#create-resume { display:grid; gap:.5rem; margin-block:1rem; max-width:42rem; }
+.operation-panel > :is(select,input,button) { max-width:100%; margin-block:.3rem; }
+.operation-panel > label { display:block; margin-top:.5rem; }
+
+.resume-picker { min-width:0; }
+.resume-picker select { width:100%; min-width:0; }
+.create-resume-disclosure summary { cursor:pointer; padding-block:.6rem; color:inherit; }
+.create-resume-disclosure form { min-width:0; }
+.create-resume-disclosure input { box-sizing:border-box; width:100%; min-width:0; font:inherit; }
+.create-resume-disclosure button { white-space:normal; }

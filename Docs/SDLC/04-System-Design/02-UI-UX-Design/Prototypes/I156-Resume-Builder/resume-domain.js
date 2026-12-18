@@ -13,7 +13,7 @@ const ResumeDomain = (() => {
     function createDraftWorkspace(fixtures) {
         const drafts = new Map(
             fixtures.map(fixture => [
-                fixture.locale,
+                fixture.resumeId + ":" + fixture.locale,
                 {
                     draft: structuredClone(fixture),
                     savedDraft: structuredClone(fixture),
@@ -29,12 +29,23 @@ const ResumeDomain = (() => {
                 return active;
             },
 
-            switchTo(locale) {
-                if (!drafts.has(locale)) {
+            list() { return Array.from(drafts.values(), item => item.draft); },
+
+            add(fixture) {
+                const key = fixture.resumeId + ":" + fixture.locale;
+                if (drafts.has(key)) return false;
+                active = { draft: structuredClone(fixture), savedDraft: structuredClone(fixture), selectedId: fixture.entries[0]?.id ?? null };
+                drafts.set(key, active);
+                return true;
+            },
+
+            switchTo(locale, resumeId) {
+                const key = resumeId ? resumeId + ":" + locale : Array.from(drafts.keys()).find(key => key.endsWith(":" + locale));
+                if (!drafts.has(key)) {
                     return false;
                 }
 
-                active = drafts.get(locale);
+                active = drafts.get(key);
                 return true;
             }
         };
@@ -88,6 +99,70 @@ const ResumeDomain = (() => {
             )
         };
     }
+
+    function associatePdf(saved, kind, language, status) {
+        if (!['generated', 'uploaded'].includes(kind)
+            || language !== saved.locale
+            || !['ready', 'processing', 'invalid', 'unavailable'].includes(status)) {
+            return null;
+        }
+        return {
+            ...createPreviewReceipt(saved), kind, status,
+            artifactId: saved.resumeId + ':' + saved.locale + ':' + saved.version + ':' + kind
+        };
+    }
+
+    function selectPdf(items, id, saved) {
+        const item = items.find(item => item.artifactId === id);
+        const eligible = item?.status === 'ready'
+            && item.resumeId === saved.resumeId
+            && item.locale === saved.locale
+            && item.version === saved.version;
+        return eligible ? structuredClone(item) : null;
+    }
+
+const winAnsiExtras = new Map(Array.from("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ").map((ch, index) =>
+    [ch, [128,130,131,132,133,134,135,136,137,138,139,140,142,145,146,147,148,149,150,151,152,153,154,155,156,158,159][index]]
+));
+
+function pdfText(text) {
+    return Array.from(text, ch => {
+        const code = ch.codePointAt(0);
+        const byte = (code >= 32 && code <= 126) || (code >= 160 && code <= 255)
+            ? code : winAnsiExtras.get(ch);
+        if (byte === undefined) throw new RangeError("The sample PDF supports English and German Latin text only.");
+        return byte >= 128 || "\\()".includes(ch) ? "\\" + byte.toString(8).padStart(3, '0') : ch;
+    }).join('');
+}
+
+function samplePdf(view) {
+    const paragraphs = ["Fictional " + view.language + " revision " + view.revision, "", ...view.content.split(/\r?\n/)];
+    const lines = paragraphs.flatMap(line => line.match(/.{1,78}(?:\s|$)|.{1,78}/gu) ?? [""]);
+    const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>", "",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"
+    ];
+    const pages = [];
+    for (let offset = 0; offset < lines.length; offset += 53) {
+        const pageId = objects.length + 1;
+        const stream = "BT /F1 10 Tf 14 TL 36 796 Td\n" +
+            lines.slice(offset, offset + 53).map(line => "(" + pdfText(line) + ") Tj T*").join("\n") + "\nET\n";
+        pages.push(pageId + " 0 R");
+        objects.push(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents " + (pageId + 1) + " 0 R >>",
+            "<< /Length " + stream.length + " >>\nstream\n" + stream + "endstream"
+        );
+    }
+    objects[1] = "<< /Type /Pages /Kids [" + pages.join(" ") + "] /Count " + pages.length + " >>";
+    let result = "%PDF-1.4\n";
+    const offsets = [];
+    objects.forEach((value, i) => { offsets.push(result.length); result += (i + 1) + " 0 obj\n" + value + "\nendobj\n"; });
+    const tail = result.length;
+    return result + "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n" +
+        offsets.map(offset => String(offset).padStart(10, "0") + " 00000 n \n").join("") +
+        "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + tail + "\n%%EOF\n";
+}
+
 
     function hasValidUniqueIds(ids) {
         return Array.from(ids).every(
@@ -352,6 +427,7 @@ const ResumeDomain = (() => {
     }
 
     return Object.freeze({
+        associatePdf, selectPdf, samplePdf,
         createDraftWorkspace,
         createPreviewReceipt,
         reviewSourceUpdate,

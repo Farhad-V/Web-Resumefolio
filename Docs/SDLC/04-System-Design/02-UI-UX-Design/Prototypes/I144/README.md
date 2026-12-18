@@ -11,6 +11,8 @@ Open `layout-alternatives.html` in a browser.
 
 The prototype includes Core/ProjectForge views, light/dark modes and responsive layouts, using fictional content and simulated actions.
 
+Use the connected dashboard for feature review; **Forge layout comparison** retains the earlier visual comparison separately. Every J01–J18 review sheet now has a direct connected-journey link. [Coverage, developer checks and owner review](../../Validation-And-Handoff/Evidence/Connected-Prototype-Review.md) distinguish the implemented simulation from production behavior and owner acceptance.
+
 Recorded checks: desktop/mobile, both themes, filtering, form focus/return, Pause/Resume and prototype reduced-motion emulation. Reading surfaces use 80% opacity; calculated secondary-text contrast bounds are 5.02:1 light and 6.18:1 dark. Whole-journey and accessibility acceptance remain pending.
 
 From the Core dashboard, open **Private profile** to edit and reorder sample experience (including the unsaved-navigation check), or **My Files** to inspect, select and remove fictional PDFs, photos and video links. For My Files, try **Interrupted → Check recorded outcome → Retry sample**; a second add of the same kind never creates an extra record. Prototype state lives only in the open page and does not change résumé text, upload files or attach documents.

@@ -29,6 +29,11 @@
       <p id="create-result" role="status"></p>
     </section>
     <label for="application">Tracked application</label>
+    <div id="application-leave-review" hidden role="region" aria-label="Unsaved application changes">
+      <p>There are unsaved application edits. Stay to save them, or discard them before leaving. Recorded history is retained.</p>
+      <button id="application-stay" type="button">Stay with application</button>
+      <button id="application-discard" type="button">Discard unsaved application edits</button>
+    </div>
     <select id="application">
       <option value="active">Studio North · Active example</option>
       <option value="archived">Example Studio · Archived example</option>
@@ -37,6 +42,24 @@
       <h2 id="job"></h2>
       <p id="snapshot"></p>
       <p id="archive-note" hidden>This application is archived. Its history remains visible, but editing is unavailable.</p>
+      <button id="archive-application" type="button">Review archive</button>
+      <div id="archive-review" hidden>
+        <p id="archive-consequence"></p>
+        <button id="confirm-archive" type="button">Confirm change</button>
+        <button id="cancel-archive" type="button">Keep current state</button>
+      </div>
+      <p id="archive-result" role="status" tabindex="-1"></p>
+      <details><summary>Edit application details</summary>
+        <form id="application-details">
+          <fieldset id="details-fields">
+            <label for="application-title">Role and employer</label>
+            <input id="application-title" maxlength="203" required aria-describedby="details-result">
+            <button type="submit">Save application details</button>
+            <button type="button" id="cancel-details">Discard detail edits</button>
+          </fieldset>
+        </form>
+        <p id="details-result" role="status"></p>
+      </details>
       <p id="material">Submitted material: not recorded. A status change does not capture material or prove receipt.</p>
     </section>
     <div class="workspace">

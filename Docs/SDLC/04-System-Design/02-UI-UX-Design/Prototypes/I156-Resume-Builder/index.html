@@ -88,6 +88,25 @@
                 </p>
             </div>
 
+            <div class="template-control resume-picker">
+                <label for="resume-choice">Resume draft</label>
+                <select id="resume-choice"></select>
+                <details class="create-resume-disclosure">
+                    <summary>Create an independent resume</summary>
+                    <form id="create-resume">
+                        <label for="new-resume-title">New independent resume title</label>
+                        <input id="new-resume-title" maxlength="100" required>
+                        <label for="new-resume-source">Starting content</label>
+                        <select id="new-resume-source">
+                            <option value="copy">Copy current saved sections</option>
+                            <option value="empty">Start with no sections</option>
+                        </select>
+                        <button type="submit">Create independent draft</button>
+                    </form>
+                    <p id="create-resume-status" role="status"></p>
+                </details>
+            </div>
+
             <div class="template-control">
                 <label for="draft-language">Resume language</label>
                 <select id="draft-language" aria-describedby="draft-language-help">
@@ -291,10 +310,12 @@
             <details class="operation-panel">
 
                 <summary>Supporting media</summary>
+<label for="supporting-media">Ready sample material</label><select id="supporting-media"><option value="">Choose a sample</option></select>
+<button type="button" id="attach-media">Associate with selected section</button><button type="button" id="remove-media">Remove section association</button><p id="media-status" role="status"></p>
 
                 <p>
                     Attach supporting files to selected sections.
-                    Media selection is outside this initial slice.
+                    Only ready fictional material is available. Association changes this draft only; save separately.
                 </p>
 
             </details>
@@ -302,11 +323,17 @@
             <details class="operation-panel">
 
                 <summary>PDF versions and downloads</summary>
+<label for="pdf-kind">PDF variant</label><select id="pdf-kind"><option value="generated">Generated sample</option><option value="uploaded">Uploaded sample association</option></select>
+<label for="pdf-language">Sample language</label><select id="pdf-language"><option value="en">English</option><option value="de">German</option></select>
+<label for="pdf-outcome">Simulated outcome</label><select id="pdf-outcome"><option value="ready">Ready</option><option value="processing">Processing</option><option value="invalid">Invalid</option><option value="unavailable">Unavailable</option></select>
+<button type="button" id="associate-pdf">Associate sample PDF</button>
+<label for="pdf-artifact">Exact variant</label><select id="pdf-artifact"><option value="">Select a variant</option></select>
+<button type="button" id="select-pdf">Select ready PDF</button><button type="button" id="download-pdf" disabled>Download selected sample PDF</button>
+<p id="pdf-status" role="status">No variant selected. Fictional associations only; downloads are text-only renditions of saved snapshots.</p>
 
                 <p>
                     Prepare a simulated PDF preview from the last saved revision of
-                    the selected language. Unsaved edits are excluded. This does not
-                    create a PDF file, a download, or a publication.
+                    the selected language. Unsaved edits are excluded. This preview alone does not publish or select a download; use the variant controls separately.
                 </p>
                 <div class="source-review">
                     <div class="section-actions">
@@ -329,6 +356,7 @@
             <details class="operation-panel">
 
                 <summary>Review publication</summary>
+<p>Use the header’s “Try publication and sharing” link to explicitly review a saved revision, then configure recipient access separately.</p>
 
                 <p>
                     Saving a draft is not publishing it.

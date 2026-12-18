@@ -70,7 +70,9 @@
         <span aria-current="page" id="breadcrumb"></span>
       </nav>
       <h1 id="repo-title" tabindex="-1"></h1>
+      <button id="withdraw-access" type="button">Simulate withdrawn access</button>
       <p id="repo-context" role="status"></p>
+      <section id="revision-history" hidden aria-labelledby="history-title"><h2 id="history-title">Revision history</h2><p>Select an exact recorded revision. Browsing does not change repository content.</p><ol id="history-list"></ol></section>
       <div id="revision-controls" hidden>
         <label for="repository-revision">Revision</label>
         <select id="repository-revision"></select>
@@ -112,6 +114,7 @@
           <div><h3>In progress</h3><ul id="board-in_progress"></ul></div>
           <div><h3>Done</h3><ul id="board-done"></ul></div>
         </div>
+        <div id="leave-review" hidden role="region" aria-labelledby="leave-title"><h3 id="leave-title" tabindex="-1">Keep your unsaved issue edits?</h3><p>Leaving discards changes in this editor only. Saved issues and repository files remain unchanged.</p><button id="stay-issue" type="button">Keep editing</button><button id="discard-issue" type="button">Discard edits and continue</button></div>
         <button id="new-issue" type="button">New issue</button>
         <h3 id="issue-editor-title">Create issue</h3>
         <p id="issue-context"></p>
