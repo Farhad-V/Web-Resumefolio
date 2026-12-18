@@ -154,6 +154,8 @@ if (typeof document !== "undefined") {
     let activeRepository = null;
     const revisionSelect = byId("repository-revision");
     const fileSelect = byId("repository-file");
+    const historyList = byId("revision-history");
+    let requestedPath = "";
 
     let creation = null;
     const creationForm = byId("creation-form");
@@ -401,8 +403,8 @@ if (typeof document !== "undefined") {
         resetGitReview();
         revisionSelect.replaceChildren();
         fileSelect.replaceChildren();
-        byId("history-list").replaceChildren();
-        byId("revision-history").hidden = true;
+        historyList.replaceChildren();
+        requestedPath = "";
         filter.value = "";
         listing.replaceChildren();
         for (const id of ["breadcrumb", "repo-title", "repo-context", "revision-note", "repo-files", "preview"]) {
@@ -425,15 +427,21 @@ if (typeof document !== "undefined") {
         const revisions = repository.readiness === "ready" ? repository.revisions ?? [] : [];
         revisionSelect.replaceChildren(...revisions.map(revision => new Option(revision.id, revision.id)));
         byId("revision-controls").hidden = revisions.length === 0;
-        const history = byId("history-list");
-        history.replaceChildren(...revisionHistory(repository).map(revision => {
+        byId("history-panel").open = false;
+        historyList.replaceChildren(...revisionHistory(repository).map(revision => {
             const row = document.createElement("li");
             const button = document.createElement("button");
-            button.type = "button"; button.textContent = revision.id + " · " + revision.note;
-            button.onclick = () => { revisionSelect.value = revision.id; showRevision(); byId("revision-note").tabIndex = -1; byId("revision-note").focus(); };
-            row.append(button); return row;
+            button.type = "button";
+            button.dataset.revision = revision.id;
+            button.textContent = `${revision.id} · ${revision.note}`;
+            button.addEventListener("click", () => {
+                revisionSelect.value = revision.id;
+                showRevision();
+            });
+            row.append(button);
+            return row;
         }));
-        byId("revision-history").hidden = !revisions.length;
+        requestedPath = "";
         showRevision();
         byId("issue-section").hidden = repository.readiness !== "ready" || !grants.includes(repository.id);
         loadIssue(null);
@@ -451,10 +459,14 @@ if (typeof document !== "undefined") {
                     ? "Ready. No initial revision or files have been added to this fictional repository."
                     : "No revision to display.";
         byId("revision-note").textContent = revision?.note ?? "";
-        fileSelect.replaceChildren(
-            ...(revision?.files ?? []).map(file => new Option(file.path, file.path))
-        );
-        byId("file-controls").hidden = !revision?.files.length;
+        for (const button of historyList.querySelectorAll("button")) {
+            button.setAttribute("aria-pressed", String(button.dataset.revision === revision?.id));
+        }
+        const files = revision?.files ?? [];
+        fileSelect.replaceChildren(new Option("Choose a file", ""), ...files.map(file => new Option(file.path, file.path)));
+        if (!requestedPath && files.length) requestedPath = files[0].path;
+        fileSelect.value = files.some(file => file.path === requestedPath) ? requestedPath : "";
+        byId("file-controls").hidden = !files.length;
         showFile();
     }
 
@@ -463,7 +475,10 @@ if (typeof document !== "undefined") {
         const file = revision?.files.find(item => item.path === fileSelect.value);
         byId("repo-files").textContent = file
             ? `Path: / ${file.path}`
-            : revision ? "This revision contains no files." : "No files or revision to display.";
+            : !revision ? "No files or revision to display."
+                : !revision.files.length ? "This revision contains no files."
+                    : requestedPath ? `Path / ${requestedPath} is not present in revision ${revision.id}. Choose an available file.`
+                        : "Choose a file to preview.";
         const preview = byId("preview");
         preview.textContent = file?.text ?? "";
         preview.hidden = !file;
@@ -481,6 +496,7 @@ if (typeof document !== "undefined") {
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = repository.name;
+            button.dataset.repository = repository.id;
             button.addEventListener("click", () => showRepository(repository.id));
             row.append(button, document.createTextNode(` · ${repository.readiness}`));
             return row;
@@ -508,11 +524,14 @@ if (typeof document !== "undefined") {
         byId("gate-message").textContent = "Sample repository access was withdrawn. Unsaved editor input and displayed file content were cleared. Return to Core to review current access.";
         show("gate");
     };
-    byId("back-repos").addEventListener("click", () => guardIssueNavigation(() => { show("workspace"); const opener = Array.from(listing.querySelectorAll("button")).find(button => button.textContent === activeRepository?.name); opener?.focus(); }));
+    byId("back-repos").addEventListener("click", () => guardIssueNavigation(() => { show("workspace"); const opener = Array.from(listing.querySelectorAll("button")).find(button => button.dataset.repository === activeRepository?.id); opener?.focus(); }));
     document.querySelectorAll("[data-core]").forEach(button => button.addEventListener("click", returnToCore));
     filter.addEventListener("input", renderRepositories);
     revisionSelect.addEventListener("change", showRevision);
-    fileSelect.addEventListener("change", showFile);
+    fileSelect.addEventListener("change", () => {
+        requestedPath = fileSelect.value;
+        showFile();
+    });
 
     byId("theme").addEventListener("click", event => {
         const dark = document.documentElement.dataset.theme !== "dark";
