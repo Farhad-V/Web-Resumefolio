@@ -116,7 +116,7 @@ if (typeof document !== "undefined") {
         active: {
             title: "Product Designer · Studio North",
             status: "Submitted", archived: false,
-            followUp: { action: "", date: "", zone: "Europe/Berlin" },
+            followUp: { action: "Check the employer portal", date: "2026-12-18", zone: "Europe/Berlin" },
             history: []
         },
         archived: {
@@ -179,6 +179,23 @@ if (typeof document !== "undefined") {
 
     syncMaterials();
     window.addEventListener('workspace-preview-shown', syncMaterials);
+    window.addEventListener('workspace-preview-shown', event => {
+        const intent = event.detail;
+        if (intent?.applicationId && Object.hasOwn(applications, intent.applicationId)) {
+            selection.value = intent.applicationId;
+            loadApplication();
+            byId('job').tabIndex = -1;
+            byId('job').focus();
+        } else if (intent?.create) byId('job-role').focus();
+    });
+
+    function reportDashboard() {
+        workspace?.rememberApplications?.(Object.entries(applications).map(([id, application]) => ({
+            id, title:application.title, status:application.status, archived:application.archived,
+            followUp:{ ...application.followUp }, captureCount:application.captures?.length ?? 0,
+            pendingCapture:Boolean(application.pendingCapture)
+        })));
+    }
 
     function renderBundle(container, bundle) {
         const context = document.createElement("p");
@@ -201,6 +218,7 @@ if (typeof document !== "undefined") {
     }
 
     function renderCapture() {
+        reportDashboard();
         const application = current();
         const history = application.captures ?? [];
         const pending = Boolean(application.pendingCapture);
@@ -296,6 +314,7 @@ if (typeof document !== "undefined") {
         byId("job").textContent = application.title;
         byId("snapshot").textContent = `Status: ${application.status} · Next: ${followUp || "None recorded"}`;
         byId("archive-note").hidden = !application.archived;
+        reportDashboard();
     }
 
     function renderHistory() {

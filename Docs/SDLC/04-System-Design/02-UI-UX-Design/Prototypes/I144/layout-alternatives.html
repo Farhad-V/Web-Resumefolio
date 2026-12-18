@@ -959,6 +959,21 @@ body[data-layout=glass] #motion-control:disabled {
 .sample-status { min-height:1.5em; overflow-wrap:anywhere; }
 .workspace-frame { display:block; width:100%; min-height:32rem; border:0; }
 .workspace-return { margin-bottom:.75rem; }
+.dashboard-filters { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+#core .section-title button { white-space:nowrap; flex-shrink:0; }
+.core-columns { margin-bottom:32px; }
+.core-columns .block { margin-bottom:0; }
+.dashboard-row { align-items:flex-start; flex-wrap:wrap; gap:1rem; }
+.dashboard-row > div { flex:1 1 13rem; min-width:0; }
+.dashboard-row button { white-space:normal; text-align:left; }
+.dashboard-row .badge { margin-bottom:.5rem; }
+.dashboard-row time { font-variant-numeric:tabular-nums; }
+.dashboard-message { padding:1.25rem; margin:0; color:var(--muted); }
+.dashboard-publication { margin-top:1rem; padding-top:1rem; border-top:1px solid var(--line); }
+.dashboard-publication p { overflow-wrap:anywhere; }
+.dashboard-links { display:flex; flex-wrap:wrap; gap:.5rem; }
+.dashboard-links button { flex:1 1 auto; }
+@media(max-width:700px) { .dashboard-row button { width:100%; } }
 body[data-recipient-preview] :is(.review,.app-header,.mobile-menu,.navigation,.workspace-return) { display:none !important; }
 body[data-recipient-preview] .frame { display:block; }
 </style>
@@ -979,16 +994,17 @@ body[data-recipient-preview] .frame { display:block; }
    <div class="heading"><div><h1>Your workspace</h1><p>Keep applications moving and prepare the materials you need next.</p></div><button class="primary" data-demo="Application creation">Create application</button></div>
    <div class="task-intro"><h2>What would you like to work on?</h2><p>Choose a task, then continue with your saved work below.</p><div class="task-links"><button class="primary" data-demo="Tailored resume preparation">Prepare a tailored resume</button><button data-demo="Application tracking">Record an application</button><button data-demo="Private profile">Update your profile</button></div></div>
    <div class="columns core-columns">
-    <section class="block"><div class="section-title"><h2>Applications & follow-up</h2><button data-demo="Application list">View all</button></div><div class="rows">
-     <div class="row"><div><strong>Frontend developer · Example Studio</strong><p>Next action: prepare interview notes</p></div><div class="meta">Interview<br>Follow-up: 15 Dec</div></div>
-     <div class="row"><div><strong>Software engineer · Sample Works</strong><p>Next action: review the job description</p></div><div class="meta">Preparing<br>Not submitted</div></div>
-    </div><p class="explanation">Manually tracked activity. Recording an application does not send anything to an employer.</p></section>
-    <section class="block"><div class="section-title"><h2>ProjectForge</h2><button id="open-forge-workspace" type="button">Open</button></div><div class="rows"><div class="row"><div><strong>Repositories</strong><p>Review projects you have permission to access.</p></div></div></div><p class="explanation">Separate workspace and session. The preview does not check your actual permissions.</p></section>
+    <section class="block" aria-labelledby="follow-up-heading"><div class="section-title"><h2 id="follow-up-heading">Applications & follow-up</h2><button data-demo="Application list">View all</button></div>
+     <div class="dashboard-filters" aria-label="Application filter"><button type="button" id="dashboard-all" aria-pressed="true">All active</button><button type="button" id="dashboard-planned" aria-pressed="false">Follow-up planned</button></div>
+     <div class="rows" id="dashboard-applications" aria-live="polite" aria-busy="true"><p class="dashboard-message">Loading sample applications…</p></div>
+     <p class="explanation">Dates use the time zone you selected. Tracking and follow-up are manual; nothing is sent to an employer.</p>
+    </section>
+    <section class="block" aria-labelledby="drafts-heading"><div class="section-title"><h2 id="drafts-heading">Saved resume drafts</h2></div>
+     <div class="rows" id="dashboard-drafts" aria-live="polite" aria-busy="true"><p class="dashboard-message">Loading saved sample drafts…</p></div>
+     <div class="dashboard-publication"><strong>Publication & sharing</strong><p class="explanation" id="dashboard-publication">No publication in this demo yet. Saving a draft keeps it private.</p><button type="button" id="dashboard-sharing">Review publication</button></div>
+    </section>
    </div>
-   <section class="block"><div class="section-title"><h2>Professional materials</h2><button data-demo="Resume list">View resumes</button></div><div class="rows">
-    <div class="row"><div><strong>Frontend developer resume</strong><p>English · Private draft</p></div><button data-demo="Draft editing">Open draft</button></div>
-    <div class="row"><div><strong>Softwareentwicklung</strong><p>German · Private draft</p></div><button data-demo="Draft editing">Open draft</button></div>
-   </div><p class="explanation">Drafts and published revisions remain separate. Saving a draft does not publish it.</p></section>
+   <section class="block"><div class="section-title"><h2>ProjectForge</h2></div><p class="explanation">Open your separate repository workspace to review sample projects, issues and Git access.</p><button id="open-forge-workspace" type="button">Open ProjectForge</button></section>
    <div class="section-title"><h2>Private profile & files</h2></div><p class="explanation">Maintain reusable experience and skills, or manage your private files and media.</p><div class="task-links"><button data-demo="Private profile">Open profile</button><button data-demo="Files and media library">Open My Files</button></div>
   </section>
   <section id="workspace-preview" hidden aria-label="Interactive workspace preview">
@@ -1124,7 +1140,14 @@ const shortcuts = {
 let activeSection = null;
 let activePreview = null;
 const previewFrames = new Map();
+const previewIntents = new Map();
 const savedResumes = new Map();
+let applicationSummaries = null;
+let dashboardFilter = 'all';
+let publicationSummary = null;
+let dashboardLoadTimer = null;
+let dashboardLoadFailed = false;
+let dashboardRetryTarget = null;
 let profileRevision = 2;
 let profileSummary = null;
 let nextFileRevision = 0;
@@ -1132,7 +1155,15 @@ const fileRevisions = new Map();
 window.resumeFolioPreview = Object.freeze({
     rememberResume(item) {
         if (!savedResumes.has(item.id)) savedResumes.set(item.id, structuredClone(item));
+        renderDashboard();
     },
+    rememberApplications(items) {
+        // A screen can report the same state while rendering several sections.
+        // Do not replace a focused dashboard control for an unchanged summary.
+        if (JSON.stringify(items) === JSON.stringify(applicationSummaries)) return;
+        applicationSummaries = structuredClone(items); renderDashboard();
+    },
+    rememberPublication(item) { publicationSummary = structuredClone(item); renderDashboard(); },
     resumes: () => Array.from(savedResumes.values(), item => structuredClone(item)),
     showRecipient: value => document.body.toggleAttribute("data-recipient-preview", activePreview === "Publication" && value),
     source: () => profileSummary === null ? null : { revision: profileRevision, summary: profileSummary },
@@ -1164,33 +1195,39 @@ function frameReady(frame) {
         resize.observe(doc.body);
     }
     doc.documentElement.dataset.theme = document.documentElement.dataset.theme || 'light';
-    frame.contentWindow.dispatchEvent(new Event('workspace-preview-shown'));
     const heading = Array.from(doc.querySelectorAll('h1')).find(node => !node.closest('[hidden]'));
     if (heading) {
         heading.tabIndex = -1;
         heading.focus({preventScroll:true});
     }
+    frame.contentWindow.dispatchEvent(new CustomEvent('workspace-preview-shown', { detail: previewIntents.get(activePreview) ?? null }));
+    previewIntents.delete(activePreview);
 }
-function openPreview(label) {
+function ensurePreview(label) {
+    let frame = previewFrames.get(label);
+    if (frame) return frame;
+    frame = document.createElement('iframe');
+    frame.title = label + ' interactive preview';
+    frame.className = 'workspace-frame';
+    frame.hidden = true;
+    frame.addEventListener('load', () => { if (!frame.hidden && activePreview === label) frameReady(frame); });
+    frame.src = destinations[label];
+    previewFrames.set(label, frame);
+    $('workspace-frames').append(frame);
+    return frame;
+}
+function openPreview(label, intent = null) {
     showScreen('core', 'workspace-preview');
     activePreview = label;
+    previewIntents.set(label, intent);
     const menu = document.querySelector('.mobile-menu details');
     menu.open = false;
-    let frame = previewFrames.get(label);
+    const frame = ensurePreview(label);
     for (const [key, element] of previewFrames) element.hidden = key !== label;
-    if (!frame) {
-        frame = document.createElement('iframe');
-        frame.title = label + ' interactive preview';
-        frame.className = 'workspace-frame';
-        frame.addEventListener('load', () => { if (!frame.hidden && activePreview === label) frameReady(frame); });
-        frame.src = destinations[label];
-        previewFrames.set(label, frame);
-        $('workspace-frames').append(frame);
-        $('workspace-return').focus({preventScroll:true});
-    } else {
+    if (frame.contentDocument?.readyState === 'complete' && frame.contentDocument.location.pathname.endsWith('/index.html')) {
         frameReady(frame);
         if (frame.contentDocument?.body) frame.style.height = Math.max(512, frame.contentDocument.body.offsetHeight + 24) + 'px';
-    }
+    } else $('workspace-return').focus({preventScroll:true});
     renderNav();
     $('workspace-preview').scrollIntoView({block:'start'});
 }
@@ -1244,6 +1281,87 @@ function makeButton(label, action) {
     button.addEventListener('click', action);
     return button;
 }
+function renderDashboard() {
+    function unavailable(container, label) {
+        const message = document.createElement('p'); message.className = 'dashboard-message';
+        message.textContent = 'This sample summary could not be loaded.';
+        const retry = makeButton('Retry ' + label.toLowerCase(), () => {
+            previewFrames.get(label)?.remove(); previewFrames.delete(label);
+            dashboardRetryTarget = label;
+            dashboardLoadFailed = false;
+            container.replaceChildren(message); message.textContent = 'Loading sample summary…';
+            message.tabIndex = -1; message.focus();
+            container.setAttribute('aria-busy','true');
+            ensurePreview(label); startDashboardTimeout();
+        });
+        const row = document.createElement('div'); row.className = 'row dashboard-row'; row.append(retry);
+        container.replaceChildren(message, row); container.setAttribute('aria-busy','false');
+    }
+    const applications = $('dashboard-applications');
+    applications.setAttribute('aria-busy', String(applicationSummaries === null));
+    if (applicationSummaries === null && dashboardLoadFailed) unavailable(applications, 'Applications');
+    if (applicationSummaries !== null) {
+        const items = applicationSummaries.filter(item => !item.archived && (dashboardFilter === 'all' || item.followUp.action || item.followUp.date));
+        // A date-only follow-up stays in its selected time zone; do not convert it to UTC.
+        items.sort((a, b) => (a.followUp.date || '9999').localeCompare(b.followUp.date || '9999'));
+        applications.replaceChildren(...items.map(item => {
+            const row = document.createElement('div'); row.className = 'row dashboard-row';
+            const body = document.createElement('div');
+            const status = document.createElement('span'); status.className = 'badge'; status.textContent = item.status;
+            const title = document.createElement('strong'); title.textContent = item.title;
+            const action = document.createElement('p'); action.textContent = item.followUp.action || 'No next action planned.';
+            const date = document.createElement('p');
+            if (item.followUp.date) {
+                const time = document.createElement('time'); time.dateTime = item.followUp.date;
+                time.textContent = new Intl.DateTimeFormat('en-GB', { dateStyle:'medium', timeZone:'UTC' }).format(new Date(item.followUp.date + 'T12:00:00Z'));
+                date.append(time, document.createTextNode(' · ' + item.followUp.zone));
+            } else date.textContent = 'No follow-up date set.';
+            const material = document.createElement('p');
+            material.textContent = item.pendingCapture ? 'Material capture: check the unknown outcome.' : item.captureCount ? 'Exact submitted material recorded.' : 'Submitted material not recorded.';
+            body.append(status, title, action, date, material);
+            const button = makeButton('Review application', () => openPreview('Applications', { applicationId:item.id }));
+            button.setAttribute('aria-label', 'Review application: ' + item.title);
+            row.append(body, button); return row;
+        }));
+        if (!items.length) {
+            const empty = document.createElement('p'); empty.className = 'dashboard-message';
+            empty.textContent = dashboardFilter === 'all' ? 'No active applications. Create one when you are ready to track a role.' : 'No follow-up planned. Open an application to choose its next action and date.';
+            applications.append(empty);
+        }
+    }
+    const drafts = $('dashboard-drafts');
+    drafts.setAttribute('aria-busy', String(savedResumes.size === 0));
+    if (!savedResumes.size && dashboardLoadFailed) unavailable(drafts, 'Resumes');
+    if (savedResumes.size) {
+        drafts.replaceChildren(...['EN','DE'].map(language => {
+            const item = [...savedResumes.values()].filter(item => item.language === language).at(-1);
+            if (!item) return document.createTextNode('');
+            const row = document.createElement('div'); row.className = 'row dashboard-row';
+            const body = document.createElement('div');
+            const name = document.createElement('strong'); name.textContent = item.title;
+            name.lang = language.toLowerCase();
+            const revision = document.createElement('p'); revision.textContent = item.label;
+            const privacy = document.createElement('p'); privacy.textContent = 'Private saved draft · Unsaved edits are not included.';
+            body.append(name, revision, privacy);
+            row.append(body, makeButton('Open ' + (language === 'DE' ? 'German' : 'English') + ' draft', () => openPreview('Resumes', { locale:language.toLowerCase() })));
+            return row;
+        }));
+    }
+    if (publicationSummary) $('dashboard-publication').textContent = publicationSummary.label + (publicationSummary.withdrawn ? ' · Publication withdrawn.' : publicationSummary.enabled ? ' · Recipient access enabled.' : ' · Recipient access off.');
+    if (applicationSummaries !== null && savedResumes.size >= 2) clearTimeout(dashboardLoadTimer);
+    const retryReady = dashboardRetryTarget === 'Applications' ? applicationSummaries !== null : dashboardRetryTarget === 'Resumes' && savedResumes.size >= 2;
+    if (retryReady && !$('core').hidden) {
+        (dashboardRetryTarget === 'Applications' ? applications : drafts).querySelector('button')?.focus({ preventScroll:true });
+        dashboardRetryTarget = null;
+    }
+}
+function startDashboardTimeout() {
+    clearTimeout(dashboardLoadTimer);
+    dashboardLoadTimer = setTimeout(() => { dashboardLoadFailed = true; renderDashboard(); }, 8000);
+}
+$('dashboard-all').onclick = () => { dashboardFilter = 'all'; $('dashboard-all').setAttribute('aria-pressed','true'); $('dashboard-planned').setAttribute('aria-pressed','false'); renderDashboard(); };
+$('dashboard-planned').onclick = () => { dashboardFilter = 'planned'; $('dashboard-all').setAttribute('aria-pressed','false'); $('dashboard-planned').setAttribute('aria-pressed','true'); renderDashboard(); };
+$('dashboard-sharing').onclick = () => openPreview('Publication');
 function renderProfileEntries(focusId, action = 'edit') {
     const list = $('profile-entries');
     list.replaceChildren();
@@ -1673,7 +1791,7 @@ function renderNav() {
 }
 document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>openDestination(b.dataset.screen==='core'?'Overview':'Forge layout'));
 $('open-forge-workspace').onclick=()=>openDestination('ProjectForge');
-document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>openDestination(shortcuts[b.dataset.demo]));
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>b.dataset.demo === 'Application creation' ? openPreview('Applications', { create:true }) : openDestination(shortcuts[b.dataset.demo]));
 $('layout').onchange=event=> {
     document.body.dataset.layout=event.target.value;
     $('layout-note').textContent= {
@@ -1747,6 +1865,11 @@ $('motion-control').onclick = () =>  {
 ;
 motionPreference.addEventListener('change',syncMotion);
 syncMotion();
+// Reuse the two small memory-only prototypes as the dashboard's single data source.
+// Hidden frames never receive navigation events or focus until explicitly opened.
+ensurePreview('Applications');
+ensurePreview('Resumes');
+startDashboardTimeout();
 </script>
 </body>
 </html>

@@ -79,6 +79,9 @@ if (typeof document !== "undefined") {
     let view = null;
     const label = item => item.label ?? (item.language + " · " + item.revision);
     const workspace = window.frameElement ? window.parent.resumeFolioPreview : null;
+    function reportPublication() {
+        workspace?.rememberPublication?.({ label:label(publication), enabled:publication.enabled, withdrawn:publication.withdrawn });
+    }
     const catalog = () => [...(workspace?.resumes() ?? []), ...fixtures];
     const showOwnerStatus = message => {
         $("owner-status").textContent = message;
@@ -112,6 +115,7 @@ if (typeof document !== "undefined") {
     $("confirm-publish").addEventListener("click", () => {
         if (!revisionUnderReview || publication && !publication.withdrawn) return;
         publication = publish(revisionUnderReview, catalog());
+        reportPublication();
         revisionUnderReview = null;
         $("review").hidden = true;
         $("publish-fields").disabled = true;
@@ -143,6 +147,7 @@ if (typeof document !== "undefined") {
     $("confirm-share").addEventListener("click", () => {
         if (!accessUnderReview) return;
         publication = share(publication, accessUnderReview);
+        reportPublication();
         accessUnderReview = null;
         $("share-review").hidden = true;
         showOwnerStatus(publication?.enabled ? "Recipient access enabled for " + label(publication) : "Recipient access disabled.");
@@ -157,6 +162,7 @@ if (typeof document !== "undefined") {
     $("confirm-withdraw").addEventListener("click", () => {
         if (!publication || publication.withdrawn || $("withdraw-review").hidden) return;
         publication = { ...publication, enabled: false, withdrawn: true };
+        reportPublication();
         accessUnderReview = null;
         $("share-controls").hidden = true;
         $("share-review").hidden = true;
