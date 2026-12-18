@@ -52,7 +52,7 @@ test("creating a sample application validates both fields and starts a fresh rec
 test("capture checks reconcile once and corrections keep the old exact copy", () => {
     const { createApplication, captureMaterial } = require("./application.js");
     const app = createApplication("Developer", "Sample");
-    const select = { type: "confirm", materialId: "resume-en-v1", outcome: "unknown", recordedAt: "2026-12-18T10:00:00Z" };
+    const select = { type: "confirm", materialId: "resume-en-v1", outcome: "unknown", channel: "portal", submittedOn: "2026-12-17", recordedAt: "2026-12-18T10:00:00Z" };
     assert.equal(captureMaterial(app, { ...select, materialId: "not-valid" }), app);
     const pending = captureMaterial(app, select);
     assert.deepEqual(pending.captures, []);
@@ -68,4 +68,41 @@ test("capture checks reconcile once and corrections keep the old exact copy", ()
     assert.equal(confirmed.captures.length, 1);
     const archived = { ...app, archived: true };
     assert.equal(captureMaterial(archived, select), archived);
+});
+
+test("J12 records all exact materials and context, with metadata-only corrections", () => {
+    const { createApplication, captureMaterial } = require("./application.js");
+    const app = createApplication("Product Designer", "Studio North");
+    const action = { type: "confirm", materialId: "resume-de-v1", coverId: "cover-de-v1",
+        attachmentIds: ["certificate-v1", "work-v1"], channel: "portal", submittedOn: "2026-12-17",
+        outcome: "unknown", recordedAt: now };
+    const pending = captureMaterial(app, action);
+    action.attachmentIds.length = 0;
+    const recorded = captureMaterial(pending, { type: "check" });
+    assert.equal(recorded.captures[0].coverLetter.content.startsWith("Ich möchte"), true);
+    assert.deepEqual(recorded.captures[0].attachments.map(file => file.id), ["work-v1", "certificate-v1"]);
+    assert.deepEqual(recorded.captures[0].context, {
+        application: "Product Designer · Studio North", channel: "Employer portal", submittedOn: "2026-12-17"
+    });
+    action.attachmentIds.push("work-v1", "certificate-v1");
+    assert.equal(captureMaterial(recorded, action), recorded, "attachment selection order is not a new bundle");
+    const corrected = captureMaterial(recorded, { ...action, channel: "email", outcome: "confirmed" });
+    assert.equal(corrected.captures[1].corrects, 1);
+    assert.equal(corrected.captures[1].context.channel, "Email");
+    assert.equal(corrected.captures[0].context.channel, "Employer portal");
+    assert.equal(corrected.captures[0].content, "Berichtswerkzeuge für Fachabteilungen entwickelt.");
+});
+
+test("rejects malformed or unavailable submission context and materials", () => {
+    const { createApplication, captureMaterial } = require("./application.js");
+    const app = createApplication("Designer", "Example");
+    const action = { type: "confirm", materialId: "resume-en-v1", channel: "email",
+        submittedOn: "2026-12-17", outcome: "confirmed", recordedAt: now };
+    for (const invalid of [{ submittedOn: "2026-02-30" }, { channel: "toString" },
+        { attachmentIds: ["work-v1", "work-v1"] }, { attachmentIds: ["missing"] }, { coverId: "missing" }]) {
+        assert.equal(captureMaterial(app, { ...action, ...invalid }), app);
+    }
+    const withoutOptional = captureMaterial(app, action);
+    assert.deepEqual(withoutOptional.captures[0].attachments, []);
+    assert.equal(withoutOptional.captures[0].coverLetter, null);
 });
