@@ -123,3 +123,25 @@ test("Git authority must independently pass admission, repository, credential an
     assert.equal(reviewGitAccess(repo, true, "push", "write", "accepted"), "allowed");
     assert.equal(reviewGitAccess(repo, true, "push", "toString", "accepted"), "invalid");
 });
+
+
+test("unsaved issue detection distinguishes pristine new forms, edits and restored fields", () => {
+    const { issueHasUnsavedChanges } = require("./forge.js");
+    const empty = {title:"",body:"",assignee:"",priority:"Normal",due:"",zone:""};
+    assert.equal(issueHasUnsavedChanges(empty,null),false);
+    assert.equal(issueHasUnsavedChanges({...empty,title:"Unsaved"},null),true);
+    const saved = {...empty,title:"Existing",priority:"High"};
+    assert.equal(issueHasUnsavedChanges({...saved},saved),false);
+    for (const key of Object.keys(empty)) assert.equal(issueHasUnsavedChanges({...saved,[key]:saved[key]+"changed"},saved),true);
+});
+
+test("history exposes exact ready revision context without mutable file content", () => {
+    const { revisionHistory } = require("./forge.js");
+    const repo={readiness:"ready",revisions:[{id:"r2",note:"Latest",files:[{path:"private.txt"}]},{id:"r1",note:"Earlier",files:[]}]};
+    const history=revisionHistory(repo);
+    assert.deepEqual(history,[{id:"r2",note:"Latest"},{id:"r1",note:"Earlier"}]);
+    history[0].note="Changed";
+    assert.equal(repo.revisions[0].note,"Latest");
+    assert.deepEqual(revisionHistory({...repo,readiness:"pending"}),[]);
+    assert.deepEqual(revisionHistory(null),[]);
+});

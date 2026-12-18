@@ -2,11 +2,13 @@
 
 import importlib.util
 import tempfile
+import re
+import subprocess
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
 SOURCE = Path(__file__).resolve().parents[1] / "build-design-preview.py"
@@ -27,6 +29,43 @@ class HeadIcon(HTMLParser):
 
 
 class DesignPreviewTest(unittest.TestCase):
+    def test_published_runtime_links_are_versioned_and_journeys_are_connected(self):
+        class RuntimeLinks(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.refs = []
+            def handle_starttag(self, tag, attrs):
+                self.refs.extend(value for key,value in attrs if key in ("href","src") and value)
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "preview"
+            PREVIEW.build(output)
+            count = 0
+            for page in output.rglob("*.html"):
+                links = RuntimeLinks()
+                links.feed(page.read_text(encoding="utf-8"))
+                for value in links.refs:
+                    link = urlsplit(value)
+                    if not link.scheme and link.path.endswith((".js",".css")):
+                        self.assertTrue(link.query.startswith("v="), f"Unversioned runtime: {value}")
+                        count += 1
+            self.assertGreater(count, 5)
+            for number in range(1,19):
+                page = output / f"journeys/j{number:02}.html"
+                self.assertIn(f'../layout-alternatives.html#J{number:02}', page.read_text(encoding="utf-8"))
+
+    def test_published_javascript_parses_including_inline_journeys(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "preview"
+            PREVIEW.build(output)
+            self.assertTrue((output / "workspace-domain.js").is_file())
+            for path in output.rglob("*.js"):
+                result = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, f"{path.name}: {result.stderr}")
+            for path in output.rglob("*.html"):
+                for script in re.findall(r"<script\s*>(.*?)</script>", path.read_text(encoding="utf-8"), re.S):
+                    result = subprocess.run(["node", "--check"], input=script, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, f"{path.name}: {result.stderr}")
+
     def test_generated_gallery_uses_lf_with_windows_write_defaults(self):
         write_text = Path.write_text
 

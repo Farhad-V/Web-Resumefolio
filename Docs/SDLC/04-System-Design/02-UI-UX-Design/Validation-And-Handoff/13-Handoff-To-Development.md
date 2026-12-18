@@ -4,9 +4,11 @@
 
 ## Current phase gate
 
-**Owner amendment, 2026-12-14:** Continue page-by-page design and implementation using the existing README demo direction, starting with resumes. A complete new wireframe/prototype package is no longer a prerequisite to this authorised work. Usability review and owner acceptance remain open; this does not approve release or deployment. [Change and verification](../../../02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/Changes/CR-RESUME-001.md).
+**Current owner direction, 2026-12-18:** Complete the Core and ProjectForge prototyping pages and features, verify connected journeys, resolve UX/UI findings and obtain the owner's review before resuming main-application feature work. Prototype operations remain synthetic, light mode is the default, and owner acceptance cannot be substituted by automated checks. The review package records completed interactions, verification and integration gaps separately.
 
-Previous gate retained as history: complete Core/Forge prototypes (#156/#157), usability review (#158), then owner handoff (#159), with backend development paused. The explicit owner amendment above replaces that blanket pause; existing issue identities and unverified acceptance states are retained.
+**Earlier owner amendment, 2026-12-14 (history):** Continue page-by-page design and implementation using the existing README demo direction, starting with resumes. A complete new wireframe/prototype package was no longer a prerequisite to that authorised work. Usability review and owner acceptance remained open; this did not approve release or deployment. [Change and verification](../../../02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/Changes/CR-RESUME-001.md).
+
+Existing issue identities and unverified acceptance states are retained: Core/Forge prototypes (#156/#157), usability review (#158), then owner handoff (#159). Main-application feature work is paused under the current direction above.
 
 ## Available inputs
 
@@ -15,7 +17,7 @@ Previous gate retained as history: complete Core/Forge prototypes (#156/#157), u
 | Journeys/screens/states/findings | [16 — Inventory](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md), in Review |
 | Selected glass direction/shared rules | [Design system specification](../Design-System/01-Design-System-Specification.md), in Review; complete journey approval pending |
 | Layout exploration | [A/B/C/D prototype](../Prototypes/I144/layout-alternatives.html); coverage in README |
-| Connected prototype coverage | #156/#157 pending |
+| Connected prototype coverage | [Review candidate and J01–J18 checks](Evidence/Connected-Prototype-Review.md); #156/#157 owner review pending |
 | Requirements/source/evidence | [18 — Trace](18-Mvp-Journey-Source-Trace.md) and existing RTM |
 
 ## Handoff checklist

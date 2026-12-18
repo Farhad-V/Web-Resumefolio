@@ -31,5 +31,7 @@ button:enabled { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 p { overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
+select { min-width:0; width:100%; }
+#owner > label { display:grid; min-width:0; gap:.5rem; margin-block:.75rem; }
 
 #review-content, #visitor-copy { white-space: pre-wrap; overflow-wrap: anywhere; }

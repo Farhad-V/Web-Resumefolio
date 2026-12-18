@@ -54,6 +54,15 @@ function discoverRepositories(scenario, repositoryList, grantIds, query = "") {
     );
 }
 
+function issueHasUnsavedChanges(input, saved) {
+    return ["title", "body", "assignee", "priority", "due", "zone"].some(key =>
+        input[key] !== (saved?.[key] ?? (key === "priority" ? "Normal" : "")));
+}
+
+function revisionHistory(repository) {
+    return repository?.readiness === "ready" ? (repository.revisions ?? []).map(({id, note}) => ({id, note})) : [];
+}
+
 function readRevision(repository, revisionId) {
     if (repository?.readiness !== "ready") return null;
     return repository.revisions?.find(revision => revision.id === revisionId) ?? null;
@@ -133,7 +142,7 @@ function changeIssue(issues, repository, scenario, action) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
+    module.exports = { issueHasUnsavedChanges, revisionHistory, discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
 }
 
 if (typeof document !== "undefined") {
@@ -145,6 +154,8 @@ if (typeof document !== "undefined") {
     let activeRepository = null;
     const revisionSelect = byId("repository-revision");
     const fileSelect = byId("repository-file");
+    const historyList = byId("revision-history");
+    let requestedPath = "";
 
     let creation = null;
     const creationForm = byId("creation-form");
@@ -215,7 +226,7 @@ if (typeof document !== "undefined") {
                 const button = document.createElement("button");
                 button.type = "button";
                 button.textContent = `#${issue.id} ${issue.title}`;
-                button.addEventListener("click", () => loadIssue(issue, true));
+                button.addEventListener("click", () => guardIssueNavigation(() => loadIssue(issue, true)));
                 row.append(button, document.createTextNode(` · ${issue.priority} · ${issue.assignee || "Unassigned"}${issue.due ? " · " + issue.due + " (" + issue.zone + ")" : ""}`));
                 return row;
             });
@@ -228,6 +239,23 @@ if (typeof document !== "undefined") {
             list.setAttribute("aria-label", column + " issues");
         }
     }
+
+    let pendingIssueNavigation = null;
+    function issueDirty() {
+        return issueHasUnsavedChanges(Object.fromEntries(fields.map(key => [key, issueForm.elements.namedItem(key).value])), selectedIssue);
+    }
+    function guardIssueNavigation(action) {
+        if (!byId("issue-section").hidden && issueDirty()) {
+            pendingIssueNavigation = action;
+            byId("leave-review").hidden = false;
+            byId("leave-title").focus();
+            return;
+        }
+        action();
+    }
+    window.forgePreviewNavigate = action => guardIssueNavigation(action);
+    byId("stay-issue").onclick = () => { pendingIssueNavigation = null; byId("leave-review").hidden = true; issueForm.elements.namedItem("title").focus(); };
+    byId("discard-issue").onclick = () => { const action = pendingIssueNavigation; pendingIssueNavigation = null; byId("leave-review").hidden = true; loadIssue(selectedIssue); if (action) action(); };
 
     function loadIssue(issue, focus = false) {
         selectedIssue = issue ?? null;
@@ -269,7 +297,7 @@ if (typeof document !== "undefined") {
         const input = Object.fromEntries(fields.map(key => [key, issueForm.elements.namedItem(key).value]));
         applyIssueAction({ type: selectedIssue ? "edit" : "create", id: selectedIssue?.id, revision: selectedIssue?.revision, input });
     });
-    byId("new-issue").addEventListener("click", () => loadIssue(null, true));
+    byId("new-issue").addEventListener("click", () => guardIssueNavigation(() => loadIssue(null, true)));
     byId("issue-move").addEventListener("click", () => {
         if (selectedIssue && fields.some(key => issueForm.elements.namedItem(key).value !== selectedIssue[key])) {
             byId("issue-message").textContent = "Save your edits or reselect the issue before moving it.";
@@ -361,6 +389,13 @@ if (typeof document !== "undefined") {
     });
 
     function returnToCore() {
+        guardIssueNavigation(() => {
+            const workspace = window.frameElement ? window.parent.resumeFolioPreview : null;
+            if (workspace?.returnToCore) { clearToCore(); workspace.returnToCore(); }
+            else clearToCore();
+        });
+    }
+    function clearToCore() {
         activeScenario = null;
         renderCreation();
         creationStatus.textContent = "";
@@ -368,6 +403,8 @@ if (typeof document !== "undefined") {
         resetGitReview();
         revisionSelect.replaceChildren();
         fileSelect.replaceChildren();
+        historyList.replaceChildren();
+        requestedPath = "";
         filter.value = "";
         listing.replaceChildren();
         for (const id of ["breadcrumb", "repo-title", "repo-context", "revision-note", "repo-files", "preview"]) {
@@ -390,6 +427,21 @@ if (typeof document !== "undefined") {
         const revisions = repository.readiness === "ready" ? repository.revisions ?? [] : [];
         revisionSelect.replaceChildren(...revisions.map(revision => new Option(revision.id, revision.id)));
         byId("revision-controls").hidden = revisions.length === 0;
+        byId("history-panel").open = false;
+        historyList.replaceChildren(...revisionHistory(repository).map(revision => {
+            const row = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.revision = revision.id;
+            button.textContent = `${revision.id} · ${revision.note}`;
+            button.addEventListener("click", () => {
+                revisionSelect.value = revision.id;
+                showRevision();
+            });
+            row.append(button);
+            return row;
+        }));
+        requestedPath = "";
         showRevision();
         byId("issue-section").hidden = repository.readiness !== "ready" || !grants.includes(repository.id);
         loadIssue(null);
@@ -407,10 +459,14 @@ if (typeof document !== "undefined") {
                     ? "Ready. No initial revision or files have been added to this fictional repository."
                     : "No revision to display.";
         byId("revision-note").textContent = revision?.note ?? "";
-        fileSelect.replaceChildren(
-            ...(revision?.files ?? []).map(file => new Option(file.path, file.path))
-        );
-        byId("file-controls").hidden = !revision?.files.length;
+        for (const button of historyList.querySelectorAll("button")) {
+            button.setAttribute("aria-pressed", String(button.dataset.revision === revision?.id));
+        }
+        const files = revision?.files ?? [];
+        fileSelect.replaceChildren(new Option("Choose a file", ""), ...files.map(file => new Option(file.path, file.path)));
+        if (!requestedPath && files.length) requestedPath = files[0].path;
+        fileSelect.value = files.some(file => file.path === requestedPath) ? requestedPath : "";
+        byId("file-controls").hidden = !files.length;
         showFile();
     }
 
@@ -419,7 +475,10 @@ if (typeof document !== "undefined") {
         const file = revision?.files.find(item => item.path === fileSelect.value);
         byId("repo-files").textContent = file
             ? `Path: / ${file.path}`
-            : revision ? "This revision contains no files." : "No files or revision to display.";
+            : !revision ? "No files or revision to display."
+                : !revision.files.length ? "This revision contains no files."
+                    : requestedPath ? `Path / ${requestedPath} is not present in revision ${revision.id}. Choose an available file.`
+                        : "Choose a file to preview.";
         const preview = byId("preview");
         preview.textContent = file?.text ?? "";
         preview.hidden = !file;
@@ -437,6 +496,7 @@ if (typeof document !== "undefined") {
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = repository.name;
+            button.dataset.repository = repository.id;
             button.addEventListener("click", () => showRepository(repository.id));
             row.append(button, document.createTextNode(` · ${repository.readiness}`));
             return row;
@@ -458,16 +518,26 @@ if (typeof document !== "undefined") {
             show("gate");
         }
     });
-    byId("back-repos").addEventListener("click", () => show("workspace"));
+    byId("withdraw-access").onclick = () => {
+        pendingIssueNavigation = null; byId("leave-review").hidden = true;
+        clearToCore(); activeScenario = "denied";
+        byId("gate-message").textContent = "Sample repository access was withdrawn. Unsaved editor input and displayed file content were cleared. Return to Core to review current access.";
+        show("gate");
+    };
+    byId("back-repos").addEventListener("click", () => guardIssueNavigation(() => { show("workspace"); const opener = Array.from(listing.querySelectorAll("button")).find(button => button.dataset.repository === activeRepository?.id); opener?.focus(); }));
     document.querySelectorAll("[data-core]").forEach(button => button.addEventListener("click", returnToCore));
     filter.addEventListener("input", renderRepositories);
     revisionSelect.addEventListener("change", showRevision);
-    fileSelect.addEventListener("change", showFile);
+    fileSelect.addEventListener("change", () => {
+        requestedPath = fileSelect.value;
+        showFile();
+    });
 
     byId("theme").addEventListener("click", event => {
         const dark = document.documentElement.dataset.theme !== "dark";
         document.documentElement.dataset.theme = dark ? "dark" : "light";
         event.currentTarget.textContent = dark ? "Light mode" : "Dark mode";
         event.currentTarget.setAttribute("aria-pressed", String(dark));
+        (window.frameElement ? window.parent.resumeFolioPreview : null)?.themeChanged?.(dark ? 'dark' : 'light');
     });
 }

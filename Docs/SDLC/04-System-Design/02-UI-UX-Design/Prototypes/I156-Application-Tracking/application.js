@@ -90,6 +90,17 @@ function saveFollowUp(application, followUp) {
     return { ...application, followUp: { ...followUp, action: followUp.action.trim() } };
 }
 
+function setArchived(application, archived) {
+    // Unknown material outcomes must be reconciled before hiding an active record.
+    if (typeof archived !== 'boolean' || application.pendingCapture) return application;
+    return { ...application, archived };
+}
+
+function editApplication(application, title) {
+    if (application.archived || typeof title !== 'string' || !title.trim() || title.trim().length > 203) return application;
+    return { ...application, title:title.trim() };
+}
+
 function recordProgress(application, nextStatus, reason, recordedAt) {
     if (application.archived || !statuses.includes(nextStatus)) return application;
     return {
@@ -107,7 +118,7 @@ function recordProgress(application, nextStatus, reason, recordedAt) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { saveFollowUp, recordProgress, createApplication, captureMaterial };
+    module.exports = { saveFollowUp, recordProgress, createApplication, captureMaterial, setArchived, editApplication };
 }
 
 if (typeof document !== "undefined") {
@@ -131,6 +142,9 @@ if (typeof document !== "undefined") {
         }
     };
     const selection = byId("application");
+    let displayedApplication = selection.value;
+    let pendingNavigation = null;
+    let leaveOrigin = null;
     const current = () => applications[selection.value];
     const status = byId("status");
     statuses.forEach(value => status.add(new Option(value)));
@@ -247,6 +261,7 @@ if (typeof document !== "undefined") {
 
     byId("create-application").addEventListener("submit", event => {
         event.preventDefault();
+        window.applicationPreviewNavigate(() => {
         const application = createApplication(byId("job-role").value, byId("employer").value);
         if (!application) {
             byId("create-result").textContent = "Enter both a job title and an employer.";
@@ -260,6 +275,7 @@ if (typeof document !== "undefined") {
         loadApplication();
         byId("create-result").textContent = "Sample application created in Preparing. Nothing was sent.";
         selection.focus();
+        });
     });
 
     byId("capture-form").addEventListener("submit", event => {
@@ -331,6 +347,13 @@ if (typeof document !== "undefined") {
 
     function loadApplication() {
         const application = current();
+        displayedApplication = selection.value;
+        byId('archive-review').hidden = true;
+        byId('archive-result').textContent = '';
+        byId('archive-application').textContent = application.archived ? 'Review restore' : 'Review archive';
+        byId('details-fields').disabled = application.archived;
+        byId('application-title').value = application.title;
+        byId('details-result').textContent = '';
         byId("follow-fields").disabled = application.archived;
         byId("progress-fields").disabled = application.archived;
         byId("action").value = application.followUp.action;
@@ -377,8 +400,93 @@ if (typeof document !== "undefined") {
         document.documentElement.dataset.theme = dark ? "dark" : "light";
         event.currentTarget.textContent = dark ? "Light mode" : "Dark mode";
         event.currentTarget.setAttribute("aria-pressed", String(dark));
+        workspace?.themeChanged?.(dark ? 'dark' : 'light');
     });
 
-    selection.addEventListener("change", loadApplication);
+    let archiveReview = null;
+    function hasUnsavedApplicationEdits() {
+        const application = applications[displayedApplication];
+        return byId('application-title').value.trim() !== application.title
+            || byId('action').value.trim() !== application.followUp.action
+            || byId('date').value !== application.followUp.date
+            || byId('zone').value !== application.followUp.zone
+            || status.value !== application.status
+            || byId('reason').value.trim() !== '';
+    }
+    window.applicationPreviewNavigate = action => {
+        if (!hasUnsavedApplicationEdits()) { action(); return; }
+        pendingNavigation = action;
+        leaveOrigin = document.activeElement;
+        byId('application-leave-review').hidden = false;
+        byId('application-stay').focus();
+    };
+    byId('application-stay').addEventListener('click', () => {
+        pendingNavigation = null; byId('application-leave-review').hidden = true;
+        leaveOrigin?.focus();
+    });
+    byId('application-discard').addEventListener('click', () => {
+        const action = pendingNavigation; pendingNavigation = null;
+        byId('application-leave-review').hidden = true;
+        selection.value = displayedApplication;
+        loadApplication();
+        action?.();
+    });
+    byId('cancel-details').addEventListener('click', () => {
+        byId('application-title').value = current().title;
+        byId('application-title').removeAttribute('aria-invalid');
+        byId('details-result').textContent = 'Unsaved detail edits discarded.';
+        byId('application-title').focus();
+    });
+    byId('application-details').addEventListener('submit', event => {
+        event.preventDefault();
+        const previous = current();
+        const next = editApplication(previous, byId('application-title').value);
+        applications[selection.value] = next;
+        if (next === previous) {
+            byId('application-title').setAttribute('aria-invalid','true');
+            byId('details-result').textContent = 'Enter a role and employer, up to 203 characters. Archived applications cannot be edited.';
+            byId('application-title').focus();
+            return;
+        }
+        byId('application-title').removeAttribute('aria-invalid');
+        selection.selectedOptions[0].textContent = next.title;
+        clearReview();
+        renderSummary();
+        byId('details-result').textContent = 'Sample details saved. Earlier submitted-material records keep their original context.';
+    });
+    function reviewArchive() {
+        const application = current();
+        if (application.pendingCapture) {
+            byId('archive-result').textContent = 'Check the unknown material capture before archiving this application.';
+            byId('archive-result').focus();
+            return;
+        }
+        archiveReview = { id:selection.value, archived:!application.archived };
+        byId('archive-consequence').textContent = application.archived
+            ? 'Restore ' + application.title + ' to active tracking. All earlier material and progress history is retained.'
+            : 'Archive ' + application.title + '. Editing becomes unavailable, but exact material and progress history remain readable. Nothing is deleted or sent.';
+        byId('archive-review').hidden = false;
+        byId('confirm-archive').focus();
+    }
+    byId('archive-application').addEventListener('click', () => window.applicationPreviewNavigate(reviewArchive));
+    byId('cancel-archive').addEventListener('click', () => {
+        archiveReview = null; byId('archive-review').hidden = true; byId('archive-application').focus();
+    });
+    byId('confirm-archive').addEventListener('click', () => {
+        if (!archiveReview || archiveReview.id !== selection.value) return;
+        const review = archiveReview; archiveReview = null;
+        const previous = current();
+        applications[selection.value] = setArchived(previous, review.archived);
+        loadApplication();
+        byId('archive-result').textContent = applications[selection.value] === previous
+            ? 'The record could not change. Check pending material capture first.'
+            : review.archived ? 'Sample application archived. History is retained.' : 'Sample application restored to active tracking.';
+        byId('archive-result').focus();
+    });
+    selection.addEventListener("change", () => {
+        const destination = selection.value;
+        selection.value = displayedApplication;
+        window.applicationPreviewNavigate(() => { selection.value = destination; archiveReview = null; loadApplication(); });
+    });
     loadApplication();
 }

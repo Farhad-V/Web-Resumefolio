@@ -70,17 +70,22 @@
         <span aria-current="page" id="breadcrumb"></span>
       </nav>
       <h1 id="repo-title" tabindex="-1"></h1>
+      <button id="withdraw-access" type="button">Simulate withdrawn access</button>
       <p id="repo-context" role="status"></p>
       <div id="revision-controls" hidden>
         <label for="repository-revision">Revision</label>
         <select id="repository-revision"></select>
         <p id="revision-note"></p>
+        <details id="history-panel">
+          <summary>Revision history</summary>
+          <ul class="repositories" id="revision-history" aria-label="Fictional revisions"></ul>
+        </details>
       </div>
       <div id="file-controls" hidden>
         <label for="repository-file">File path</label>
         <select id="repository-file"></select>
       </div>
-      <p id="repo-files"></p>
+      <p id="repo-files" role="status"></p>
       <pre id="preview" hidden></pre>
       <div class="issue-section" aria-labelledby="git-access-title">
         <h2 id="git-access-title">Git access</h2>
@@ -112,6 +117,7 @@
           <div><h3>In progress</h3><ul id="board-in_progress"></ul></div>
           <div><h3>Done</h3><ul id="board-done"></ul></div>
         </div>
+        <div id="leave-review" hidden role="region" aria-labelledby="leave-title"><h3 id="leave-title" tabindex="-1">Keep your unsaved issue edits?</h3><p>Leaving discards changes in this editor only. Saved issues and repository files remain unchanged.</p><button id="stay-issue" type="button">Keep editing</button><button id="discard-issue" type="button">Discard edits and continue</button></div>
         <button id="new-issue" type="button">New issue</button>
         <h3 id="issue-editor-title">Create issue</h3>
         <p id="issue-context"></p>

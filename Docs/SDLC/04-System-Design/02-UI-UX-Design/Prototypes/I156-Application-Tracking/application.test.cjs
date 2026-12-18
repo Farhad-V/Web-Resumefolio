@@ -5,6 +5,30 @@ const { saveFollowUp, recordProgress } = require("./application.js");
 const initial = () => ({ status: "Submitted", history: [], archived: false, followUp: null });
 const now = "2026-12-17T22:00:00.000Z";
 
+test('detail edits preserve earlier submission context and refuse archived or invalid input', () => {
+    const { editApplication } = require('./application.js');
+    const original = { ...initial(), title:'Earlier role', captures:[{context:{application:'Earlier role'}}] };
+    const edited = editApplication(original,' New role · Fictional studio ');
+    assert.equal(edited.title,'New role · Fictional studio');
+    assert.equal(edited.captures[0].context.application,'Earlier role');
+    assert.equal(editApplication(original,''),original);
+    const archived = {...original, archived:true};
+    assert.equal(editApplication(archived,'Other role'),archived);
+});
+
+test('archive and restore preserve exact history and reject unresolved capture', () => {
+    const { setArchived } = require('./application.js');
+    const original = { ...initial(), captures:[{ content:'Exact earlier copy' }] };
+    const archived = setArchived(original, true);
+    assert.equal(archived.archived, true);
+    assert.deepEqual(archived.captures, original.captures);
+    assert.equal(setArchived(archived, false).archived, false);
+    assert.equal(original.archived, false);
+    const pending = { ...original, pendingCapture:{ id:1 } };
+    assert.equal(setArchived(pending, true), pending);
+    assert.equal(setArchived(original, 'true'), original);
+});
+
 test("saving follow-up leaves progress and existing history unchanged", () => {
     const original = recordProgress(initial(), "Interview", "", now);
     const changed = saveFollowUp(original, { action: " Check portal ", date: "2026-12-18", zone: "Europe/Berlin" });

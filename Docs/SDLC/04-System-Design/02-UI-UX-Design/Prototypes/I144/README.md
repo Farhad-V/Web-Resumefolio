@@ -11,6 +11,8 @@ Open `layout-alternatives.html` in a browser.
 
 The prototype includes Core/ProjectForge views, light/dark modes and responsive layouts, using fictional content and simulated actions.
 
+Use the connected dashboard for feature review; **Forge layout comparison** retains the earlier visual comparison separately. Every J01–J18 review sheet now has a direct connected-journey link. [Coverage, developer checks and owner review](../../Validation-And-Handoff/Evidence/Connected-Prototype-Review.md) distinguish the implemented simulation from production behavior and owner acceptance.
+
 Recorded checks: desktop/mobile, both themes, filtering, form focus/return, Pause/Resume and prototype reduced-motion emulation. Reading surfaces use 80% opacity; calculated secondary-text contrast bounds are 5.02:1 light and 6.18:1 dark. Whole-journey and accessibility acceptance remain pending.
 
 From the Core dashboard, open **Private profile** to edit and reorder sample experience (including the unsaved-navigation check), or **My Files** to inspect, select and remove fictional PDFs, photos and video links. For My Files, try **Interrupted → Check recorded outcome → Retry sample**; a second add of the same kind never creates an extra record. Prototype state lives only in the open page and does not change résumé text, upload files or attach documents.
@@ -39,3 +41,7 @@ The dashboard reads the same in-memory application and saved-draft state as the 
 These are synthetic prototype observations, not owner acceptance or backend integration. Changes still reset on a full reload.
 
 Local Chrome checks on 2026-12-18 covered desktop light mode, 390px dark mode and 320px light mode; keyboard application/language handoffs, follow-up updates, unsaved versus saved revisions, empty follow-up, and separate publication/access summaries. An intentionally unavailable sample script exercised the retry state; restoring it and retrying loaded the summary and returned keyboard focus to its action. Mobile widths were emulated. No browser errors were observed in the checked paths; whole-journey owner/accessibility acceptance remains open.
+
+### Second-factor help — J01 / J13
+
+Under **Account & security**, open **Can’t use your authenticator?** and try the paths with and without a saved recovery code. The latter shows a separate escalation note for a sole administrator; it does not grant access or open a support request. **Password reset** is a distinct sample route and leaves the second factor unchanged. The integrated browser test exercises both choices and keyboard focus return. This is prototype evidence for #156 only: actual identity verification, recovery-code handling and the operational recovery process remain outside this preview and are not accepted by it (#176).
