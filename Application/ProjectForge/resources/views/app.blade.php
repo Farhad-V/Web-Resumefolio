@@ -7,7 +7,7 @@
         (() => {
             let saved;
             try { saved = localStorage.getItem('resumefolio-forge-theme'); } catch {}
-            const theme = saved === 'light' || saved === 'dark' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            const theme = saved === 'light' || saved === 'dark' ? saved : 'light';
             document.documentElement.dataset.theme = theme;
             document.documentElement.style.colorScheme = theme;
         })();
