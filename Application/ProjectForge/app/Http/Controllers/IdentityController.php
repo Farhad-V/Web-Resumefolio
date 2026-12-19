@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Api\ReadCursor;
 use App\Identity\BrowserIdentity;
 use App\Identity\CoreIdentity;
 use App\Identity\IdentityFailure;
 use App\Models\IdentityActor;
 use App\Repositories\VisibleRepositories;
+use App\Services\RepositoryContent;
+use App\Services\RepositoryReadClient;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
@@ -143,6 +146,99 @@ class IdentityController extends Controller
                     'repositories' => ['data' => $page->getCollection()->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id), 'displayName' => $row->display_name, 'role' => $row->role])->all(),
                         'total' => $page->total(), 'currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(),
                         'previousUrl' => $page->previousPageUrl(), 'nextUrl' => $page->nextPageUrl()]]);
+            } catch (Throwable $e) {
+                return $this->workspaceFailure($request, $e);
+            }
+        });
+    }
+
+    public function repositoryDetail(Request $request, CoreIdentity $core, string $repository)
+    {
+        return $this->safe(function () use ($request, $core, $repository) {
+            try {
+                [$actor] = app(BrowserIdentity::class)->current($request, $core);
+            } catch (Throwable $e) {
+                $this->forget($request);
+
+                return $this->workspaceFailure($request, $e);
+            }
+
+            try {
+                abort_unless($request->query() === [] && $request->getContent() === '', 422);
+
+                abort_unless(
+                    Uuid::isValid($repository)
+                    && (string) Uuid::fromString($repository) === $repository,
+                    404
+                );
+
+                $row = app(VisibleRepositories::class)->query($actor)
+                    ->where('r.id', Uuid::fromString($repository)->getBytes())
+                    ->first(['r.id', 'r.display_name', 'g.role']);
+
+                abort_unless($row !== null, 404);
+
+                return $this->workspacePage($request, 'RepositoryDetail', [
+                    'coreUrl' => config('identity.issuer'),
+                    'repository' => [
+                        'id' => (string) Uuid::fromBytes($row->id),
+                        'displayName' => $row->display_name,
+                        'role' => $row->role,
+                    ],
+                    'repositoryReadEnabled' => (bool) config('repository_read.enabled'),
+                ]);
+            } catch (Throwable $e) {
+                return $this->workspaceFailure($request, $e);
+            }
+        });
+    }
+
+    public function repositoryContent(
+        Request $request,
+        CoreIdentity $core,
+        string $repository,
+        string $operation
+    ) {
+        return $this->safe(function () use ($request, $core, $repository, $operation) {
+            try {
+                [$actor] = app(BrowserIdentity::class)->current($request, $core);
+            } catch (Throwable $e) {
+                $this->forget($request);
+
+                return $this->workspaceFailure($request, $e);
+            }
+
+            try {
+                abort_unless(
+                    Uuid::isValid($repository)
+                    && (string) Uuid::fromString($repository) === $repository,
+                    404
+                );
+
+                abort_unless(
+                    app(VisibleRepositories::class)->query($actor)
+                        ->where('r.id', Uuid::fromString($repository)->getBytes())
+                        ->exists(),
+                    404
+                );
+
+                abort_unless(config('repository_read.enabled'), 503);
+
+                $body = app(RepositoryContent::class)->read(
+                    $request,
+                    $actor,
+                    $repository,
+                    $operation,
+                    app(RepositoryReadClient::class),
+                    app(ReadCursor::class)
+                );
+
+                return response($body, 200, [
+                    'Content-Type' => 'application/json',
+                    'Cache-Control' => 'no-store',
+                    'Referrer-Policy' => 'no-referrer',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
             } catch (Throwable $e) {
                 return $this->workspaceFailure($request, $e);
             }

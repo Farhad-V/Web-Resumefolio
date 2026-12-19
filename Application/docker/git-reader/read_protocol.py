@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from contextlib import closing
 import threading
 import time
 import uuid
@@ -51,13 +52,13 @@ class Nonces:
     def __init__(self, path):
         self.path = Path(path)
         require(not self.path.is_symlink() and self.path.parent.is_dir())
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS reads (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
         self.path.chmod(0o600)
 
     def claim(self, nonce, expires, now):
         try:
-            with sqlite3.connect(self.path, timeout=1) as db:
+            with closing(sqlite3.connect(self.path, timeout=1)) as db, db:
                 db.execute('BEGIN IMMEDIATE')
                 db.execute('DELETE FROM reads WHERE expires <= ?', (now,))
                 require(db.execute('SELECT COUNT(*) FROM reads').fetchone()[0] < 4096)
@@ -82,8 +83,11 @@ class Broker:
         store = self.stores.get(job['repositoryId'])
         require(isinstance(store, dict) and all(job[key] == store.get(key) for key in ('filesystemUuid', 'epoch', 'projectId')))
         require(type(job['expiresAt']) is int and now < job['expiresAt'] <= now + 30 and isinstance(job['nonce'], str) and re.fullmatch('[a-f0-9]{64}', job['nonce']) is not None)
-        require(job['operation'] in ('files', 'history') and type(job['limit']) is int and 1 <= job['limit'] <= 100)
-        require(isinstance(job['revision'], str) and re.fullmatch('[A-Fa-f0-9]{40}|[A-Fa-f0-9]{64}', job['revision']) is not None)
+        require(job['operation'] in ('files', 'history', 'refs') and type(job['limit']) is int and 1 <= job['limit'] <= 100)
+        if job['operation'] == 'refs':
+            require(job['revision'] == '' and job['path'] == '' and job['position'] is None)
+        else:
+            require(isinstance(job['revision'], str) and re.fullmatch('[A-Fa-f0-9]{40}|[A-Fa-f0-9]{64}', job['revision']) is not None)
         require(isinstance(job['path'], str) and len(job['path'].encode('utf-8')) <= 4096 and (job['operation'] != 'history' or job['path'] == ''))
         require(job['position'] is None or isinstance(job['position'], dict))
         self.nonces.claim(job['nonce'], job['expiresAt'], now)

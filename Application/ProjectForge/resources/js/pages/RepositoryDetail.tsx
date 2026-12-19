@@ -1,0 +1,621 @@
+import { Head } from '@inertiajs/react';
+import { useEffect, useState, type FormEvent } from 'react';
+import ForgeShell from '../components/ForgeShell';
+import RepositoryIssues from '../components/RepositoryIssues';
+
+type RepositoryTab = 'files' | 'history' | 'issues' | 'kanban';
+
+type Entry = {
+    path: string;
+    name: string;
+    kind: 'file' | 'directory' | 'symlink' | 'submodule';
+    objectId: string;
+    sizeBytes?: number;
+    text?: string | null;
+    contentState?: string;
+};
+
+type Commit = {
+    id: string;
+    parentIds: string[];
+    subject: string;
+    authoredAt: string;
+};
+
+type Content = {
+    repositoryId: string;
+    revision: string;
+    path?: string;
+    kind?: 'file' | 'directory';
+    entries?: Entry[];
+    commits?: Commit[];
+};
+
+type References = {
+    repositoryId: string;
+    defaultBranch: string | null;
+    defaultRevision: string | null;
+    branches: { name: string; revision: string }[];
+    tags: { name: string; objectId: string; revision: string | null }[];
+};
+
+type Props = {
+    appName: string;
+    coreUrl: string;
+    repository: {
+        id: string;
+        displayName: string;
+        role: 'reader' | 'writer' | 'owner';
+    };
+    repositoryReadEnabled: boolean;
+};
+
+export default function RepositoryDetail({
+    appName,
+    coreUrl,
+    repository,
+    repositoryReadEnabled,
+}: Props) {
+    const [tab, setTab] = useState<RepositoryTab>('files');
+    const [input, setInput] = useState('');
+    const [references, setReferences] = useState<References | null>(null);
+    const [referencesLoading, setReferencesLoading] = useState(false);
+    const [referencesError, setReferencesError] = useState('');
+    const [selectedRef, setSelectedRef] = useState('');
+    const [refsRequest, setRefsRequest] = useState(0);
+    const [revision, setRevision] = useState('');
+    const [path, setPath] = useState('');
+    const [data, setData] = useState<Content | null>(null);
+    const [cursor, setCursor] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const [requestId, setRequestId] = useState(0);
+    const [pageCursor, setPageCursor] = useState<string | null>(null);
+
+
+    useEffect(() => {
+        if (!repositoryReadEnabled) return;
+
+        const controller = new AbortController();
+
+        setReferencesLoading(true);
+        setReferencesError('');
+        setReferences(null);
+        setSelectedRef('');
+        setRevision('');
+        setInput('');
+        setPath('');
+        setData(null);
+        setCursor(null);
+        setPageCursor(null);
+        setLoading(false);
+        setError('');
+
+        async function loadReferences() {
+            try {
+                const response = await fetch(
+                    `/workspace/repositories/${encodeURIComponent(repository.id)}/content/refs`,
+                    {
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/json' },
+                        cache: 'no-store',
+                        signal: controller.signal,
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        response.status === 401
+                            ? 'Your session has expired.'
+                            : response.status === 403
+                                ? 'Access denied.'
+                                : 'Repository references could not be loaded.'
+                    );
+                }
+
+                const result = await response.json() as {
+                    data: References;
+                    nextCursor: null;
+                };
+
+                const refs = result.data;
+
+                if (
+                    !refs ||
+                    refs.repositoryId !== repository.id ||
+                    !Array.isArray(refs.branches) ||
+                    !Array.isArray(refs.tags) ||
+                    result.nextCursor !== null
+                ) {
+                    throw new Error('Unexpected reference response.');
+                }
+
+                if (controller.signal.aborted) return;
+
+                setReferences(refs);
+
+                if (refs.defaultRevision) {
+                    setRevision(refs.defaultRevision);
+                    setInput(refs.defaultRevision);
+
+                    if (refs.defaultBranch !== null) {
+                        setSelectedRef(`branch:${refs.defaultBranch}`);
+                    }
+                }
+            } catch (failure) {
+                if (!controller.signal.aborted) {
+                    setReferencesError(
+                        failure instanceof Error
+                            ? failure.message
+                            : 'Reference discovery failed.'
+                    );
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setReferencesLoading(false);
+                }
+            }
+        }
+
+        void loadReferences();
+
+        return () => controller.abort();
+    }, [repository.id, repositoryReadEnabled, refsRequest]);
+
+    useEffect(() => {
+        if (!repositoryReadEnabled || !revision || (tab !== 'files' && tab !== 'history')) return;
+
+        const controller = new AbortController();
+        const params = new URLSearchParams({ revision, limit: '25' });
+
+        if (tab === 'files') params.set('path', path);
+        if (pageCursor) params.set('cursor', pageCursor);
+
+        const endpoint =
+            `/workspace/repositories/${encodeURIComponent(repository.id)}` +
+            `/content/${tab}?${params.toString()}`;
+
+        setLoading(true);
+        setError('');
+
+        async function load() {
+            try {
+                const response = await fetch(endpoint, {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                    cache: 'no-store',
+                });
+
+                if (!response.ok) {
+                    const messages: Record<number, string> = {
+                        401: 'Your session has expired.',
+                        403: 'Access denied.',
+                        404: 'Repository content not found.',
+                        409: 'The pagination cursor is no longer valid.',
+                        422: 'Invalid revision, path or unsupported content.',
+                        429: 'Too many requests. Try again later.',
+                        503: 'Repository storage is currently unavailable.',
+                    };
+
+                    throw new Error(
+                        messages[response.status] ??
+                        'Repository content could not be loaded.'
+                    );
+                }
+
+                const result = await response.json() as {
+                    data: Content;
+                    nextCursor: string | null;
+                };
+
+                if (
+                    result.data.repositoryId !== repository.id ||
+                    result.data.revision !== revision
+                ) {
+                    throw new Error('Unexpected repository response.');
+                }
+
+                if (controller.signal.aborted) return;
+
+                setData(previous => {
+                    if (!pageCursor || !previous) return result.data;
+
+                    return {
+                        ...result.data,
+                        entries: [
+                            ...(previous.entries ?? []),
+                            ...(result.data.entries ?? []),
+                        ],
+                        commits: [
+                            ...(previous.commits ?? []),
+                            ...(result.data.commits ?? []),
+                        ],
+                    };
+                });
+
+                setCursor(result.nextCursor);
+            } catch (failure) {
+                if (!controller.signal.aborted) {
+                    setError(
+                        failure instanceof Error
+                            ? failure.message
+                            : 'Repository request failed.'
+                    );
+                }
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }
+
+        void load();
+
+        return () => controller.abort();
+    }, [
+        repository.id,
+        repositoryReadEnabled,
+        revision,
+        tab,
+        path,
+        pageCursor,
+        requestId,
+    ]);
+
+    function resetPage() {
+        setData(null);
+        setCursor(null);
+        setPageCursor(null);
+        setError('');
+    }
+
+    function selectReference(value: string) {
+        if (!references) return;
+
+        const branch = references.branches.find(
+            item => `branch:${item.name}` === value
+        );
+
+        const tag = references.tags.find(
+            item => `tag:${item.name}` === value
+        );
+
+        const nextRevision = branch?.revision ?? tag?.revision;
+
+        if (!nextRevision) return;
+
+        resetPage();
+        setSelectedRef(value);
+        setRevision(nextRevision);
+        setInput(nextRevision);
+        setPath('');
+        setRequestId(previous => previous + 1);
+    }
+
+    function openRevision(event: FormEvent) {
+        event.preventDefault();
+
+        const value = input.trim().toLowerCase();
+
+        if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value)) {
+            setError('Enter a complete 40- or 64-character Git commit hash.');
+            return;
+        }
+
+        resetPage();
+        setPath('');
+        setSelectedRef('');
+        setRevision(value);
+        setRequestId(previous => previous + 1);
+    }
+
+    function navigate(nextPath: string) {
+        resetPage();
+        setPath(nextPath);
+        setRequestId(previous => previous + 1);
+    }
+
+    function selectTab(nextTab: RepositoryTab) {
+        if (tab === nextTab) return;
+
+        resetPage();
+        setTab(nextTab);
+        setPath('');
+    }
+
+    return (
+        <ForgeShell appName={appName} coreUrl={coreUrl} signedIn>
+            <Head title={repository.displayName} />
+
+            <div className="pf-explorer">
+                <div className="pf-explorer-heading">
+                    <div>
+                        <a href="/workspace">Repositories</a>
+                        <span> / </span>
+                        <h1>{repository.displayName}</h1>
+                    </div>
+                    <span className="forge-role">{repository.role}</span>
+                </div>
+
+                <nav className="pf-explorer-tabs" aria-label="Repository navigation">
+                    <button
+                        type="button"
+                        aria-pressed={tab === 'files'}
+                        onClick={() => selectTab('files')}
+                    >
+                        Code
+                    </button>
+                    <button
+                        type="button"
+                        aria-pressed={tab === 'history'}
+                        onClick={() => selectTab('history')}
+                    >
+                        Commits
+                    </button>
+                    <button
+                        type="button"
+                        aria-pressed={tab === 'issues'}
+                        onClick={() => selectTab('issues')}
+                    >
+                        Issues
+                    </button>
+                    <button
+                        type="button"
+                        aria-pressed={tab === 'kanban'}
+                        onClick={() => selectTab('kanban')}
+                    >
+                        Kanban
+                    </button>
+                </nav>
+
+                {tab === 'issues' || tab === 'kanban' ? (
+                    <RepositoryIssues
+                        key={repository.id}
+                        repositoryId={repository.id}
+                        canWrite={repository.role !== 'reader'}
+                        view={tab}
+                    />
+                ) : !repositoryReadEnabled ? (
+                    <div className="pf-explorer-empty">
+                        Repository content access is disabled.
+                    </div>
+                ) : (
+                    <>
+
+                        <div className="pf-reference-toolbar">
+                            <label htmlFor="pf-reference">Branch or tag</label>
+
+                            <select
+                                id="pf-reference"
+                                value={selectedRef}
+                                disabled={referencesLoading || !references}
+                                onChange={event => selectReference(event.target.value)}
+                            >
+                                <option value="">
+                                    {referencesLoading
+                                        ? 'Loading references...'
+                                        : 'Select branch or tag'}
+                                </option>
+
+                                <optgroup label="Branches">
+                                    {references?.branches.map(branch => (
+                                        <option
+                                            key={branch.name}
+                                            value={`branch:${branch.name}`}
+                                        >
+                                            {branch.name}
+                                            {branch.name === references.defaultBranch
+                                                ? ' (default)'
+                                                : ''}
+                                        </option>
+                                    ))}
+                                </optgroup>
+
+                                <optgroup label="Tags">
+                                    {references?.tags.map(tag => (
+                                        <option
+                                            key={tag.name}
+                                            value={`tag:${tag.name}`}
+                                            disabled={tag.revision === null}
+                                        >
+                                            {tag.name}
+                                        </option>
+                                    ))}
+                                </optgroup>
+                            </select>
+
+                            <button
+                                type="button"
+                                className="forge-secondary"
+                                disabled={referencesLoading}
+                                onClick={() => setRefsRequest(previous => previous + 1)}
+                            >
+                                Refresh
+                            </button>
+
+                            {references && (
+                                <small>
+                                    {references.branches.length} branches
+                                    {' / '}
+                                    {references.tags.length} tags
+                                </small>
+                            )}
+                        </div>
+
+                        {referencesError && (
+                            <p role="alert" className="forge-error">
+                                {referencesError}
+                            </p>
+                        )}
+
+                        <form className="pf-explorer-revision" onSubmit={openRevision}>
+                            <label htmlFor="pf-revision">Git revision</label>
+                            <input
+                                id="pf-revision"
+                                value={input}
+                                onChange={event => setInput(event.target.value)}
+                                placeholder="Full commit hash"
+                                maxLength={64}
+                                spellCheck={false}
+                                disabled={referencesLoading}
+                                required
+                            />
+                            <button className="forge-primary" type="submit" disabled={referencesLoading}>
+                                Browse
+                            </button>
+                        </form>
+
+                        {error && <p role="alert" className="forge-error">{error}</p>}
+
+                        {!revision && (
+                            <div className="pf-explorer-empty" role="status">
+                                {referencesLoading
+                                    ? 'Discovering repository references...'
+                                    : references &&
+                                      !references.defaultRevision &&
+                                      references.branches.length === 0 &&
+                                      references.tags.length === 0
+                                        ? 'This repository has no commits yet.'
+                                        : 'Select a branch, tag or enter a commit hash.'}
+                            </div>
+                        )}
+
+                        {revision && (
+                            <div className="pf-explorer-panel" aria-busy={loading}>
+                                <div className="pf-explorer-toolbar">
+                                    <code title={revision}>{revision.slice(0, 12)}</code>
+
+                                    {tab === 'files' && (
+                                        <nav aria-label="File path">
+                                            <button type="button" onClick={() => navigate('')}>
+                                                Root
+                                            </button>
+                                            {path.split('/').filter(Boolean).map((part, index, parts) => (
+                                                <span key={index}>
+                                                    {' / '}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => navigate(parts.slice(0, index + 1).join('/'))}
+                                                    >
+                                                        {part}
+                                                    </button>
+                                                </span>
+                                            ))}
+                                        </nav>
+                                    )}
+                                </div>
+
+                                {loading && <p role="status" className="pf-explorer-empty">Loading repository content...</p>}
+
+                                {tab === 'files' && data?.kind === 'directory' && (
+                                    <div className="pf-explorer-files">
+                                        {path && (
+                                            <button
+                                                className="pf-explorer-row"
+                                                onClick={() => navigate(path.split('/').slice(0, -1).join('/'))}
+                                            >
+                                                ../
+                                            </button>
+                                        )}
+
+                                        {(data.entries ?? []).map(entry => (
+                                            <div className="pf-explorer-row" key={entry.path}>
+                                                <span aria-hidden="true">
+                                                    {entry.kind === 'directory' ? '▸' : '▪'}
+                                                </span>
+                                                {entry.kind === 'directory' || entry.kind === 'file' ? (
+                                                    <button type="button" onClick={() => navigate(entry.path)}>
+                                                        {entry.name}
+                                                    </button>
+                                                ) : (
+                                                    <span>{entry.name}</span>
+                                                )}
+                                                <small>{entry.kind}</small>
+                                            </div>
+                                        ))}
+
+                                        {!data.entries?.length && (
+                                            <p className="pf-explorer-empty">No entries.</p>
+                                        )}
+                                    </div>
+                                )}
+
+                                {tab === 'files' && data?.kind === 'file' &&
+                                    (data.entries ?? []).map(entry => (
+                                        <div key={entry.path}>
+                                            <div className="pf-explorer-toolbar">
+                                                <strong>{entry.name}</strong>
+                                                <small>{entry.sizeBytes ?? 0} bytes</small>
+                                            </div>
+                                            {entry.contentState === 'inline' && typeof entry.text === 'string' ? (
+                                                <pre className="pf-explorer-code"><code>{entry.text}</code></pre>
+                                            ) : (
+                                                <p className="pf-explorer-empty">
+                                                    Inline preview unavailable: {entry.contentState ?? 'unsupported content'}.
+                                                </p>
+                                            )}
+                                        </div>
+                                    ))
+                                }
+
+                                {tab === 'history' && data && (
+                                    <div>
+                                        {(data.commits ?? []).map(commit => (
+                                            <div className="pf-explorer-commit" key={commit.id}>
+                                                <strong>{commit.subject}</strong>
+                                                <small>{commit.authoredAt}</small>
+                                                <button
+                                                    type="button"
+                                                    className="forge-secondary"
+                                                    onClick={() => {
+                                                        resetPage();
+                                                        setSelectedRef('');
+                                                        setRevision(commit.id);
+                                                        setInput(commit.id);
+                                                        setTab('files');
+                                                        setPath('');
+                                                    }}
+                                                >
+                                                    {commit.id.slice(0, 12)}
+                                                </button>
+                                            </div>
+                                        ))}
+
+                                        {!data.commits?.length && (
+                                            <p className="pf-explorer-empty">No commits returned.</p>
+                                        )}
+                                    </div>
+                                )}
+
+                                {cursor && (
+                                    <div className="pf-explorer-toolbar">
+                                        <button
+                                            className="forge-secondary"
+                                            disabled={loading}
+                                            onClick={() => {
+                                                setPageCursor(cursor);
+                                                setRequestId(previous => previous + 1);
+                                            }}
+                                        >
+                                            Load more
+                                        </button>
+                                    </div>
+                                )}
+
+                                {error && (
+                                    <div className="pf-explorer-toolbar">
+                                        <button
+                                            className="forge-secondary"
+                                            onClick={() => setRequestId(previous => previous + 1)}
+                                        >
+                                            Retry
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </>
+                )}
+            </div>
+        </ForgeShell>
+    );
+}
