@@ -136,3 +136,955 @@ input, textarea, select { caret-color: var(--text-primary); }
 .forge-pending-request .forge-request-error { color: var(--error-foreground); }
 .forge-pending-request > :is(button,a) { flex-shrink: 0; }
 @media (max-width: 36rem) { .forge-pending-request { flex-direction: column; } }
+
+
+/* ProjectForge shared design tokens */
+
+:root,
+:root[data-theme="light"] {
+    --pf-canvas: #ffffff;
+    --pf-surface: #f6f8fa;
+    --pf-surface-hover: #eef1f4;
+    --pf-border: #d1d9e0;
+    --pf-text: #1f2328;
+    --pf-muted: #59636e;
+    --pf-link: #0969da;
+    --pf-primary: #1f883d;
+    --pf-primary-hover: #1a7f37;
+    --pf-on-primary: #ffffff;
+    --pf-danger: #d1242f;
+    --pf-warning: #9a6700;
+    --pf-accent: #fd8c73;
+    --pf-focus: #0969da;
+    --pf-radius: 6px;
+    --pf-radius-lg: 12px;
+    --pf-control-height: 32px;
+    --pf-font: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Noto Sans", Helvetica, Arial, sans-serif;
+    --pf-font-mono: ui-monospace, SFMono-Regular, Consolas,
+        "Liberation Mono", monospace;
+}
+
+:root[data-theme="dark"] {
+    --pf-canvas: #0d1117;
+    --pf-surface: #161b22;
+    --pf-surface-hover: #21262d;
+    --pf-border: #30363d;
+    --pf-text: #e6edf3;
+    --pf-muted: #8b949e;
+    --pf-link: #58a6ff;
+    --pf-primary: #238636;
+    --pf-primary-hover: #2ea043;
+    --pf-on-primary: #ffffff;
+    --pf-danger: #f85149;
+    --pf-warning: #d29922;
+    --pf-accent: #f78166;
+    --pf-focus: #58a6ff;
+}
+
+body {
+    background-color: var(--pf-canvas);
+    color: var(--pf-text);
+    font-family: var(--pf-font);
+}
+
+/* ProjectForge shared application shell */
+
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+    --surface-panel: var(--pf-canvas);
+    --workspace-page: var(--pf-canvas);
+    --text-primary: var(--pf-text);
+    --text-muted: var(--pf-muted);
+    --border-line: var(--pf-border);
+    --border-interactive: var(--pf-border);
+    --focus-ring: var(--pf-focus);
+    --surface-hover: var(--pf-surface-hover);
+    --surface-selected: var(--pf-surface-hover);
+    --action-background: var(--pf-primary);
+    --action-foreground: var(--pf-on-primary);
+    --action-hover: var(--pf-primary-hover);
+    --error-foreground: var(--pf-danger);
+}
+
+body {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.forge-shell {
+    background: var(--pf-canvas);
+    color: var(--pf-text);
+}
+
+.forge-header {
+    background: var(--pf-surface);
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.forge-header > div {
+    max-width: none;
+    min-height: 64px;
+    padding: 12px 24px;
+    gap: 16px;
+}
+
+.forge-header nav {
+    gap: 12px;
+}
+
+.forge-brand {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.forge-brand:hover {
+    color: var(--pf-link);
+}
+
+.forge-main {
+    max-width: 1280px;
+    padding: 24px 32px 64px;
+}
+
+.forge-main h1 {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.forge-page-heading {
+    margin-block: 24px;
+}
+
+.forge-breadcrumb {
+    font-size: 14px;
+    gap: 8px;
+}
+
+.forge-text-link,
+.forge-breadcrumb a {
+    color: var(--pf-link);
+    text-decoration: none;
+}
+
+.forge-text-link:hover,
+.forge-breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+.forge-primary,
+.forge-secondary {
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: var(--pf-radius);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    transition: background-color 120ms ease;
+}
+
+.forge-primary {
+    background: var(--pf-primary);
+    color: var(--pf-on-primary);
+    border: 1px solid transparent;
+}
+
+.forge-primary:hover {
+    background: var(--pf-primary-hover);
+}
+
+.forge-secondary {
+    background: var(--pf-surface);
+    color: var(--pf-text);
+    border: 1px solid var(--pf-border);
+}
+
+.forge-secondary:hover {
+    background: var(--pf-surface-hover);
+}
+
+.forge-filter input,
+.forge-create-form input {
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-canvas);
+    color: var(--pf-text);
+    font-size: 14px;
+}
+
+.forge-filter input:focus,
+.forge-create-form input:focus {
+    border-color: var(--pf-focus);
+}
+
+.forge-workspace-grid {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 32px;
+}
+
+.forge-repository-list,
+.forge-pending ul {
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    overflow: hidden;
+}
+
+.forge-repository-list li {
+    padding: 16px;
+}
+
+.forge-repository-list li:hover {
+    background: var(--pf-surface);
+}
+
+.forge-repository-list h2 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.forge-role {
+    border: 1px solid var(--pf-border);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.forge-context {
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    padding: 16px;
+}
+
+.forge-empty {
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    padding: 32px 24px;
+    text-align: center;
+}
+
+.forge-empty p {
+    margin-inline: auto;
+}
+
+.theme-toolbar {
+    background: var(--pf-surface);
+    border-bottom: 1px solid var(--pf-border);
+    padding: 4px 24px;
+}
+
+.theme-toolbar > div {
+    max-width: none;
+}
+
+.theme-toolbar button {
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: var(--pf-radius);
+    font-size: 12px;
+}
+
+.forge-error {
+    border-radius: var(--pf-radius);
+}
+
+@media (max-width: 900px) {
+    .forge-workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    .forge-header > div {
+        padding: 12px 16px;
+    }
+
+    .forge-main {
+        padding: 16px 16px 48px;
+    }
+
+    .forge-header nav {
+        gap: 8px;
+    }
+
+    .forge-primary,
+    .forge-secondary,
+    .theme-toolbar button {
+        min-height: 44px;
+    }
+
+    .forge-filter input,
+    .forge-create-form input {
+        min-height: 44px;
+    }
+
+    .forge-repository-list li {
+        padding: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .forge-primary,
+    .forge-secondary {
+        transition: none;
+    }
+}
+
+/* ProjectForge repository dashboard */
+
+.forge-repository-list .pf-repository-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 76px;
+    padding: 16px;
+}
+
+.pf-repository-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    color: var(--pf-muted);
+}
+
+.pf-repository-information {
+    flex: 1;
+    min-width: 0;
+}
+
+.forge-repository-list .pf-repository-name {
+    color: var(--pf-text);
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pf-repository-meta {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--pf-muted);
+}
+
+.pf-repository-role {
+    flex-shrink: 0;
+    color: var(--pf-muted);
+    background: var(--pf-canvas);
+}
+
+.forge-result-count {
+    color: var(--pf-muted);
+    font-size: 12px;
+    margin-block: 12px;
+}
+
+.forge-pagination {
+    margin-top: 24px;
+}
+
+.forge-filter input {
+    width: 100%;
+}
+
+@media (max-width: 640px) {
+    .forge-repository-list .pf-repository-row {
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .pf-repository-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    .forge-repository-list .pf-repository-name {
+        font-size: 14px;
+    }
+}
+
+/* ProjectForge repository detail */
+
+.pf-repository-name a {
+    color: var(--pf-link);
+    text-decoration: none;
+}
+
+.pf-repository-name a:hover {
+    text-decoration: underline;
+}
+
+.pf-detail-header {
+    background: var(--pf-surface);
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-detail-header nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 24px;
+}
+
+.pf-detail-header a {
+    color: var(--pf-link);
+    text-decoration: none;
+}
+
+.pf-detail-header a:hover {
+    text-decoration: underline;
+}
+
+.pf-detail-core {
+    margin-inline-start: auto;
+}
+
+.pf-detail-main {
+    max-width: 1280px;
+    margin-inline: auto;
+    padding: 32px;
+}
+
+.pf-detail-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-detail-title h1 {
+    font-size: 24px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pf-detail-panel {
+    margin-block: 24px;
+    padding: 20px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+}
+
+.pf-detail-panel h2 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.pf-detail-metadata {
+    display: grid;
+    grid-template-columns: minmax(100px, 160px) minmax(0, 1fr);
+    gap: 12px;
+    margin-block: 20px;
+}
+
+.pf-detail-metadata dt,
+.pf-detail-panel p {
+    color: var(--pf-muted);
+}
+
+.pf-detail-metadata dd {
+    overflow-wrap: anywhere;
+}
+
+.pf-detail-metadata code {
+    font-family: var(--pf-font-mono);
+}
+
+.pf-detail-skip {
+    position: absolute;
+    left: 16px;
+    top: -100px;
+    padding: 12px;
+    background: var(--pf-canvas);
+    color: var(--pf-link);
+    z-index: 100;
+}
+
+.pf-detail-skip:focus {
+    top: 16px;
+}
+
+@media (max-width: 640px) {
+    .pf-detail-main {
+        padding: 16px;
+    }
+
+    .pf-detail-header nav {
+        padding: 12px 16px;
+    }
+
+    .pf-detail-metadata {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ProjectForge code explorer */
+
+.pf-explorer {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+
+.pf-explorer-heading,
+.pf-explorer-heading > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pf-explorer-heading {
+    justify-content: space-between;
+}
+
+.pf-explorer-heading h1 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.pf-explorer-heading a {
+    color: var(--pf-link);
+}
+
+.pf-explorer-tabs {
+    display: flex;
+    gap: 12px;
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-explorer-tabs button {
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--pf-text);
+    padding: 12px 16px;
+    cursor: pointer;
+}
+
+.pf-explorer-tabs button[aria-pressed="true"] {
+    border-bottom-color: var(--pf-accent);
+    font-weight: 600;
+}
+
+.pf-explorer-revision {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pf-explorer-revision input {
+    flex: 1;
+    min-width: 180px;
+    max-width: 620px;
+    padding: 8px 12px;
+    color: var(--pf-text);
+    background: var(--pf-canvas);
+    border: 1px solid var(--pf-border);
+    border-radius: 6px;
+    font-family: var(--pf-font-mono, monospace);
+}
+
+.pf-explorer-panel {
+    border: 1px solid var(--pf-border);
+    border-radius: 6px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pf-explorer-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--pf-surface);
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-explorer-toolbar nav {
+    overflow-wrap: anywhere;
+}
+
+.pf-explorer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--pf-border);
+    color: var(--pf-text);
+    background: var(--pf-canvas);
+    text-align: left;
+}
+
+.pf-explorer-row:hover {
+    background: var(--pf-surface-hover);
+}
+
+.pf-explorer-row button,
+.pf-explorer-toolbar nav button {
+    background: transparent;
+    border: 0;
+    color: var(--pf-link);
+    cursor: pointer;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.pf-explorer-row small {
+    margin-left: auto;
+    color: var(--pf-muted);
+}
+
+.pf-explorer-code {
+    margin: 0;
+    padding: 20px;
+    overflow: auto;
+    max-height: 70vh;
+    font-family: var(--pf-font-mono, monospace);
+    font-size: 13px;
+    line-height: 1.65;
+    background: var(--pf-canvas);
+    color: var(--pf-text);
+    tab-size: 4;
+}
+
+.pf-explorer-commit {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-explorer-commit strong {
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.pf-explorer-commit small,
+.pf-explorer-empty {
+    color: var(--pf-muted);
+}
+
+.pf-explorer-empty {
+    padding: 24px;
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .pf-explorer-revision {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .pf-explorer-revision input {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .pf-explorer-commit strong {
+        flex-basis: 100%;
+    }
+}
+
+
+/* ProjectForge reference selector */
+
+.pf-reference-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.pf-reference-toolbar select {
+    min-width: 180px;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--pf-border);
+    border-radius: 6px;
+    background: var(--pf-surface);
+    color: var(--pf-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.pf-reference-toolbar select:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+}
+
+.pf-reference-toolbar small {
+    color: var(--pf-muted);
+}
+
+@media (max-width: 640px) {
+    .pf-reference-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .pf-reference-toolbar select {
+        width: 100%;
+    }
+}
+
+/* ProjectForge issue workspace */
+
+.pf-issues {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.pf-issue-toolbar,
+.pf-issue-filters,
+.pf-issue-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pf-issue-toolbar h2 {
+    margin: 0 auto 0 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.pf-issue-filters input {
+    flex: 1;
+    min-width: 180px;
+}
+
+.pf-issues input,
+.pf-issues select,
+.pf-issues textarea {
+    padding: 7px 12px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-canvas);
+    color: var(--pf-text);
+    font: inherit;
+}
+
+.pf-issues textarea {
+    resize: vertical;
+    min-height: 120px;
+}
+
+.pf-issue-list {
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    overflow: hidden;
+}
+
+.pf-issue-list-header {
+    padding: 14px 16px;
+    background: var(--pf-surface);
+    font-weight: 600;
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-issue-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+    background: var(--pf-canvas);
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-issue-card:last-child {
+    border-bottom: 0;
+}
+
+.pf-issue-card:hover {
+    background: var(--pf-surface);
+}
+
+.pf-issue-card-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.pf-issue-title {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--pf-text);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.pf-issue-title:hover {
+    color: var(--pf-link);
+    text-decoration: underline;
+}
+
+.pf-issue-state {
+    color: var(--pf-primary);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.pf-issue-state-in_progress {
+    color: var(--pf-warning);
+}
+
+.pf-issue-state-done {
+    color: var(--pf-link);
+}
+
+.pf-issue-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 0;
+    color: var(--pf-muted);
+    font-size: 12px;
+}
+
+.pf-priority {
+    padding: 2px 8px;
+    border: 1px solid var(--pf-border);
+    border-radius: 20px;
+    font-weight: 500;
+}
+
+.pf-priority-high {
+    color: var(--pf-danger);
+    border-color: currentColor;
+}
+
+.pf-priority-low {
+    color: var(--pf-muted);
+}
+
+.pf-issue-editor {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-canvas);
+}
+
+.pf-issue-editor h3 {
+    margin: 0;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.pf-issue-editor fieldset {
+    display: grid;
+    gap: 16px;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.pf-issue-editor label {
+    display: grid;
+    gap: 6px;
+    font-weight: 500;
+}
+
+.pf-issue-description {
+    padding: 16px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.pf-kanban {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+.pf-kanban-column {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    min-height: 200px;
+    padding: 12px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-lg);
+    background: var(--pf-surface);
+}
+
+.pf-kanban-column h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 4px;
+    font-size: 14px;
+}
+
+.pf-kanban-column h3 span {
+    color: var(--pf-muted);
+    font-weight: 400;
+}
+
+.pf-kanban-column .pf-issue-card {
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    padding: 12px;
+}
+
+.pf-issue-move {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--pf-muted);
+}
+
+@media (max-width: 800px) {
+    .pf-kanban {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .pf-issue-toolbar h2 {
+        flex-basis: 100%;
+    }
+
+    .pf-issue-editor {
+        padding: 12px;
+    }
+
+    .pf-issue-filters input,
+    .pf-issue-filters select {
+        width: 100%;
+        min-width: 0;
+    }
+}

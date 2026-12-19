@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BrowserIssueController;
 use App\Http\Controllers\GitAuthorityController;
 use App\Http\Controllers\IdentityController;
 use App\Http\Controllers\RepositoryCreateController;
@@ -13,6 +14,17 @@ if (config('identity.enabled')) {
         Route::post('/workspace/repositories', [RepositoryCreateController::class, 'store'])->middleware('throttle:20,1,forge-repository-create');
         Route::get('/workspace/repositories/{repository}/provisioning', [RepositoryCreateController::class, 'show'])->middleware('throttle:60,1,forge-repository-status');
     }
+    Route::get('/workspace/repositories/{repository}/issues', [BrowserIssueController::class, 'index'])
+        ->middleware('throttle:60,1,forge-browser-issue-read');
+    Route::post('/workspace/repositories/{repository}/issues', [BrowserIssueController::class, 'store'])
+        ->middleware('throttle:60,1,forge-browser-issue-write');
+    Route::patch('/workspace/repositories/{repository}/issues/{issue}', [BrowserIssueController::class, 'update'])
+        ->middleware('throttle:60,1,forge-browser-issue-write');
+    Route::get('/workspace/repositories/{repository}/content/{operation}', [IdentityController::class, 'repositoryContent'])
+        ->whereIn('operation', ['files', 'history', 'refs'])
+        ->middleware('throttle:60,1,forge-repository-content')
+        ->name('workspace.repository.content');
+    Route::get('/workspace/repositories/{repository}', [IdentityController::class, 'repositoryDetail'])->middleware('throttle:60,1,forge-repository-detail')->name('workspace.repository');
     Route::get('/workspace', [IdentityController::class, 'workspace'])->middleware('throttle:60,1,forge-workspace')->name('workspace');
     if (config('git_authority.enabled')) {
         Route::post('/identity/git-credentials', [GitAuthorityController::class, 'store'])->middleware('throttle:10,1,git-credential-issue');

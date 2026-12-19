@@ -30,7 +30,25 @@ export default function Workspace({ appName, coreUrl, filters, repositories, can
                     </form>
                     <p className="forge-result-count" role="status">{repositories.total} {repositories.total === 1 ? 'repository' : 'repositories'}{filters.q ? ' matching your filter' : ' available'}</p>
                     {repositories.data.length > 0 ? <ul className="forge-repository-list">
-                        {repositories.data.map(repository => <li key={repository.id}><h2>{repository.displayName}</h2><span className="forge-role">{{ reader: 'Reader', writer: 'Writer', owner: 'Owner' }[repository.role]}</span></li>)}
+                        {repositories.data.map(repository => <li key={repository.id} className="pf-repository-row">
+    <div className="pf-repository-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20V22H6.5A2.5 2.5 0 0 1 4 19.5V4.5A2.5 2.5 0 0 1 6.5 2Z" />
+            <path d="M8 6H16M8 10H13" />
+        </svg>
+    </div>
+    <div className="pf-repository-information">
+        <h2 className="pf-repository-name">
+    <a href={`/workspace/repositories/${encodeURIComponent(repository.id)}`}>
+        {repository.displayName}
+    </a>
+</h2>
+        <p className="pf-repository-meta">Active repository</p>
+    </div>
+    <span className="forge-role pf-repository-role">
+        {{ reader: 'Reader', writer: 'Writer', owner: 'Owner' }[repository.role]}
+    </span>
+</li>)}
                     </ul> : <div className="forge-empty"><h2>{emptyPage ? 'No results on this page' : filters.q ? 'No repositories match your filter' : 'No permitted repositories'}</h2><p>{emptyPage ? 'Return to the first page to browse the current results.' : filters.q ? 'Try another name or clear the filter to see all permitted repositories.' : 'Repositories appear here when you have an active repository grant. Ask the repository owner if you expected access.'}</p>{emptyPage && <Link className="forge-text-link" href={`/workspace?q=${encodeURIComponent(filters.q)}`}>First page</Link>}</div>}
                     {repositories.lastPage > 1 && !emptyPage && <nav aria-label="Repository pages" className="forge-pagination">
                         {repositories.previousUrl ? <Link className="forge-secondary" href={repositories.previousUrl}>Previous page</Link> : <span />}

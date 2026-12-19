@@ -25,10 +25,95 @@ class RepositoryReadProjection
         return is_array($value) && count($value) === count($keys) && array_diff(array_keys($value), $keys) === [];
     }
 
+    private function referenceName(mixed $value): bool
+    {
+        return is_string($value)
+            && $value !== ''
+            && strlen($value) <= 4096
+            && mb_check_encoding($value, 'UTF-8')
+            && ! preg_match('/[\x00-\x20\x7f]/', $value);
+    }
+
+    private function validateRefs(array $value, string $repository, array $parameters): array
+    {
+        $data = $value['data'];
+
+        $this->require(
+            $value['position'] === null
+            && $this->fields($data, [
+                'repositoryId', 'defaultBranch', 'defaultRevision',
+                'branches', 'tags',
+            ])
+            && $data['repositoryId'] === $repository
+        );
+
+        $oidLength = null;
+
+        $oid = function (mixed $id) use (&$oidLength): bool {
+            if (! is_string($id) || preg_match('/\A(?:[a-f0-9]{40}|[a-f0-9]{64})\z/', $id) !== 1) {
+                return false;
+            }
+
+            $oidLength ??= strlen($id);
+
+            return strlen($id) === $oidLength;
+        };
+
+        $this->require(
+            ($data['defaultBranch'] === null || $this->referenceName($data['defaultBranch']))
+            && ($data['defaultRevision'] === null || $oid($data['defaultRevision']))
+            && is_array($data['branches'])
+            && array_is_list($data['branches'])
+            && is_array($data['tags'])
+            && array_is_list($data['tags'])
+            && count($data['branches']) + count($data['tags']) <= $parameters['limit']
+        );
+
+        $branches = [];
+
+        foreach ($data['branches'] as $branch) {
+            $this->require(
+                $this->fields($branch, ['name', 'revision'])
+                && $this->referenceName($branch['name'])
+                && $oid($branch['revision'])
+                && ! array_key_exists($branch['name'], $branches)
+            );
+
+            $branches[$branch['name']] = $branch['revision'];
+        }
+
+        $tags = [];
+
+        foreach ($data['tags'] as $tag) {
+            $this->require(
+                $this->fields($tag, ['name', 'objectId', 'revision'])
+                && $this->referenceName($tag['name'])
+                && $oid($tag['objectId'])
+                && ($tag['revision'] === null || $oid($tag['revision']))
+                && ! array_key_exists($tag['name'], $tags)
+            );
+
+            $tags[$tag['name']] = true;
+        }
+
+        if ($data['defaultBranch'] !== null) {
+            $this->require(
+                ($branches[$data['defaultBranch']] ?? null)
+                === $data['defaultRevision']
+            );
+        }
+
+        return $value;
+    }
+
     public function validate(mixed $value, string $repository, array $parameters): array
     {
         $this->require($this->fields($value, ['data', 'position']) && is_array($value['data']) && ($value['position'] === null || is_array($value['position'])));
         $data = $value['data'];
+        if ($parameters['operation'] === 'refs') {
+            return $this->validateRefs($value, $repository, $parameters);
+        }
+
         $files = $parameters['operation'] === 'files';
         $this->require($this->fields($data, $files ? ['repositoryId', 'revision', 'path', 'kind', 'entries'] : ['repositoryId', 'revision', 'commits'])
             && $data['repositoryId'] === $repository && $data['revision'] === $parameters['revision']);

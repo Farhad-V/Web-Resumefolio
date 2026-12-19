@@ -41,7 +41,7 @@ class Reader:
     def __init__(self, repository):
         self.repository = Path(repository)
 
-    def run(self, args, data=None):
+    def run(self, args, data=None, allowed_exit=(0,)):
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
             raise Problem(503, 'dependency_unavailable')
@@ -69,7 +69,7 @@ class Reader:
                     if len(output) + len(chunk) > MAX_NATIVE:
                         raise Problem(503, 'dependency_unavailable')
                     output.extend(chunk)
-            if process.wait(timeout=max(.01, self.deadline - time.monotonic())) != 0:
+            if process.wait(timeout=max(.01, self.deadline - time.monotonic())) not in allowed_exit:
                 raise Problem(503, 'dependency_unavailable')
             return bytes(output)
         except (OSError, subprocess.SubprocessError):
@@ -253,9 +253,105 @@ class Reader:
             raise Problem(409, 'cursor_unavailable')
         return {'data': data, 'position': result}
 
+    def refs(self, job):
+        if job['revision'] != '' or job['path'] != '' or job['position'] is not None:
+            raise Problem(422, 'validation_failed')
+
+        head = self.run(
+            ['symbolic-ref', '--quiet', 'HEAD'],
+            allowed_exit=(0, 1)
+        ).strip().decode('utf-8', 'strict')
+
+        if head and not head.startswith('refs/heads/'):
+            raise Problem(503, 'dependency_unavailable')
+
+        raw = self.run([
+            'for-each-ref',
+            '--sort=refname',
+            '--format=%(refname)%00%(objectname)%00%(objecttype)',
+            'refs/heads/',
+            'refs/tags/'
+        ])
+
+        branches, tags = [], []
+        default_revision = None
+
+        for line in raw.splitlines():
+            fields = line.split(b'\0')
+
+            if len(fields) != 3:
+                raise Problem(503, 'dependency_unavailable')
+
+            ref, oid, kind = (
+                fields[0].decode('utf-8', 'strict'),
+                fields[1].decode('ascii', 'strict'),
+                fields[2].decode('ascii', 'strict')
+            )
+
+            if not self.oid(oid):
+                raise Problem(503, 'dependency_unavailable')
+
+            if ref.startswith('refs/heads/'):
+                if kind != 'commit':
+                    raise Problem(503, 'dependency_unavailable')
+
+                name = ref[len('refs/heads/'):]
+                branches.append({'name': name, 'revision': oid})
+
+                if ref == head:
+                    default_revision = oid
+
+            elif ref.startswith('refs/tags/'):
+                name = ref[len('refs/tags/'):]
+
+                if kind == 'tag':
+                    peeled = self.run(
+                        ['rev-parse', '--verify', oid + '^{commit}'],
+                        allowed_exit=(0, 128)
+                    ).strip().decode('ascii', 'strict')
+                    revision = peeled if self.oid(peeled) else None
+                else:
+                    revision = oid if kind == 'commit' else None
+
+                tags.append({
+                    'name': name,
+                    'objectId': oid,
+                    'revision': revision
+                })
+            else:
+                raise Problem(503, 'dependency_unavailable')
+
+            if len(branches) + len(tags) > job['limit']:
+                raise Problem(422, 'representation_too_large')
+
+        if not head:
+            detached = self.run(
+                ['rev-parse', '--verify', 'HEAD'],
+                allowed_exit=(0, 128)
+            ).strip().decode('ascii', 'strict')
+
+            if self.oid(detached):
+                self.commit(detached)
+                default_revision = detached
+            else:
+                raise Problem(503, 'dependency_unavailable')
+
+        data = {
+            'repositoryId': job['repositoryId'],
+            'defaultBranch': head[len('refs/heads/'):] if head else None,
+            'defaultRevision': default_revision,
+            'branches': branches,
+            'tags': tags
+        }
+
+        if not self.fits(data):
+            raise Problem(422, 'representation_too_large')
+
+        return {'data': data, 'position': None}
+
     def read(self, job):
         self.deadline = time.monotonic() + 8
-        if not isinstance(job, dict) or set(job) != {'repositoryId', 'operation', 'revision', 'path', 'limit', 'position'} or job.get('operation') not in ('files', 'history') or type(job.get('limit')) is not int or not 1 <= job['limit'] <= 100:
+        if not isinstance(job, dict) or set(job) != {'repositoryId', 'operation', 'revision', 'path', 'limit', 'position'} or job.get('operation') not in ('files', 'history', 'refs') or type(job.get('limit')) is not int or not 1 <= job['limit'] <= 100:
             raise Problem(422, 'validation_failed')
         try:
             if str(uuid.UUID(job['repositoryId'])) != job['repositoryId']:
@@ -264,12 +360,19 @@ class Reader:
             raise Problem(422, 'validation_failed')
         path_value(job.get('path', ''))
         revision = job.get('revision')
-        if not isinstance(revision, str) or re.fullmatch(r'[A-Fa-f0-9]{40}|[A-Fa-f0-9]{64}', revision) is None:
+        if job['operation'] == 'refs':
+            if revision != '' or job['path'] != '' or job['position'] is not None:
+                raise Problem(422, 'validation_failed')
+        elif not isinstance(revision, str) or re.fullmatch(r'[A-Fa-f0-9]{40}|[A-Fa-f0-9]{64}', revision) is None:
             raise Problem(422, 'validation_failed')
         job = {**job, 'revision': revision.lower()}
         if not self.repository.is_dir() or self.repository.is_symlink() or any((self.repository / 'objects/info' / name).exists() for name in ('alternates', 'http-alternates')):
             raise Problem(503, 'dependency_unavailable')
         self.oid_length = {'sha1': 40, 'sha256': 64}.get(self.run(['rev-parse', '--show-object-format']).strip().decode('ascii'), 0)
+        if self.oid_length not in (40, 64):
+            raise Problem(503, 'dependency_unavailable')
+        if job['operation'] == 'refs':
+            return self.refs(job)
         if len(job['revision']) != self.oid_length:
             raise Problem(422, 'validation_failed')
         kind, _ = self.meta(job['revision'])

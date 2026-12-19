@@ -55,5 +55,43 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual([], self.calls)
 
 
+    def test_signed_reference_discovery(self):
+        job = {
+            **self.job,
+            'operation': 'refs',
+            'revision': '',
+            'path': '',
+            'position': None
+        }
+
+        self.broker.read(*self.signed(job), now=1000)
+
+        self.assertEqual(1, len(self.calls))
+        self.assertEqual('refs', self.calls[0]['operation'])
+
+    def test_refs_reject_unexpected_parameters(self):
+        job = {
+            **self.job,
+            'operation': 'refs',
+            'revision': '',
+            'path': '',
+            'position': None
+        }
+
+        for change in [
+            {'revision': 'a' * 40},
+            {'path': '../private'},
+            {'position': {'after': 'main'}}
+        ]:
+            with self.subTest(change=change):
+                with self.assertRaises(protocol.Denied):
+                    self.broker.read(
+                        *self.signed({**job, **change}),
+                        now=1000
+                    )
+
+        self.assertEqual([], self.calls)
+
+
 if __name__ == '__main__':
     unittest.main()

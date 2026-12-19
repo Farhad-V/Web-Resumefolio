@@ -131,5 +131,94 @@ class ReaderTest(unittest.TestCase):
         self.repo = old
 
 
+    def refs(self, limit=100):
+        return self.reader.read({
+            'repositoryId': '11111111-1111-4111-8111-111111111138',
+            'operation': 'refs',
+            'revision': '',
+            'path': '',
+            'limit': limit,
+            'position': None
+        })
+
+    def test_refs_resolve_actual_default_branch(self):
+        self.git('symbolic-ref', 'HEAD', 'refs/heads/develop')
+        self.git('update-ref', 'refs/heads/develop', self.root)
+        self.git('update-ref', 'refs/heads/main', self.root)
+
+        result = self.refs()
+
+        self.assertEqual('develop', result['data']['defaultBranch'])
+        self.assertEqual(self.root, result['data']['defaultRevision'])
+        self.assertEqual(
+            ['develop', 'main'],
+            [branch['name'] for branch in result['data']['branches']]
+        )
+        self.assertIsNone(result['position'])
+
+    def test_refs_support_unborn_default_branch(self):
+        self.git('symbolic-ref', 'HEAD', 'refs/heads/main')
+
+        result = self.refs()['data']
+
+        self.assertEqual('main', result['defaultBranch'])
+        self.assertIsNone(result['defaultRevision'])
+        self.assertEqual([], result['branches'])
+        self.assertEqual([], result['tags'])
+
+    def test_refs_support_detached_head(self):
+        self.git('update-ref', '--no-deref', 'HEAD', self.root)
+
+        result = self.refs()['data']
+
+        self.assertIsNone(result['defaultBranch'])
+        self.assertEqual(self.root, result['defaultRevision'])
+
+    def test_refs_resolve_lightweight_and_annotated_tags(self):
+        self.git('tag', 'v1.0.0', self.root)
+        self.git('tag', '-a', 'v2.0.0', self.root, '-m', 'Release')
+
+        tags = {
+            tag['name']: tag
+            for tag in self.refs()['data']['tags']
+        }
+
+        self.assertEqual(self.root, tags['v1.0.0']['revision'])
+        self.assertEqual(self.root, tags['v2.0.0']['revision'])
+        self.assertNotEqual(
+            self.root, tags['v2.0.0']['objectId']
+        )
+
+    def test_refs_reject_invalid_parameters(self):
+        job = {
+            'repositoryId': '11111111-1111-4111-8111-111111111138',
+            'operation': 'refs',
+            'revision': '',
+            'path': '',
+            'limit': 100,
+            'position': None
+        }
+
+        for change in [
+            {'revision': self.root},
+            {'path': 'README.txt'},
+            {'position': {'after': 'main'}}
+        ]:
+            with self.subTest(change=change):
+                with self.assertRaises(self.module.Problem) as failure:
+                    self.reader.read({**job, **change})
+
+                self.assertEqual(422, failure.exception.status)
+
+    def test_refs_enforce_reference_limit(self):
+        self.git('update-ref', 'refs/heads/main', self.root)
+        self.git('update-ref', 'refs/heads/develop', self.root)
+
+        with self.assertRaises(self.module.Problem) as failure:
+            self.refs(limit=1)
+
+        self.assertEqual(422, failure.exception.status)
+
+
 if __name__ == '__main__':
     unittest.main()
