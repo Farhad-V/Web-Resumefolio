@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type DragEvent } from 'react';
 
 type State = 'todo' | 'in_progress' | 'done';
 type Priority = 'low' | 'normal' | 'high';
@@ -121,6 +121,9 @@ export default function RepositoryIssues({
     const [attempt, setAttempt] = useState<Attempt | null>(null);
     const [selected, setSelected] = useState<Issue | null>(null);
     const [denied, setDenied] = useState(false);
+    const [draggedIssue, setDraggedIssue] = useState<string | null>(null);
+    const [dropTarget, setDropTarget] = useState<State | null>(null);
+    const dragId = useRef<string | null>(null);
 
     const readController = useRef<AbortController | null>(null);
     const writeController = useRef<AbortController | null>(null);
@@ -325,7 +328,7 @@ export default function RepositoryIssues({
     }
 
     function move(issue: Issue, state: State) {
-        if (!canWrite || denied || attempt || draft || state === issue.state) return;
+        if (!canWrite || denied || attempt || draft || loading || writeLock.current || state === issue.state) return;
 
         void submit({
             url: `${endpoint}/${encodeURIComponent(issue.id)}`,
@@ -360,9 +363,42 @@ export default function RepositoryIssues({
             || `${issue.title} ${issue.body} #${issue.number}`.toLowerCase().includes(query));
     });
 
+    const canDrag = view === 'kanban' && writable && !busy && !draft && !loading;
+
+    function clearDrag() {
+        dragId.current = null;
+        setDraggedIssue(null);
+        setDropTarget(null);
+    }
+
+    function startDrag(event: DragEvent<HTMLElement>, issue: Issue) {
+        if (!canDrag) { event.preventDefault(); return; }
+        dragId.current = issue.id;
+        setDraggedIssue(issue.id);
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', issue.id);
+    }
+
+    function dragOver(event: DragEvent<HTMLElement>, state: State) {
+        const issue = issues.find(item => item.id === dragId.current);
+        if (!canDrag || !issue || issue.state === state) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        setDropTarget(state);
+    }
+
+    function dropIssue(event: DragEvent<HTMLElement>, state: State) {
+        if (!dragId.current) return;
+        event.preventDefault();
+        const issue = issues.find(item => item.id === dragId.current);
+        clearDrag();
+        if (canDrag && issue) move(issue, state);
+    }
+
     function issueCard(issue: Issue) {
         return (
-            <article className="pf-issue-card" key={issue.id}>
+            <article className="pf-issue-card" key={issue.id} data-dragging={draggedIssue === issue.id || undefined}>
+                {canDrag && <span className="pf-drag-handle" title="Drag to change status" aria-hidden="true" draggable onDragStart={event => startDrag(event, issue)} onDragEnd={clearDrag}>⠿</span>}
                 <span className={`pf-issue-state pf-issue-state-${issue.state}`} aria-hidden="true">
                     {issue.state === 'done' ? '✓' : '○'}
                 </span>
@@ -588,7 +624,7 @@ export default function RepositoryIssues({
                             )}
                         </div>
                     ) : (
-                        <div className="pf-kanban">
+                        <div className="pf-kanban" aria-label="Issue status board">
                             {states.map(state => {
                                 const cards = issues.filter(issue =>
                                     issue.state === state &&
@@ -598,7 +634,15 @@ export default function RepositoryIssues({
                                 );
 
                                 return (
-                                    <section className="pf-kanban-column" key={state}>
+                                    <section className="pf-kanban-column" key={state}
+                                        data-drop-target={dropTarget === state || undefined}
+                                        onDragOver={event => dragOver(event, state)}
+                                        onDragLeave={event => {
+                                            if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+                                                setDropTarget(current => current === state ? null : current);
+                                            }
+                                        }}
+                                        onDrop={event => dropIssue(event, state)}> 
                                         <h3>{labels[state]} <span>{cards.length}</span></h3>
                                         {cards.map(issueCard)}
                                         {!cards.length && <p className="pf-issue-meta">No issues</p>}

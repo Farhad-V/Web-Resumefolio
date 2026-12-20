@@ -299,7 +299,38 @@ if (typeof document !== "undefined") {
         return issues.find(item => item.repositoryId === activeRepository?.id && item.id === selectedIssue?.id);
     }
 
+    let draggedIssue = null;
+    function clearBoardDrag() {
+        draggedIssue = null;
+        document.querySelectorAll(".board [data-drop-target], .board [data-dragging]").forEach(node => {
+            delete node.dataset.dropTarget;
+            delete node.dataset.dragging;
+        });
+    }
+
+    for (const status of Object.keys(columns)) {
+        const lane = byId("board-" + status).parentElement;
+        lane.addEventListener("dragover", event => {
+            if (!draggedIssue || issueDirty() || draggedIssue.repositoryId !== activeRepository?.id || draggedIssue.status === status) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            lane.dataset.dropTarget = "true";
+        });
+        lane.addEventListener("dragleave", event => {
+            if (!(event.relatedTarget instanceof Node) || !lane.contains(event.relatedTarget)) delete lane.dataset.dropTarget;
+        });
+        lane.addEventListener("drop", event => {
+            if (!draggedIssue) return;
+            event.preventDefault();
+            const issue = draggedIssue;
+            clearBoardDrag();
+            if (issueDirty() || issue.repositoryId !== activeRepository?.id || issue.status === status) return;
+            applyIssueAction({ type: "move", id: issue.id, revision: issue.revision, status });
+        });
+    }
+
     function renderBoard() {
+        clearBoardDrag();
         const repositoryIssues = issues.filter(issue => issue.repositoryId === activeRepository?.id);
         const issueRows = repositoryIssues.map(issue => {
             const row = document.createElement("li"), button = document.createElement("button"), meta = document.createElement("span");
@@ -319,7 +350,25 @@ if (typeof document !== "undefined") {
                 button.type = "button";
                 button.textContent = `#${issue.id} ${issue.title}`;
                 button.addEventListener("click", () => guardIssueNavigation(() => loadIssue(issue, true)));
-                row.append(button, document.createTextNode(` · ${issue.priority} · ${issue.assignee || "Unassigned"}${issue.due ? " · " + issue.due + " (" + issue.zone + ")" : ""}`));
+                const handle = document.createElement("span");
+                handle.className = "board-drag-handle";
+                handle.textContent = "⠿";
+                handle.title = "Drag to change status";
+                handle.setAttribute("aria-hidden", "true");
+                handle.draggable = true;
+                handle.addEventListener("dragstart", event => {
+                    if (issueDirty()) {
+                        event.preventDefault();
+                        byId("issue-message").textContent = "Save your edits before moving an issue.";
+                        return;
+                    }
+                    draggedIssue = issue;
+                    row.dataset.dragging = "true";
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", String(issue.id));
+                });
+                handle.addEventListener("dragend", clearBoardDrag);
+                row.append(handle, button, document.createTextNode(` · ${issue.priority} · ${issue.assignee || "Unassigned"}${issue.due ? " · " + issue.due + " (" + issue.zone + ")" : ""}`));
                 return row;
             });
             if (!rows.length) {

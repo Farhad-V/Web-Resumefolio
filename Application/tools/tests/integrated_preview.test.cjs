@@ -457,6 +457,30 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await issueTitle.inputValue(),'');
 
   console.log('QA-02: Forge field validation isolation PASS at '+width+'x'+height);
+  // Drag changes status while preserving the same issue; select remains the keyboard/touch fallback.
+  await click(forge.locator('[data-panel="projects"]'));
+  const boardCard = forge.locator('#board-todo li').filter({hasText:qaIssueName});
+  if (width >= 1000) {
+   await boardCard.locator('.board-drag-handle').dragTo(forge.locator('#board-in_progress').locator('..'));
+   const moved = forge.locator('#board-in_progress li').filter({hasText:qaIssueName});
+   await moved.waitFor();
+   assert.equal(await boardCard.count(),0);
+   assert.match(await forge.locator('#issue-message').textContent(),/moved to In progress/);
+   await issueTitle.fill('Unsaved drag edit');
+   await moved.locator('.board-drag-handle').dragTo(forge.locator('#board-done').locator('..'));
+   assert.equal(await moved.count(),1);
+   assert.equal(await issueTitle.inputValue(),'Unsaved drag edit');
+   await issueTitle.fill(qaIssueName);
+  } else {
+   await click(boardCard.getByRole('button'));
+  }
+  await forge.locator('#issue-target').selectOption('done');
+  await click(forge.locator('#issue-move'));
+  assert.equal(await forge.locator('#board-done li').filter({hasText:qaIssueName}).count(),1);
+  assert.match(await forge.locator('#issue-message').textContent(),/moved to Done/);
+  console.log('Kanban movement verified at '+width+'x'+height);
+
+
   await click(forge.locator('#back-repos'));
   assert.ok(await notes.evaluate(el=>el===el.ownerDocument.activeElement));
   await click(forge.getByRole('button',{name:'Sample empty repository',exact:true}));
