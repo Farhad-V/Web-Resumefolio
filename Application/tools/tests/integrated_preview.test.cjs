@@ -372,6 +372,25 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
    .filter(node => node.getBoundingClientRect().right > el.clientWidth + 1)
    .slice(0, 10).map(node => node.id || node.tagName));
   assert.deepEqual(overflow, [], 'Forge repository should reflow without horizontal overflow');
+  // The host frame must settle at content height instead of growing with its own viewport.
+  const embeddedForge = page.locator('iframe[title="ProjectForge interactive preview"]');
+  async function assertForgeFrameFits() {
+    await embeddedForge.evaluate(async frame => {
+      const doc = frame.contentDocument;
+      const settled = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await settled();
+      const first = frame.clientHeight;
+      await settled();
+      const second = frame.clientHeight;
+      if (Math.abs(first - second) > 2) throw Error('Embedded Forge height does not settle');
+      const bodyHeight = Math.ceil(doc.body.getBoundingClientRect().height);
+      if (Math.abs(second - bodyHeight) > 4) throw Error('Embedded Forge frame does not fit its natural content');
+      if (doc.documentElement.scrollHeight > doc.documentElement.clientHeight + 2) throw Error('Embedded Forge has a nested vertical scrollbar');
+      if (doc.documentElement.scrollWidth > doc.documentElement.clientWidth + 2) throw Error('Embedded Forge has a horizontal scrollbar');
+    });
+  }
+  await assertForgeFrameFits();
+
   // QA-02: isolated Forge field validation
   await click(forge.locator('[data-panel="issues"]'));
   await click(forge.locator('#new-issue'));
@@ -459,6 +478,7 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   console.log('QA-02: Forge field validation isolation PASS at '+width+'x'+height);
   // Drag changes status while preserving the same issue; select remains the keyboard/touch fallback.
   await click(forge.locator('[data-panel="projects"]'));
+  await assertForgeFrameFits();
   const boardCard = forge.locator('#board-todo li').filter({hasText:qaIssueName});
   if (width >= 1000) {
    await boardCard.locator('.board-drag-handle').dragTo(forge.locator('#board-in_progress').locator('..'));
@@ -478,7 +498,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(forge.locator('#issue-move'));
   assert.equal(await forge.locator('#board-done li').filter({hasText:qaIssueName}).count(),1);
   assert.match(await forge.locator('#issue-message').textContent(),/moved to Done/);
-  console.log('Kanban movement verified at '+width+'x'+height);
+  await assertForgeFrameFits();
+  console.log('Kanban movement and single-scroll layout verified at '+width+'x'+height);
 
 
   await click(forge.locator('#back-repos'));
