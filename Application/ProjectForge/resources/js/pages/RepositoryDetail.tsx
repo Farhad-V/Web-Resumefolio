@@ -71,6 +71,7 @@ export default function RepositoryDetail({
     const [error, setError] = useState('');
     const [requestId, setRequestId] = useState(0);
     const [pageCursor, setPageCursor] = useState<string | null>(null);
+    const [historyCursors, setHistoryCursors] = useState<(string | null)[]>([]);
 
 
     useEffect(() => {
@@ -88,6 +89,7 @@ export default function RepositoryDetail({
         setData(null);
         setCursor(null);
         setPageCursor(null);
+        setHistoryCursors([]);
         setLoading(false);
         setError('');
 
@@ -219,7 +221,7 @@ export default function RepositoryDetail({
                 if (controller.signal.aborted) return;
 
                 setData(previous => {
-                    if (!pageCursor || !previous) return result.data;
+                    if (tab === 'history' || !pageCursor || !previous) return result.data;
 
                     return {
                         ...result.data,
@@ -265,6 +267,7 @@ export default function RepositoryDetail({
         setData(null);
         setCursor(null);
         setPageCursor(null);
+        setHistoryCursors([]);
         setError('');
     }
 
@@ -380,6 +383,7 @@ export default function RepositoryDetail({
                     </div>
                 ) : (
                     <>
+                        {tab === 'history' && <h2 className="pf-history-heading">Commits</h2>}
 
                         <div className="pf-reference-toolbar">
                             <label htmlFor="pf-reference">Branch or tag</label>
@@ -485,6 +489,10 @@ export default function RepositoryDetail({
                                     <code title={revision}>{revision.slice(0, 12)}</code>
 
                                     {tab === 'files' && (
+                                        <button type="button" className="forge-secondary" onClick={() => selectTab('history')}>Commits</button>
+                                    )}
+
+                                    {tab === 'files' && (
                                         <nav aria-label="File path">
                                             <button type="button" onClick={() => navigate('')}>
                                                 Root
@@ -575,7 +583,7 @@ export default function RepositoryDetail({
                                                         setPath('');
                                                     }}
                                                 >
-                                                    {commit.id.slice(0, 12)}
+                                                    Browse files · {commit.id.slice(0, 12)}
                                                 </button>
                                             </div>
                                         ))}
@@ -586,7 +594,29 @@ export default function RepositoryDetail({
                                     </div>
                                 )}
 
-                                {cursor && (
+                                {tab === 'history' && data && (cursor || historyCursors.length > 0) && (
+                                    <nav className="pf-explorer-toolbar pf-commit-pagination" aria-label="Commit history pagination">
+                                        <button type="button" className="forge-secondary"
+                                            disabled={loading || historyCursors.length === 0}
+                                            onClick={() => {
+                                                setPageCursor(historyCursors[historyCursors.length - 1] ?? null);
+                                                setHistoryCursors(previous => previous.slice(0, -1));
+                                                setData(null);
+                                                setCursor(null);
+                                            }}>Newer</button>
+                                        <span>Page {historyCursors.length + 1}</span>
+                                        <button type="button" className="forge-secondary"
+                                            disabled={loading || !cursor}
+                                            onClick={() => {
+                                                setHistoryCursors(previous => [...previous, pageCursor]);
+                                                setPageCursor(cursor);
+                                                setData(null);
+                                                setCursor(null);
+                                            }}>Older</button>
+                                    </nav>
+                                )}
+
+                                {tab === 'files' && cursor && (
                                     <div className="pf-explorer-toolbar">
                                         <button
                                             className="forge-secondary"

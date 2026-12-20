@@ -160,3 +160,22 @@ test("inline issue validation links missing title and incomplete due context to 
 
 // Include collaboration domain checks in the existing ProjectForge CI entry point.
 require("./collaboration.test.cjs");
+
+
+test("commit history uses bounded newest-first pages even with thousands of commits", () => {
+    const { revisionHistoryPage } = require("./forge.js");
+    const repo = { readiness: "ready", revisions: Array.from({length: 1003}, (_, i) => ({id: "r" + (1003-i), note: "Commit " + (1003-i), files: []})) };
+    const first = revisionHistoryPage(repo);
+    const second = revisionHistoryPage(repo, 2);
+    const last = revisionHistoryPage(repo, 41);
+    assert.equal(first.total, 1003);
+    assert.equal(first.pages, 41);
+    assert.equal(first.items.length, 25);
+    assert.equal(first.items[0].id, "r1003");
+    assert.equal(first.items[24].id, "r979");
+    assert.equal(second.items[0].id, "r978");
+    assert.equal(last.items.length, 3);
+    assert.equal(last.items[2].id, "r1");
+    assert.deepEqual(revisionHistoryPage(repo, 999), last);
+    assert.deepEqual(revisionHistoryPage({...repo,readiness:"pending"}).items, []);
+});

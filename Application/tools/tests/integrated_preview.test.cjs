@@ -351,21 +351,33 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   const notes = forge.getByRole('button',{name:'Sample notes',exact:true});
   await click(notes);
   assert.equal(await forge.locator('#breadcrumb').textContent(),'Sample notes / demo-r2 / README.md');
-  await click(forge.locator('#history-panel summary'));
-  const earlier = forge.getByRole('button',{name:/demo-r1/});
-  const later = forge.getByRole('button',{name:/demo-r2/});
-  assert.equal(await later.getAttribute('aria-pressed'),'true');
+  assert.equal(await forge.locator('#repository-revision').textContent(),'demo-r2');
   await forge.locator('#repository-file').selectOption('docs/review.md');
   assert.match(await forge.locator('#preview').textContent(),/Synthetic acceptance notes/);
+  const history = forge.locator('#history-link');
+  assert.equal(await history.textContent(),'2 commits');
+  const earlier = forge.getByRole('button',{name:/Browse files at demo-r1/});
+  const later = forge.getByRole('button',{name:/Browse files at demo-r2/});
+  await click(history);
+  assert.equal(await forge.locator('#code-panel').isVisible(),false);
+  assert.equal(await forge.locator('#commits-panel').isVisible(),true);
+  assert.equal(await forge.locator('[data-panel="commits"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await later.getAttribute('aria-current'),'true');
+  assert.equal(await forge.locator('#revision-history li').count(),2);
+  assert.equal(await forge.locator('#commit-pagination').isVisible(),false);
+  assert.equal(await forge.locator('html').evaluate(el=>el.scrollWidth <= el.clientWidth),true);
   await click(earlier);
-  assert.equal(await earlier.getAttribute('aria-pressed'),'true');
-  assert.equal(await forge.locator('#repository-revision').inputValue(),'demo-r1');
+  assert.equal(await forge.locator('#commits-panel').isVisible(),false);
+  assert.equal(await forge.locator('#repository-revision').textContent(),'demo-r1');
   assert.match(await forge.locator('#repo-files').textContent(),/docs\/review.md is not present in revision demo-r1/);
   assert.equal(await forge.locator('#preview').isVisible(),false);
+  await click(history);
+  assert.equal(await earlier.getAttribute('aria-current'),'true');
   await click(later);
   assert.equal(await forge.locator('#repository-file').inputValue(),'docs/review.md');
   await forge.locator('#repository-file').selectOption('README.md');
   assert.match(await forge.locator('#preview').textContent(),/Two files/);
+  await click(history);
   await click(earlier);
   assert.match(await forge.locator('#preview').textContent(),/Fictional read-only content/);
   const overflow = await forge.locator('html').evaluate(el => [...el.querySelectorAll('body *')]
@@ -390,6 +402,9 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
     });
   }
   await assertForgeFrameFits();
+  await click(history);
+  await assertForgeFrameFits();
+  await click(forge.locator('#commits-panel [data-go="code"]'));
 
   // QA-02: isolated Forge field validation
   await click(forge.locator('[data-panel="issues"]'));
@@ -521,3 +536,4 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
  }
  } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});
+

@@ -76,6 +76,7 @@
       <div class="repo-heading"><div class="repo-identity"><span class="repo-symbol" aria-hidden="true"><span></span></span><h1 id="repo-title" tabindex="-1"></h1><span id="repo-role" class="role-label"></span></div><button id="withdraw-access" class="quiet" type="button">Simulate withdrawn access</button></div>
       <nav class="repo-tabs" id="repo-tabs" aria-label="Repository sections">
         <button type="button" data-panel="code" aria-pressed="true"><span class="nav-icon code-icon" aria-hidden="true"></span>Code</button>
+        <button type="button" data-panel="commits" aria-pressed="false">Commits</button>
         <button type="button" data-panel="issues" aria-pressed="false"><span class="nav-icon issue-icon" aria-hidden="true"></span>Issues</button>
         <button type="button" data-panel="pulls" aria-pressed="false"><span class="nav-icon branch-icon" aria-hidden="true"></span>Pull requests</button>
         <button type="button" data-panel="projects" aria-pressed="false"><span class="nav-icon project-icon" aria-hidden="true"></span>Projects</button>
@@ -89,8 +90,7 @@
           <div class="code-main">
             <div class="code-toolbar">
               <div id="revision-controls" hidden>
-                <label for="repository-revision" class="visually-hidden">Revision</label>
-                <select id="repository-revision"></select>
+                <span class="revision-label" id="repository-revision" aria-label="Current revision"></span>
               </div>
               <button type="button" data-go="collaboration">Branches</button>
               <button type="button" data-go="releases">Tags</button>
@@ -98,7 +98,7 @@
               <button type="button" class="primary" data-go="access">Git access</button>
             </div>
             <div class="file-card">
-              <div class="latest-commit"><div><strong id="revision-note"></strong><p id="repo-context" role="status"></p></div><details id="history-panel"><summary>Commits</summary><ul class="repositories" id="revision-history" aria-label="Fictional revisions"></ul></details></div>
+              <div class="latest-commit"><div><strong id="revision-note"></strong><p id="repo-context" role="status"></p></div><button type="button" class="commit-history-link" id="history-link" data-go="commits">Commits</button></div>
               <div id="file-controls" hidden><label for="repository-file" class="visually-hidden">File path</label><select id="repository-file"></select></div>
               <ul id="file-list" class="file-list" aria-label="Repository files"></ul>
             </div>
@@ -112,6 +112,14 @@
           </aside>
         </div>
       </div>
+      <section id="commits-panel" class="subpage" aria-labelledby="commits-heading" hidden>
+        <div class="page-heading"><h2 id="commits-heading" tabindex="-1">Commits</h2><button type="button" data-go="code">Back to Code</button></div>
+        <p id="commit-range" class="muted" role="status"></p>
+        <ul class="repositories" id="revision-history" aria-label="Commit history"></ul>
+        <nav class="commit-pagination" aria-label="Commit history pagination" id="commit-pagination" hidden>
+          <button type="button" id="commits-newer">Newer</button><span id="commit-page" class="muted"></span><button type="button" id="commits-older">Older</button>
+        </nav>
+      </section>
       <div id="collaboration-panel" class="subpage" hidden>
         <div class="page-heading"><h2>Branches</h2><span class="muted">Repository branches</span></div>
         <div class="split-content"><ul class="repositories" id="branches-list"></ul>
@@ -220,3 +228,4 @@
   </main>
 </body>
 </html>
+
