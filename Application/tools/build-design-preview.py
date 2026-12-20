@@ -70,6 +70,11 @@ def build(output):
             content = content.replace(
                 tracking_href, 'href="../application-tracking/index.html"'
             )
+        if relative == "index.html":
+            forge_demo = 'href="../I157-Forge-Entry/index.html#demo"'
+            if content.count(forge_demo) != 1:
+                raise ValueError("Expected direct ProjectForge demo link")
+            content = content.replace(forge_demo, 'href="projectforge-entry/index.html#demo"')
         if relative in ("journeys/j15.html", "journeys/j17.html"):
             forge_href = 'href="../../I157-Forge-Entry/index.html"'
             if content.count(forge_href) != 1:
@@ -148,7 +153,7 @@ def build(output):
         else:
             shutil.copyfile(source, destination / name)
 
-    def copy_interactive_preview(source_dir, target_dir, journey, script):
+    def copy_interactive_preview(source_dir, target_dir, journey, script, extra_assets=()):
         directory = PROTOTYPES / source_dir
         if (
             directory.is_symlink()
@@ -157,7 +162,7 @@ def build(output):
         ):
             raise ValueError(f"Invalid interactive preview source: {source_dir}")
 
-        assets = ("index.html", "styles.css", script)
+        assets = ("index.html", "styles.css", script, *extra_assets)
         for name in assets:
             source = directory / name
             if source.is_symlink() or not source.is_file():
@@ -182,7 +187,7 @@ def build(output):
         "I156-Application-Tracking", "application-tracking", "j11", "application.js"
     )
     copy_interactive_preview(
-        "I157-Forge-Entry", "projectforge-entry", "j15", "forge.js"
+        "I157-Forge-Entry", "projectforge-entry", "j15", "forge.js", ("collaboration.js",)
     )
 
     copy_interactive_preview(
