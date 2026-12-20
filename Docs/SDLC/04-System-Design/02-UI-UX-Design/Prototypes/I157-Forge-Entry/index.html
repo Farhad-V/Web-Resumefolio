@@ -5,16 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ProjectForge entry | Resumefolio Prototype</title>
   <link rel="stylesheet" href="./styles.css">
+  <script defer src="./collaboration.js"></script>
   <script defer src="./forge.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#forge-main">Skip to main content</a>
   <header>
-    <a href="../UX01/journeys/j15.html">J15 review sheet</a>
-    <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+    <div class="brand"><span class="forge-mark" aria-hidden="true">PF</span><strong>ProjectForge</strong></div>
+    <nav class="global-nav" aria-label="Workspace"><button id="global-repos" type="button" hidden>Repositories</button><button type="button" data-core>Core workspace</button><a href="../UX01/journeys/j15.html">Review sheet</a></nav>
+    <div class="header-actions"><span class="demo-label">Fictional demo</span><button id="theme" type="button" aria-pressed="false">Dark mode</button></div>
   </header>
   <main id="forge-main" tabindex="-1">
-    <p class="notice">Fictional prototype. No sign-in, Git action, permission change, or real repository access occurs here.</p>
+    <p class="demo-notice">Sample data only. No real repository, Git operation or account access is affected.</p>
+
     <section id="core" data-screen aria-labelledby="core-title">
       <h1 id="core-title" tabindex="-1">Core workspace</h1>
       <p>ProjectForge is a separate application. Access to Core does not grant access to ProjectForge or its repositories.</p>
@@ -35,13 +38,13 @@
       </div>
     </section>
     <section id="workspace" data-screen aria-labelledby="workspace-title" hidden>
-      <h1 id="workspace-title" tabindex="-1">ProjectForge repositories</h1>
-      <p>Only repositories granted to this fictional account appear here.</p>
-      <button type="button" data-core>Return to Core</button>
-      <label for="filter">Find a granted repository</label>
-      <input id="filter" type="search" maxlength="100">
-      <p id="results" role="status"></p>
-      <ul class="repositories" id="repositories"></ul>
+      <div class="page-heading"><div><h1 id="workspace-title" tabindex="-1">Your repositories</h1><p>Browse and manage repositories you have access to.</p></div><button id="workspace-new" class="primary" type="button">New repository</button></div>
+      <div class="workspace-layout"><div class="repository-index">
+      <label for="filter" class="visually-hidden">Find a granted repository</label>
+      <input id="filter" type="search" maxlength="100" placeholder="Find a repository…">
+      <p id="results" class="muted" role="status"></p>
+      <ul class="repositories repository-list" id="repositories"></ul></div>
+      <aside class="workspace-side">
       <div id="repository-creation" class="issue-section" hidden>
         <h2>Create a fictional repository</h2>
         <p>One private demo request per page session. Nothing is sent to a server. Reload to reset the demo.</p>
@@ -65,31 +68,91 @@
           <button id="creation-retry" type="button" hidden>Retry original request</button>
         </div>
       </div>
+      <div class="context-box"><h2>Workspace access</h2><p>Only repositories granted to this fictional account appear here.</p><button type="button" data-core>Return to Core</button></div>
+      </aside></div>
     </section>
     <section id="repository" data-screen aria-labelledby="repo-title" hidden>
-      <nav aria-label="Repository path">
-        <button id="back-repos" type="button">Repositories</button>
-        <span aria-current="page" id="breadcrumb"></span>
+      <nav class="crumbs" aria-label="Repository path"><button id="back-repos" type="button">Repositories</button><span aria-hidden="true">/</span><span aria-current="page" id="breadcrumb"></span></nav>
+      <div class="repo-heading"><div class="repo-identity"><span class="repo-symbol" aria-hidden="true"><span></span></span><h1 id="repo-title" tabindex="-1"></h1><span id="repo-role" class="role-label"></span></div><button id="withdraw-access" class="quiet" type="button">Simulate withdrawn access</button></div>
+      <nav class="repo-tabs" id="repo-tabs" aria-label="Repository sections">
+        <button type="button" data-panel="code" aria-pressed="true"><span class="nav-icon code-icon" aria-hidden="true"></span>Code</button>
+        <button type="button" data-panel="issues" aria-pressed="false"><span class="nav-icon issue-icon" aria-hidden="true"></span>Issues</button>
+        <button type="button" data-panel="pulls" aria-pressed="false"><span class="nav-icon branch-icon" aria-hidden="true"></span>Pull requests</button>
+        <button type="button" data-panel="projects" aria-pressed="false"><span class="nav-icon project-icon" aria-hidden="true"></span>Projects</button>
+        <button type="button" data-panel="collaboration" aria-pressed="false">Branches</button>
+        <button type="button" data-panel="releases" aria-pressed="false">Releases</button>
+        <button type="button" data-panel="access" aria-pressed="false">Git access</button>
       </nav>
-      <h1 id="repo-title" tabindex="-1"></h1>
-      <button id="withdraw-access" type="button">Simulate withdrawn access</button>
-      <p id="repo-context" role="status"></p>
-      <div id="revision-controls" hidden>
-        <label for="repository-revision">Revision</label>
-        <select id="repository-revision"></select>
-        <p id="revision-note"></p>
-        <details id="history-panel">
-          <summary>Revision history</summary>
-          <ul class="repositories" id="revision-history" aria-label="Fictional revisions"></ul>
-        </details>
+      <div class="repository-body">
+      <div id="code-panel">
+        <div class="code-layout">
+          <div class="code-main">
+            <div class="code-toolbar">
+              <div id="revision-controls" hidden>
+                <label for="repository-revision" class="visually-hidden">Revision</label>
+                <select id="repository-revision"></select>
+              </div>
+              <button type="button" data-go="collaboration">Branches</button>
+              <button type="button" data-go="releases">Tags</button>
+              <div class="toolbar-spacer"></div>
+              <button type="button" class="primary" data-go="access">Git access</button>
+            </div>
+            <div class="file-card">
+              <div class="latest-commit"><div><strong id="revision-note"></strong><p id="repo-context" role="status"></p></div><details id="history-panel"><summary>Commits</summary><ul class="repositories" id="revision-history" aria-label="Fictional revisions"></ul></details></div>
+              <div id="file-controls" hidden><label for="repository-file" class="visually-hidden">File path</label><select id="repository-file"></select></div>
+              <ul id="file-list" class="file-list" aria-label="Repository files"></ul>
+            </div>
+            <div class="preview-card"><div class="preview-heading"><span class="nav-icon file-icon" aria-hidden="true"></span><strong id="repo-files" role="status"></strong></div><pre id="preview" hidden></pre><p id="file-empty" class="empty-content" hidden>No file selected.</p></div>
+          </div>
+          <aside class="repo-sidebar">
+            <h2>About</h2><p id="repo-description"></p>
+            <dl class="repo-stats"><div><dt>Access</dt><dd id="about-role"></dd></div><div><dt>Branches</dt><dd id="about-branches"></dd></div><div><dt>Revisions</dt><dd id="about-revisions"></dd></div><div><dt>Releases</dt><dd id="about-releases"></dd></div></dl>
+            <div class="side-section"><h2>Releases</h2><p id="latest-release"></p><button type="button" class="text-button" data-go="releases">View releases</button></div>
+            <div class="side-section"><h2>Repository access</h2><p>Git transfers require separate credentials and authorization.</p><button type="button" class="text-button" data-go="access">Manage Git access</button></div>
+          </aside>
+        </div>
       </div>
-      <div id="file-controls" hidden>
-        <label for="repository-file">File path</label>
-        <select id="repository-file"></select>
+      <div id="collaboration-panel" class="subpage" hidden>
+        <div class="page-heading"><h2>Branches</h2><span class="muted">Repository branches</span></div>
+        <div class="split-content"><ul class="repositories" id="branches-list"></ul>
+        <div class="form-card" data-write><h3>New branch</h3>
+          <form id="branch-form" class="collaboration-form">
+            <label for="branch-name">New branch name</label><input id="branch-name" required maxlength="80" placeholder="feature/update-readme">
+            <label for="branch-base">Base branch</label><select id="branch-base"></select>
+            <button type="submit">Create branch</button>
+          </form>
+          <h3>Commit a file</h3>
+          <form id="commit-form" class="collaboration-form">
+            <label for="commit-branch">Feature branch</label><select id="commit-branch" required></select>
+            <label for="commit-path">File path</label><input id="commit-path" required maxlength="200" placeholder="README.md">
+            <label for="commit-text">File content</label><textarea id="commit-text" rows="6" maxlength="20000"></textarea>
+            <label for="commit-message">Commit message</label><input id="commit-message" required maxlength="120">
+            <button type="submit">Commit file</button>
+          </form>
+          </div></div></div>
+      <div id="pull-panel" class="subpage" hidden>
+        <div class="page-heading"><h2>Pull requests</h2></div>
+        <div class="split-content"><div id="pull-list" class="item-list"></div><div class="form-card" data-write><h3>New pull request</h3>
+          <form id="pull-form" class="collaboration-form">
+            <label for="pull-source">Source branch</label><select id="pull-source" required></select>
+            <label for="pull-target">Target branch</label><select id="pull-target" required></select>
+            <label for="pull-title">Title</label><input id="pull-title" required maxlength="120">
+            <button type="submit">Open pull request</button>
+          </form>
+          </div></div></div>
+      <div id="release-panel" class="subpage" hidden>
+        <div class="page-heading"><h2>Releases</h2></div>
+        <div class="split-content"><ul class="repositories" id="release-list"></ul><div class="form-card" data-write><h3>Publish release</h3>
+          <form id="release-form" class="collaboration-form">
+            <label for="release-branch">Branch</label><select id="release-branch" required></select>
+            <label for="release-tag">Tag</label><input id="release-tag" required maxlength="80" placeholder="v1.0.0">
+            <label for="release-title">Release title</label><input id="release-title" required maxlength="120">
+            <button type="submit">Publish release</button>
+          </form>
+        </div></div>
       </div>
-      <p id="repo-files" role="status"></p>
-      <pre id="preview" hidden></pre>
-      <div class="issue-section" aria-labelledby="git-access-title">
+      <p id="collaboration-status" role="status"></p>
+      <div id="access-panel" class="issue-section" aria-labelledby="git-access-title" hidden>
         <h2 id="git-access-title">Git access</h2>
         <p id="git-authority"></p>
         <p>Use fictional outcomes only. Do not enter a password, token, or real repository address.</p>
@@ -112,15 +175,15 @@
         </div>
       </div>
       <div id="issue-section" class="issue-section" hidden>
-        <h2>Issues and board</h2>
-        <p>Changes apply only to this fictional repository and reset on reload. Moving an issue never grants Git access.</p>
-        <div class="board">
+        <div class="page-heading"><h2 id="issue-page-heading">Issues</h2><button id="new-issue" class="primary" type="button">New issue</button></div>
+        <div id="issue-list-view" class="item-list"><ul class="repositories" id="issue-list"></ul></div>
+        <div id="board-view" class="board" hidden>
           <div><h3>To do</h3><ul id="board-todo"></ul></div>
           <div><h3>In progress</h3><ul id="board-in_progress"></ul></div>
           <div><h3>Done</h3><ul id="board-done"></ul></div>
         </div>
         <div id="leave-review" hidden role="region" aria-labelledby="leave-title"><h3 id="leave-title" tabindex="-1">Keep your unsaved issue edits?</h3><p>Leaving discards changes in this editor only. Saved issues and repository files remain unchanged.</p><button id="stay-issue" type="button">Keep editing</button><button id="discard-issue" type="button">Discard edits and continue</button></div>
-        <button id="new-issue" type="button">New issue</button>
+        <div class="form-card issue-editor">
         <h3 id="issue-editor-title">Create issue</h3>
         <p id="issue-context"></p>
         <form id="issue-form" aria-labelledby="issue-editor-title">
@@ -150,8 +213,9 @@
         </div>
         <p id="issue-message" role="status"></p>
         <button id="issue-reload" type="button" hidden>Discard unsaved edits and load current version</button>
+        </div>
       </div>
-      <button type="button" data-core>Return to Core</button>
+      </div>
     </section>
   </main>
 </body>

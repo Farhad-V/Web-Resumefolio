@@ -340,6 +340,9 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await back();
   await menu('ProjectForge');
   const forge = page.frameLocator('iframe[title="ProjectForge interactive preview"]');
+  await forge.getByRole('heading',{name:'Sample notes',exact:true}).waitFor();
+  assert.equal(await forge.locator('[data-panel="code"]').getAttribute('aria-pressed'),'true');
+  await click(forge.locator('.global-nav [data-core]'));
   await forge.getByRole('heading',{name:'Core workspace'}).waitFor();
   if (width === 390 && await forge.locator('#theme').getAttribute('aria-pressed') === 'false') {
    await click(forge.locator('#theme'));
@@ -370,6 +373,7 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
    .slice(0, 10).map(node => node.id || node.tagName));
   assert.deepEqual(overflow, [], 'Forge repository should reflow without horizontal overflow');
   // QA-02: isolated Forge field validation
+  await click(forge.locator('[data-panel="issues"]'));
   await click(forge.locator('#new-issue'));
 
   const issueTitle = forge.locator('#issue-title');

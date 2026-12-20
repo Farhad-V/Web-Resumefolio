@@ -157,3 +157,6 @@ test("inline issue validation links missing title and incomplete due context to 
     assert.ok(issueFieldErrors({...valid,due:"2026-12-18"}).zone);
     assert.deepEqual(issueFieldErrors({...valid,due:"2026-12-18",zone:"Europe/Berlin"}),{});
 });
+
+// Include collaboration domain checks in the existing ProjectForge CI entry point.
+require("./collaboration.test.cjs");
