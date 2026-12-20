@@ -1032,8 +1032,8 @@ button.danger { color:var(--danger); border-color:currentColor; background:var(-
 <header class="review">
  <div class="review-top"><strong>UI/UX layout review · #144</strong><div class="switches"><button id="motion-control" type="button" aria-pressed="false">Pause motion</button><button id="theme" type="button">Switch to dark</button></div></div>
  <p>Design proposal with fictional sample content. Nothing here creates an account, changes saved work or connects to an application service.</p>
- <details class="preview-settings"><summary>Layout comparison settings</summary><div class="controls"><label>Layout <select id="layout"><option value="sidebar">A · Persistent sidebar</option><option value="top">B · Compact top navigation</option><option value="task">C · Task-first workspace</option><option value="glass" selected>D · Floating glass</option></select></label><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">Forge layout comparison</button></div></div>
- <p class="note" id="layout-note">D uses transparent floating surfaces inspired by the owner reference. Review readability as well as depth in both themes.</p></details>
+ <details class="preview-settings"><summary>Preview settings</summary><div class="controls"><span>Floating Glass</span><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">Forge layout comparison</button></div></div>
+ <p class="note" id="layout-note">Floating Glass is the selected design system. Light and dark are color modes of the same layout.</p></details>
 </header>
 <header class="app-header"><div class="brand" id="brand">Resumefolio <span>Private workspace</span></div><div class="account">Sample account<br>Design preview</div></header>
 <div class="mobile-menu"><details><summary>Navigate · <span id="mobile-location">Overview</span></summary><nav id="mobile-nav" aria-label="Workspace"></nav></details></div>
@@ -2051,13 +2051,7 @@ function renderNav() {
 document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>openDestination(b.dataset.screen==='core'?'Overview':'Forge layout'));
 $('open-forge-workspace').onclick=()=>openDestination('ProjectForge');
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>b.dataset.demo === 'Application creation' ? openPreview('Applications', { create:true }) : openDestination(shortcuts[b.dataset.demo]));
-$('layout').onchange=event=> {
-    document.body.dataset.layout=event.target.value;
-    $('layout-note').textContent= {
-        sidebar:'A keeps destinations visible while the main area focuses on current work.',top:'B gives the content more width, with destinations in a compact top navigation.',task:'C puts common tasks before saved work. Compare whether this helps or delays your usual journey.',glass:'D uses transparent floating surfaces inspired by the owner reference. Review readability as well as depth in both themes.'
-    }
-    [event.target.value]
-}
+
 ;
 $('theme').onclick=()=> {
     setWorkspaceTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');

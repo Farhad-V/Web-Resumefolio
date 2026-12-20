@@ -1,20 +1,20 @@
 :root {
     color-scheme: light;
-    --canvas:#fff; --surface:#fff; --band:#f3f6f8; --subtle:#f7f9fa;
-    --text:#192b3a; --muted:#526473; --line:#d4dde3; --strong-line:#aab8c3;
-    --accent:#176784; --accent-hover:#0f526c; --accent-tint:#e7f2f6;
-    --action-fill:#176784; --action-text:#fff; --focus:#177da2;
+    --canvas:#e5def1; --surface:#faf8ff; --band:#f1ecf8; --subtle:#eeebf7;
+    --text:#20233e; --muted:#474b69; --line:#b7aecb; --strong-line:#4f486d;
+    --accent:#494285; --accent-hover:#373265; --accent-tint:#d3c4ed;
+    --action-fill:#494285; --action-text:#fff; --focus:#3b428c;
     --danger:#a42d3b; --success:#246b50; --warning:#805a17;
-    --header:#173346; --header-text:#eaf1f6; --header-hover:#274a60;
+    --header:#faf8ff; --header-text:#20233e; --header-hover:#e2d9f2;
     font: 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
 }
 :root[data-theme="dark"] {
-    color-scheme:dark; --canvas:#101b25; --surface:#162431; --band:#1b2c3a; --subtle:#13212c;
-    --text:#eff4f7; --muted:#b3c2cf; --line:#344b5c; --strong-line:#61788b;
-    --accent:#81c7df; --accent-hover:#a8dded; --accent-tint:#254658;
-    --action-fill:#91cee3; --action-text:#112a3a; --focus:#8fd7f5;
+    color-scheme:dark; --canvas:#131122; --surface:#211b30; --band:#2b233b; --subtle:#27213a;
+    --text:#faf7ff; --muted:#e0d9ed; --line:#766888; --strong-line:#b6a8ce;
+    --accent:#e5d7ff; --accent-hover:#cdb5f1; --accent-tint:#4d3b64;
+    --action-fill:#e5d7ff; --action-text:#2d1f42; --focus:#e0c3ff;
     --danger:#ffadb6; --success:#83d2aa; --warning:#f2cc79;
-    --header:#0b1520; --header-text:#f2f6fa; --header-hover:#263849;
+    --header:#211b30; --header-text:#faf7ff; --header-hover:#413250;
 }
 * { box-sizing:border-box; }
 [hidden] {display:none!important}
@@ -231,3 +231,18 @@ pre {margin:0;padding:24px;min-height:100px;white-space:pre-wrap;overflow-wrap:a
 .board-drag-handle:active { cursor: grabbing; }
 .board [data-dragging] { opacity: .55; }
 .board [data-drop-target] { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* Single Floating Glass appearance across the demo and live repository shell. */
+:root { --scene: radial-gradient(circle at 88% 16%, #b682e8 0, transparent 30%), radial-gradient(circle at 8% 82%, #f6a8be 0, transparent 26%), linear-gradient(130deg,#d9d3ef,#ede7f5 46%,#c9c3e8); --glass:rgba(250,248,255,.86); --shadow:0 18px 48px rgba(65,36,110,.14); }
+:root[data-theme=dark] { --scene: radial-gradient(circle at 88% 16%, #472865 0, transparent 32%), radial-gradient(circle at 8% 82%, #512a49 0, transparent 28%), linear-gradient(130deg,#171124,#080b14 58%,#231734); --glass:rgba(35,29,53,.86); --shadow:0 18px 48px rgba(0,0,0,.24); }
+body { background:var(--scene) fixed; }
+header { margin:12px clamp(8px,2vw,24px); border:1px solid var(--line); border-radius:18px; background:var(--glass); backdrop-filter:blur(20px); }
+.forge-mark { background:var(--accent); color:var(--action-text); }
+.demo-label { color:var(--muted); }
+#workspace,#repository { width:calc(100% - 24px); margin:12px auto 24px; background:var(--glass); border:1px solid var(--line); border-radius:22px; backdrop-filter:blur(20px); box-shadow:var(--shadow); }
+#repository { max-width:1440px; overflow:hidden; }
+.repo-tabs button { border-radius:9px; }
+.repo-tabs button[aria-pressed=true] { background:var(--accent-tint); color:var(--text); }
+.board>div { min-height:180px; }
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) { header,#workspace,#repository { background:var(--surface); backdrop-filter:none; } }
+@media (forced-colors:active) { body { background:Canvas; } #workspace,#repository { box-shadow:none; } }

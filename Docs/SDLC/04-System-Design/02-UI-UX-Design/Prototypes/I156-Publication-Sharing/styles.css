@@ -1,19 +1,19 @@
 :root {
     color-scheme: light;
-    --canvas: #eeeaf5;
+    --canvas: #e5def1;
     --surface: #faf8ff;
     --text: #20233e;
-    --line: #8475a0;
-    --focus: #6030a8;
+    --line: #b7aecb;
+    --focus: #3b428c;
     font: 1rem/1.5 system-ui, sans-serif;
 }
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --canvas: #151021;
-    --surface: #27213a;
+    --canvas: #131122;
+    --surface: #211b30;
     --text: #faf7ff;
-    --line: #a399bd;
-    --focus: #e1bbff;
+    --line: #766888;
+    --focus: #e0c3ff;
 }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--text); background: var(--canvas); }
@@ -76,3 +76,10 @@ button:hover:enabled { background:var(--canvas); }
         --action-hover: ButtonFace;
     }
 }
+
+/* Floating Glass workspace canvas; forms remain opaque for readability. */
+body { background: radial-gradient(circle at 88% 16%, #b682e8 0, transparent 30%), radial-gradient(circle at 8% 82%, #f6a8be 0, transparent 26%), linear-gradient(130deg,#d9d3ef,#ede7f5 46%,#c9c3e8) fixed; }
+:root[data-theme=dark] body { background: radial-gradient(circle at 88% 16%, #472865 0, transparent 32%), radial-gradient(circle at 8% 82%, #512a49 0, transparent 28%), linear-gradient(130deg,#171124,#080b14 58%,#231734) fixed; }
+header { padding:.75rem; background:var(--surface); border:1px solid var(--line); border-radius:1rem; }
+section { box-shadow:0 10px 24px rgba(65,36,110,.10); }
+@media (forced-colors:active) { body { background:Canvas; } section { box-shadow:none; } }
