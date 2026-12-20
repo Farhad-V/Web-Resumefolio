@@ -211,6 +211,27 @@ def build(output):
         content = re.sub(r'''((?:src|href)=["'])([^"']+)(["'])''', version_asset, content)
         page.write_text(content, encoding="utf-8", newline="\n")
 
+    # Version iframe entry documents as well as assets. Otherwise a cached child
+    # index.html can point at an older stylesheet even after the host updates.
+    preview_entries = {
+        directory: hashlib.sha256((output / directory / "index.html").read_bytes()).hexdigest()[:12]
+        for directory in ("resume-builder", "application-tracking", "publication-sharing", "projectforge-entry")
+    }
+    for page in output.rglob("*.html"):
+        def version_entry(match):
+            value = match.group(1)
+            link = urlsplit(value)
+            target = (page.parent / unquote(link.path)).resolve()
+            for directory, version in preview_entries.items():
+                if target == output / directory / "index.html":
+                    return link.path + "?v=" + version + ("#" + link.fragment if link.fragment else "")
+            return value
+        content = page.read_text(encoding="utf-8")
+        # Match only the allowlisted relative entry documents in links and destination literals.
+        content = re.sub(r"""((?:\./|\.\./)?(?:resume-builder|application-tracking|publication-sharing|projectforge-entry)/index\.html(?:#[A-Za-z0-9_-]+)?)""", version_entry, content)
+        page.write_text(content, encoding="utf-8", newline="\n")
+
+
     class Links(HTMLParser):
         def handle_starttag(self, tag, attrs):
             for key, value in attrs:

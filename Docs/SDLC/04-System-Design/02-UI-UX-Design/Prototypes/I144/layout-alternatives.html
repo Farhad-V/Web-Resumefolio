@@ -1302,6 +1302,11 @@ function frameReady(frame) {
     const doc = frame.contentDocument;
     if (!doc?.body || !doc.location.pathname.endsWith('/index.html')) return;
     doc.documentElement.dataset.embeddedPreview = 'true';
+    // Defensive fallback when a browser/CDN briefly serves old child CSS.
+    doc.body.style.display = 'flow-root';
+    doc.body.style.minHeight = '0';
+    const forgeMain = doc.getElementById('forge-main');
+    if (forgeMain) forgeMain.style.minHeight = '0';
     const previous = frameSizing.get(frame);
     if (previous?.doc !== doc) {
         previous?.resize.disconnect();
