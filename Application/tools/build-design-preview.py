@@ -18,73 +18,7 @@ def build(output):
     if output.exists() and any(output.iterdir()):
         raise ValueError("Preview output directory must be empty")
     output.mkdir(parents=True, exist_ok=True)
-    gallery = PROTOTYPES / "UX01"
-    for relative in ["index.html"] + [f"journeys/j{n:02}.html" for n in range(1, 19)]:
-        source = gallery / relative
-        if source.is_symlink():
-            raise ValueError("Preview sources must be regular files")
-        content = source.read_text(encoding="utf-8")
-        source_link = "../../I144/layout-alternatives.html" if relative.startswith("journeys/") else "../I144/layout-alternatives.html"
-        published_link = "../layout-alternatives.html" if relative.startswith("journeys/") else "layout-alternatives.html"
-        if f'href="{source_link}"' not in content:
-            raise ValueError(f"Interactive prototype link missing: {relative}")
-        content = content.replace(f'href="{source_link}"', f'href="{published_link}"')
-        content = content.replace(f'href="{source_link}#J', f'href="{published_link}#J')
-        catalogue_source = "../../../Design-System/Catalogue/index.html" if relative.startswith("journeys/") else "../../Design-System/Catalogue/index.html"
-        catalogue_link = "../design-system/index.html" if relative.startswith("journeys/") else "design-system/index.html"
-        if f'href="{catalogue_source}"' not in content:
-            raise ValueError(f"Design system catalogue link missing: {relative}")
-        content = content.replace(f'href="{catalogue_source}"', f'href="{catalogue_link}"')
-        # Rewrite the interactive Resume Builder links.
-        if relative in ("index.html", "journeys/j04.html"):
-            builder_source = (
-                "../I156-Resume-Builder/index.html"
-                if relative == "index.html"
-                else "../../I156-Resume-Builder/index.html"
-            )
-            builder_link = (
-                "resume-builder/index.html"
-                if relative == "index.html"
-                else "../resume-builder/index.html"
-            )
-            source_href = f'href="{builder_source}"'
-
-            if content.count(source_href) != 1:
-                raise ValueError(
-                    f"Expected Resume Builder link: {relative}"
-                )
-
-            content = content.replace(
-                source_href,
-                f'href="{builder_link}"'
-            )
-        if relative in ("journeys/j08.html", "journeys/j09.html", "journeys/j10.html"):
-            sharing_href = 'href="../../I156-Publication-Sharing/index.html"'
-            if content.count(sharing_href) != 1:
-                raise ValueError(f"Expected publication preview link: {relative}")
-            content = content.replace(sharing_href, 'href="../publication-sharing/index.html"')
-        if relative in ("journeys/j11.html", "journeys/j12.html"):
-            tracking_href = 'href="../../I156-Application-Tracking/index.html"'
-            if content.count(tracking_href) != 1:
-                raise ValueError(f"Expected Application Tracking link: {relative}")
-            content = content.replace(
-                tracking_href, 'href="../application-tracking/index.html"'
-            )
-        if relative == "index.html":
-            forge_demo = 'href="../I157-Forge-Entry/index.html#demo"'
-            if content.count(forge_demo) != 1:
-                raise ValueError("Expected direct ProjectForge demo link")
-            content = content.replace(forge_demo, 'href="projectforge-entry/index.html#demo"')
-        if relative in ("journeys/j15.html", "journeys/j17.html"):
-            forge_href = 'href="../../I157-Forge-Entry/index.html"'
-            if content.count(forge_href) != 1:
-                raise ValueError(f"Expected ProjectForge preview link: {relative}")
-            content = content.replace(forge_href, 'href="../projectforge-entry/index.html"')
-        destination = output / relative
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        # Keep generated HTML byte-identical across operating systems.
-        destination.write_text(content, encoding="utf-8", newline="\n")
-    shutil.copyfile(gallery / ".nojekyll", output / ".nojekyll")
+    (output / ".nojekyll").touch()
     layout = (PROTOTYPES / "I144/layout-alternatives.html").read_text(encoding="utf-8")
     for source, target in (
         ("I156-Resume-Builder", "resume-builder"),
@@ -177,7 +111,7 @@ def build(output):
                 if content.count(backlink) != 1:
                     raise ValueError(f"Expected return link: {source_dir}")
                 (target / name).write_text(
-                    content.replace(backlink, f'href="../journeys/{journey}.html"'),
+                    content.replace(backlink, 'href="../layout-alternatives.html"'),
                     encoding="utf-8", newline="\n"
                 )
             else:
@@ -232,6 +166,8 @@ def build(output):
         page.write_text(content, encoding="utf-8", newline="\n")
 
 
+    shutil.copyfile(output / "layout-alternatives.html", output / "index.html")
+
     class Links(HTMLParser):
         def handle_starttag(self, tag, attrs):
             for key, value in attrs:
@@ -247,7 +183,7 @@ def build(output):
         parser = Links()
         parser.page = page
         parser.feed(page.read_text(encoding="utf-8"))
-    print("Built gallery, 18 journey pages, interactive layout prototype, design system catalogue, Resume Builder, Application Tracking and ProjectForge Entry.")
+    print("Built interactive prototype and design system catalogue.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

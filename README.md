@@ -7,12 +7,11 @@ A private workspace for tailored resumes, portfolios, cover letters and manual j
 <table>
   <tr>
     <td width="34%" valign="middle">
-      <a href="https://farhad-v.github.io/Web-Resumefolio/"><img src="Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/UX01/assets/view-demo.svg" alt="View demo: 18 journey mockups" width="230"></a><br><br>
-      <a href="https://farhad-v.github.io/Web-Resumefolio/layout-alternatives.html"><img src="Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/UX01/assets/interactive-prototype.svg" alt="Try interactive prototype" width="230"></a>
-      <p>Design proposals with fictional data.<br>Application in development.</p>
+      <a href="https://farhad-v.github.io/Web-Resumefolio/"><img src="Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/UX01/assets/interactive-prototype.svg" alt="Try interactive prototype" width="230"></a>
+      <p>Interactive prototype with fictional data.<br>Application in development.</p>
     </td>
     <td width="66%">
-      <a href="https://farhad-v.github.io/Web-Resumefolio/"><img src="Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/UX01/assets/demo-light.jpg" alt="Published Resumefolio dashboard mockup in the selected floating-glass style" width="720"></a>
+      <a href="https://farhad-v.github.io/Web-Resumefolio/"><img src="Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/UX01/assets/interactive-prototype-light.jpg" alt="Interactive Resumefolio prototype in light mode" width="720"></a>
     </td>
   </tr>
 </table>
