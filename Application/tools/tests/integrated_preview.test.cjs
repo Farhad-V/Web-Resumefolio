@@ -15,7 +15,11 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', r => { if (!r.url().startsWith(base) && !r.url().startsWith('blob:')) external.push(r.url()); });
   const click = async (target) => { await target.focus(); await target.press('Enter'); };
-  await page.goto(base + '/layout-alternatives.html');
+  const response = await page.goto(base + '/');
+  assert.ok(response && response.ok());
+  assert.equal(new URL(page.url()).pathname, '/');
+  assert.equal(await page.locator('#dashboard-applications').count(), 1);
+  assert.doesNotMatch(await page.title(), /Journey mockups/i);
   if (width === 390) await click(page.locator('#theme'));
   const menu = async name => {
    const roots = page.locator('#desktop-nav, #mobile-nav');

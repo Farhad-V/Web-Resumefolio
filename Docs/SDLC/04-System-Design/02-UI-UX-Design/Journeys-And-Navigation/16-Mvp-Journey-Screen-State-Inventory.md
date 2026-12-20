@@ -11,24 +11,24 @@ The 2026-12-18 [connected prototype review package](../Validation-And-Handoff/Ev
 
 | ID | Journey | Existing screens | Main design need | Owner |
 | --- | --- | --- | --- | --- |
-| [J01](https://farhad-v.github.io/Web-Resumefolio/journeys/j01.html) | Invitation → activation/sign-in/recovery → workspace | ActivateAccount, AuthForm | Valid, expired and denied access; safe return | #10, #156 |
-| [J02](https://farhad-v.github.io/Web-Resumefolio/journeys/j02.html) | Dashboard → next application/material/repository task | Workspace | Actual follow-up and material summaries | #11, #156 |
-| [J03](https://farhad-v.github.io/Web-Resumefolio/journeys/j03.html) | Profile → edit/reorder entries → save | PrivateProfile | Source versus independent draft clearly identified | #12, #156 |
-| [J04](https://farhad-v.github.io/Web-Resumefolio/journeys/j04.html) | Create resume → select entries → edit EN/DE draft → save | ResumeIndex, ResumeEditor | Independent languages; empty and unsaved states | #12, #156 |
-| [J05](https://farhad-v.github.io/Web-Resumefolio/journeys/j05.html) | Compare profile/draft → select changes → apply | ResumeSource | Protect independent wording; handle stale versions | #12, #156 |
-| [J06](https://farhad-v.github.io/Web-Resumefolio/journeys/j06.html) | Upload file/save video link → inspect → select/remove | MediaLibrary, YoutubePreview | Admission, usable, failed and interrupted states | #13, #41, #156 |
-| [J07](https://farhad-v.github.io/Web-Resumefolio/journeys/j07.html) | Select draft material → generate/associate PDF → choose downloads | ResumeEditor and PDF components | Exact saved language/variant; no automatic selection | #14, #156 |
-| [J08](https://farhad-v.github.io/Web-Resumefolio/journeys/j08.html) | Review candidate → confirm publication → inspect/withdraw | PublicationReview, PublicationShow, PublicationPdfReconciliation | Separate save, publication and PDF availability | #14, #40, #156 |
-| [J09](https://farhad-v.github.io/Web-Resumefolio/journeys/j09.html) | Publication → configure password/link/downloads | PublicationSharing | Exact sharing scope and access-change consequences | #15, #156 |
-| [J10](https://farhad-v.github.io/Web-Resumefolio/journeys/j10.html) | Recipient entry → selected content/downloads → leave | SharedPublication | No owner controls or unrelated-language fallback | #15, #156 |
-| [J11](https://farhad-v.github.io/Web-Resumefolio/journeys/j11.html) | Create application → details/resume → progress/history | ApplicationIndex, ApplicationDetails, ApplicationResume, ApplicationProgress | Clear next action, date/timezone and manual progress | #16, #156 |
-| [J12](https://farhad-v.github.io/Web-Resumefolio/journeys/j12.html) | Application → exact material → review/confirm → historical record | SubmissionContexts, SubmittedMaterials, SubmissionEvent | Incomplete capture, correction and immutable history | #16, #40, #156 |
-| [J13](https://farhad-v.github.io/Web-Resumefolio/journeys/j13.html) | Own account → authentication/session/factor controls | PrivateAccount, TwoFactorSetup, AuthForm | Current-session effects and expired authentication | #10, #24, #156 |
-| [J14](https://farhad-v.github.io/Web-Resumefolio/journeys/j14.html) | Admin → invitation/account duty → recorded result | InviteAccount, AccountAdministration | Target/consequence review; restricted private access | #10, #24, #156 |
-| [J15](https://farhad-v.github.io/Web-Resumefolio/journeys/j15.html) | Core → separate Forge admission → repository list → return | WorkspaceSection; Forge Welcome, WorkspaceAccess, Workspace | Entitlement, grants, no results and unavailable authority | #39, #157 |
-| [J16](https://farhad-v.github.io/Web-Resumefolio/journeys/j16.html) | Create repository → pending/ready → files/history | Workspace, RepositoryCreation; scoped APIs | Repository detail/files/history UI missing | #20, #39, #157 |
-| [J17](https://farhad-v.github.io/Web-Resumefolio/journeys/j17.html) | Repository → issue create/edit → fixed board/move | Scoped issue APIs | Issue/editor/board UI missing; keyboard movement | #19, #22, #157 |
-| [J18](https://farhad-v.github.io/Web-Resumefolio/journeys/j18.html) | Repository → Git credentials/guidance → client transfer | Credential/authority endpoints | End-user guidance UI and real-host acceptance pending | #20, #39, #157 |
+| [J01](https://farhad-v.github.io/Web-Resumefolio/#J01) | Invitation → activation/sign-in/recovery → workspace | ActivateAccount, AuthForm | Valid, expired and denied access; safe return | #10, #156 |
+| [J02](https://farhad-v.github.io/Web-Resumefolio/#J02) | Dashboard → next application/material/repository task | Workspace | Actual follow-up and material summaries | #11, #156 |
+| [J03](https://farhad-v.github.io/Web-Resumefolio/#J03) | Profile → edit/reorder entries → save | PrivateProfile | Source versus independent draft clearly identified | #12, #156 |
+| [J04](https://farhad-v.github.io/Web-Resumefolio/#J04) | Create resume → select entries → edit EN/DE draft → save | ResumeIndex, ResumeEditor | Independent languages; empty and unsaved states | #12, #156 |
+| [J05](https://farhad-v.github.io/Web-Resumefolio/#J05) | Compare profile/draft → select changes → apply | ResumeSource | Protect independent wording; handle stale versions | #12, #156 |
+| [J06](https://farhad-v.github.io/Web-Resumefolio/#J06) | Upload file/save video link → inspect → select/remove | MediaLibrary, YoutubePreview | Admission, usable, failed and interrupted states | #13, #41, #156 |
+| [J07](https://farhad-v.github.io/Web-Resumefolio/#J07) | Select draft material → generate/associate PDF → choose downloads | ResumeEditor and PDF components | Exact saved language/variant; no automatic selection | #14, #156 |
+| [J08](https://farhad-v.github.io/Web-Resumefolio/#J08) | Review candidate → confirm publication → inspect/withdraw | PublicationReview, PublicationShow, PublicationPdfReconciliation | Separate save, publication and PDF availability | #14, #40, #156 |
+| [J09](https://farhad-v.github.io/Web-Resumefolio/#J09) | Publication → configure password/link/downloads | PublicationSharing | Exact sharing scope and access-change consequences | #15, #156 |
+| [J10](https://farhad-v.github.io/Web-Resumefolio/#J10) | Recipient entry → selected content/downloads → leave | SharedPublication | No owner controls or unrelated-language fallback | #15, #156 |
+| [J11](https://farhad-v.github.io/Web-Resumefolio/#J11) | Create application → details/resume → progress/history | ApplicationIndex, ApplicationDetails, ApplicationResume, ApplicationProgress | Clear next action, date/timezone and manual progress | #16, #156 |
+| [J12](https://farhad-v.github.io/Web-Resumefolio/#J12) | Application → exact material → review/confirm → historical record | SubmissionContexts, SubmittedMaterials, SubmissionEvent | Incomplete capture, correction and immutable history | #16, #40, #156 |
+| [J13](https://farhad-v.github.io/Web-Resumefolio/#J13) | Own account → authentication/session/factor controls | PrivateAccount, TwoFactorSetup, AuthForm | Current-session effects and expired authentication | #10, #24, #156 |
+| [J14](https://farhad-v.github.io/Web-Resumefolio/#J14) | Admin → invitation/account duty → recorded result | InviteAccount, AccountAdministration | Target/consequence review; restricted private access | #10, #24, #156 |
+| [J15](https://farhad-v.github.io/Web-Resumefolio/#J15) | Core → separate Forge admission → repository list → return | WorkspaceSection; Forge Welcome, WorkspaceAccess, Workspace | Entitlement, grants, no results and unavailable authority | #39, #157 |
+| [J16](https://farhad-v.github.io/Web-Resumefolio/#J16) | Create repository → pending/ready → files/history | Workspace, RepositoryCreation; scoped APIs | Repository detail/files/history UI missing | #20, #39, #157 |
+| [J17](https://farhad-v.github.io/Web-Resumefolio/#J17) | Repository → issue create/edit → fixed board/move | Scoped issue APIs | Issue/editor/board UI missing; keyboard movement | #19, #22, #157 |
+| [J18](https://farhad-v.github.io/Web-Resumefolio/#J18) | Repository → Git credentials/guidance → client transfer | Credential/authority endpoints | End-user guidance UI and real-host acceptance pending | #20, #39, #157 |
 
 ## Shared states
 

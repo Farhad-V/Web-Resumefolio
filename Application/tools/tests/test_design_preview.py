@@ -30,7 +30,7 @@ class HeadIcon(HTMLParser):
 
 
 class DesignPreviewTest(unittest.TestCase):
-    def test_published_runtime_links_are_versioned_and_journeys_are_connected(self):
+    def test_published_runtime_links_are_versioned_and_prototype_is_connected(self):
         class RuntimeLinks(HTMLParser):
             def __init__(self):
                 super().__init__()
@@ -50,9 +50,23 @@ class DesignPreviewTest(unittest.TestCase):
                         self.assertTrue(link.query.startswith("v="), f"Unversioned runtime: {value}")
                         count += 1
             self.assertGreater(count, 5)
-            for number in range(1,19):
-                page = output / f"journeys/j{number:02}.html"
-                self.assertIn(f'../layout-alternatives.html#J{number:02}', page.read_text(encoding="utf-8"))
+            self.assertFalse((output / "journeys").exists())
+            root = (output / "index.html").read_bytes()
+            layout = (output / "layout-alternatives.html").read_bytes()
+            self.assertEqual(root, layout)
+            html = root.decode("utf-8")
+            self.assertIn('id="dashboard-applications"', html)
+            self.assertNotIn("Essential journey mockups", html)
+            for number in range(1, 19):
+                self.assertRegex(html, rf"J{number:02}:")
+            for directory in (
+                "application-tracking",
+                "projectforge-entry",
+                "publication-sharing",
+            ):
+                child = (output / directory / "index.html").read_text(encoding="utf-8")
+                self.assertIn('href="../layout-alternatives.html"', child)
+                self.assertNotIn("../journeys/", child)
 
     def test_projectforge_redesign_is_reachable_and_publishes_all_runtime_assets(self):
         with tempfile.TemporaryDirectory() as work:
@@ -63,7 +77,7 @@ class DesignPreviewTest(unittest.TestCase):
                              {"index.html", "styles.css", "forge.js", "collaboration.js"})
             html = (entry / "index.html").read_text(encoding="utf-8")
             version = hashlib.sha256((entry / "index.html").read_bytes()).hexdigest()[:12]
-            self.assertIn(f'href="projectforge-entry/index.html?v={version}#demo"',
+            self.assertIn(f"ProjectForge: './projectforge-entry/index.html?v={version}#demo'",
                           (output / "index.html").read_text(encoding="utf-8"))
             self.assertIn(f"ProjectForge: './projectforge-entry/index.html?v={version}#demo'",
                           (output / "layout-alternatives.html").read_text(encoding="utf-8"))
@@ -73,7 +87,7 @@ class DesignPreviewTest(unittest.TestCase):
             for panel in ("code", "issues", "pulls", "projects", "collaboration", "releases", "access"):
                 self.assertIn(f'data-panel="{panel}"', html)
 
-    def test_published_javascript_parses_including_inline_journeys(self):
+    def test_published_javascript_parses_including_inline_prototypes(self):
         with tempfile.TemporaryDirectory() as work:
             output = Path(work) / "preview"
             PREVIEW.build(output)
@@ -86,7 +100,7 @@ class DesignPreviewTest(unittest.TestCase):
                     result = subprocess.run(["node", "--check"], input=script, capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, f"{path.name}: {result.stderr}")
 
-    def test_generated_gallery_uses_lf_with_windows_write_defaults(self):
+    def test_generated_preview_uses_lf_with_windows_write_defaults(self):
         write_text = Path.write_text
 
         def windows_write_text(path, data, encoding=None, errors=None, newline=None):
@@ -102,9 +116,10 @@ class DesignPreviewTest(unittest.TestCase):
             with patch.object(Path, "write_text", windows_write_text):
                 PREVIEW.build(windows)
 
-            pages = [Path("index.html")] + [
-                Path(f"journeys/j{number:02}.html") for number in range(1, 19)
-            ]
+            pages = sorted(
+                page.relative_to(expected)
+                for page in expected.rglob("*.html")
+            )
             for name in pages:
                 with self.subTest(page=str(name)):
                     actual = (windows / name).read_bytes()
