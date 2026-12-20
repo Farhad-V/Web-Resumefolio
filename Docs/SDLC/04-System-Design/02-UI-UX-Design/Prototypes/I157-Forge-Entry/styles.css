@@ -224,3 +224,10 @@ pre {margin:0;padding:24px;min-height:100px;white-space:pre-wrap;overflow-wrap:a
 .demo-notice {margin:0;padding:7px clamp(16px,4vw,48px);background:var(--subtle);color:var(--muted);font-size:.85rem;border-bottom:1px solid var(--line)}
 .repo-tabs {flex-wrap:wrap;overflow-x:visible}
 .crumbs {flex-wrap:wrap}
+
+.board ul { padding: 0; list-style: none; }
+.board li { padding: .65rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
+.board-drag-handle { display: inline-block; cursor: grab; padding: .25rem; font-size: 1.25rem; color: var(--muted); user-select: none; }
+.board-drag-handle:active { cursor: grabbing; }
+.board [data-dragging] { opacity: .55; }
+.board [data-drop-target] { outline: 2px solid var(--focus); outline-offset: -2px; }

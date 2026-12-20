@@ -1088,3 +1088,9 @@ body {
         min-width: 0;
     }
 }
+
+/* Board movement: use the existing versioned mutation, not a local reorder. */
+.pf-drag-handle { cursor: grab; color: var(--pf-muted); font-size: 22px; line-height: 1; padding: 3px; user-select: none; }
+.pf-drag-handle:active { cursor: grabbing; }
+.pf-issue-card[data-dragging] { opacity: .55; }
+.pf-kanban-column[data-drop-target] { outline: 2px solid var(--pf-focus); outline-offset: -2px; background: var(--pf-surface-hover); }
