@@ -53,6 +53,24 @@ class DesignPreviewTest(unittest.TestCase):
                 page = output / f"journeys/j{number:02}.html"
                 self.assertIn(f'../layout-alternatives.html#J{number:02}', page.read_text(encoding="utf-8"))
 
+    def test_projectforge_redesign_is_reachable_and_publishes_all_runtime_assets(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "preview"
+            PREVIEW.build(output)
+            entry = output / "projectforge-entry"
+            self.assertEqual({p.name for p in entry.iterdir()},
+                             {"index.html", "styles.css", "forge.js", "collaboration.js"})
+            self.assertIn('href="projectforge-entry/index.html#demo"',
+                          (output / "index.html").read_text(encoding="utf-8"))
+            self.assertIn("ProjectForge: './projectforge-entry/index.html#demo'",
+                          (output / "layout-alternatives.html").read_text(encoding="utf-8"))
+            html = (entry / "index.html").read_text(encoding="utf-8")
+            self.assertIn('data-theme="light"', html)
+            self.assertLess(html.index('src="./collaboration.js?v='),
+                            html.index('src="./forge.js?v='))
+            for panel in ("code", "issues", "pulls", "projects", "collaboration", "releases", "access"):
+                self.assertIn(f'data-panel="{panel}"', html)
+
     def test_published_javascript_parses_including_inline_journeys(self):
         with tempfile.TemporaryDirectory() as work:
             output = Path(work) / "preview"
