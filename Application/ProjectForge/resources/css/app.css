@@ -1110,3 +1110,14 @@ body, .forge-shell { background: var(--pf-scene) fixed; }
 .pf-explorer-tabs button[aria-pressed=true] { background: var(--pf-canvas); outline: 1px solid var(--pf-border); color: var(--pf-link); }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) { .forge-header, .forge-main { background: var(--pf-canvas); backdrop-filter: none; } }
 @media (forced-colors: active) { body, .forge-shell { background: Canvas; } .forge-main { box-shadow: none; } }
+
+.pf-history-heading {
+    margin: 0 0 16px;
+    font-size: 1.25rem;
+}
+
+.pf-commit-pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
