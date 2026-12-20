@@ -1,6 +1,7 @@
 """Regression checks for the synthetic GitHub Pages design preview."""
 
 import importlib.util
+import hashlib
 import tempfile
 import re
 import subprocess
@@ -60,11 +61,12 @@ class DesignPreviewTest(unittest.TestCase):
             entry = output / "projectforge-entry"
             self.assertEqual({p.name for p in entry.iterdir()},
                              {"index.html", "styles.css", "forge.js", "collaboration.js"})
-            self.assertIn('href="projectforge-entry/index.html#demo"',
-                          (output / "index.html").read_text(encoding="utf-8"))
-            self.assertIn("ProjectForge: './projectforge-entry/index.html#demo'",
-                          (output / "layout-alternatives.html").read_text(encoding="utf-8"))
             html = (entry / "index.html").read_text(encoding="utf-8")
+            version = hashlib.sha256((entry / "index.html").read_bytes()).hexdigest()[:12]
+            self.assertIn(f'href="projectforge-entry/index.html?v={version}#demo"',
+                          (output / "index.html").read_text(encoding="utf-8"))
+            self.assertIn(f"ProjectForge: './projectforge-entry/index.html?v={version}#demo'",
+                          (output / "layout-alternatives.html").read_text(encoding="utf-8"))
             self.assertIn('data-theme="light"', html)
             self.assertLess(html.index('src="./collaboration.js?v='),
                             html.index('src="./forge.js?v='))
