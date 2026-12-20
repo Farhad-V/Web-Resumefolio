@@ -1121,3 +1121,976 @@ body, .forge-shell { background: var(--pf-scene) fixed; }
     flex-wrap: wrap;
     gap: 12px;
 }
+
+/* ProjectForge approved UI foundation */
+
+:root,
+:root[data-theme="light"] {
+    --pf-canvas: #faf8ff;
+    --pf-surface: #f0eafa;
+    --pf-surface-hover: #e7dcf7;
+    --pf-border: #d3c5e8;
+    --pf-text: #171229;
+    --pf-muted: #514467;
+    --pf-link: #57309e;
+    --pf-primary: #6540ac;
+    --pf-primary-hover: #50318d;
+    --pf-accent: #6526d4;
+    --pf-focus: #713cc7;
+    --pf-glass: rgba(250, 247, 255, .86);
+    --pf-shadow: 0 12px 32px rgba(67, 37, 112, .12);
+    --pf-scene:
+        radial-gradient(
+            ellipse at 70% 8%,
+            #c8b0f2 0,
+            transparent 48%
+        ),
+        linear-gradient(
+            135deg,
+            #e8e0f5,
+            #f2edf9 48%,
+            #cdb9ed
+        );
+}
+
+.forge-shell {
+    min-height: 100dvh;
+    padding: clamp(10px, 1.25vw, 24px);
+    background: var(--pf-scene) fixed;
+}
+
+.forge-header,
+.forge-main {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    background: var(--pf-glass);
+    border: 1px solid var(--pf-border);
+    border-radius: 22px;
+    box-shadow: var(--pf-shadow);
+    backdrop-filter: blur(20px);
+}
+
+.forge-header {
+    margin: 0 0 14px;
+}
+
+.forge-header > div {
+    min-height: 68px;
+    padding: 12px 20px;
+}
+
+.forge-main {
+    padding: clamp(16px, 2.25vw, 40px);
+}
+
+.forge-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 22px;
+    font-weight: 750;
+}
+
+.forge-brand::before {
+    content: "PF";
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--pf-primary);
+    color: var(--pf-on-primary);
+    font-size: 20px;
+    font-weight: 700;
+    box-shadow: 0 4px 10px rgba(80, 40, 140, .18);
+}
+
+.forge-primary,
+.forge-secondary {
+    min-height: 40px;
+    border-radius: 10px;
+    padding: 8px 16px;
+    box-shadow: 0 2px 5px rgba(67, 37, 112, .08);
+}
+
+.pf-explorer {
+    gap: 18px;
+}
+
+.pf-explorer-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--pf-border);
+    border-radius: 0;
+}
+
+.pf-explorer-tabs button {
+    position: relative;
+    min-height: 48px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 0;
+}
+
+.pf-explorer-tabs button[aria-pressed="true"] {
+    background: transparent;
+    outline: none;
+    color: var(--pf-text);
+    font-weight: 700;
+}
+
+.pf-explorer-tabs button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 3px;
+    border-radius: 4px 4px 0 0;
+    background: var(--pf-accent);
+}
+
+.pf-explorer-tabs button:focus-visible {
+    outline: 3px solid var(--pf-focus);
+    outline-offset: -3px;
+}
+
+.pf-explorer-panel {
+    border: 1px solid var(--pf-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(67, 37, 112, .08);
+}
+
+.pf-explorer-toolbar {
+    padding: 14px 18px;
+    background: var(--pf-surface);
+}
+
+.pf-explorer-row {
+    min-height: 44px;
+    padding: 10px 18px;
+}
+
+.pf-explorer-row:last-child {
+    border-bottom: 0;
+}
+
+.pf-explorer-row button {
+    font-weight: 600;
+    color: var(--pf-text);
+}
+
+.pf-explorer-code {
+    max-height: none;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.pf-reference-toolbar select {
+    min-height: 40px;
+    border-radius: 10px;
+}
+
+@media (max-width: 640px) {
+    .forge-shell {
+        padding: 8px;
+    }
+
+    .forge-header,
+    .forge-main {
+        border-radius: 14px;
+    }
+
+    .forge-header > div {
+        padding: 10px 12px;
+    }
+
+    .forge-main {
+        padding: 14px;
+    }
+
+    .forge-brand {
+        font-size: 18px;
+    }
+
+    .pf-explorer-tabs button {
+        min-height: 44px;
+        padding: 10px 12px;
+    }
+
+    .pf-explorer-row {
+        padding: 10px 12px;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce),
+       (forced-colors: active) {
+    .forge-header,
+    .forge-main {
+        background: var(--pf-canvas);
+        backdrop-filter: none;
+    }
+}
+
+/* ProjectForge approved global navigation */
+
+.forge-header {
+    position: relative;
+    z-index: 20;
+    overflow: visible;
+}
+
+.forge-header > .pf-global-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    min-height: 68px;
+    padding: 10px 20px;
+}
+
+.pf-global-leading,
+.pf-global-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+}
+
+.pf-global-header .forge-brand {
+    text-decoration: none;
+    color: var(--pf-text);
+    font-size: 20px;
+    font-weight: 750;
+}
+
+.pf-icon-button,
+.pf-global-workspace {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 11px;
+    box-sizing: border-box;
+    border: 1px solid var(--pf-border);
+    border-radius: 9px;
+    background: var(--pf-glass);
+    color: var(--pf-text);
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.pf-icon-button:hover,
+.pf-global-workspace:hover {
+    background: var(--pf-surface-hover);
+}
+
+.pf-global-menu {
+    position: relative;
+}
+
+.pf-global-menu > summary {
+    list-style: none;
+}
+
+.pf-global-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.pf-global-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: min(280px, calc(100vw - 32px));
+    padding: 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--pf-border);
+    border-radius: 14px;
+    background: var(--pf-canvas);
+    color: var(--pf-text);
+    box-shadow: var(--pf-shadow);
+}
+
+.pf-global-popover a,
+.pf-menu-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 10px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--pf-text);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pf-global-popover a:hover,
+.pf-menu-action:hover {
+    background: var(--pf-surface-hover);
+}
+
+.pf-menu-action:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.pf-account-popover {
+    right: 0;
+    left: auto;
+}
+
+.pf-account-popover > strong {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-account-popover .theme-toolbar {
+    margin: 0;
+    padding: 8px;
+}
+
+.pf-global-header :focus-visible {
+    outline: 3px solid var(--pf-focus);
+    outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+    .forge-header > .pf-global-header {
+        gap: 8px;
+        padding: 10px;
+    }
+
+    .pf-global-leading,
+    .pf-global-actions {
+        gap: 6px;
+    }
+
+    .pf-global-header .forge-brand {
+        font-size: 17px;
+        gap: 8px;
+    }
+
+    .pf-global-header .forge-brand::before {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+    }
+
+    .pf-global-workspace span {
+        display: none;
+    }
+
+    .pf-icon-button,
+    .pf-global-workspace {
+        min-height: 40px;
+        padding: 8px;
+    }
+}
+
+/* ProjectForge approved repository navigation */
+
+.pf-repository-navigation {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0 0 14px;
+    padding: 18px 22px 0;
+    border: 1px solid var(--pf-border);
+    border-radius: 22px;
+    background: var(--pf-glass);
+    box-shadow: var(--pf-shadow);
+    backdrop-filter: blur(20px);
+}
+
+.pf-repository-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+    padding-bottom: 12px;
+    color: var(--pf-text);
+    font-size: 16px;
+}
+
+.pf-repository-breadcrumb > a {
+    color: var(--pf-link);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.pf-repository-breadcrumb > a:hover {
+    text-decoration: underline;
+}
+
+.pf-repository-breadcrumb > strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+}
+
+.pf-repository-breadcrumb > .forge-role {
+    margin-inline-start: auto;
+}
+
+.pf-repository-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.pf-repository-tabs > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 48px;
+    padding: 12px 18px;
+    border: 0;
+    background: transparent;
+    color: var(--pf-muted);
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pf-repository-tabs > button:hover {
+    background: var(--pf-surface-hover);
+}
+
+.pf-repository-tabs > button[aria-pressed="true"] {
+    color: var(--pf-text);
+    font-weight: 700;
+}
+
+.pf-repository-tabs > button[aria-pressed="true"]::after {
+    height: 3px;
+    background: var(--pf-accent);
+}
+
+.pf-repository-navigation :focus-visible {
+    outline: 3px solid var(--pf-focus);
+    outline-offset: -3px;
+}
+
+@media (max-width: 640px) {
+    .pf-repository-navigation {
+        padding: 14px 12px 0;
+        border-radius: 14px;
+        margin-bottom: 10px;
+    }
+
+    .pf-repository-breadcrumb {
+        gap: 8px;
+        font-size: 14px;
+    }
+
+    .pf-repository-tabs {
+        gap: 0;
+    }
+
+    .pf-repository-tabs > button {
+        min-height: 44px;
+        padding: 10px;
+        gap: 6px;
+        font-size: 13px;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce),
+       (forced-colors: active) {
+    .pf-repository-navigation {
+        background: var(--pf-canvas);
+        backdrop-filter: none;
+    }
+}
+
+/* ProjectForge approved repository content */
+
+.pf-repository-content-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-repository-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--pf-text);
+}
+
+.pf-repository-title > svg {
+    flex-shrink: 0;
+    color: var(--pf-link);
+}
+
+.pf-repository-title > h1 {
+    margin: 0;
+    font-size: clamp(20px, 2vw, 30px);
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.pf-repository-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 290px);
+    align-items: start;
+    gap: clamp(20px, 3vw, 40px);
+    min-width: 0;
+}
+
+.pf-repository-content-single,
+.pf-repository-content-grid > .pf-explorer {
+    min-width: 0;
+}
+
+.pf-repository-about {
+    min-width: 0;
+    padding: 0 0 0 22px;
+    border-left: 1px solid var(--pf-border);
+    color: var(--pf-text);
+}
+
+.pf-repository-about h2 {
+    margin: 0 0 16px;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.pf-about-name {
+    margin: 0 0 20px;
+    overflow-wrap: anywhere;
+    color: var(--pf-muted);
+    line-height: 1.6;
+}
+
+.pf-about-details {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--pf-border);
+}
+
+.pf-about-details > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--pf-border);
+    font-size: 14px;
+}
+
+.pf-about-details dt {
+    color: var(--pf-muted);
+}
+
+.pf-about-details dd {
+    min-width: 0;
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pf-about-links {
+    display: grid;
+    gap: 6px;
+    margin-top: 20px;
+}
+
+.pf-about-links > button,
+.pf-about-links > a {
+    display: block;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--pf-link);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pf-about-links > button:hover,
+.pf-about-links > a:hover {
+    background: var(--pf-surface-hover);
+    border-color: var(--pf-border);
+}
+
+.pf-about-links > :focus-visible {
+    outline: 3px solid var(--pf-focus);
+    outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+    .pf-repository-content-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pf-repository-about {
+        padding: 20px 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--pf-border);
+    }
+}
+
+@media (max-width: 640px) {
+    .pf-repository-content-heading {
+        padding-bottom: 14px;
+        margin-bottom: 14px;
+    }
+
+    .pf-repository-title {
+        gap: 8px;
+    }
+}
+
+/* ProjectForge approved file explorer */
+
+.pf-explorer-files {
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+}
+
+.pf-file-filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px 16px;
+    background: var(--pf-surface);
+    border-bottom: 1px solid var(--pf-border);
+    color: var(--pf-muted);
+}
+
+.pf-file-filter > svg {
+    flex-shrink: 0;
+}
+
+.pf-file-filter > input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 6px 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--pf-border);
+    border-radius: 8px;
+    background: var(--pf-canvas);
+    color: var(--pf-text);
+    font: inherit;
+}
+
+.pf-file-filter > input:focus-visible {
+    outline: 2px solid var(--pf-focus);
+    outline-offset: 2px;
+}
+
+.pf-file-table-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--pf-border);
+    background: var(--pf-surface);
+    color: var(--pf-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pf-explorer-files > div.pf-explorer-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 100px;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 10px 18px;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--pf-border);
+    background: transparent;
+}
+
+.pf-explorer-files > div.pf-explorer-row:hover {
+    background: var(--pf-surface-hover);
+}
+
+.pf-entry-icon {
+    color: var(--pf-muted);
+}
+
+.pf-entry-icon-directory {
+    color: var(--pf-link);
+}
+
+.pf-explorer-files .pf-explorer-row > button {
+    min-width: 0;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--pf-text);
+    font: inherit;
+    font-weight: 550;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.pf-explorer-files .pf-explorer-row > button:hover {
+    color: var(--pf-link);
+    text-decoration: underline;
+}
+
+.pf-explorer-files .pf-explorer-row > button:focus-visible {
+    outline: 2px solid var(--pf-focus);
+    outline-offset: 3px;
+}
+
+.pf-explorer-files .pf-explorer-row > small {
+    color: var(--pf-muted);
+    font-size: 12px;
+}
+
+.pf-explorer-code {
+    max-height: none;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .pf-file-filter {
+        padding: 10px;
+    }
+
+    .pf-file-table-heading {
+        grid-template-columns: minmax(0, 1fr) 65px;
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .pf-explorer-files > div.pf-explorer-row {
+        grid-template-columns: 20px minmax(0, 1fr) 65px;
+        padding: 10px;
+        gap: 8px;
+    }
+}
+
+/* ProjectForge dedicated issue views */
+
+.pf-issue-toolbar[hidden] {
+    display: none !important;
+}
+
+.pf-issues {
+    width: 100%;
+    min-width: 0;
+}
+
+.pf-issue-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.pf-issue-toolbar h2 {
+    flex: 1;
+    margin: 0;
+    font-size: 24px;
+}
+
+.pf-issue-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.pf-issue-filters input {
+    flex: 1;
+    min-width: min(240px, 100%);
+}
+
+.pf-issue-list {
+    border: 1px solid var(--pf-border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--pf-glass);
+}
+
+.pf-issue-list-header {
+    padding: 16px 20px;
+    background: var(--pf-surface);
+    font-weight: 650;
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-issue-list .pf-issue-card {
+    margin: 0;
+    padding: 18px 20px;
+    border: 0;
+    border-bottom: 1px solid var(--pf-border);
+    border-radius: 0;
+}
+
+.pf-issue-list .pf-issue-card:last-child {
+    border-bottom: 0;
+}
+
+.pf-issue-list .pf-issue-card:hover {
+    background: var(--pf-surface-hover);
+}
+
+.pf-issue-title {
+    font-size: 16px;
+    font-weight: 650;
+    text-align: left;
+}
+
+.pf-issue-compose-page,
+.pf-issue-detail-page {
+    width: 100%;
+    max-width: 1100px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: clamp(16px, 3vw, 36px);
+    border: 1px solid var(--pf-border);
+    border-radius: 18px;
+    background: var(--pf-glass);
+    box-shadow: var(--pf-shadow);
+}
+
+.pf-issue-page-heading {
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.pf-issue-page-heading h2 {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 36px);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.pf-issue-page-heading small {
+    color: var(--pf-muted);
+    font-weight: 400;
+}
+
+.pf-issue-page-heading p {
+    margin: 0;
+    color: var(--pf-muted);
+}
+
+.pf-issue-reading-surface {
+    margin: 24px 0;
+    padding: clamp(18px, 4vw, 48px);
+    border: 1px solid var(--pf-border);
+    border-radius: 14px;
+    background: var(--pf-canvas);
+    color: var(--pf-text);
+}
+
+.pf-issue-reading-surface h3 {
+    margin: 0 0 24px;
+    font-size: 22px;
+}
+
+.pf-issue-document {
+    max-width: 78ch;
+    font-size: 16px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.pf-issue-compose-page fieldset {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+}
+
+.pf-issue-compose-page input,
+.pf-issue-compose-page textarea,
+.pf-issue-compose-page select {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.pf-issue-compose-page textarea {
+    min-height: 260px;
+    resize: vertical;
+    line-height: 1.7;
+}
+
+.pf-issue-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+@media (max-width: 640px) {
+    .pf-issue-compose-page,
+    .pf-issue-detail-page {
+        padding: 14px;
+    }
+
+    .pf-issue-list .pf-issue-card {
+        padding: 14px;
+    }
+
+    .pf-issue-filters {
+        flex-direction: column;
+    }
+
+    .pf-issue-reading-surface {
+        padding: 16px;
+    }
+}

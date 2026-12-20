@@ -342,14 +342,18 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   const forge = page.frameLocator('iframe[title="ProjectForge interactive preview"]');
   await forge.getByRole('heading',{name:'Sample notes',exact:true}).waitFor();
   assert.equal(await forge.locator('[data-panel="code"]').getAttribute('aria-pressed'),'true');
-  await click(forge.locator('.global-nav [data-core]'));
-  await forge.getByRole('heading',{name:'Core workspace'}).waitFor();
+  // Public ProjectForge opens directly in the repository.
+  assert.equal(await forge.locator('html').getAttribute('data-entry-mode'),'demo');
+  // Light is the default; explicit workspace theme selection is inherited.
+  assert.equal(await forge.locator('html').getAttribute('data-theme'),width === 390 ? 'dark' : 'light');
+  assert.equal(await forge.locator('#open-forge').isVisible(),false);
+  assert.equal(await forge.locator('.global-nav [data-core]').isVisible(),false);
+
   if (width === 390 && await forge.locator('#theme').getAttribute('aria-pressed') === 'false') {
    await click(forge.locator('#theme'));
   }
-  await click(forge.locator('#open-forge'));
+
   const notes = forge.getByRole('button',{name:'Sample notes',exact:true});
-  await click(notes);
   assert.equal(await forge.locator('#breadcrumb').textContent(),'Sample notes / demo-r2 / README.md');
   assert.equal(await forge.locator('#repository-revision').textContent(),'demo-r2');
   await forge.locator('#repository-file').selectOption('docs/review.md');
@@ -471,18 +475,36 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await issueDue.getAttribute('aria-invalid'),null);
   assert.equal(await titleError.isVisible(),false);
 
-  // T07: Create the corrected issue.
+  // T07: Create the corrected issue and verify its dedicated page.
   await click(issueSave);
 
   assert.match(await forge.locator('#issue-message').textContent(),/Issue #\d+ created\./);
+
+  const issueDetail = forge.locator('#issue-detail-page');
+  const issueCompose = forge.locator('#issue-compose-page');
+  const issueList = forge.locator('#issue-list-view');
+
+  await issueDetail.waitFor({state:'visible'});
+
+  assert.equal(await issueCompose.isVisible(),false);
+  assert.equal(await issueList.isVisible(),false);
+  assert.ok((await issueDetail.textContent()).includes(qaIssueName));
+  assert.ok((await issueDetail.textContent()).includes('Synthetic browser regression data.'));
+
+  await click(issueDetail.getByRole('button',{name:/back/i}));
+  await issueList.waitFor({state:'visible'});
+
   assert.equal(await forge.getByRole('button',{name:/^#\d+ QA-02 validation isolation$/}).count(),1);
 
   // T08: Validation feedback resets when opening a new issue.
   await click(forge.locator('#new-issue'));
+  await issueCompose.waitFor({state:'visible'});
   await click(issueSave);
 
   assert.equal(await titleError.isVisible(),true);
 
+  await click(issueCompose.getByRole('button',{name:/back/i}));
+  await issueList.waitFor({state:'visible'});
   await click(forge.locator('#new-issue'));
 
   assert.equal(await titleError.isVisible(),false);
@@ -501,18 +523,41 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
    await moved.waitFor();
    assert.equal(await boardCard.count(),0);
    assert.match(await forge.locator('#issue-message').textContent(),/moved to In progress/);
-   await issueTitle.fill('Unsaved drag edit');
-   await moved.locator('.board-drag-handle').dragTo(forge.locator('#board-done').locator('..'));
-   assert.equal(await moved.count(),1);
-   assert.equal(await issueTitle.inputValue(),'Unsaved drag edit');
-   await issueTitle.fill(qaIssueName);
+   await click(moved.getByRole('button'));
   } else {
    await click(boardCard.getByRole('button'));
   }
+
+  // Open the dedicated issue detail and editing pages.
+  await issueDetail.waitFor({state:'visible'});
+  assert.equal(await forge.locator('#board-view').isVisible(),false);
+
+  await click(issueDetail.getByRole('button',{name:/edit/i}));
+  await issueCompose.waitFor({state:'visible'});
+
+  // Unsaved changes must prevent a status movement.
+  await issueTitle.fill('Unsaved movement edit');
   await forge.locator('#issue-target').selectOption('done');
   await click(forge.locator('#issue-move'));
-  assert.equal(await forge.locator('#board-done li').filter({hasText:qaIssueName}).count(),1);
+
+  assert.equal(await issueCompose.isVisible(),true);
+  assert.equal(await issueTitle.inputValue(),'Unsaved movement edit');
+  assert.equal(await forge.locator('#board-done li').filter({hasText:qaIssueName}).count(),0);
+
+  // Restore the saved title before moving the issue.
+  await issueTitle.fill(qaIssueName);
+  await forge.locator('#issue-target').selectOption('done');
+  await click(forge.locator('#issue-move'));
+
+  await issueDetail.waitFor({state:'visible'});
+  assert.ok((await issueDetail.textContent()).includes(qaIssueName));
+
   assert.match(await forge.locator('#issue-message').textContent(),/moved to Done/);
+
+  await click(issueDetail.getByRole('button',{name:/back/i}));
+  await forge.locator('#board-view').waitFor({state:'visible'});
+
+  assert.equal(await forge.locator('#board-done li').filter({hasText:qaIssueName}).count(),1);
   await assertForgeFrameFits();
   console.log('Kanban movement and single-scroll layout verified at '+width+'x'+height);
 

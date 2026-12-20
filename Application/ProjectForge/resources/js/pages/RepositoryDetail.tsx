@@ -15,6 +15,47 @@ type Entry = {
     contentState?: string;
 };
 
+function RepositoryEntryIcon({ kind }: { kind: Entry['kind'] }) {
+    return (
+        <svg
+            className={`pf-entry-icon pf-entry-icon-${kind}`}
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+        >
+            {kind === 'directory' ? (
+                <path
+                    d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3z"
+                    fill="currentColor"
+                    fillOpacity=".15"
+                />
+            ) : kind === 'symlink' ? (
+                <>
+                    <path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2" />
+                    <path d="M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2" />
+                </>
+            ) : kind === 'submodule' ? (
+                <>
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m9 9 3 3-3 3m5 0h3" />
+                </>
+            ) : (
+                <>
+                    <path d="M5 3h9l5 5v13H5z" />
+                    <path d="M14 3v5h5M8 13h8m-8 4h6" />
+                </>
+            )}
+        </svg>
+    );
+}
+
 type Commit = {
     id: string;
     parentIds: string[];
@@ -58,6 +99,7 @@ export default function RepositoryDetail({
 }: Props) {
     const [tab, setTab] = useState<RepositoryTab>('files');
     const [input, setInput] = useState('');
+    const [fileQuery, setFileQuery] = useState('');
     const [references, setReferences] = useState<References | null>(null);
     const [referencesLoading, setReferencesLoading] = useState(false);
     const [referencesError, setReferencesError] = useState('');
@@ -82,6 +124,7 @@ export default function RepositoryDetail({
         setReferencesLoading(true);
         setReferencesError('');
         setReferences(null);
+        setFileQuery('');
         setSelectedRef('');
         setRevision('');
         setInput('');
@@ -264,6 +307,7 @@ export default function RepositoryDetail({
     ]);
 
     function resetPage() {
+        setFileQuery('');
         setData(null);
         setCursor(null);
         setPageCursor(null);
@@ -325,50 +369,132 @@ export default function RepositoryDetail({
         setPath('');
     }
 
+    const repositoryNavigation = (
+        <section
+            className="pf-repository-navigation"
+            aria-label="Repository workspace"
+        >
+            <div className="pf-repository-breadcrumb">
+                <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M5 4h14v16H5zM8 4v16M11 8h5" />
+                </svg>
+
+                <a href="/workspace">Repositories</a>
+                <span aria-hidden="true">/</span>
+                <strong>{repository.displayName}</strong>
+
+                <span className="forge-role">
+                    {repository.role}
+                </span>
+            </div>
+
+            <nav
+                className="pf-explorer-tabs pf-repository-tabs"
+                aria-label="Repository navigation"
+            >
+                <button
+                    type="button"
+                    aria-pressed={tab === 'files'}
+                    onClick={() => selectTab('files')}
+                >
+                    <svg width="19" height="19" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" strokeWidth="1.7"
+                        strokeLinecap="round" strokeLinejoin="round"
+                        aria-hidden="true">
+                        <path d="m8 6-6 6 6 6m8-12 6 6-6 6" />
+                    </svg>
+                    Code
+                </button>
+
+                <button
+                    type="button"
+                    aria-pressed={tab === 'issues'}
+                    onClick={() => selectTab('issues')}
+                >
+                    <svg width="19" height="19" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" strokeWidth="1.7"
+                        strokeLinecap="round"
+                        aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5m0 4h.01" />
+                    </svg>
+                    Issues
+                </button>
+
+                <button
+                    type="button"
+                    aria-pressed={tab === 'kanban'}
+                    onClick={() => selectTab('kanban')}
+                >
+                    <svg width="19" height="19" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" strokeWidth="1.7"
+                        strokeLinejoin="round"
+                        aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2" />
+                        <path d="M9 4v16m6-16v16" />
+                    </svg>
+                    Projects
+                </button>
+
+                <button
+                    type="button"
+                    aria-pressed={tab === 'history'}
+                    onClick={() => selectTab('history')}
+                >
+                    <svg width="19" height="19" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" strokeWidth="1.7"
+                        strokeLinecap="round"
+                        aria-hidden="true">
+                        <path d="M2 12h5m10 0h5" />
+                        <circle cx="12" cy="12" r="5" />
+                    </svg>
+                    Commits
+                </button>
+            </nav>
+        </section>
+    );
+
     return (
-        <ForgeShell appName={appName} coreUrl={coreUrl} signedIn>
+        <ForgeShell
+            appName={appName}
+            coreUrl={coreUrl}
+            signedIn
+            repositoryNavigation={repositoryNavigation}
+        >
             <Head title={repository.displayName} />
 
-            <div className="pf-explorer">
-                <div className="pf-explorer-heading">
-                    <div>
-                        <a href="/workspace">Repositories</a>
-                        <span> / </span>
-                        <h1>{repository.displayName}</h1>
-                    </div>
-                    <span className="forge-role">{repository.role}</span>
+            <div className="pf-repository-content-heading">
+                <div className="pf-repository-title">
+                    <svg width="26" height="26" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor"
+                        strokeWidth="1.7" strokeLinecap="round"
+                        strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 4h14v16H5zM8 4v16M11 8h5" />
+                    </svg>
+                    <h1>{repository.displayName}</h1>
                 </div>
 
-                <nav className="pf-explorer-tabs" aria-label="Repository navigation">
-                    <button
-                        type="button"
-                        aria-pressed={tab === 'files'}
-                        onClick={() => selectTab('files')}
-                    >
-                        Code
-                    </button>
-                    <button
-                        type="button"
-                        aria-pressed={tab === 'history'}
-                        onClick={() => selectTab('history')}
-                    >
-                        Commits
-                    </button>
-                    <button
-                        type="button"
-                        aria-pressed={tab === 'issues'}
-                        onClick={() => selectTab('issues')}
-                    >
-                        Issues
-                    </button>
-                    <button
-                        type="button"
-                        aria-pressed={tab === 'kanban'}
-                        onClick={() => selectTab('kanban')}
-                    >
-                        Kanban
-                    </button>
-                </nav>
+                <span className="forge-role">
+                    {repository.role}
+                </span>
+            </div>
+
+            <div className={tab === 'files'
+                ? 'pf-repository-content-grid'
+                : 'pf-repository-content-single'}>
+
+                <div className="pf-explorer">
+
 
                 {tab === 'issues' || tab === 'kanban' ? (
                     <RepositoryIssues
@@ -516,6 +642,47 @@ export default function RepositoryDetail({
 
                                 {tab === 'files' && data?.kind === 'directory' && (
                                     <div className="pf-explorer-files">
+
+                                        <div className="pf-file-filter">
+                                            <svg
+                                                width="18"
+                                                height="18"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="1.8"
+                                                strokeLinecap="round"
+                                                aria-hidden="true"
+                                            >
+                                                <circle cx="10.5" cy="10.5" r="6.5" />
+                                                <path d="m16 16 5 5" />
+                                            </svg>
+
+                                            <input
+                                                type="search"
+                                                aria-label="Filter loaded files"
+                                                placeholder="Filter loaded files..."
+                                                value={fileQuery}
+                                                onChange={event => setFileQuery(event.target.value)}
+                                                autoComplete="off"
+                                                spellCheck={false}
+                                            />
+
+                                            {fileQuery && (
+                                                <button
+                                                    type="button"
+                                                    className="forge-secondary"
+                                                    onClick={() => setFileQuery('')}
+                                                >
+                                                    Clear
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        <div className="pf-file-table-heading">
+                                            <span>Name</span>
+                                            <span>Type</span>
+                                        </div>
                                         {path && (
                                             <button
                                                 className="pf-explorer-row"
@@ -525,11 +692,15 @@ export default function RepositoryDetail({
                                             </button>
                                         )}
 
-                                        {(data.entries ?? []).map(entry => (
+                                        {(data.entries ?? [])
+                                            .filter(entry =>
+                                                entry.name.toLowerCase().includes(
+                                                    fileQuery.trim().toLowerCase()
+                                                )
+                                            )
+                                            .map(entry => (
                                             <div className="pf-explorer-row" key={entry.path}>
-                                                <span aria-hidden="true">
-                                                    {entry.kind === 'directory' ? '▸' : '▪'}
-                                                </span>
+                                                <RepositoryEntryIcon kind={entry.kind} />
                                                 {entry.kind === 'directory' || entry.kind === 'file' ? (
                                                     <button type="button" onClick={() => navigate(entry.path)}>
                                                         {entry.name}
@@ -540,6 +711,18 @@ export default function RepositoryDetail({
                                                 <small>{entry.kind}</small>
                                             </div>
                                         ))}
+
+                                        {fileQuery.trim() &&
+                                            !!data.entries?.length &&
+                                            !data.entries.some(entry =>
+                                                entry.name.toLowerCase().includes(
+                                                    fileQuery.trim().toLowerCase()
+                                                )
+                                            ) && (
+                                                <p className="pf-explorer-empty" role="status">
+                                                    No matching entries among loaded files.
+                                                </p>
+                                            )}
 
                                         {!data.entries?.length && (
                                             <p className="pf-explorer-empty">No entries.</p>
@@ -644,6 +827,76 @@ export default function RepositoryDetail({
                             </div>
                         )}
                     </>
+                )}
+                </div>
+
+                {tab === 'files' && (
+                    <aside
+                        className="pf-repository-about"
+                        aria-labelledby="pf-about-heading"
+                    >
+                        <h2 id="pf-about-heading">About</h2>
+
+                        <p className="pf-about-name">
+                            {repository.displayName}
+                        </p>
+
+                        <dl className="pf-about-details">
+                            <div>
+                                <dt>Access role</dt>
+                                <dd>{repository.role}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Default branch</dt>
+                                <dd>
+                                    {referencesLoading
+                                        ? 'Loading...'
+                                        : references?.defaultBranch
+                                            ?? 'Not available'}
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt>Branches</dt>
+                                <dd>{references?.branches.length ?? '—'}</dd>
+                            </div>
+
+                            <div>
+                                <dt>Tags</dt>
+                                <dd>{references?.tags.length ?? '—'}</dd>
+                            </div>
+                        </dl>
+
+                        <div className="pf-about-links">
+                            {repositoryReadEnabled && (
+                                <button
+                                    type="button"
+                                    onClick={() => selectTab('history')}
+                                >
+                                    Commit history
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={() => selectTab('issues')}
+                            >
+                                Repository issues
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => selectTab('kanban')}
+                            >
+                                Project board
+                            </button>
+
+                            <a href="/workspace">
+                                All repositories
+                            </a>
+                        </div>
+                    </aside>
                 )}
             </div>
         </ForgeShell>

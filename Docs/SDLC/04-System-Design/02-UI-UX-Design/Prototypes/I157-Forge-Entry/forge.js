@@ -345,7 +345,7 @@ if (typeof document !== "undefined") {
         const issueRows = repositoryIssues.map(issue => {
             const row = document.createElement("li"), button = document.createElement("button"), meta = document.createElement("span");
             button.type = "button"; button.textContent = "#" + issue.id + " " + issue.title;
-            button.onclick = () => guardIssueNavigation(() => loadIssue(issue, true));
+            button.onclick = () => guardIssueNavigation(() => openIssueDetail(issue));
             meta.className = "muted"; meta.textContent = columns[issue.status] + " · " + issue.priority + " · " + (issue.assignee || "Unassigned");
             row.append(button, meta); return row;
         });
@@ -359,7 +359,7 @@ if (typeof document !== "undefined") {
                 const button = document.createElement("button");
                 button.type = "button";
                 button.textContent = `#${issue.id} ${issue.title}`;
-                button.addEventListener("click", () => guardIssueNavigation(() => loadIssue(issue, true)));
+                button.addEventListener("click", () => guardIssueNavigation(() => openIssueDetail(issue)));
                 const handle = document.createElement("span");
                 handle.className = "board-drag-handle";
                 handle.textContent = "⠿";
@@ -392,7 +392,82 @@ if (typeof document !== "undefined") {
     }
 
     let pendingIssueNavigation = null;
+    let issueScreen = "list";
+    let issueOrigin = "issues";
+
+    function setIssueScreen(screen) {
+        issueScreen = screen;
+
+        byId("issue-list-toolbar").hidden = screen !== "list";
+        byId("issue-list-view").hidden =
+            screen !== "list" || issueOrigin !== "issues";
+        byId("board-view").hidden =
+            screen !== "list" || issueOrigin !== "projects";
+
+        byId("issue-detail-page").hidden = screen !== "detail";
+        byId("issue-compose-page").hidden = screen !== "compose";
+
+        const backLabel = issueOrigin === "projects"
+            ? "Back to project board"
+            : "Back to issues";
+
+        byId("issue-detail-back").textContent = backLabel;
+        byId("issue-compose-back").textContent = backLabel;
+    }
+
+    function returnToIssueList() {
+        loadIssue(null);
+        setIssueScreen("list");
+        byId("new-issue").focus();
+    }
+
+    function openIssueDetail(issue) {
+        if (!issue || issue.repositoryId !== activeRepository?.id) return;
+
+        loadIssue(issue);
+
+        byId("issue-detail-title").textContent =
+            issue.title + " #" + issue.id;
+
+        byId("issue-detail-status").textContent =
+            columns[issue.status];
+
+        byId("issue-detail-body").textContent =
+            issue.body || "No description provided.";
+
+        byId("issue-detail-priority").textContent =
+            issue.priority;
+
+        byId("issue-detail-assignee").textContent =
+            issue.assignee || "Unassigned";
+
+        byId("issue-detail-due").textContent =
+            issue.due ? issue.due + " (" + issue.zone + ")" : "Not scheduled";
+
+        byId("issue-detail-revision").textContent =
+            String(issue.revision);
+
+        byId("issue-detail-edit").hidden =
+            activeScenario !== "allowed" ||
+            !grants.includes(activeRepository.id);
+
+        setIssueScreen("detail");
+        byId("issue-detail-title").focus();
+    }
+
+    byId("issue-detail-back").addEventListener(
+        "click", returnToIssueList
+    );
+
+    byId("issue-compose-back").addEventListener(
+        "click", () => guardIssueNavigation(returnToIssueList)
+    );
+
+    byId("issue-detail-edit").addEventListener("click", () => {
+        if (selectedIssue) loadIssue(selectedIssue, true);
+    });
     function issueDirty() {
+        if (issueScreen !== "compose") return false;
         return issueHasUnsavedChanges(Object.fromEntries(fields.map(key => [key, issueForm.elements.namedItem(key).value])), selectedIssue);
     }
     function guardIssueNavigation(action) {
@@ -423,7 +498,10 @@ if (typeof document !== "undefined") {
         byId("issue-target").replaceChildren(...Object.entries(columns)
             .filter(([status]) => status !== issue?.status)
             .map(([status, name]) => new Option(name, status)));
-        if (focus) issueForm.elements.namedItem("title").focus();
+        if (focus) {
+            setIssueScreen("compose");
+            issueForm.elements.namedItem("title").focus();
+        }
     }
 
     function applyIssueAction(action) {
@@ -441,7 +519,11 @@ if (typeof document !== "undefined") {
         }
         issues = result.issues;
         renderBoard();
-        loadIssue(result.issue);
+        if (issueScreen === "list") {
+            loadIssue(result.issue);
+        } else {
+            openIssueDetail(result.issue);
+        }
         byId("issue-message").textContent = action.type === "move"
             ? `Issue #${result.issue.id} moved to ${columns[result.issue.status]}.`
             : `Issue #${result.issue.id} ${action.type === "create" ? "created" : "saved"}.`;
@@ -590,6 +672,11 @@ if (typeof document !== "undefined") {
     let collaboration = null;
 
     function showPanel(panel) {
+        if (panel === "issues" || panel === "projects") {
+            issueOrigin = panel;
+            loadIssue(null);
+            setIssueScreen("list");
+        }
         const mapped = panel === "projects" ? "issues" : panel;
         for (const [name, id] of Object.entries({ code: "code-panel", commits: "commits-panel", collaboration: "collaboration-panel", pulls: "pull-panel", releases: "release-panel", issues: "issue-section", access: "access-panel" })) {
             byId(id).hidden = name !== mapped;
@@ -879,11 +966,20 @@ if (typeof document !== "undefined") {
         (window.frameElement ? window.parent.resumeFolioPreview : null)?.themeChanged?.(dark ? 'dark' : 'light');
     });
 
-    // The gallery's explicit demo entry opens a fictional repository, not a real session.
-    if (window.location.hash === "#demo") {
+    // Public demonstrations open directly into a fictional repository.
+    // The admission simulation is reserved for explicit internal testing.
+    const accessTest = window.location.hash === "#access-test";
+
+    document.documentElement.dataset.entryMode =
+        accessTest ? "access-test" : "demo";
+
+    document.documentElement.dataset.theme = "light";
+    byId("theme").textContent = "Dark mode";
+    byId("theme").setAttribute("aria-pressed", "false");
+
+    if (!accessTest) {
         outcome.value = "allowed";
         byId("open-forge").click();
         showRepository("sample-notes");
     }
 }
-
