@@ -1048,3 +1048,6 @@ textarea {
 body { background: radial-gradient(circle at 88% 16%, #b682e8 0, transparent 30%), radial-gradient(circle at 8% 82%, #f6a8be 0, transparent 26%), linear-gradient(130deg,#d9d3ef,#ede7f5 46%,#c9c3e8) fixed; }
 :root[data-theme=dark] body { background: radial-gradient(circle at 88% 16%, #472865 0, transparent 32%), radial-gradient(circle at 8% 82%, #512a49 0, transparent 28%), linear-gradient(130deg,#171124,#080b14 58%,#231734) fixed; }
 @media (forced-colors:active) { body { background:Canvas; } }
+
+/* The parent workspace owns scrolling and the backdrop in embedded previews. */
+:root[data-embedded-preview] body { display:flow-root; margin:0; min-height:0; background:transparent; }
