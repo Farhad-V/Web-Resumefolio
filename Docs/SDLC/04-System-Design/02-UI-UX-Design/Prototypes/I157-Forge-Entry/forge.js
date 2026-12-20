@@ -182,6 +182,7 @@ if (typeof document !== "undefined") {
 
     function renderCreation() {
         byId("repository-creation").hidden = activeScenario !== "allowed";
+        byId("workspace-new").hidden = activeScenario !== "allowed" || Boolean(creation);
         creationForm.hidden = Boolean(creation);
         byId("creation-check").hidden = !["unknown", "pending"].includes(creation?.state);
         byId("creation-retry").hidden = creation?.state !== "not-accepted";
@@ -215,6 +216,7 @@ if (typeof document !== "undefined") {
         else creationStatus.focus();
     }
 
+    byId("workspace-new").addEventListener("click", () => { byId("repository-creation").scrollIntoView({ block: "nearest" }); byId("creation-name").focus(); });
     byId("creation-name").addEventListener("input", () => { byId("creation-name").removeAttribute("aria-invalid"); byId("creation-name-error").hidden = true; });
     creationForm.addEventListener("submit", event => {
         event.preventDefault();
@@ -298,6 +300,16 @@ if (typeof document !== "undefined") {
     }
 
     function renderBoard() {
+        const repositoryIssues = issues.filter(issue => issue.repositoryId === activeRepository?.id);
+        const issueRows = repositoryIssues.map(issue => {
+            const row = document.createElement("li"), button = document.createElement("button"), meta = document.createElement("span");
+            button.type = "button"; button.textContent = "#" + issue.id + " " + issue.title;
+            button.onclick = () => guardIssueNavigation(() => loadIssue(issue, true));
+            meta.className = "muted"; meta.textContent = columns[issue.status] + " · " + issue.priority + " · " + (issue.assignee || "Unassigned");
+            row.append(button, meta); return row;
+        });
+        if (!issueRows.length) { const empty = document.createElement("li"); empty.className = "empty-content"; empty.textContent = "No issues yet."; issueRows.push(empty); }
+        byId("issue-list").replaceChildren(...issueRows);
         for (const [status, column] of Object.entries(columns)) {
             const list = byId("board-" + status);
             const items = issues.filter(issue => issue.repositoryId === activeRepository?.id && issue.status === status);
@@ -412,6 +424,7 @@ if (typeof document !== "undefined") {
         document.querySelectorAll("[data-screen]").forEach(panel => {
             panel.hidden = panel.id !== screen;
         });
+        byId("global-repos").hidden = !["workspace", "repository"].includes(screen);
         byId(screen).querySelector("h1").focus();
     }
 
@@ -486,10 +499,18 @@ if (typeof document !== "undefined") {
         renderCreation();
         creationStatus.textContent = "";
         activeRepository = null;
+        collaboration = null;
+        for (const id of ["branches-list", "pull-list", "release-list"]) byId(id).replaceChildren();
+        for (const id of ["branch-form", "commit-form", "pull-form", "release-form"]) byId(id).reset();
+        byId("collaboration-status").textContent = "";
+        for (const id of ["branch-base", "commit-branch", "pull-source", "pull-target", "release-branch"]) byId(id).replaceChildren();
         resetGitReview();
         revisionSelect.replaceChildren();
         fileSelect.replaceChildren();
         historyList.replaceChildren();
+        byId("file-list").replaceChildren();
+        byId("issue-list").replaceChildren();
+        for (const id of ["repo-role", "repo-description", "about-role", "about-branches", "about-revisions", "about-releases", "latest-release"]) byId(id).textContent = "";
         requestedPath = "";
         filter.value = "";
         listing.replaceChildren();
@@ -501,17 +522,139 @@ if (typeof document !== "undefined") {
         show("core");
     }
 
+    const collaborationByRepository = new Map();
+    let collaboration = null;
+
+    function showPanel(panel) {
+        const mapped = panel === "projects" ? "issues" : panel;
+        for (const [name, id] of Object.entries({ code: "code-panel", collaboration: "collaboration-panel", pulls: "pull-panel", releases: "release-panel", issues: "issue-section", access: "access-panel" })) {
+            byId(id).hidden = name !== mapped;
+        }
+        byId("issue-list-view").hidden = panel !== "issues";
+        byId("board-view").hidden = panel !== "projects";
+        byId("issue-page-heading").textContent = panel === "projects" ? "Project board" : "Issues";
+        byId("collaboration-status").hidden = !["collaboration", "pulls", "releases"].includes(panel);
+        for (const button of byId("repo-tabs").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.panel === panel));
+    }
+    function navigatePanel(panel) {
+        if (activeRepository?.readiness !== "ready" && panel !== "access") return;
+        guardIssueNavigation(() => showPanel(panel));
+    }
+    byId("repo-tabs").addEventListener("click", event => {
+        const panel = event.target.closest("button")?.dataset.panel;
+        if (panel) navigatePanel(panel);
+    });
+    document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => navigatePanel(button.dataset.go)));
+    byId("global-repos").addEventListener("click", () => guardIssueNavigation(() => show("workspace")));
+
+    function updateSelect(id, items) {
+        const select = byId(id), previous = select.value;
+        select.replaceChildren(...items.map(item => new Option(item, item)));
+        if (items.includes(previous)) select.value = previous;
+    }
+    function renderCollaboration() {
+        const writable = activeRepository.gitRole === "write" && activeRepository.readiness === "ready";
+        document.querySelectorAll("[data-write]").forEach(panel => panel.hidden = !writable);
+        const role = activeRepository.gitRole === "write" ? "Read and write" : activeRepository.gitRole === "read" ? "Read only" : "Not assigned";
+        byId("repo-role").textContent = role;
+        byId("about-role").textContent = role;
+        byId("repo-description").textContent = activeRepository.name + " · " + (activeRepository.readiness === "ready" ? "Ready repository" : "Setup pending");
+        byId("about-branches").textContent = activeRepository.readiness === "ready" ? collaboration.branches.length : "—";
+        byId("about-revisions").textContent = activeRepository.readiness === "ready" ? collaboration.revisions.length : "—";
+        byId("about-releases").textContent = collaboration.releases.length;
+        byId("latest-release").textContent = collaboration.releases.at(-1)?.title ?? "No releases published.";
+        const names = collaboration.branches.map(branch => branch.name);
+        for (const id of ["branch-base", "pull-target", "release-branch"]) updateSelect(id, names);
+        for (const id of ["commit-branch", "pull-source"]) updateSelect(id, names.filter(name => name !== "main"));
+        byId("branches-list").replaceChildren(...collaboration.branches.map(branch => {
+            const row = document.createElement("li");
+            if (branch.head) {
+                const button = document.createElement("button"); button.type = "button"; button.textContent = branch.name;
+                button.onclick = () => { revisionSelect.value = branch.head; requestedPath = ""; showRevision(); showPanel("code"); };
+                row.append(button, document.createTextNode(" · " + branch.head));
+            } else row.textContent = branch.name + " · No commits";
+            return row;
+        }));
+        const requests = collaboration.requests.map(pr => {
+            const card = document.createElement("article"); card.className = "pull-card";
+            const heading = document.createElement("h3"); heading.textContent = "#" + pr.id + " " + pr.title;
+            const status = document.createElement("p"); status.textContent = pr.source + " → " + pr.target + " · " + pr.state + " · Review: " + pr.review;
+            card.append(heading, status);
+            if (pr.state === "open") {
+                const changes = document.createElement("details"); const summary = document.createElement("summary"); summary.textContent = "Compare files"; changes.append(summary);
+                for (const entry of ForgeCollaboration.compare(collaboration, pr.source, pr.target)) {
+                    const path = document.createElement("h4"); path.textContent = entry.path;
+                    const diff = document.createElement("pre"); diff.textContent = "Before:\n" + (entry.before ?? "(new file)") + "\n\nAfter:\n" + (entry.after ?? "(deleted file)");
+                    changes.append(path, diff);
+                }
+                card.append(changes);
+                if (writable) {
+                    const actions = document.createElement("div"); actions.className = "actions";
+                    for (const [label, action] of [["Simulate approval", { type: "review", review: "approved" }], ["Request changes", { type: "review", review: "changes requested" }], ["Merge", { type: "merge" }], ["Close", { type: "close" }]]) {
+                        const button = document.createElement("button"); button.textContent = label; button.type = "button"; button.onclick = () => applyCollaboration({ ...action, id: pr.id }); actions.append(button);
+                    }
+                    card.append(actions);
+                }
+            }
+            return card;
+        });
+        if (!requests.length) { const empty = document.createElement("p"); empty.textContent = "No pull requests."; requests.push(empty); }
+        byId("pull-list").replaceChildren(...requests);
+        const releaseRows = collaboration.releases.map(release => {
+            const row = document.createElement("li"); row.textContent = release.tag + " · " + release.title + " · " + release.revision; return row;
+        });
+        if (!releaseRows.length) { const empty = document.createElement("li"); empty.className = "empty-content"; empty.textContent = "No releases published."; releaseRows.push(empty); }
+        byId("release-list").replaceChildren(...releaseRows);
+    }
+    function applyCollaboration(action) {
+        const admitted = visibleRepositories().some(repository => repository.id === activeRepository?.id);
+        const result = ForgeCollaboration.change(collaboration, activeRepository, admitted, action);
+        byId("collaboration-status").textContent = result.error ?? "Demo change saved.";
+        if (result.error) return;
+        collaboration = result.state;
+        collaborationByRepository.set(activeRepository.id, collaboration);
+        activeRepository = { ...activeRepository, revisions: collaboration.revisions };
+        refreshRevisions();
+        renderCollaboration();
+    }
+    for (const [id, action] of Object.entries({
+        "branch-form": () => ({ type: "branch", name: byId("branch-name").value, from: byId("branch-base").value }),
+        "commit-form": () => ({ type: "commit", branch: byId("commit-branch").value, path: byId("commit-path").value, text: byId("commit-text").value, message: byId("commit-message").value }),
+        "pull-form": () => ({ type: "request", source: byId("pull-source").value, target: byId("pull-target").value, title: byId("pull-title").value }),
+        "release-form": () => ({ type: "release", branch: byId("release-branch").value, tag: byId("release-tag").value, title: byId("release-title").value })
+    })) byId(id).addEventListener("submit", event => { event.preventDefault(); applyCollaboration(action()); });
+
     function showRepository(id) {
         const repository = visibleRepositories()
             .find(item => item.id === id);
         if (!repository) return;
 
-        activeRepository = repository;
+        collaboration = collaborationByRepository.get(id) ?? ForgeCollaboration.initialize(repository);
+        activeRepository = { ...repository, revisions: collaboration.revisions };
+        byId("collaboration-status").textContent = "";
+        for (const id of ["branch-form", "commit-form", "pull-form", "release-form"]) byId(id).reset();
+        renderCollaboration();
         renderGitAccess();
         byId("breadcrumb").textContent = repository.name;
         byId("repo-title").textContent = repository.name;
+        refreshRevisions();
+        const ready = repository.readiness === "ready";
+        byId("repo-tabs").hidden = !ready;
+        for (const tab of ["issues","projects"]) byId("repo-tabs").querySelector('[data-panel="' + tab + '"]').hidden = !grants.includes(repository.id);
+        document.querySelectorAll(".code-toolbar [data-go], .repo-sidebar [data-go]").forEach(button => button.hidden = !ready && button.dataset.go !== "access");
+        loadIssue(null);
+        renderBoard();
+        showPanel("code");
+        if (!ready) byId("access-panel").hidden = false;
+        show("repository");
+    }
+
+    function refreshRevisions() {
+        const repository = activeRepository;
         const revisions = repository.readiness === "ready" ? repository.revisions ?? [] : [];
         revisionSelect.replaceChildren(...revisions.map(revision => new Option(revision.id, revision.id)));
+        const mainHead = collaboration?.branches.find(branch => branch.name === "main")?.head;
+        if (mainHead) revisionSelect.value = mainHead;
         byId("revision-controls").hidden = revisions.length === 0;
         byId("history-panel").open = false;
         historyList.replaceChildren(...revisionHistory(repository).map(revision => {
@@ -529,10 +672,7 @@ if (typeof document !== "undefined") {
         }));
         requestedPath = "";
         showRevision();
-        byId("issue-section").hidden = repository.readiness !== "ready" || !grants.includes(repository.id);
-        loadIssue(null);
-        renderBoard();
-        show("repository");
+
     }
 
     function showRevision() {
@@ -544,7 +684,8 @@ if (typeof document !== "undefined") {
                 : creation && activeRepository?.id === creation.id
                     ? "Ready. No initial revision or files have been added to this fictional repository."
                     : "No revision to display.";
-        byId("revision-note").textContent = revision?.note ?? "";
+        byId("revision-note").textContent = revision?.note ?? "Repository content";
+        byId("history-panel").hidden = !revision;
         for (const button of historyList.querySelectorAll("button")) {
             button.setAttribute("aria-pressed", String(button.dataset.revision === revision?.id));
         }
@@ -553,6 +694,17 @@ if (typeof document !== "undefined") {
         if (!requestedPath && files.length) requestedPath = files[0].path;
         fileSelect.value = files.some(file => file.path === requestedPath) ? requestedPath : "";
         byId("file-controls").hidden = !files.length;
+        const rows = files.map(file => {
+            const row = document.createElement("li"); const button = document.createElement("button");
+            const icon = document.createElement("span"); icon.className = "nav-icon file-icon"; icon.setAttribute("aria-hidden", "true");
+            const name = document.createElement("span"); name.textContent = file.path;
+            const size = document.createElement("span"); size.className = "muted"; size.textContent = new TextEncoder().encode(file.text).length + " B";
+            button.type = "button"; button.dataset.file = file.path; button.append(icon, name);
+            button.onclick = () => { requestedPath = file.path; fileSelect.value = file.path; showFile(); };
+            row.append(button, size); return row;
+        });
+        if (!rows.length) { const empty = document.createElement("li"); empty.className = "empty-content"; empty.textContent = "No files in this revision."; rows.push(empty); }
+        byId("file-list").replaceChildren(...rows);
         showFile();
     }
 
@@ -563,9 +715,11 @@ if (typeof document !== "undefined") {
             ? `Path: / ${file.path}`
             : !revision ? "No files or revision to display."
                 : !revision.files.length ? "This revision contains no files."
-                    : requestedPath ? `Path / ${requestedPath} is not present in revision ${revision.id}. Choose an available file.`
+                    : requestedPath ? `Path ${requestedPath} is not present in revision ${revision.id}. Choose an available file.`
                         : "Choose a file to preview.";
         byId("breadcrumb").textContent = [activeRepository?.name, revision?.id, file?.path].filter(Boolean).join(" / ");
+        byId("file-empty").hidden = Boolean(file);
+        byId("file-list").querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.file === file?.path)));
         const preview = byId("preview");
         preview.textContent = file?.text ?? "";
         preview.hidden = !file;
@@ -585,7 +739,11 @@ if (typeof document !== "undefined") {
             button.textContent = repository.name;
             button.dataset.repository = repository.id;
             button.addEventListener("click", () => showRepository(repository.id));
-            row.append(button, document.createTextNode(` · ${repository.readiness}`));
+            const icon = document.createElement("span"); icon.className = "repo-symbol"; icon.setAttribute("aria-hidden", "true");
+            const meta = document.createElement("div"); meta.className = "repository-meta";
+            const role = document.createElement("span"); role.className = "role-label"; role.textContent = repository.gitRole === "write" ? "Read and write" : repository.gitRole === "read" ? "Read only" : "Private";
+            const state = document.createElement("span"); state.className = "repo-state " + repository.readiness; state.textContent = repository.readiness === "ready" ? "Ready" : "Pending";
+            meta.append(role, state); row.append(icon, button, meta);
             return row;
         }));
     }
@@ -627,4 +785,11 @@ if (typeof document !== "undefined") {
         event.currentTarget.setAttribute("aria-pressed", String(dark));
         (window.frameElement ? window.parent.resumeFolioPreview : null)?.themeChanged?.(dark ? 'dark' : 'light');
     });
+
+    // The gallery's explicit demo entry opens a fictional repository, not a real session.
+    if (window.location.hash === "#demo") {
+        outcome.value = "allowed";
+        byId("open-forge").click();
+        showRepository("sample-notes");
+    }
 }
