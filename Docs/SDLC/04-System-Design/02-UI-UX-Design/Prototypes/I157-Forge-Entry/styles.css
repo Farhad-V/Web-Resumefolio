@@ -273,3 +273,598 @@ header { max-width:1440px; margin-inline:auto; width:calc(100% - 24px); padding:
 :root[data-embedded-preview] #core, :root[data-embedded-preview] #gate { margin:12px auto; }
 @media (max-width:600px) { .repository-body { padding:16px 12px 24px; } .crumbs,.repo-heading,.repo-tabs { padding-inline:12px; } .repo-tabs button { flex:1 1 auto; justify-content:center; padding-inline:8px; } .repo-sidebar { border-top:1px solid var(--line); }  .commit-history-link { margin-inline-start:0; } }
 
+/* ProjectForge approved prototype glass foundation */
+
+:root[data-theme="light"] {
+    --text: #171229;
+    --muted: #514467;
+    --line: #d3c5e8;
+    --surface: #faf8ff;
+    --subtle: #f0eafa;
+    --band: #f0eafa;
+    --accent: #57309e;
+    --pf-preview-glass: rgba(250,247,255,.86);
+    --pf-preview-shadow: 0 12px 32px rgba(67,37,112,.12);
+    --pf-preview-scene:
+        radial-gradient(ellipse at 70% 8%, #c8b0f2 0, transparent 48%),
+        linear-gradient(135deg,#e8e0f5,#f2edf9 48%,#cdb9ed);
+}
+
+:root[data-theme="dark"] {
+    --pf-preview-glass: var(--surface);
+    --pf-preview-shadow: 0 12px 32px rgba(0,0,0,.24);
+    --pf-preview-scene: linear-gradient(135deg,#171222,#282036);
+}
+
+html {
+    min-height: 100%;
+    overflow-y: auto;
+}
+
+body {
+    min-height: 100dvh;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: clamp(10px,1.25vw,24px);
+    box-sizing: border-box;
+    background: var(--pf-preview-scene) fixed;
+    overflow: visible;
+}
+
+body > header,
+body > main {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+    background: var(--pf-preview-glass);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: var(--pf-preview-shadow);
+    backdrop-filter: blur(20px);
+}
+
+body > header {
+    position: relative;
+    top: auto;
+    min-height: 68px;
+    margin: 0 0 14px;
+    padding: 12px 20px;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+body > main {
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: clamp(16px,2.25vw,40px);
+    overflow: visible;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 21px;
+}
+
+.forge-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #6540ac;
+    color: #fff;
+    font-weight: 750;
+}
+
+.global-nav,
+.header-actions,
+.code-toolbar,
+.repo-heading {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+#repository,
+.repository-body,
+.code-layout,
+.code-main,
+.repo-sidebar,
+.file-card,
+.preview-card,
+.subpage,
+.workspace-layout,
+.repository-index,
+.workspace-side {
+    min-width: 0;
+    max-height: none;
+}
+
+#repository,
+.repository-body,
+.code-main,
+.subpage,
+.repository-index {
+    height: auto;
+    overflow: visible;
+}
+
+.crumbs {
+    padding: 12px 16px;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+    flex-wrap: wrap;
+}
+
+.repo-heading {
+    padding: 16px;
+    background: transparent;
+}
+
+.repo-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 12px;
+    background: transparent;
+    border-bottom: 1px solid var(--line);
+    overflow: visible;
+}
+
+.repo-tabs button {
+    position: relative;
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+}
+
+.repo-tabs button[aria-pressed="true"] {
+    background: transparent;
+    color: var(--text);
+    font-weight: 700;
+}
+
+.repo-tabs button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 3px;
+    border-radius: 4px 4px 0 0;
+    background: var(--accent);
+}
+
+.repository-body {
+    padding-top: 20px;
+}
+
+.file-card,
+.preview-card,
+.repo-sidebar,
+.form-card,
+.context-box {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(67,37,112,.08);
+}
+
+.latest-commit,
+.preview-heading {
+    background: var(--subtle);
+}
+
+.file-list li {
+    min-height: 46px;
+    padding-inline: 16px;
+}
+
+.file-list li:hover {
+    background: var(--subtle);
+}
+
+.file-list button {
+    font-weight: 550;
+}
+
+.repo-sidebar {
+    align-self: start;
+    padding: 20px;
+}
+
+#revision-history,
+#file-list,
+#preview {
+    max-height: none;
+    height: auto;
+}
+
+#preview {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.commit-pagination {
+    flex-wrap: wrap;
+}
+
+button,
+input,
+select,
+textarea {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 760px) {
+    body {
+        padding: 8px;
+    }
+
+    body > header,
+    body > main {
+        border-radius: 14px;
+        padding: 14px;
+    }
+
+    .code-layout,
+    .workspace-layout,
+    .split-content,
+    .board {
+        grid-template-columns: minmax(0,1fr);
+    }
+
+    .repo-tabs button {
+        min-height: 44px;
+        padding: 10px 12px;
+    }
+
+    .repo-sidebar {
+        padding: 14px;
+    }
+
+    .brand {
+        font-size: 18px;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce),
+       (forced-colors: active) {
+    body > header,
+    body > main {
+        background: var(--surface);
+        backdrop-filter: none;
+    }
+}
+
+/* ProjectForge approved prototype navigation */
+
+body:has(#repository:not([hidden])) > main {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+#repository:not([hidden]) {
+    display: grid;
+    gap: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.repository-navigation,
+.repository-content {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--pf-preview-glass);
+    box-shadow: var(--pf-preview-shadow);
+    backdrop-filter: blur(20px);
+}
+
+.repository-navigation {
+    padding: 16px 22px 0;
+}
+
+.repository-navigation .crumbs {
+    border: 0;
+    padding: 0 0 12px;
+    background: transparent;
+}
+
+.repository-navigation .crumbs button {
+    border: 0;
+    padding: 6px 0;
+    background: transparent;
+    color: var(--accent);
+}
+
+.repository-navigation .repo-tabs {
+    padding: 0;
+    border: 0;
+    gap: 6px;
+}
+
+.repository-content {
+    padding: clamp(16px,2.25vw,40px);
+}
+
+.repository-content .repo-heading {
+    padding: 0 0 20px;
+    border: 0;
+}
+
+.repository-content .repository-body {
+    padding: 0;
+    background: transparent;
+}
+
+body:has(#repository:not([hidden])) .demo-notice {
+    margin: 0 0 12px;
+    padding: 8px 14px;
+    color: var(--muted);
+    font-size: .85rem;
+}
+
+@media (max-width: 760px) {
+    .repository-navigation,
+    .repository-content {
+        border-radius: 14px;
+    }
+
+    .repository-navigation {
+        padding: 12px 12px 0;
+    }
+
+    .repository-content {
+        padding: 14px;
+    }
+
+    .repository-navigation .repo-tabs {
+        flex-wrap: wrap;
+        overflow: visible;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce),
+       (forced-colors: active) {
+    .repository-navigation,
+    .repository-content {
+        background: var(--surface);
+        backdrop-filter: none;
+    }
+}
+
+/* ProjectForge direct public demo */
+
+html[data-entry-mode="demo"] #open-forge,
+html[data-entry-mode="demo"] [data-core],
+html[data-entry-mode="demo"] #withdraw-access {
+    display: none !important;
+}
+
+html[data-entry-mode="demo"] {
+    color-scheme: light;
+}
+
+html[data-entry-mode="demo"][data-theme="dark"] {
+    color-scheme: dark;
+}
+
+/* ProjectForge dedicated prototype issue pages */
+
+#issue-section {
+    width: 100%;
+    min-width: 0;
+}
+
+#issue-list-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+#new-issue {
+    min-height: 42px;
+    padding: 10px 20px;
+    font-weight: 650;
+    border-radius: 10px;
+}
+
+#issue-list-view {
+    width: 100%;
+    max-width: none;
+}
+
+#issue-list {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    padding: 0;
+}
+
+#issue-list li {
+    margin: 0;
+    padding: 18px 22px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+}
+
+#issue-list li:last-child {
+    border-bottom: 0;
+}
+
+#issue-list li:hover {
+    background: var(--subtle);
+}
+
+#issue-list li button {
+    font-size: 16px;
+    font-weight: 650;
+    text-align: left;
+}
+
+.issue-detail-page,
+#issue-compose-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1100px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: clamp(18px, 3vw, 36px);
+    background: var(--pf-preview-glass);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--pf-preview-shadow);
+}
+
+.issue-document-heading {
+    margin: 24px 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+}
+
+.issue-document-kicker {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.issue-document-heading h2 {
+    margin: 10px 0 18px;
+    font-size: clamp(24px, 3vw, 38px);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.issue-status-pill {
+    display: inline-flex;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--subtle);
+    font-weight: 650;
+}
+
+.issue-document-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 250px);
+    gap: 24px;
+    align-items: start;
+}
+
+.issue-document-paper {
+    min-width: 0;
+    min-height: 240px;
+    padding: clamp(20px, 4vw, 44px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.issue-document-paper h3 {
+    margin: 0 0 24px;
+    font-size: 23px;
+}
+
+.issue-document-text {
+    max-width: 78ch;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.issue-document-sidebar {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--subtle);
+}
+
+.issue-document-sidebar dt {
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.issue-document-sidebar dd {
+    margin: 6px 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.issue-document-sidebar button {
+    width: 100%;
+    margin-top: 20px;
+}
+
+#issue-compose-page h3 {
+    font-size: 28px;
+    margin-top: 24px;
+}
+
+#issue-compose-page textarea {
+    min-height: 260px;
+    line-height: 1.7;
+    resize: vertical;
+}
+
+#issue-compose-page input,
+#issue-compose-page textarea,
+#issue-compose-page select {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+#issue-section [hidden] {
+    display: none !important;
+}
+
+@media (max-width: 760px) {
+    .issue-document-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .issue-detail-page,
+    #issue-compose-page {
+        padding: 14px;
+    }
+
+    .issue-document-paper {
+        padding: 18px;
+    }
+}

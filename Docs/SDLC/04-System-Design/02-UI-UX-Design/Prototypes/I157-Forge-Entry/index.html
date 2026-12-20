@@ -72,8 +72,8 @@
       </aside></div>
     </section>
     <section id="repository" data-screen aria-labelledby="repo-title" hidden>
+      <div class="repository-navigation">
       <nav class="crumbs" aria-label="Repository path"><button id="back-repos" type="button">Repositories</button><span aria-hidden="true">/</span><span aria-current="page" id="breadcrumb"></span></nav>
-      <div class="repo-heading"><div class="repo-identity"><span class="repo-symbol" aria-hidden="true"><span></span></span><h1 id="repo-title" tabindex="-1"></h1><span id="repo-role" class="role-label"></span></div><button id="withdraw-access" class="quiet" type="button">Simulate withdrawn access</button></div>
       <nav class="repo-tabs" id="repo-tabs" aria-label="Repository sections">
         <button type="button" data-panel="code" aria-pressed="true"><span class="nav-icon code-icon" aria-hidden="true"></span>Code</button>
         <button type="button" data-panel="commits" aria-pressed="false">Commits</button>
@@ -84,6 +84,9 @@
         <button type="button" data-panel="releases" aria-pressed="false">Releases</button>
         <button type="button" data-panel="access" aria-pressed="false">Git access</button>
       </nav>
+      </div>
+      <div class="repository-content">
+      <div class="repo-heading"><div class="repo-identity"><span class="repo-symbol" aria-hidden="true"><span></span></span><h1 id="repo-title" tabindex="-1"></h1><span id="repo-role" class="role-label"></span></div><button id="withdraw-access" class="quiet" type="button">Simulate withdrawn access</button></div>
       <div class="repository-body">
       <div id="code-panel">
         <div class="code-layout">
@@ -183,7 +186,7 @@
         </div>
       </div>
       <div id="issue-section" class="issue-section" hidden>
-        <div class="page-heading"><h2 id="issue-page-heading">Issues</h2><button id="new-issue" class="primary" type="button">New issue</button></div>
+        <div class="page-heading" id="issue-list-toolbar"><h2 id="issue-page-heading">Issues</h2><button id="new-issue" class="primary" type="button">+ New issue</button></div>
         <div id="issue-list-view" class="item-list"><ul class="repositories" id="issue-list"></ul></div>
         <div id="board-view" class="board" hidden>
           <div><h3>To do</h3><ul id="board-todo"></ul></div>
@@ -191,7 +194,45 @@
           <div><h3>Done</h3><ul id="board-done"></ul></div>
         </div>
         <div id="leave-review" hidden role="region" aria-labelledby="leave-title"><h3 id="leave-title" tabindex="-1">Keep your unsaved issue edits?</h3><p>Leaving discards changes in this editor only. Saved issues and repository files remain unchanged.</p><button id="stay-issue" type="button">Keep editing</button><button id="discard-issue" type="button">Discard edits and continue</button></div>
-        <div class="form-card issue-editor">
+        <section id="issue-detail-page" class="issue-detail-page" hidden aria-labelledby="issue-detail-title">
+    <button id="issue-detail-back" type="button">Back to issues</button>
+
+    <div class="issue-document-heading">
+        <p class="issue-document-kicker">Repository issue</p>
+        <h2 id="issue-detail-title" tabindex="-1"></h2>
+        <span id="issue-detail-status" class="issue-status-pill"></span>
+    </div>
+
+    <div class="issue-document-layout">
+        <article class="issue-document-paper">
+            <h3>Description</h3>
+            <div id="issue-detail-body" class="issue-document-text"></div>
+        </article>
+
+        <aside class="issue-document-sidebar">
+            <h3>Issue information</h3>
+
+            <dl>
+                <dt>Priority</dt>
+                <dd id="issue-detail-priority"></dd>
+
+                <dt>Assignee</dt>
+                <dd id="issue-detail-assignee"></dd>
+
+                <dt>Due date</dt>
+                <dd id="issue-detail-due"></dd>
+
+                <dt>Revision</dt>
+                <dd id="issue-detail-revision"></dd>
+            </dl>
+
+            <button id="issue-detail-edit" class="primary" type="button">Edit issue</button>
+        </aside>
+    </div>
+</section>
+
+<div class="form-card issue-editor" id="issue-compose-page" hidden>
+    <button id="issue-compose-back" type="button">Back to issues</button>
         <h3 id="issue-editor-title">Create issue</h3>
         <p id="issue-context"></p>
         <form id="issue-form" aria-labelledby="issue-editor-title">
@@ -199,7 +240,7 @@
             <label for="issue-title">Issue title</label>
             <input id="issue-title" name="title" maxlength="120" required>
             <label for="issue-body">Description</label>
-            <textarea id="issue-body" name="body" maxlength="2000" rows="3"></textarea>
+            <textarea id="issue-body" name="body" maxlength="2000" rows="12"></textarea>
             <label for="issue-assignee">Assignee</label>
             <select id="issue-assignee" name="assignee"><option value="">Unassigned</option><option>Alex Morgan</option><option>Sam Lee</option></select>
             <label for="issue-priority">Priority</label>
@@ -224,8 +265,8 @@
         </div>
       </div>
       </div>
+      </div>
     </section>
   </main>
 </body>
 </html>
-

@@ -350,6 +350,10 @@ export default function RepositoryIssues({
         });
     }
 
+    const issuePage = draft
+        ? (draft.id ? 'edit' : 'create')
+        : selected ? 'detail' : 'list';
+
     const busy = saving || attempt !== null;
     const writable = canWrite && !denied;
 
@@ -440,7 +444,7 @@ export default function RepositoryIssues({
 
     return (
         <section className="pf-issues" aria-label="Repository issues" aria-busy={loading || saving}>
-            <div className="pf-issue-toolbar">
+            <div className="pf-issue-toolbar" hidden={issuePage !== 'list'}>
                 <h2>{view === 'kanban' ? 'Project board' : 'Issues'}</h2>
 
                 <button
@@ -466,7 +470,7 @@ export default function RepositoryIssues({
                             setDraft({ ...emptyDraft });
                         }}
                     >
-                        New issue
+                        + New issue
                     </button>
                 )}
             </div>
@@ -487,8 +491,22 @@ export default function RepositoryIssues({
             {!canWrite && <p className="pf-issue-meta">Read-only repository access.</p>}
 
             {draft && writable && (
-                <form className="pf-issue-editor" onSubmit={save}>
-                    <h3>{draft.id ? 'Edit issue' : 'New issue'}</h3>
+                <form className="pf-issue-editor pf-issue-compose-page" onSubmit={save}>
+                                        <div className="pf-issue-page-heading">
+                        <button
+                            type="button"
+                            className="forge-secondary"
+                            disabled={busy}
+                            onClick={() => {
+                                setDraft(null);
+                                setSelected(null);
+                            }}
+                        >
+                            Back to {view === 'kanban' ? 'board' : 'issues'}
+                        </button>
+                        <h2>{draft.id ? 'Edit issue' : 'Create a new issue'}</h2>
+                        <p>Provide a clear title and a detailed description.</p>
+                    </div>
                     <fieldset disabled={busy}>
                         <label>
                             Title
@@ -549,14 +567,27 @@ export default function RepositoryIssues({
             )}
 
             {selected && !draft && !denied && (
-                <section className="pf-issue-editor" aria-label={`Issue ${selected.number}`}>
-                    <h3>{selected.title} <small>#{selected.number}</small></h3>
+                <section className="pf-issue-detail-page" aria-label={`Issue ${selected.number}`}>
+                    <div className="pf-issue-page-heading">
+                        <button
+                            type="button"
+                            className="forge-secondary"
+                            disabled={busy}
+                            onClick={() => setSelected(null)}
+                        >
+                            Back to {view === 'kanban' ? 'board' : 'issues'}
+                        </button>
+                        <h2>{selected.title} <small>#{selected.number}</small></h2>
+                    </div>
                     <p className="pf-issue-meta">
                         {labels[selected.state]} · {selected.priority} priority
                     </p>
-                    <div className="pf-issue-description">
-                        {selected.body || 'No description provided.'}
-                    </div>
+                    <article className="pf-issue-description pf-issue-reading-surface">
+                        <h3>Description</h3>
+                        <div className="pf-issue-document">
+                            {selected.body || 'No description provided.'}
+                        </div>
+                    </article>
                     {selected.assigneeId && <p>Assignee: {selected.assigneeId}</p>}
                     {selected.dueDate && <p>Due: {selected.dueDate} ({selected.dueTimezone})</p>}
                     <div className="pf-issue-actions">
@@ -575,13 +606,13 @@ export default function RepositoryIssues({
                             className="forge-secondary"
                             onClick={() => setSelected(null)}
                         >
-                            Close details
+                            Back to list
                         </button>
                     </div>
                 </section>
             )}
 
-            {!denied && (
+            {!denied && issuePage === 'list' && (
                 <>
                     <div className="pf-issue-filters">
                         <input
