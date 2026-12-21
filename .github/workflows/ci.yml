@@ -64,6 +64,99 @@ jobs:
         run: python3 -m unittest discover -s Application/docker/git-provisioner/tests -p 'test_*.py'
       - name: Verify database initializer source safety
         run: bash ./Application/tools/check-db-initializer.sh
+      - name: Install locked browser QA dependencies
+        working-directory: Application/tools/browser-qa
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw "Browser dependency installation failed." }
+
+      - name: Install Chromium and PDF extraction dependencies
+        working-directory: Application/tools/browser-qa
+        run: |
+          node node_modules/playwright/cli.js install --with-deps chromium
+          if ($LASTEXITCODE -ne 0) { throw "Chromium installation failed." }
+
+          sudo apt-get install -y poppler-utils
+          if ($LASTEXITCODE -ne 0) { throw "Poppler installation failed." }
+
+          pdftotext -v
+          if ($LASTEXITCODE -ne 0) { throw "PDF extraction dependency unavailable." }
+
+      - name: Execute browser regression suites
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $preview = (Resolve-Path ".local/design-preview-ci").Path
+          $env:NODE_PATH = (Resolve-Path "Application/tools/browser-qa/node_modules").Path
+
+          Remove-Item Env:RF_CHROMIUM -ErrorAction SilentlyContinue
+
+          $env:RF_PREVIEW_URL = "http://127.0.0.1:8760"
+
+          $server = Start-Process `
+            -FilePath python3 `
+            -ArgumentList @("-m", "http.server", "8760", "--bind", "127.0.0.1", "--directory", "`"$preview`"") `
+            -PassThru
+
+          try {
+            $ready = $false
+
+            for ($attempt = 0; $attempt -lt 40; $attempt++) {
+              if ($server.HasExited) {
+                throw "Preview HTTP server exited unexpectedly."
+              }
+
+              try {
+                $response = Invoke-WebRequest `
+                  -Uri "$env:RF_PREVIEW_URL/" `
+                  -UseBasicParsing `
+                  -TimeoutSec 2 `
+                  -ErrorAction Stop
+
+                if ($response.StatusCode -eq 200) {
+                  $ready = $true
+                  break
+                }
+              }
+              catch {
+                Start-Sleep -Milliseconds 250
+              }
+            }
+
+            if (-not $ready) {
+              throw "Preview HTTP server readiness failed."
+            }
+
+            $suites = @(
+              "application_dashboard.test.cjs",
+              "application_scale.test.cjs",
+              "application_navigation.test.cjs",
+              "application_details.test.cjs",
+              "application_lifecycle.test.cjs",
+              "application_documents.test.cjs",
+              "application_historical_documents.test.cjs",
+              "application_folders.test.cjs",
+              "application_followups.test.cjs",
+              "integrated_preview.test.cjs"
+            )
+
+            foreach ($suite in $suites) {
+              Write-Host "=== $suite ==="
+
+              node "Application/tools/tests/$suite"
+
+              if ($LASTEXITCODE -ne 0) {
+                throw "Browser regression failed: $suite"
+              }
+            }
+
+            Write-Host "ALL 10 BROWSER REGRESSION SUITES PASSED"
+          }
+          finally {
+            Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
+            Remove-Item Env:RF_PREVIEW_URL -ErrorAction SilentlyContinue
+          }
+
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
