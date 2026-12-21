@@ -577,16 +577,87 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   async function assertForgeFrameFits() {
     await embeddedForge.evaluate(async frame => {
       const doc = frame.contentDocument;
-      const settled = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      await settled();
-      const first = frame.clientHeight;
-      await settled();
-      const second = frame.clientHeight;
-      if (Math.abs(first - second) > 2) throw Error('Embedded Forge height does not settle');
-      const bodyHeight = Math.ceil(doc.body.getBoundingClientRect().height);
-      if (Math.abs(second - bodyHeight) > 4) throw Error('Embedded Forge frame does not fit its natural content');
-      if (doc.documentElement.scrollHeight > doc.documentElement.clientHeight + 2) throw Error('Embedded Forge has a nested vertical scrollbar');
-      if (doc.documentElement.scrollWidth > doc.documentElement.clientWidth + 2) throw Error('Embedded Forge has a horizontal scrollbar');
+      const timeoutMs = 5000;
+      const requiredStableFrames = 5;
+      const started = performance.now();
+
+      let stableFrames = 0;
+      let previous = null;
+      let current = null;
+
+      const measure = () => ({
+        frameHeight: frame.clientHeight,
+        bodyHeight: Math.ceil(
+          doc.body.getBoundingClientRect().height
+        ),
+        rootHeight: doc.documentElement.clientHeight,
+        scrollHeight: doc.documentElement.scrollHeight,
+        rootWidth: doc.documentElement.clientWidth,
+        scrollWidth: doc.documentElement.scrollWidth
+      });
+
+      while (performance.now() - started < timeoutMs) {
+        await new Promise(resolve =>
+          requestAnimationFrame(resolve)
+        );
+
+        current = measure();
+
+        const fits =
+          current.frameHeight > 0 &&
+          current.bodyHeight > 0 &&
+          Math.abs(
+            current.frameHeight - current.bodyHeight
+          ) <= 4 &&
+          current.scrollHeight <= current.rootHeight + 2 &&
+          current.scrollWidth <= current.rootWidth + 2;
+
+        const stable = previous !== null &&
+          Math.abs(
+            current.frameHeight - previous.frameHeight
+          ) <= 2 &&
+          Math.abs(
+            current.bodyHeight - previous.bodyHeight
+          ) <= 2 &&
+          current.rootWidth === previous.rootWidth;
+
+        stableFrames = fits && stable
+          ? stableFrames + 1
+          : 0;
+
+        if (stableFrames >= requiredStableFrames) {
+          break;
+        }
+
+        previous = current;
+      }
+
+      if (stableFrames < requiredStableFrames) {
+        throw Error(
+          'Embedded Forge height does not settle: ' +
+          JSON.stringify({
+            timeoutMs,
+            stableFrames,
+            previous,
+            current
+          })
+        );
+      }
+
+      const bodyHeight = Math.ceil(
+        doc.body.getBoundingClientRect().height
+      );
+
+      if (Math.abs(frame.clientHeight - bodyHeight) > 4)
+        throw Error('Embedded Forge frame does not fit its natural content');
+
+      if (doc.documentElement.scrollHeight >
+          doc.documentElement.clientHeight + 2)
+        throw Error('Embedded Forge has a nested vertical scrollbar');
+
+      if (doc.documentElement.scrollWidth >
+          doc.documentElement.clientWidth + 2)
+        throw Error('Embedded Forge has a horizontal scrollbar');
     });
   }
   await assertForgeFrameFits();
