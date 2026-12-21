@@ -1483,7 +1483,10 @@ function renderDashboard() {
         const items = applicationSummaries.filter(item => !item.archived && (dashboardFilter === 'all' || item.followUp.action || item.followUp.date));
         // A date-only follow-up stays in its selected time zone; do not convert it to UTC.
         items.sort((a, b) => (a.followUp.date || '9999').localeCompare(b.followUp.date || '9999'));
-        applications.replaceChildren(...items.map(item => {
+        const dashboardApplicationLimit = 10;
+        const visibleItems = items.slice(0, dashboardApplicationLimit);
+
+        applications.replaceChildren(...visibleItems.map(item => {
             const row = document.createElement('div'); row.className = 'row dashboard-row';
             const body = document.createElement('div');
             const status = document.createElement('span'); status.className = 'badge'; status.textContent = item.status;
@@ -1502,6 +1505,24 @@ function renderDashboard() {
             button.setAttribute('aria-label', 'Review application: ' + item.title);
             row.append(body, button); return row;
         }));
+        if (items.length > dashboardApplicationLimit) {
+            const summary = document.createElement('p');
+            summary.className = 'dashboard-message';
+            summary.textContent =
+                `Showing ${visibleItems.length} of ${items.length} matching applications.`;
+
+            const actions = document.createElement('div');
+            actions.className = 'row dashboard-row';
+
+            const openAll = makeButton(
+                'View all applications',
+                () => openPreview('Applications', { list: true })
+            );
+
+            actions.append(openAll);
+            applications.append(summary, actions);
+        }
+
         if (!items.length) {
             const empty = document.createElement('p'); empty.className = 'dashboard-message';
             empty.textContent = dashboardFilter === 'all' ? 'No active applications. Create one when you are ready to track a role.' : 'No follow-up planned. Open an application to choose its next action and date.';
@@ -2076,7 +2097,23 @@ function renderNav() {
 }
 document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>openDestination(b.dataset.screen==='core'?'Overview':'Forge layout'));
 $('open-forge-workspace').onclick=()=>openDestination('ProjectForge');
-document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>b.dataset.demo === 'Application creation' ? openPreview('Applications', { create:true }) : openDestination(shortcuts[b.dataset.demo]));
+document.querySelectorAll('[data-demo]').forEach(button => {
+    button.onclick = () => {
+        const action = button.dataset.demo;
+
+        if (action === 'Application creation') {
+            openPreview('Applications', { create: true });
+            return;
+        }
+
+        if (action === 'Application list') {
+            openPreview('Applications', { list: true });
+            return;
+        }
+
+        openDestination(shortcuts[action]);
+    };
+});
 
 ;
 $('theme').onclick=()=> {

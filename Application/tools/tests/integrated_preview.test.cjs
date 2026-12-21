@@ -32,6 +32,31 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
    } else await click(desktop);
   };
   const back = () => click(page.locator('#workspace-return'));
+
+  // Navigate through the independent application detail workspace.
+  const applicationPanel = async (frame, view) => {
+    const link = frame.locator(
+      `[data-detail-view="${view}"]`
+    );
+
+    await link.waitFor({state:'visible'});
+    await click(link);
+
+    assert.equal(
+      await frame.locator('#application-detail-view')
+        .getAttribute('data-active-panel'),
+      view
+    );
+
+    assert.equal(
+      await link.getAttribute('aria-current'),
+      'page'
+    );
+
+    await frame.locator(
+      `[data-detail-panel="${view}"]`
+    ).first().waitFor({state:'visible'});
+  };
   await menu('Account & security');
   const factorHelp = page.getByRole('button',{name:'Can’t use your authenticator?'});
   await click(factorHelp);
@@ -52,22 +77,115 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(page.locator('#entry-confirm'));
   assert.match(await page.locator('#entry-message').textContent(),/second factor is unchanged/);
   await menu('Overview');
-  await page.locator('#dashboard-applications').getByText('Product Designer · Studio North',{exact:true}).waitFor();
-  assert.ok((await page.locator('#dashboard-applications').textContent()).includes('Europe/Berlin'));
+  const dashboardContainer = page.locator('#dashboard-applications');
+
+  await dashboardContainer.locator(
+    'button[aria-label^="Review application:"]'
+  ).first().waitFor();
+
+  assert.equal(
+    await dashboardContainer.locator(
+      'button[aria-label^="Review application:"]'
+    ).count(),
+    10
+  );
   await click(page.getByRole('button',{name:'Open German draft',exact:true}));
   const dashboardEditor = page.frameLocator('iframe[title="Resumes interactive preview"]');
   assert.equal(await dashboardEditor.locator('#draft-language').inputValue(),'de');
   await back();
-  await click(page.getByRole('button',{name:'Review application: Product Designer · Studio North',exact:true}));
-  const dashboardApps = page.frameLocator('iframe[title="Applications interactive preview"]');
-  assert.equal(await dashboardApps.locator('#application').inputValue(),'active');
-  await dashboardApps.locator('#action').fill('Review the portfolio examples');
-  await dashboardApps.locator('#date').fill('2026-12-22');
+  await click(
+    dashboardContainer.getByRole('button',{
+      name:'View all applications',
+      exact:true
+    })
+  );
+
+  const dashboardApps = page.frameLocator(
+    'iframe[title="Applications interactive preview"]'
+  );
+
+  await dashboardApps.locator('#application-index')
+    .waitFor({state:'visible'});
+
+  await dashboardApps.locator('#application-search')
+    .fill('Product Designer · Studio North');
+
+  const studioApplication = dashboardApps.getByRole('button',{
+    name:'Product Designer · Studio North',
+    exact:true
+  });
+
+  assert.equal(await studioApplication.count(), 1);
+
+  await click(studioApplication);
+
+  assert.equal(
+    await dashboardApps.locator('#application-detail-view')
+      .getAttribute('data-application-id'),
+    'active'
+  );
+  await applicationPanel(dashboardApps,'follow-ups');
+
+  assert.equal(
+    await dashboardApps.locator('#zone').inputValue(),
+    'Europe/Berlin'
+  );
+
+  await dashboardApps.locator('#action')
+    .fill('Review the portfolio examples');
+
+  // Use an intentionally early fictional date so the
+  // target remains within the capped dashboard inventory.
+  const dashboardTestDate = '2000-01-02';
+
+  await dashboardApps.locator('#date')
+    .fill(dashboardTestDate);
   await dashboardApps.locator('#zone').selectOption('Europe/London');
   await click(dashboardApps.getByRole('button',{name:'Save follow-up',exact:true}));
   await back();
-  assert.ok((await page.locator('#dashboard-applications').textContent()).includes('Review the portfolio examples'));
-  assert.ok((await page.locator('#dashboard-applications').textContent()).includes('Europe/London'));
+  const updatedDashboardRow = dashboardContainer
+    .locator('.dashboard-row')
+    .filter({
+      has: page.getByRole('button',{
+        name:'Review application: Product Designer · Studio North',
+        exact:true
+      })
+    });
+
+  await updatedDashboardRow.waitFor({state:'visible'});
+
+  assert.equal(await updatedDashboardRow.count(), 1);
+
+  assert.ok(
+    (await updatedDashboardRow.textContent())
+      .includes('Review the portfolio examples'),
+    'Updated action must appear in the correct application row'
+  );
+
+  assert.ok(
+    (await updatedDashboardRow.textContent())
+      .includes('Europe/London'),
+    'Updated time zone must appear in the correct application row'
+  );
+
+  assert.equal(
+    await updatedDashboardRow.locator('time')
+      .getAttribute('datetime'),
+    dashboardTestDate,
+    'Updated due date must appear in the correct application row'
+  );
+
+  assert.equal(
+    await dashboardContainer.locator(
+      'button[aria-label^="Review application:"]'
+    ).count(),
+    10,
+    'Updating a follow-up must preserve the dashboard limit'
+  );
+
+  console.log(
+    'PASS: Exact follow-up update propagated to capped dashboard'
+  );
   await click(page.getByRole('button',{name:'Create application',exact:true}));
   assert.equal(await dashboardApps.locator('#job-role').evaluate(el=>el===el.ownerDocument.activeElement),true);
   assert.equal(await dashboardApps.locator('#new-application-panel').evaluate(el=>el.open),true);
@@ -78,13 +196,56 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await dashboardApps.locator('#new-application-panel').evaluate(el=>el.open),false);
   assert.equal(await dashboardApps.locator('#create-result').isVisible(),true);
   assert.equal(await dashboardApps.locator('#create-result').textContent(),'Sample application created in Preparing. Nothing was sent.');
-  assert.equal(await dashboardApps.locator('#application option:checked').textContent(),'QA Software Engineer · QA Sample Employer');
-  assert.equal(await dashboardApps.locator('#application').evaluate(el=>el===el.ownerDocument.activeElement),true);
-  await dashboardApps.locator('#application').selectOption('active');
+  assert.equal(await dashboardApps.locator('#job').textContent(),'QA Software Engineer · QA Sample Employer');
+  assert.equal(await dashboardApps.locator('#job').evaluate(el=>el===el.ownerDocument.activeElement),true);
+  const openApplication = async (frame, title, scope = 'active') => {
+    if (!(await frame.locator('#application-index').isVisible())) {
+      await click(frame.locator('#show-applications'));
+    }
+
+    await frame.locator('#clear-application-filters').click();
+    await frame.locator('#application-scope').selectOption(scope);
+
+    // Locate the application across the complete paginated dataset.
+    await frame.locator('#application-search').fill(title);
+
+    assert.equal(
+      await frame.getByRole('button',{
+        name:title,
+        exact:true
+      }).count(),
+      1,
+      `Expected exactly one matching application: ${title}`
+    );
+
+    await click(frame.getByRole('button',{
+      name:title,
+      exact:true
+    }));
+
+    assert.equal(
+      await frame.locator('#application-detail-view').isVisible(),
+      true
+    );
+
+    assert.equal(
+      await frame.locator('#application-index').isVisible(),
+      false
+    );
+  };
+
+  assert.equal(await dashboardApps.locator('#application').count(),0);
+
+  await openApplication(
+    dashboardApps,
+    'Product Designer · Studio North'
+  );
 
   // QA-03: Follow-up browser validation
   {
-    const application = dashboardApps.locator('#application');
+    await applicationPanel(dashboardApps,'follow-ups');
+
+    const application = dashboardApps.locator('#application-detail-view');
     const action = dashboardApps.locator('#action');
     const date = dashboardApps.locator('#date');
     const zone = dashboardApps.locator('#zone');
@@ -212,26 +373,39 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
     assert.equal(await snapshot.textContent(),savedSnapshot);
 
     // T09: Navigation guard and Stay operation.
-    await application.selectOption('archived');
+    await click(dashboardApps.locator('#back-to-applications'));
 
     assert.equal(await leaveReview.isVisible(),true);
-    assert.equal(await application.inputValue(),'active');
+    assert.equal(await application.getAttribute('data-application-id'),'active');
 
     await click(dashboardApps.locator('#application-stay'));
 
     assert.equal(await leaveReview.isVisible(),false);
-    assert.equal(await application.inputValue(),'active');
+    assert.equal(await application.getAttribute('data-application-id'),'active');
     assert.equal(await zoneError.isVisible(),true);
     assert.equal(await zone.inputValue(),'Invalid/Zone');
 
     // T10: Discard unsaved edits and switch application.
-    await application.selectOption('archived');
+    await click(dashboardApps.locator('#back-to-applications'));
 
     assert.equal(await leaveReview.isVisible(),true);
 
     await click(dashboardApps.locator('#application-discard'));
 
-    assert.equal(await application.inputValue(),'archived');
+    assert.equal(await dashboardApps.locator('#application-index').isVisible(),true);
+
+    await openApplication(
+      dashboardApps,
+      'Web Developer · Example Studio',
+      'archive'
+    );
+
+    assert.equal(
+      await application.getAttribute('data-application-id'),
+      'archived'
+    );
+    await applicationPanel(dashboardApps,'follow-ups');
+
     assert.equal(await leaveReview.isVisible(),false);
     assert.equal(await dateError.isVisible(),false);
     assert.equal(await zoneError.isVisible(),false);
@@ -239,7 +413,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
     assert.equal(await zone.getAttribute('aria-invalid'),null);
 
     // T11: Previously saved follow-up remains intact.
-    await application.selectOption('active');
+    await openApplication(dashboardApps,'Product Designer · Studio North');
+    await applicationPanel(dashboardApps,'follow-ups');
 
     assert.equal(await action.inputValue(),'QA-03 follow-up validation');
     assert.equal(await date.inputValue(),'2027-01-15');
@@ -278,6 +453,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(page.getByRole('button',{name:'Select material',exact:true}));
   await menu('Applications');
   const apps = page.frameLocator('iframe[title="Applications interactive preview"]');
+  await openApplication(apps,'Product Designer · Studio North');
+  await applicationPanel(apps,'documents');
   const German = await apps.locator('#material-version option').evaluateAll(options=>options.map(o=>o.value).find(v=>v.startsWith('editor-de-')));
   assert.ok(German);
   const selectedGerman = await apps.locator('#material-version option').evaluateAll(options=>options.map(o=>o.value).filter(v=>v.startsWith('editor-de-')).at(-1));
@@ -292,6 +469,7 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.ok((await apps.locator('#material-copy').textContent()).includes(old));
   await click(apps.locator('#confirm-capture'));
   await click(apps.locator('#check-capture'));
+  await applicationPanel(apps,'submission-history');
   assert.equal(await apps.locator('#capture-history details').count(),1);
   await back();
   await menu('Private profile');
@@ -339,6 +517,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(pub.locator('#leave-recipient'));
   await back();
   await menu('Applications');
+  await openApplication(apps,'Product Designer · Studio North');
+  await applicationPanel(apps,'submission-history');
   assert.ok((await apps.locator('#capture-history').textContent()).includes(old));
   assert.ok(!(await apps.locator('#capture-history').textContent()).includes(changed));
   await back();
@@ -397,16 +577,87 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   async function assertForgeFrameFits() {
     await embeddedForge.evaluate(async frame => {
       const doc = frame.contentDocument;
-      const settled = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      await settled();
-      const first = frame.clientHeight;
-      await settled();
-      const second = frame.clientHeight;
-      if (Math.abs(first - second) > 2) throw Error('Embedded Forge height does not settle');
-      const bodyHeight = Math.ceil(doc.body.getBoundingClientRect().height);
-      if (Math.abs(second - bodyHeight) > 4) throw Error('Embedded Forge frame does not fit its natural content');
-      if (doc.documentElement.scrollHeight > doc.documentElement.clientHeight + 2) throw Error('Embedded Forge has a nested vertical scrollbar');
-      if (doc.documentElement.scrollWidth > doc.documentElement.clientWidth + 2) throw Error('Embedded Forge has a horizontal scrollbar');
+      const timeoutMs = 5000;
+      const requiredStableFrames = 5;
+      const started = performance.now();
+
+      let stableFrames = 0;
+      let previous = null;
+      let current = null;
+
+      const measure = () => ({
+        frameHeight: frame.clientHeight,
+        bodyHeight: Math.ceil(
+          doc.body.getBoundingClientRect().height
+        ),
+        rootHeight: doc.documentElement.clientHeight,
+        scrollHeight: doc.documentElement.scrollHeight,
+        rootWidth: doc.documentElement.clientWidth,
+        scrollWidth: doc.documentElement.scrollWidth
+      });
+
+      while (performance.now() - started < timeoutMs) {
+        await new Promise(resolve =>
+          requestAnimationFrame(resolve)
+        );
+
+        current = measure();
+
+        const fits =
+          current.frameHeight > 0 &&
+          current.bodyHeight > 0 &&
+          Math.abs(
+            current.frameHeight - current.bodyHeight
+          ) <= 4 &&
+          current.scrollHeight <= current.rootHeight + 2 &&
+          current.scrollWidth <= current.rootWidth + 2;
+
+        const stable = previous !== null &&
+          Math.abs(
+            current.frameHeight - previous.frameHeight
+          ) <= 2 &&
+          Math.abs(
+            current.bodyHeight - previous.bodyHeight
+          ) <= 2 &&
+          current.rootWidth === previous.rootWidth;
+
+        stableFrames = fits && stable
+          ? stableFrames + 1
+          : 0;
+
+        if (stableFrames >= requiredStableFrames) {
+          break;
+        }
+
+        previous = current;
+      }
+
+      if (stableFrames < requiredStableFrames) {
+        throw Error(
+          'Embedded Forge height does not settle: ' +
+          JSON.stringify({
+            timeoutMs,
+            stableFrames,
+            previous,
+            current
+          })
+        );
+      }
+
+      const bodyHeight = Math.ceil(
+        doc.body.getBoundingClientRect().height
+      );
+
+      if (Math.abs(frame.clientHeight - bodyHeight) > 4)
+        throw Error('Embedded Forge frame does not fit its natural content');
+
+      if (doc.documentElement.scrollHeight >
+          doc.documentElement.clientHeight + 2)
+        throw Error('Embedded Forge has a nested vertical scrollbar');
+
+      if (doc.documentElement.scrollWidth >
+          doc.documentElement.clientWidth + 2)
+        throw Error('Embedded Forge has a horizontal scrollbar');
     });
   }
   await assertForgeFrameFits();
@@ -585,4 +836,3 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
  }
  } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});
-

@@ -65,8 +65,14 @@ class DesignPreviewTest(unittest.TestCase):
                 "publication-sharing",
             ):
                 child = (output / directory / "index.html").read_text(encoding="utf-8")
-                self.assertIn('href="../layout-alternatives.html"', child)
+                if directory == "projectforge-entry":
+                    self.assertNotIn('href="../layout-alternatives.html"', child)
+                    self.assertNotIn("Review sheet", child)
+                    self.assertIn('data-core', child)
+                else:
+                    self.assertIn('href="../layout-alternatives.html"', child)
                 self.assertNotIn("../journeys/", child)
+                self.assertNotIn("../UX01/journeys/", child)
 
     def test_projectforge_redesign_is_reachable_and_publishes_all_runtime_assets(self):
         with tempfile.TemporaryDirectory() as work:
