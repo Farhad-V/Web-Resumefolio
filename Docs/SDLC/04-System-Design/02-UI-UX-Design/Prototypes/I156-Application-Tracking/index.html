@@ -20,6 +20,7 @@
       <button id="show-new-application" type="button">New application</button>
       <button id="show-documents" type="button">Documents</button>
       <button id="show-folders" type="button">Submission folders</button>
+      <button id="show-followups" type="button">Follow-ups</button>
     </nav>
     <p id="create-result" role="status"></p>
     <section id="application-index" hidden aria-labelledby="index-heading">
@@ -213,6 +214,179 @@
           Open associated application
         </button>
 
+      </div>
+    </section>
+
+    <section id="followup-index" hidden aria-labelledby="followup-heading">
+      <div class="index-header">
+        <div>
+          <h2 id="followup-heading" tabindex="-1">Follow-ups</h2>
+          <p>Manage planned actions and application deadlines across your applications.</p>
+        </div>
+      </div>
+
+      <div class="application-metrics followup-metrics">
+        <div class="document-metric" data-priority="overdue">
+          <span>Overdue</span>
+          <strong id="followup-overdue-total">0</strong>
+        </div>
+
+        <div class="document-metric" data-priority="today">
+          <span>Due today</span>
+          <strong id="followup-today-total">0</strong>
+        </div>
+
+        <div class="document-metric" data-priority="upcoming">
+          <span>Next 7 days</span>
+          <strong id="followup-upcoming-total">0</strong>
+        </div>
+
+        <div class="document-metric" data-priority="later">
+          <span>Later</span>
+          <strong id="followup-later-total">0</strong>
+        </div>
+
+        <div class="document-metric" data-priority="unscheduled">
+          <span>Unscheduled</span>
+          <strong id="followup-unscheduled-total">0</strong>
+        </div>
+
+        <div class="document-metric">
+          <span>Active follow-ups</span>
+          <strong id="followup-active-total">0</strong>
+        </div>
+      </div>
+
+      <p class="followup-context">
+        Due dates are evaluated in the time zone recorded for each follow-up.
+        Archived applications are excluded from active priorities.
+      </p>
+
+      <div class="application-toolbar">
+        <label for="followup-search">
+          Search follow-ups
+          <input
+            id="followup-search"
+            type="search"
+            placeholder="Employer, position or action">
+        </label>
+
+        <label for="followup-scope">
+          Applications
+          <select id="followup-scope">
+            <option value="active">Active applications</option>
+            <option value="archived">Archived applications</option>
+            <option value="all">All applications</option>
+          </select>
+        </label>
+
+        <label for="followup-category">
+          Priority
+          <select id="followup-category">
+            <option value="all">All priorities</option>
+            <option value="overdue">Overdue</option>
+            <option value="today">Due today</option>
+            <option value="upcoming">Next 7 days</option>
+            <option value="later">Later</option>
+            <option value="unscheduled">Unscheduled</option>
+          </select>
+        </label>
+
+        <label for="followup-status">
+          Application status
+          <select id="followup-status">
+            <option value="all">All statuses</option>
+            <option value="Preparing">Preparing</option>
+            <option value="Ready">Ready</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Interview">Interview</option>
+            <option value="Offer">Offer</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Withdrawn">Withdrawn</option>
+          </select>
+        </label>
+
+        <label for="followup-zone">
+          Time zone
+          <select id="followup-zone">
+            <option value="all">All time zones</option>
+            <option value="Europe/Berlin">Europe/Berlin</option>
+            <option value="Europe/London">Europe/London</option>
+            <option value="UTC">UTC</option>
+          </select>
+        </label>
+
+        <label for="followup-from">
+          Due from
+          <input id="followup-from" type="date">
+        </label>
+
+        <label for="followup-to">
+          Due to
+          <input id="followup-to" type="date">
+        </label>
+
+        <label for="followup-sort">
+          Sort by
+          <select id="followup-sort">
+            <option value="priority">Priority</option>
+            <option value="date">Due date</option>
+            <option value="employer">Employer</option>
+          </select>
+        </label>
+
+        <label for="followup-direction">
+          Order
+          <select id="followup-direction">
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </label>
+
+        <button id="clear-followup-filters" type="button">
+          Clear filters
+        </button>
+      </div>
+
+      <p id="followup-list-result" role="status" aria-live="polite"></p>
+
+      <table class="application-table followup-table" aria-label="Planned application follow-ups">
+        <thead>
+          <tr>
+            <th scope="col">Application</th>
+            <th scope="col">Next action</th>
+            <th scope="col">Due date</th>
+            <th scope="col">Priority</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="followup-rows"></tbody>
+      </table>
+
+      <div class="application-pagination">
+        <span id="followup-page-summary"></span>
+
+        <label for="followup-page-size">
+          Rows per page
+          <select id="followup-page-size">
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+
+        <button id="followup-prev" type="button" disabled>
+          Previous
+        </button>
+
+        <span id="followup-page-number" aria-live="polite">
+          1 / 1
+        </span>
+
+        <button id="followup-next" type="button" disabled>
+          Next
+        </button>
       </div>
     </section>
 

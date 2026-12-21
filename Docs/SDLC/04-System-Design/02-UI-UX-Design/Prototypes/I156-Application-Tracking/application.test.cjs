@@ -3889,3 +3889,1066 @@ test("only one stage represents the current status", () => {
         assert.deepEqual(applications, original);
     });
 }
+
+/* Centralized follow-up projection tests */
+
+{
+    const followTest = require("node:test");
+    const followAssert = require("node:assert/strict");
+    const {
+        projectFollowUps,
+        createApplication,
+        saveFollowUp
+    } = require("./application.js");
+
+    function fixture(action = "", date = "", archived = false) {
+        const application = createApplication(
+            "Backend Developer",
+            "Fictional Company"
+        );
+
+        application.followUp = {
+            action,
+            date,
+            zone: "Europe/Berlin"
+        };
+
+        application.archived = archived;
+
+        return application;
+    }
+
+    followTest("Central follow-up projection: empty inventory", () => {
+        followAssert.deepEqual(projectFollowUps({}), []);
+    });
+
+    followTest("Central follow-up projection: excludes unplanned applications", () => {
+        followAssert.deepEqual(
+            projectFollowUps({ a: fixture() }),
+            []
+        );
+    });
+
+    followTest("Central follow-up projection: includes action-only records", () => {
+        const rows = projectFollowUps({
+            a: fixture("Contact employer")
+        });
+
+        followAssert.equal(rows.length, 1);
+        followAssert.equal(rows[0].action, "Contact employer");
+        followAssert.equal(rows[0].date, "");
+    });
+
+    followTest("Central follow-up projection: includes date-only records", () => {
+        const rows = projectFollowUps({
+            a: fixture("", "2026-12-24")
+        });
+
+        followAssert.equal(rows.length, 1);
+        followAssert.equal(rows[0].action, "");
+        followAssert.equal(rows[0].date, "2026-12-24");
+    });
+
+    followTest("Central follow-up projection: includes complete follow-ups", () => {
+        const rows = projectFollowUps({
+            a: fixture("Check portal", "2026-12-24")
+        });
+
+        followAssert.equal(rows.length, 1);
+        followAssert.equal(rows[0].action, "Check portal");
+        followAssert.equal(rows[0].date, "2026-12-24");
+    });
+
+    followTest("Central follow-up projection: excludes archived by default", () => {
+        const rows = projectFollowUps({
+            a: fixture("Check portal", "2026-12-24", true)
+        });
+
+        followAssert.deepEqual(rows, []);
+    });
+
+    followTest("Central follow-up projection: optionally includes archived", () => {
+        const rows = projectFollowUps({
+            a: fixture("Check portal", "2026-12-24", true)
+        }, {
+            includeArchived: true
+        });
+
+        followAssert.equal(rows.length, 1);
+        followAssert.equal(rows[0].archived, true);
+    });
+
+    followTest("Central follow-up projection: ignores whitespace-only actions", () => {
+        followAssert.deepEqual(
+            projectFollowUps({ a: fixture("   ") }),
+            []
+        );
+    });
+
+    followTest("Central follow-up projection: preserves application identity", () => {
+        const application = fixture("Contact employer");
+
+        application.location = "Erlangen";
+        application.status = "Interview";
+
+        const [row] = projectFollowUps({
+            "fictional-0042": application
+        });
+
+        followAssert.equal(row.id, "fictional-0042");
+        followAssert.equal(row.applicationId, "fictional-0042");
+        followAssert.equal(row.role, "Backend Developer");
+        followAssert.equal(row.employer, "Fictional Company");
+        followAssert.equal(row.location, "Erlangen");
+        followAssert.equal(row.status, "Interview");
+        followAssert.equal(row.title, application.title);
+    });
+
+    followTest("Central follow-up projection: preserves date and time zone", () => {
+        const application = fixture("Check portal", "2026-12-24");
+
+        application.followUp.zone = "Europe/London";
+
+        const [row] = projectFollowUps({ a: application });
+
+        followAssert.equal(row.date, "2026-12-24");
+        followAssert.equal(row.zone, "Europe/London");
+    });
+
+    followTest("Central follow-up projection: excludes invalid dates", () => {
+        followAssert.deepEqual(
+            projectFollowUps({
+                a: fixture("Check portal", "2026-02-30")
+            }),
+            []
+        );
+    });
+
+    followTest("Central follow-up projection: excludes invalid time zones", () => {
+        const application = fixture("Check portal");
+
+        application.followUp.zone = "Invalid/Zone";
+
+        followAssert.deepEqual(
+            projectFollowUps({ a: application }),
+            []
+        );
+    });
+
+    followTest("Central follow-up projection: handles missing follow-up", () => {
+        const application = fixture();
+
+        delete application.followUp;
+
+        followAssert.deepEqual(
+            projectFollowUps({ a: application }),
+            []
+        );
+    });
+
+    followTest("Central follow-up projection: excludes oversized actions", () => {
+        followAssert.deepEqual(
+            projectFollowUps({
+                a: fixture("x".repeat(161))
+            }),
+            []
+        );
+    });
+
+    followTest("Central follow-up projection: preserves source records", () => {
+        const applications = {
+            a: fixture("  Check portal  ", "2026-12-24")
+        };
+
+        const before = structuredClone(applications);
+
+        Object.freeze(applications.a.followUp);
+        Object.freeze(applications.a);
+        Object.freeze(applications);
+
+        const rows = projectFollowUps(applications);
+
+        followAssert.equal(rows[0].action, "Check portal");
+
+        rows[0].action = "Changed projection";
+
+        followAssert.deepEqual(applications, before);
+    });
+
+    followTest("Central follow-up projection: reflects saved updates", () => {
+        const application = fixture("Original action");
+
+        const updated = saveFollowUp(application, {
+            action: "Updated action",
+            date: "2026-12-25",
+            zone: "UTC"
+        });
+
+        const [row] = projectFollowUps({ a: updated });
+
+        followAssert.equal(row.action, "Updated action");
+        followAssert.equal(row.date, "2026-12-25");
+        followAssert.equal(row.zone, "UTC");
+
+        followAssert.equal(
+            application.followUp.action,
+            "Original action"
+        );
+    });
+
+    followTest("Central follow-up projection: clearing removes planned record", () => {
+        const updated = saveFollowUp(
+            fixture("Original action", "2026-12-24"),
+            {
+                action: "",
+                date: "",
+                zone: "Europe/Berlin"
+            }
+        );
+
+        followAssert.deepEqual(
+            projectFollowUps({ a: updated }),
+            []
+        );
+    });
+
+    followTest("Central follow-up projection: scales to 1000 applications", () => {
+        const applications = {};
+
+        for (let n = 0; n < 1000; n++) {
+            applications[`fictional-${n}`] = fixture(
+                `Follow-up ${n}`,
+                "2026-12-24",
+                n % 10 === 0
+            );
+        }
+
+        const active = projectFollowUps(applications);
+
+        const all = projectFollowUps(applications, {
+            includeArchived: true
+        });
+
+        followAssert.equal(active.length, 900);
+        followAssert.equal(all.length, 1000);
+
+        followAssert.equal(
+            new Set(active.map(row => row.id)).size,
+            900
+        );
+
+        followAssert.equal(
+            new Set(all.map(row => row.id)).size,
+            1000
+        );
+    });
+}
+
+/* Follow-up classification tests */
+
+{
+    const classificationTest = require("node:test");
+    const classificationAssert = require("node:assert/strict");
+
+    const {
+        classifyFollowUp,
+        classifyFollowUps,
+        projectFollowUps,
+        createApplication
+    } = require("./application.js");
+
+    const reference = "2026-12-21T12:00:00Z";
+
+    function record(
+        date,
+        zone = "Europe/Berlin",
+        archived = false
+    ) {
+        return {
+            id: "fictional-0001",
+            action: "Contact employer",
+            date,
+            zone,
+            archived
+        };
+    }
+
+    const cases = [
+        ["overdue yesterday", "2026-12-20", "overdue", 1, -1],
+        ["overdue earlier", "2026-12-01", "overdue", 1, -20],
+        ["due today", "2026-12-21", "today", 2, 0],
+        ["due tomorrow", "2026-12-22", "upcoming", 3, 1],
+        ["seven-day boundary", "2026-12-28", "upcoming", 3, 7],
+        ["eight-day boundary", "2026-12-29", "later", 4, 8],
+        ["next calendar year", "2027-01-01", "later", 4, 11],
+        ["unscheduled", "", "unscheduled", 5, null]
+    ];
+
+    for (const [name, date, category, priority, days] of cases) {
+        classificationTest(
+            "Follow-up classification: " + name,
+            () => {
+                classificationAssert.deepEqual(
+                    classifyFollowUp(record(date), reference),
+                    {
+                        category,
+                        priority,
+                        daysUntilDue: days
+                    }
+                );
+            }
+        );
+    }
+
+    classificationTest(
+        "Follow-up classification: archived is independent of due date",
+        () => {
+            classificationAssert.deepEqual(
+                classifyFollowUp(
+                    record("2026-12-01", "Europe/Berlin", true),
+                    reference
+                ),
+                {
+                    category: "archived",
+                    priority: 6,
+                    daysUntilDue: null
+                }
+            );
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: Berlin local midnight",
+        () => {
+            const result = classifyFollowUp(
+                record("2026-12-21"),
+                "2026-12-21T23:30:00Z"
+            );
+
+            classificationAssert.equal(result.category, "overdue");
+            classificationAssert.equal(result.daysUntilDue, -1);
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: London local midnight",
+        () => {
+            const result = classifyFollowUp(
+                record("2026-12-21", "Europe/London"),
+                "2026-12-21T23:30:00Z"
+            );
+
+            classificationAssert.equal(result.category, "today");
+            classificationAssert.equal(result.daysUntilDue, 0);
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: UTC date boundary",
+        () => {
+            const result = classifyFollowUp(
+                record("2026-12-22", "UTC"),
+                "2026-12-21T23:59:59Z"
+            );
+
+            classificationAssert.equal(result.category, "upcoming");
+            classificationAssert.equal(result.daysUntilDue, 1);
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: spring daylight-saving transition",
+        () => {
+            const result = classifyFollowUp(
+                record("2026-03-30"),
+                "2026-03-28T12:00:00Z"
+            );
+
+            classificationAssert.equal(result.daysUntilDue, 2);
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: autumn daylight-saving transition",
+        () => {
+            const result = classifyFollowUp(
+                record("2026-10-26"),
+                "2026-10-24T12:00:00Z"
+            );
+
+            classificationAssert.equal(result.daysUntilDue, 2);
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: leap-year boundary",
+        () => {
+            const result = classifyFollowUp(
+                record("2028-03-01"),
+                "2028-02-28T12:00:00Z"
+            );
+
+            classificationAssert.equal(result.daysUntilDue, 2);
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: invalid reference time",
+        () => {
+            classificationAssert.throws(
+                () => classifyFollowUp(
+                    record("2026-12-21"),
+                    "invalid"
+                ),
+                RangeError
+            );
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: null reference time",
+        () => {
+            classificationAssert.throws(
+                () => classifyFollowUp(
+                    record("2026-12-21"),
+                    null
+                ),
+                RangeError
+            );
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: invalid due date",
+        () => {
+            classificationAssert.equal(
+                classifyFollowUp(
+                    record("2026-02-30"),
+                    reference
+                ),
+                null
+            );
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: invalid time zone",
+        () => {
+            classificationAssert.equal(
+                classifyFollowUp(
+                    record("2026-12-21", "Invalid/Zone"),
+                    reference
+                ),
+                null
+            );
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: missing record",
+        () => {
+            classificationAssert.equal(
+                classifyFollowUp(null, reference),
+                null
+            );
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: date-only record",
+        () => {
+            const item = record("2026-12-21");
+            item.action = "";
+
+            classificationAssert.equal(
+                classifyFollowUp(item, reference).category,
+                "today"
+            );
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: preserves source record",
+        () => {
+            const item = Object.freeze(record("2026-12-21"));
+            const before = structuredClone(item);
+
+            classifyFollowUp(item, reference);
+
+            classificationAssert.deepEqual(item, before);
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: classifies an empty inventory",
+        () => {
+            classificationAssert.deepEqual(
+                classifyFollowUps([], reference),
+                []
+            );
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: preserves inventory identities",
+        () => {
+            const items = [
+                { ...record("2026-12-20"), id: "a" },
+                { ...record("2026-12-21"), id: "b" },
+                { ...record(""), id: "c" }
+            ];
+
+            const before = structuredClone(items);
+
+            const result = classifyFollowUps(items, reference);
+
+            classificationAssert.deepEqual(
+                result.map(item => item.id),
+                ["a", "b", "c"]
+            );
+
+            classificationAssert.deepEqual(
+                result.map(item => item.category),
+                ["overdue", "today", "unscheduled"]
+            );
+
+            classificationAssert.deepEqual(items, before);
+        }
+    );
+
+    classificationTest(
+        "Follow-up classification: integrated 1000-record pipeline",
+        () => {
+            const applications = {};
+
+            const dates = [
+                "2026-12-20",
+                "2026-12-21",
+                "2026-12-24",
+                "2027-01-01",
+                ""
+            ];
+
+            for (let n = 0; n < 1000; n++) {
+                const application = createApplication(
+                    "Developer",
+                    `Fictional Company ${n}`
+                );
+
+                application.followUp = {
+                    action: "Contact employer",
+                    date: dates[n % dates.length],
+                    zone: "Europe/Berlin"
+                };
+
+                applications[`fictional-${n}`] = application;
+            }
+
+            const before = structuredClone(applications);
+
+            const projected = projectFollowUps(applications);
+
+            const classified = classifyFollowUps(
+                projected,
+                reference
+            );
+
+            classificationAssert.equal(classified.length, 1000);
+
+            for (const category of [
+                "overdue",
+                "today",
+                "upcoming",
+                "later",
+                "unscheduled"
+            ]) {
+                classificationAssert.equal(
+                    classified.filter(
+                        item => item.category === category
+                    ).length,
+                    200
+                );
+            }
+
+            classificationAssert.equal(
+                new Set(classified.map(item => item.id)).size,
+                1000
+            );
+
+            classificationAssert.deepEqual(applications, before);
+        }
+    );
+}
+
+/* Centralized follow-up query tests */
+
+{
+    const test = require("node:test");
+    const assert = require("node:assert/strict");
+
+    const {
+        queryFollowUps,
+        createApplication
+    } = require("./application.js");
+
+    const referenceTime = "2026-12-21T12:00:00Z";
+
+    function fixture(
+        employer,
+        date,
+        action = "Contact employer",
+        archived = false
+    ) {
+        const application = createApplication(
+            "Backend Developer",
+            employer
+        );
+
+        application.followUp = {
+            action,
+            date,
+            zone: "Europe/Berlin"
+        };
+
+        application.archived = archived;
+
+        return application;
+    }
+
+    function query(applications, options = {}) {
+        return queryFollowUps(applications, {
+            referenceTime,
+            ...options
+        });
+    }
+
+    const applications = {
+        a: fixture("Company 1", "2026-12-20"),
+        b: fixture("Company 2", "2026-12-21"),
+        c: fixture("Company 3", "2026-12-24"),
+        d: fixture("Company 4", "2027-01-01"),
+        e: fixture("Company 5", ""),
+        f: fixture("Company 6", "2026-12-01", "Review", true),
+        g: fixture("Company 7", "2026-12-10")
+    };
+
+    test("Follow-up query: default active scope", () => {
+        const result = query(applications);
+
+        assert.equal(result.total, 6);
+        assert.equal(result.inventoryTotal, 7);
+        assert.ok(result.items.every(item => !item.archived));
+    });
+
+    test("Follow-up query: archive scope", () => {
+        const result = query(applications, {
+            scope: "archived"
+        });
+
+        assert.deepEqual(
+            result.items.map(item => item.id),
+            ["f"]
+        );
+    });
+
+    test("Follow-up query: complete inventory", () => {
+        assert.equal(query(applications, {
+            scope: "all"
+        }).total, 7);
+    });
+
+    test("Follow-up query: complete metrics", () => {
+        assert.deepEqual(
+            query(applications).metrics,
+            {
+                active: 6,
+                overdue: 2,
+                today: 1,
+                upcoming: 1,
+                later: 1,
+                unscheduled: 1,
+                archived: 1
+            }
+        );
+    });
+
+    test("Follow-up query: default priority ordering", () => {
+        assert.deepEqual(
+            query(applications).items.map(item => item.id),
+            ["g", "a", "b", "c", "d", "e"]
+        );
+    });
+
+    test("Follow-up query: category filter", () => {
+        assert.deepEqual(
+            query(applications, {
+                category: "overdue"
+            }).items.map(item => item.id),
+            ["g", "a"]
+        );
+    });
+
+    test("Follow-up query: case-insensitive search", () => {
+        assert.equal(query(applications, {
+            search: "COMPANY 3"
+        }).items[0].id, "c");
+    });
+
+    test("Follow-up query: combined search terms", () => {
+        const records = structuredClone(applications);
+
+        records.d.followUp.action = "Arrange technical interview";
+
+        assert.deepEqual(
+            query(records, {
+                search: "backend company technical arrange"
+            }).items.map(item => item.id),
+            ["d"]
+        );
+    });
+
+    test("Follow-up query: numeric terms match across fields", () => {
+        assert.deepEqual(
+            query(applications, {
+                search: "backend company 4 contact"
+            }).items.map(item => item.id),
+            ["c", "d"]
+        );
+    });
+
+    test("Follow-up query: application identity search", () => {
+        const records = {
+            "fictional-0042": applications.a
+        };
+
+        assert.equal(query(records, {
+            search: "fictional-0042"
+        }).total, 1);
+    });
+
+    test("Follow-up query: status filter", () => {
+        const records = structuredClone(applications);
+        records.b.status = "Interview";
+
+        assert.deepEqual(
+            query(records, {
+                status: "Interview"
+            }).items.map(item => item.id),
+            ["b"]
+        );
+    });
+
+    test("Follow-up query: time zone filter", () => {
+        const records = structuredClone(applications);
+        records.b.followUp.zone = "UTC";
+
+        assert.deepEqual(
+            query(records, {
+                zone: "UTC"
+            }).items.map(item => item.id),
+            ["b"]
+        );
+    });
+
+    test("Follow-up query: inclusive date range", () => {
+        assert.deepEqual(
+            query(applications, {
+                dateFrom: "2026-12-21",
+                dateTo: "2026-12-24"
+            }).items.map(item => item.id),
+            ["b", "c"]
+        );
+    });
+
+    test("Follow-up query: date range excludes unscheduled", () => {
+        assert.equal(query(applications, {
+            dateTo: "2027-12-31"
+        }).total, 5);
+    });
+
+    test("Follow-up query: combined filters", () => {
+        assert.deepEqual(
+            query(applications, {
+                search: "company 3",
+                category: "upcoming",
+                zone: "Europe/Berlin",
+                dateFrom: "2026-12-21"
+            }).items.map(item => item.id),
+            ["c"]
+        );
+    });
+
+    test("Follow-up query: metrics remain independent of filters", () => {
+        const result = query(applications, {
+            category: "today"
+        });
+
+        assert.equal(result.total, 1);
+        assert.equal(result.metrics.active, 6);
+        assert.equal(result.metrics.overdue, 2);
+    });
+
+    test("Follow-up query: descending dates keep missing dates last", () => {
+        assert.deepEqual(
+            query(applications, {
+                sort: "date",
+                direction: "desc"
+            }).items.map(item => item.id),
+            ["d", "c", "b", "a", "g", "e"]
+        );
+    });
+
+    test("Follow-up query: ascending dates keep missing dates last", () => {
+        assert.deepEqual(
+            query(applications, {
+                sort: "date"
+            }).items.map(item => item.id),
+            ["g", "a", "b", "c", "d", "e"]
+        );
+    });
+
+    test("Follow-up query: employer sorting", () => {
+        assert.deepEqual(
+            query(applications, {
+                sort: "employer"
+            }).items.map(item => item.id),
+            ["a", "b", "c", "d", "e", "g"]
+        );
+    });
+
+    test("Follow-up query: empty results", () => {
+        const result = query(applications, {
+            search: "nonexistent employer"
+        });
+
+        assert.equal(result.total, 0);
+        assert.equal(result.page, 1);
+        assert.equal(result.totalPages, 1);
+        assert.equal(result.hasPrevious, false);
+        assert.equal(result.hasNext, false);
+        assert.deepEqual(result.items, []);
+    });
+
+    test("Follow-up query: preserves source records", () => {
+        const before = structuredClone(applications);
+
+        query(applications, {
+            scope: "all",
+            sort: "date"
+        });
+
+        assert.deepEqual(applications, before);
+    });
+
+    const large = {};
+
+    for (let n = 0; n < 1000; n++) {
+        large[`fictional-${n}`] = fixture(
+            `Fictional Company ${n}`,
+            "2026-12-24"
+        );
+    }
+
+    for (const size of [25, 50, 100]) {
+        test("Follow-up query: page size " + size, () => {
+            const result = query(large, {
+                pageSize: size
+            });
+
+            assert.equal(result.items.length, size);
+            assert.equal(result.total, 1000);
+            assert.equal(result.totalPages, 1000 / size);
+            assert.equal(result.hasNext, true);
+        });
+    }
+
+    test("Follow-up query: all pages preserve unique identities", () => {
+        const identities = [];
+
+        for (let page = 1; page <= 10; page++) {
+            const result = query(large, {
+                page,
+                pageSize: 100
+            });
+
+            identities.push(
+                ...result.items.map(item => item.id)
+            );
+        }
+
+        assert.equal(identities.length, 1000);
+        assert.equal(new Set(identities).size, 1000);
+    });
+
+    test("Follow-up query: clamps excessive page", () => {
+        const result = query(large, {
+            page: 999,
+            pageSize: 100
+        });
+
+        assert.equal(result.page, 10);
+        assert.equal(result.hasNext, false);
+        assert.equal(result.hasPrevious, true);
+    });
+
+    test("Follow-up query: clamps negative page", () => {
+        assert.equal(query(large, {
+            page: -10
+        }).page, 1);
+    });
+
+    test("Follow-up query: rejects unsupported page size", () => {
+        assert.equal(query(large, {
+            pageSize: 500
+        }).pageSize, 25);
+    });
+
+    test("Follow-up query: handles partial final page", () => {
+        const records = Object.fromEntries(
+            Object.entries(large).slice(0, 27)
+        );
+
+        const result = query(records, {
+            page: 2,
+            pageSize: 25
+        });
+
+        assert.equal(result.items.length, 2);
+        assert.equal(result.totalPages, 2);
+        assert.equal(result.hasNext, false);
+    });
+
+    test("Follow-up query: deterministic equal-value ordering", () => {
+        const records = {
+            "A": fixture("Same employer", "2026-12-24"),
+            "a": fixture("Same employer", "2026-12-24")
+        };
+
+        const reversed = Object.fromEntries(
+            Object.entries(records).reverse()
+        );
+
+        assert.deepEqual(
+            query(records).items.map(item => item.id),
+            query(reversed).items.map(item => item.id)
+        );
+    });
+
+    test("Follow-up query: measures large inventory performance", () => {
+        const durations = [];
+
+        for (let n = 0; n < 10; n++) {
+            const started = performance.now();
+
+            const result = query(large, {
+                page: 3,
+                pageSize: 100
+            });
+
+            durations.push(performance.now() - started);
+
+            assert.equal(result.total, 1000);
+        }
+
+        durations.sort((a, b) => a - b);
+
+        console.log(
+            "FOLLOW-UP QUERY BENCHMARK:",
+            JSON.stringify({
+                applications: 1000,
+                iterations: durations.length,
+                medianMs: Number(
+                    ((durations[4] + durations[5]) / 2).toFixed(2)
+                ),
+                maxMs: Number(
+                    durations[durations.length - 1].toFixed(2)
+                )
+            })
+        );
+    });
+}
+
+/* Follow-up classification optimization tests */
+
+{
+    const test = require("node:test");
+    const assert = require("node:assert/strict");
+
+    const {
+        classifyFollowUp,
+        classifyFollowUps
+    } = require("./application.js");
+
+    function fixture(zone) {
+        return {
+            action: "Contact employer",
+            date: "2026-12-21",
+            zone,
+            archived: false
+        };
+    }
+
+    test("Follow-up optimization: isolates time zones", () => {
+        const records = [
+            fixture("Europe/Berlin"),
+            fixture("Europe/London"),
+            fixture("UTC"),
+            fixture("Europe/Berlin")
+        ];
+
+        const result = classifyFollowUps(
+            records,
+            "2026-12-21T23:30:00Z"
+        );
+
+        assert.deepEqual(
+            result.map(item => item.category),
+            ["overdue", "today", "today", "overdue"]
+        );
+    });
+
+    test("Follow-up optimization: no stale dates across batches", () => {
+        const records = [
+            fixture("Europe/Berlin")
+        ];
+
+        const before = classifyFollowUps(
+            records,
+            "2026-12-21T22:59:59Z"
+        );
+
+        const after = classifyFollowUps(
+            records,
+            "2026-12-21T23:00:00Z"
+        );
+
+        assert.equal(before[0].category, "today");
+        assert.equal(after[0].category, "overdue");
+    });
+
+    test("Follow-up optimization: batch and individual results agree", () => {
+        const records = Array.from(
+            { length: 1000 },
+            (_, index) => ({
+                ...fixture([
+                    "Europe/Berlin",
+                    "Europe/London",
+                    "UTC"
+                ][index % 3]),
+                id: `fictional-${index}`
+            })
+        );
+
+        const reference = "2026-12-21T23:30:00Z";
+
+        const expected = records.map(record => ({
+            ...record,
+            ...classifyFollowUp(record, reference)
+        }));
+
+        assert.deepEqual(
+            classifyFollowUps(records, reference),
+            expected
+        );
+    });
+}

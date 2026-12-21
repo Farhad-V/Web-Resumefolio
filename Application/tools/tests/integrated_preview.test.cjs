@@ -77,23 +77,115 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(page.locator('#entry-confirm'));
   assert.match(await page.locator('#entry-message').textContent(),/second factor is unchanged/);
   await menu('Overview');
-  await page.locator('#dashboard-applications').getByText('Product Designer · Studio North',{exact:true}).waitFor();
-  assert.ok((await page.locator('#dashboard-applications').textContent()).includes('Europe/Berlin'));
+  const dashboardContainer = page.locator('#dashboard-applications');
+
+  await dashboardContainer.locator(
+    'button[aria-label^="Review application:"]'
+  ).first().waitFor();
+
+  assert.equal(
+    await dashboardContainer.locator(
+      'button[aria-label^="Review application:"]'
+    ).count(),
+    10
+  );
   await click(page.getByRole('button',{name:'Open German draft',exact:true}));
   const dashboardEditor = page.frameLocator('iframe[title="Resumes interactive preview"]');
   assert.equal(await dashboardEditor.locator('#draft-language').inputValue(),'de');
   await back();
-  await click(page.getByRole('button',{name:'Review application: Product Designer · Studio North',exact:true}));
-  const dashboardApps = page.frameLocator('iframe[title="Applications interactive preview"]');
-  assert.equal(await dashboardApps.locator('#application-detail-view').getAttribute('data-application-id'),'active');
+  await click(
+    dashboardContainer.getByRole('button',{
+      name:'View all applications',
+      exact:true
+    })
+  );
+
+  const dashboardApps = page.frameLocator(
+    'iframe[title="Applications interactive preview"]'
+  );
+
+  await dashboardApps.locator('#application-index')
+    .waitFor({state:'visible'});
+
+  await dashboardApps.locator('#application-search')
+    .fill('Product Designer · Studio North');
+
+  const studioApplication = dashboardApps.getByRole('button',{
+    name:'Product Designer · Studio North',
+    exact:true
+  });
+
+  assert.equal(await studioApplication.count(), 1);
+
+  await click(studioApplication);
+
+  assert.equal(
+    await dashboardApps.locator('#application-detail-view')
+      .getAttribute('data-application-id'),
+    'active'
+  );
   await applicationPanel(dashboardApps,'follow-ups');
-  await dashboardApps.locator('#action').fill('Review the portfolio examples');
-  await dashboardApps.locator('#date').fill('2026-12-22');
+
+  assert.equal(
+    await dashboardApps.locator('#zone').inputValue(),
+    'Europe/Berlin'
+  );
+
+  await dashboardApps.locator('#action')
+    .fill('Review the portfolio examples');
+
+  // Use an intentionally early fictional date so the
+  // target remains within the capped dashboard inventory.
+  const dashboardTestDate = '2000-01-02';
+
+  await dashboardApps.locator('#date')
+    .fill(dashboardTestDate);
   await dashboardApps.locator('#zone').selectOption('Europe/London');
   await click(dashboardApps.getByRole('button',{name:'Save follow-up',exact:true}));
   await back();
-  assert.ok((await page.locator('#dashboard-applications').textContent()).includes('Review the portfolio examples'));
-  assert.ok((await page.locator('#dashboard-applications').textContent()).includes('Europe/London'));
+  const updatedDashboardRow = dashboardContainer
+    .locator('.dashboard-row')
+    .filter({
+      has: page.getByRole('button',{
+        name:'Review application: Product Designer · Studio North',
+        exact:true
+      })
+    });
+
+  await updatedDashboardRow.waitFor({state:'visible'});
+
+  assert.equal(await updatedDashboardRow.count(), 1);
+
+  assert.ok(
+    (await updatedDashboardRow.textContent())
+      .includes('Review the portfolio examples'),
+    'Updated action must appear in the correct application row'
+  );
+
+  assert.ok(
+    (await updatedDashboardRow.textContent())
+      .includes('Europe/London'),
+    'Updated time zone must appear in the correct application row'
+  );
+
+  assert.equal(
+    await updatedDashboardRow.locator('time')
+      .getAttribute('datetime'),
+    dashboardTestDate,
+    'Updated due date must appear in the correct application row'
+  );
+
+  assert.equal(
+    await dashboardContainer.locator(
+      'button[aria-label^="Review application:"]'
+    ).count(),
+    10,
+    'Updating a follow-up must preserve the dashboard limit'
+  );
+
+  console.log(
+    'PASS: Exact follow-up update propagated to capped dashboard'
+  );
   await click(page.getByRole('button',{name:'Create application',exact:true}));
   assert.equal(await dashboardApps.locator('#job-role').evaluate(el=>el===el.ownerDocument.activeElement),true);
   assert.equal(await dashboardApps.locator('#new-application-panel').evaluate(el=>el.open),true);

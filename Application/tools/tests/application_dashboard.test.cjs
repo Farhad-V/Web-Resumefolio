@@ -82,11 +82,39 @@ async function verifyDashboard(page) {
         "true"
     );
 
-    assert.equal(await reviews.count(), 1);
+    assert.equal(
+        await reviews.count(),
+        10,
+        "Planned dashboard must retain the ten-record limit"
+    );
+
+    const plannedSummary = await dashboard
+        .locator(".dashboard-message")
+        .textContent();
+
+    assert.match(
+        plannedSummary,
+        /Showing 10 of 472 matching applications/,
+        "Planned dashboard must report the complete active follow-up inventory"
+    );
+
+    const plannedNames = await reviews.evaluateAll(
+        buttons => buttons.map(
+            button => button.getAttribute("aria-label")
+        )
+    );
 
     assert.equal(
-        await reviews.first().getAttribute("aria-label"),
-        "Review application: Product Designer · Studio North"
+        new Set(plannedNames).size,
+        10,
+        "Planned dashboard must not duplicate applications"
+    );
+
+    assert.ok(
+        !plannedNames.some(name =>
+            name.includes("Web Developer · Example Studio")
+        ),
+        "Archived application must not appear in planned dashboard"
     );
 
     console.log("Dashboard follow-up filter PASS");

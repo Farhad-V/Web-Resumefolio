@@ -1089,6 +1089,362 @@ function applicationRecord(id, application) {
     };
 }
 
+/* Centralized follow-up projection */
+
+function projectFollowUps(applications, options = {}) {
+    const includeArchived = options.includeArchived === true;
+
+    return Object.entries(applications).flatMap(
+        ([applicationId, application]) => {
+            const archived = Boolean(application.archived);
+
+            if (archived && !includeArchived) {
+                return [];
+            }
+
+            const followUp = application.followUp;
+
+            if (!followUp ||
+                Object.keys(followUpFieldErrors(followUp)).length) {
+                return [];
+            }
+
+            const action = followUp.action.trim();
+            const date = followUp.date;
+
+            if (!action && !date) {
+                return [];
+            }
+
+            const details = readApplicationDetails(application);
+
+            return [{
+                id: applicationId,
+                applicationId,
+                title: application.title,
+                role: details.role,
+                employer: details.employer,
+                location: details.location,
+                status: application.status,
+                archived,
+                action,
+                date,
+                zone: followUp.zone
+            }];
+        }
+    );
+}
+
+/* Time-zone-aware follow-up classification */
+
+function classifyFollowUp(record, referenceTime = new Date()) {
+    return classifyFollowUpInternal(record, referenceTime, new Map());
+}
+
+function classifyFollowUpInternal(record, referenceTime, localDates) {
+    if (!record || typeof record !== "object") {
+        return null;
+    }
+
+    if (Object.keys(followUpFieldErrors(record)).length) {
+        return null;
+    }
+
+    const reference = new Date(referenceTime);
+
+    if (referenceTime === null ||
+        Number.isNaN(reference.getTime())) {
+        throw new RangeError("Invalid follow-up reference time.");
+    }
+
+    if (record.archived) {
+        return {
+            category: "archived",
+            priority: 6,
+            daysUntilDue: null
+        };
+    }
+
+    if (!record.date) {
+        return {
+            category: "unscheduled",
+            priority: 5,
+            daysUntilDue: null
+        };
+    }
+
+    let today = localDates.get(record.zone);
+
+    if (today === undefined) {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: record.zone,
+            calendar: "gregory",
+            numberingSystem: "latn",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+        }).formatToParts(reference);
+
+        const fields = Object.fromEntries(
+            parts
+                .filter(part => part.type !== "literal")
+                .map(part => [part.type, part.value])
+        );
+
+        today =
+            fields.year.padStart(4, "0") + "-" +
+            fields.month + "-" +
+            fields.day;
+
+        localDates.set(record.zone, today);
+    }
+
+    // Compare civil calendar dates, not elapsed local hours.
+    // UTC is used only as a stable arithmetic representation.
+    const millisecondsPerDay = 86400000;
+
+    const daysUntilDue = Math.round(
+        (
+            Date.parse(record.date + "T00:00:00Z") -
+            Date.parse(today + "T00:00:00Z")
+        ) / millisecondsPerDay
+    );
+
+    let category;
+    let priority;
+
+    if (daysUntilDue < 0) {
+        category = "overdue";
+        priority = 1;
+    } else if (daysUntilDue === 0) {
+        category = "today";
+        priority = 2;
+    } else if (daysUntilDue <= 7) {
+        category = "upcoming";
+        priority = 3;
+    } else {
+        category = "later";
+        priority = 4;
+    }
+
+    return {
+        category,
+        priority,
+        daysUntilDue
+    };
+}
+
+function classifyFollowUps(records, referenceTime = new Date()) {
+    const localDates = new Map();
+
+    return records.flatMap(record => {
+        const classification = classifyFollowUpInternal(
+            record,
+            referenceTime,
+            localDates
+        );
+
+        return classification
+            ? [{ ...record, ...classification }]
+            : [];
+    });
+}
+
+/* Centralized follow-up query */
+
+function queryFollowUps(applications, options = {}) {
+    const referenceTime = options.referenceTime ?? new Date();
+
+    const inventory = classifyFollowUps(
+        projectFollowUps(applications, {
+            includeArchived: true
+        }),
+        referenceTime
+    );
+
+    const metrics = {
+        active: 0,
+        overdue: 0,
+        today: 0,
+        upcoming: 0,
+        later: 0,
+        unscheduled: 0,
+        archived: 0
+    };
+
+    for (const item of inventory) {
+        metrics[item.category]++;
+
+        if (!item.archived) {
+            metrics.active++;
+        }
+    }
+
+    const scope = options.scope ?? "active";
+
+    const terms = String(options.search ?? "")
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    const category = options.category ?? "all";
+    const status = options.status ?? "all";
+    const zone = options.zone ?? "all";
+
+    const dateFrom = options.dateFrom ?? "";
+    const dateTo = options.dateTo ?? "";
+
+    const filtered = inventory.filter(item => {
+        if (scope === "active" && item.archived) {
+            return false;
+        }
+
+        if (scope === "archived" && !item.archived) {
+            return false;
+        }
+
+        if (category !== "all" &&
+            item.category !== category) {
+            return false;
+        }
+
+        if (status !== "all" &&
+            item.status !== status) {
+            return false;
+        }
+
+        if (zone !== "all" &&
+            item.zone !== zone) {
+            return false;
+        }
+
+        if (dateFrom &&
+            (!item.date || item.date < dateFrom)) {
+            return false;
+        }
+
+        if (dateTo &&
+            (!item.date || item.date > dateTo)) {
+            return false;
+        }
+
+        const searchable = [
+            item.applicationId,
+            item.title,
+            item.role,
+            item.employer,
+            item.location,
+            item.status,
+            item.action,
+            item.date,
+            item.zone,
+            item.category
+        ].join(" ").toLowerCase();
+
+        return terms.every(term =>
+            searchable.includes(term)
+        );
+    });
+
+    const collator = new Intl.Collator("en", {
+        numeric: true,
+        sensitivity: "base"
+    });
+
+    const permittedSorts = [
+        "priority",
+        "date",
+        "employer",
+        "role",
+        "status",
+        "action"
+    ];
+
+    const sort = permittedSorts.includes(options.sort)
+        ? options.sort
+        : "priority";
+
+    const direction = options.direction === "desc"
+        ? -1
+        : 1;
+
+    function compareDates(a, b, order = 1) {
+        if (!a.date && b.date) return 1;
+        if (a.date && !b.date) return -1;
+
+        return collator.compare(
+            a.date,
+            b.date
+        ) * order;
+    }
+
+    filtered.sort((a, b) => {
+        let comparison = 0;
+
+        if (sort === "priority") {
+            comparison =
+                (a.priority - b.priority) * direction;
+
+            if (!comparison) {
+                comparison = compareDates(a, b);
+            }
+        } else if (sort === "date") {
+            comparison = compareDates(a, b, direction);
+        } else {
+            comparison = collator.compare(
+                a[sort] ?? "",
+                b[sort] ?? ""
+            ) * direction;
+        }
+
+        return comparison ||
+            collator.compare(a.employer, b.employer) ||
+            collator.compare(a.role, b.role) ||
+            collator.compare(a.id, b.id) ||
+            (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    });
+
+    const requestedSize = Number(options.pageSize);
+
+    const pageSize = [25, 50, 100].includes(requestedSize)
+        ? requestedSize
+        : 25;
+
+    const total = filtered.length;
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(total / pageSize)
+    );
+
+    const requestedPage = Number(options.page ?? 1);
+
+    const page = Math.min(
+        totalPages,
+        Math.max(
+            1,
+            Number.isFinite(requestedPage)
+                ? Math.trunc(requestedPage)
+                : 1
+        )
+    );
+
+    const offset = (page - 1) * pageSize;
+
+    return {
+        items: filtered.slice(offset, offset + pageSize),
+        metrics,
+        inventoryTotal: inventory.length,
+        total,
+        page,
+        pageSize,
+        totalPages,
+        hasPrevious: page > 1,
+        hasNext: page < totalPages
+    };
+}
+
 function queryApplications(applications, options = {}) {
     const query = String(options.search ?? "")
         .trim()
@@ -1196,6 +1552,10 @@ function queryApplications(applications, options = {}) {
 
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
+        projectFollowUps,
+        classifyFollowUp,
+        classifyFollowUps,
+        queryFollowUps,
         readHistoricalSubmissionIdentity,
         paginateFolderEntries,
         buildFolderEntries,
@@ -1348,7 +1708,90 @@ if (typeof document !== "undefined") {
         }
     }
 
+    function seedFictionalFollowUps(target, referenceTime = new Date()) {
+        const offsets = [-3, 0, 3, 21, null];
+
+        const actions = [
+            "Review application progress",
+            "Check the employer portal",
+            "Prepare interview questions",
+            "Send a follow-up email",
+            "Review the job requirements"
+        ];
+
+        const formatters = new Map(
+            zones.map(zone => [
+                zone,
+                new Intl.DateTimeFormat("en-CA", {
+                    timeZone: zone,
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit"
+                })
+            ])
+        );
+
+        function relativeDate(zone, offset) {
+            if (offset === null) return "";
+
+            const parts = Object.fromEntries(
+                formatters.get(zone)
+                    .formatToParts(referenceTime)
+                    .filter(part => part.type !== "literal")
+                    .map(part => [part.type, part.value])
+            );
+
+            return new Date(
+                Date.UTC(
+                    Number(parts.year),
+                    Number(parts.month) - 1,
+                    Number(parts.day) + offset
+                )
+            ).toISOString().slice(0, 10);
+        }
+
+        for (const [id, record] of Object.entries(target)) {
+            const match = /^fictional-(\d+)$/.exec(id);
+
+            if (!match) continue;
+
+            const n = Number(match[1]);
+
+            if (n % 2 !== 0 && !record.archived) {
+                continue;
+            }
+
+            const index = Math.floor(n / 2);
+            const categoryIndex = index % offsets.length;
+            const zone = zones[index % zones.length];
+
+            const followUp = {
+                action: actions[categoryIndex],
+                date: relativeDate(
+                    zone,
+                    offsets[categoryIndex]
+                ),
+                zone
+            };
+
+            if (Object.keys(
+                followUpFieldErrors(followUp)
+            ).length) {
+                throw new Error(
+                    `Invalid fictional follow-up: ${id}`
+                );
+            }
+
+            target[id] = {
+                ...record,
+                followUp
+            };
+        }
+    }
+
     seedFictionalApplications(applications, 1000);
+
+    seedFictionalFollowUps(applications);
 
     let selectedApplicationId = "active";
     let displayedApplication = selectedApplicationId;
@@ -2256,6 +2699,320 @@ if (typeof document !== "undefined") {
 
         renderFolderIndex();
     }
+
+    let followUpPage = 1;
+    let followUpListReturn = null;
+
+    function rememberFollowUpListPosition(applicationId) {
+        const owner = applicationScrollWindow();
+
+        followUpListReturn = {
+            applicationId,
+            scrollX: owner.scrollX,
+            scrollY: owner.scrollY
+        };
+    }
+
+    function restoreFollowUpListPosition() {
+        const saved = followUpListReturn;
+
+        followUpListReturn = null;
+
+        const workspace = byId("followup-index");
+
+        const target = saved
+            ? Array.from(
+                workspace.querySelectorAll(".followup-open")
+            ).find(button =>
+                button.dataset.applicationId === saved.applicationId
+            )
+            : null;
+
+        if (!target) {
+            byId("followup-heading").focus();
+            return;
+        }
+
+        const owner = applicationScrollWindow();
+        const revision = navigationRevision;
+
+        target.focus({ preventScroll: true });
+
+        let remainingFrames = 3;
+
+        function restore() {
+            if (
+                revision !== navigationRevision ||
+                workspace.hidden ||
+                document.activeElement !== target
+            ) {
+                return;
+            }
+
+            if (--remainingFrames > 0) {
+                owner.requestAnimationFrame(restore);
+                return;
+            }
+
+            owner.scrollTo({
+                left: saved.scrollX,
+                top: saved.scrollY,
+                behavior: "instant"
+            });
+        }
+
+        owner.requestAnimationFrame(restore);
+    }
+
+    const followUpCategoryLabels = {
+        overdue: "Overdue",
+        today: "Due today",
+        upcoming: "Next 7 days",
+        later: "Later",
+        unscheduled: "Unscheduled",
+        archived: "Archived"
+    };
+
+    const followUpFilterDefaults = {
+        "followup-search": "",
+        "followup-scope": "active",
+        "followup-category": "all",
+        "followup-status": "all",
+        "followup-zone": "all",
+        "followup-from": "",
+        "followup-to": "",
+        "followup-sort": "priority",
+        "followup-direction": "asc"
+    };
+
+    function readFollowUpFilters() {
+        return {
+            search: byId("followup-search").value,
+            scope: byId("followup-scope").value,
+            category: byId("followup-category").value,
+            status: byId("followup-status").value,
+            zone: byId("followup-zone").value,
+            dateFrom: byId("followup-from").value,
+            dateTo: byId("followup-to").value,
+            sort: byId("followup-sort").value,
+            direction: byId("followup-direction").value,
+            page: followUpPage,
+            pageSize: Number(byId("followup-page-size").value)
+        };
+    }
+
+    function appendFollowUpCell(row, label, content) {
+        const cell = document.createElement("td");
+
+        cell.dataset.label = label;
+
+        if (typeof content === "string") {
+            cell.textContent = content;
+        } else {
+            cell.append(content);
+        }
+
+        row.append(cell);
+
+        return cell;
+    }
+
+    function renderFollowUpIndex() {
+        const filters = readFollowUpFilters();
+
+        const invalidRange = Boolean(
+            filters.dateFrom &&
+            filters.dateTo &&
+            filters.dateFrom > filters.dateTo
+        );
+
+        for (const id of ["followup-from", "followup-to"]) {
+            if (invalidRange) {
+                byId(id).setAttribute("aria-invalid", "true");
+            } else {
+                byId(id).removeAttribute("aria-invalid");
+            }
+        }
+
+        const result = queryFollowUps(applications, filters);
+
+        followUpPage = result.page;
+
+        for (const key of [
+            "active",
+            "overdue",
+            "today",
+            "upcoming",
+            "later",
+            "unscheduled"
+        ]) {
+            byId(`followup-${key}-total`).textContent =
+                String(result.metrics[key]);
+        }
+
+        const rows = byId("followup-rows");
+
+        rows.replaceChildren();
+
+        for (const item of result.items) {
+            const row = document.createElement("tr");
+
+            row.dataset.applicationId = item.applicationId;
+            row.dataset.category = item.category;
+
+            const application = document.createElement("div");
+
+            const title = document.createElement("strong");
+
+            title.textContent = item.role || item.title;
+
+            const employer = document.createElement("div");
+
+            employer.textContent = item.employer || "Unknown employer";
+
+            application.append(title, employer);
+
+            appendFollowUpCell(row, "Application", application);
+
+            appendFollowUpCell(
+                row,
+                "Next action",
+                item.action || "No action specified"
+            );
+
+            const due = document.createElement("div");
+
+            const date = document.createElement("div");
+
+            date.textContent = item.date || "Not scheduled";
+
+            const zone = document.createElement("small");
+
+            zone.textContent = item.zone || "";
+
+            due.append(date, zone);
+
+            appendFollowUpCell(row, "Due date", due);
+
+            const priority = document.createElement("span");
+
+            priority.className = "followup-priority";
+            priority.dataset.priority = item.category;
+
+            priority.textContent =
+                followUpCategoryLabels[item.category] || item.category;
+
+            appendFollowUpCell(row, "Priority", priority);
+
+            appendFollowUpCell(
+                row,
+                "Status",
+                item.status
+            );
+
+            const open = document.createElement("button");
+
+            open.type = "button";
+            open.className = "followup-open application-open";
+            open.dataset.applicationId = item.applicationId;
+
+            open.textContent = item.archived
+                ? "View application"
+                : "Open application";
+
+            open.setAttribute(
+                "aria-label",
+                `${open.textContent}: ${item.title}`
+            );
+
+            open.addEventListener("click", () => {
+                openApplication(item.applicationId, false, true);
+            });
+
+            appendFollowUpCell(row, "Actions", open);
+
+            rows.append(row);
+        }
+
+        if (!result.items.length) {
+            const row = document.createElement("tr");
+
+            const cell = document.createElement("td");
+
+            cell.colSpan = 6;
+            cell.className = "followup-empty";
+
+            cell.textContent = invalidRange
+                ? "The start date must not be after the end date."
+                : "No follow-ups match the selected filters.";
+
+            row.append(cell);
+            rows.append(row);
+        }
+
+        byId("followup-list-result").textContent = invalidRange
+            ? "Invalid due-date range."
+            : `${result.total} matching follow-ups.`;
+
+        const first = result.total
+            ? (result.page - 1) * result.pageSize + 1
+            : 0;
+
+        const last = result.total
+            ? first + result.items.length - 1
+            : 0;
+
+        byId("followup-page-summary").textContent =
+            `Showing ${first}-${last} of ${result.total}`;
+
+        byId("followup-page-number").textContent =
+            `${result.page} / ${result.totalPages}`;
+
+        byId("followup-prev").disabled =
+            !result.hasPrevious;
+
+        byId("followup-next").disabled =
+            !result.hasNext;
+    }
+
+    for (const id of Object.keys(followUpFilterDefaults)) {
+        const control = byId(id);
+
+        control.addEventListener(
+            id === "followup-search" ? "input" : "change",
+            () => {
+                followUpPage = 1;
+                renderFollowUpIndex();
+            }
+        );
+    }
+
+    byId("clear-followup-filters").addEventListener("click", () => {
+        for (const [id, value] of Object.entries(followUpFilterDefaults)) {
+            byId(id).value = value;
+        }
+
+        followUpPage = 1;
+
+        renderFollowUpIndex();
+
+        byId("followup-search").focus();
+    });
+
+    byId("followup-page-size").addEventListener("change", () => {
+        followUpPage = 1;
+        renderFollowUpIndex();
+    });
+
+    byId("followup-prev").addEventListener("click", () => {
+        followUpPage--;
+        renderFollowUpIndex();
+    });
+
+    byId("followup-next").addEventListener("click", () => {
+        followUpPage++;
+        renderFollowUpIndex();
+    });
 
     function renderFolderIndex() {
         refreshFolderChannels();
@@ -3260,6 +4017,11 @@ if (typeof document !== "undefined") {
         byId("application-index").hidden = view !== "list";
         byId("document-index").hidden = view !== "documents";
         byId("folder-index").hidden = view !== "folders";
+        byId("followup-index").hidden = view !== "followups";
+
+        if (view !== "detail" && view !== "followups") {
+            followUpListReturn = null;
+        }
         byId("historical-document-view").hidden = view !== "historical-document";
 
         if (
@@ -3276,6 +4038,23 @@ if (typeof document !== "undefined") {
         byId("show-new-application").removeAttribute("aria-current");
         byId("show-documents").removeAttribute("aria-current");
         byId("show-folders").removeAttribute("aria-current");
+        byId("show-followups").removeAttribute("aria-current");
+
+        if (view === "followups") {
+            applicationListReturn = null;
+
+            byId("show-followups").setAttribute(
+                "aria-current", "page"
+            );
+
+            renderFollowUpIndex();
+
+            if (focus) {
+                restoreFollowUpListPosition();
+            } else {
+                followUpListReturn = null;
+            }
+        }
 
         if (view === "list") {
             byId("show-applications").setAttribute("aria-current", "page");
@@ -3353,6 +4132,19 @@ if (typeof document !== "undefined") {
         }
 
         if (view === "detail") {
+            const fromFollowUps = Boolean(followUpListReturn);
+
+            byId("back-to-applications").textContent =
+                fromFollowUps
+                    ? "Back to follow-ups"
+                    : "Back to applications";
+
+            if (fromFollowUps) {
+                byId("show-followups").setAttribute(
+                    "aria-current", "page"
+                );
+            }
+
             byId("application-detail-view").dataset.applicationId =
                 selectedApplicationId;
 
@@ -3373,7 +4165,13 @@ if (typeof document !== "undefined") {
     });
 
     byId("back-to-applications").addEventListener("click", () => {
-        navigateApplicationView("list");
+        navigateApplicationView(
+            followUpListReturn ? "followups" : "list"
+        );
+    });
+
+    byId("show-followups").addEventListener("click", () => {
+        navigateApplicationView("followups");
     });
 
     byId("show-folders").addEventListener("click", () => {
@@ -3388,10 +4186,23 @@ if (typeof document !== "undefined") {
         navigateApplicationView("create");
     });
 
-    function openApplication(id, fromList = false) {
+    function openApplication(
+        id,
+        fromList = false,
+        fromFollowUps = false
+    ) {
         if (!Object.hasOwn(applications, id)) return;
 
         window.applicationPreviewNavigate(() => {
+            followUpListReturn = null;
+
+            if (
+                fromFollowUps &&
+                !byId("followup-index").hidden
+            ) {
+                rememberFollowUpListPosition(id);
+            }
+
             if (fromList && !byId("application-index").hidden) {
                 rememberApplicationListPosition(id);
             } else {
@@ -3402,7 +4213,17 @@ if (typeof document !== "undefined") {
             archiveReview = null;
             loadApplication();
 
-            showApplicationView("detail");
+            const returningToFollowUps =
+                Boolean(followUpListReturn);
+
+            showApplicationView(
+                "detail",
+                !returningToFollowUps
+            );
+
+            if (returningToFollowUps) {
+                showApplicationDetailPanel("follow-ups");
+            }
         });
     }
     loadApplication();
