@@ -87,7 +87,7 @@ def build(output):
         else:
             shutil.copyfile(source, destination / name)
 
-    def copy_interactive_preview(source_dir, target_dir, journey, script, extra_assets=()):
+    def copy_interactive_preview(source_dir, target_dir, journey, script, extra_assets=(), *, expected_backlinks=1):
         directory = PROTOTYPES / source_dir
         if (
             directory.is_symlink()
@@ -108,7 +108,7 @@ def build(output):
             if name == "index.html":
                 content = (directory / name).read_text(encoding="utf-8")
                 backlink = f'href="../UX01/journeys/{journey}.html"'
-                if content.count(backlink) != 1:
+                if content.count(backlink) != expected_backlinks:
                     raise ValueError(f"Expected return link: {source_dir}")
                 (target / name).write_text(
                     content.replace(backlink, 'href="../layout-alternatives.html"'),
@@ -121,7 +121,7 @@ def build(output):
         "I156-Application-Tracking", "application-tracking", "j11", "application.js"
     )
     copy_interactive_preview(
-        "I157-Forge-Entry", "projectforge-entry", "j15", "forge.js", ("collaboration.js",)
+        "I157-Forge-Entry", "projectforge-entry", "j15", "forge.js", ("collaboration.js",), expected_backlinks=0
     )
 
     copy_interactive_preview(

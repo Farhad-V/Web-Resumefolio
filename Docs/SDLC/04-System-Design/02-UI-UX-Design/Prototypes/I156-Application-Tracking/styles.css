@@ -998,3 +998,90 @@ header, main {
         outline-color: Highlight;
     }
 }
+
+/* Embedded workspace navigation refinement */
+:root[data-embedded-preview] header .workspace-back {
+    display: none;
+}
+
+:root[data-embedded-preview] body > header {
+    justify-content: flex-end;
+}
+
+/* Compact application workspace refinement */
+body > header,
+body > main {
+    margin-block: .65rem;
+}
+
+body > header {
+    padding: .5rem .75rem;
+}
+
+#main-content > h1 {
+    margin-block: .5rem;
+    line-height: 1.25;
+}
+
+#main-content > .location-nav {
+    gap: .5rem;
+    margin-block: .5rem .75rem;
+}
+
+#application-index {
+    padding: clamp(.75rem, 1.5vw, 1.25rem);
+}
+
+#application-index .index-header {
+    margin-block: 0 .5rem;
+    gap: .5rem;
+}
+
+#application-index .index-header h2 {
+    margin-block: 0 .25rem;
+}
+
+#application-index .index-header p {
+    margin-block: .25rem;
+}
+
+#application-index .application-metrics:empty {
+    display: none;
+}
+
+#application-index .application-toolbar {
+    gap: .5rem .75rem;
+    margin-block: .75rem;
+}
+
+#application-index .application-toolbar label {
+    gap: .25rem;
+}
+
+#application-index .application-toolbar :is(
+    input, select, button
+) {
+    min-height: 44px;
+}
+
+#create-result:empty {
+    margin: 0;
+    padding: 0;
+}
+
+/* Accessible heading focus refinement */
+#main-content :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+    outline: none;
+    text-decoration-line: underline;
+    text-decoration-color: var(--focus);
+    text-decoration-thickness: 2px;
+    text-underline-offset: .3em;
+}
+
+@media (forced-colors: active) {
+    #main-content :is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 3px;
+        text-decoration: none;
+    }
+}
