@@ -32,6 +32,31 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
    } else await click(desktop);
   };
   const back = () => click(page.locator('#workspace-return'));
+
+  // Navigate through the independent application detail workspace.
+  const applicationPanel = async (frame, view) => {
+    const link = frame.locator(
+      `[data-detail-view="${view}"]`
+    );
+
+    await link.waitFor({state:'visible'});
+    await click(link);
+
+    assert.equal(
+      await frame.locator('#application-detail-view')
+        .getAttribute('data-active-panel'),
+      view
+    );
+
+    assert.equal(
+      await link.getAttribute('aria-current'),
+      'page'
+    );
+
+    await frame.locator(
+      `[data-detail-panel="${view}"]`
+    ).first().waitFor({state:'visible'});
+  };
   await menu('Account & security');
   const factorHelp = page.getByRole('button',{name:'Can’t use your authenticator?'});
   await click(factorHelp);
@@ -60,7 +85,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await back();
   await click(page.getByRole('button',{name:'Review application: Product Designer · Studio North',exact:true}));
   const dashboardApps = page.frameLocator('iframe[title="Applications interactive preview"]');
-  assert.equal(await dashboardApps.locator('#application').inputValue(),'active');
+  assert.equal(await dashboardApps.locator('#application-detail-view').getAttribute('data-application-id'),'active');
+  await applicationPanel(dashboardApps,'follow-ups');
   await dashboardApps.locator('#action').fill('Review the portfolio examples');
   await dashboardApps.locator('#date').fill('2026-12-22');
   await dashboardApps.locator('#zone').selectOption('Europe/London');
@@ -78,13 +104,56 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await dashboardApps.locator('#new-application-panel').evaluate(el=>el.open),false);
   assert.equal(await dashboardApps.locator('#create-result').isVisible(),true);
   assert.equal(await dashboardApps.locator('#create-result').textContent(),'Sample application created in Preparing. Nothing was sent.');
-  assert.equal(await dashboardApps.locator('#application option:checked').textContent(),'QA Software Engineer · QA Sample Employer');
-  assert.equal(await dashboardApps.locator('#application').evaluate(el=>el===el.ownerDocument.activeElement),true);
-  await dashboardApps.locator('#application').selectOption('active');
+  assert.equal(await dashboardApps.locator('#job').textContent(),'QA Software Engineer · QA Sample Employer');
+  assert.equal(await dashboardApps.locator('#job').evaluate(el=>el===el.ownerDocument.activeElement),true);
+  const openApplication = async (frame, title, scope = 'active') => {
+    if (!(await frame.locator('#application-index').isVisible())) {
+      await click(frame.locator('#show-applications'));
+    }
+
+    await frame.locator('#clear-application-filters').click();
+    await frame.locator('#application-scope').selectOption(scope);
+
+    // Locate the application across the complete paginated dataset.
+    await frame.locator('#application-search').fill(title);
+
+    assert.equal(
+      await frame.getByRole('button',{
+        name:title,
+        exact:true
+      }).count(),
+      1,
+      `Expected exactly one matching application: ${title}`
+    );
+
+    await click(frame.getByRole('button',{
+      name:title,
+      exact:true
+    }));
+
+    assert.equal(
+      await frame.locator('#application-detail-view').isVisible(),
+      true
+    );
+
+    assert.equal(
+      await frame.locator('#application-index').isVisible(),
+      false
+    );
+  };
+
+  assert.equal(await dashboardApps.locator('#application').count(),0);
+
+  await openApplication(
+    dashboardApps,
+    'Product Designer · Studio North'
+  );
 
   // QA-03: Follow-up browser validation
   {
-    const application = dashboardApps.locator('#application');
+    await applicationPanel(dashboardApps,'follow-ups');
+
+    const application = dashboardApps.locator('#application-detail-view');
     const action = dashboardApps.locator('#action');
     const date = dashboardApps.locator('#date');
     const zone = dashboardApps.locator('#zone');
@@ -212,26 +281,39 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
     assert.equal(await snapshot.textContent(),savedSnapshot);
 
     // T09: Navigation guard and Stay operation.
-    await application.selectOption('archived');
+    await click(dashboardApps.locator('#back-to-applications'));
 
     assert.equal(await leaveReview.isVisible(),true);
-    assert.equal(await application.inputValue(),'active');
+    assert.equal(await application.getAttribute('data-application-id'),'active');
 
     await click(dashboardApps.locator('#application-stay'));
 
     assert.equal(await leaveReview.isVisible(),false);
-    assert.equal(await application.inputValue(),'active');
+    assert.equal(await application.getAttribute('data-application-id'),'active');
     assert.equal(await zoneError.isVisible(),true);
     assert.equal(await zone.inputValue(),'Invalid/Zone');
 
     // T10: Discard unsaved edits and switch application.
-    await application.selectOption('archived');
+    await click(dashboardApps.locator('#back-to-applications'));
 
     assert.equal(await leaveReview.isVisible(),true);
 
     await click(dashboardApps.locator('#application-discard'));
 
-    assert.equal(await application.inputValue(),'archived');
+    assert.equal(await dashboardApps.locator('#application-index').isVisible(),true);
+
+    await openApplication(
+      dashboardApps,
+      'Web Developer · Example Studio',
+      'archive'
+    );
+
+    assert.equal(
+      await application.getAttribute('data-application-id'),
+      'archived'
+    );
+    await applicationPanel(dashboardApps,'follow-ups');
+
     assert.equal(await leaveReview.isVisible(),false);
     assert.equal(await dateError.isVisible(),false);
     assert.equal(await zoneError.isVisible(),false);
@@ -239,7 +321,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
     assert.equal(await zone.getAttribute('aria-invalid'),null);
 
     // T11: Previously saved follow-up remains intact.
-    await application.selectOption('active');
+    await openApplication(dashboardApps,'Product Designer · Studio North');
+    await applicationPanel(dashboardApps,'follow-ups');
 
     assert.equal(await action.inputValue(),'QA-03 follow-up validation');
     assert.equal(await date.inputValue(),'2027-01-15');
@@ -278,6 +361,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(page.getByRole('button',{name:'Select material',exact:true}));
   await menu('Applications');
   const apps = page.frameLocator('iframe[title="Applications interactive preview"]');
+  await openApplication(apps,'Product Designer · Studio North');
+  await applicationPanel(apps,'documents');
   const German = await apps.locator('#material-version option').evaluateAll(options=>options.map(o=>o.value).find(v=>v.startsWith('editor-de-')));
   assert.ok(German);
   const selectedGerman = await apps.locator('#material-version option').evaluateAll(options=>options.map(o=>o.value).filter(v=>v.startsWith('editor-de-')).at(-1));
@@ -292,6 +377,7 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.ok((await apps.locator('#material-copy').textContent()).includes(old));
   await click(apps.locator('#confirm-capture'));
   await click(apps.locator('#check-capture'));
+  await applicationPanel(apps,'submission-history');
   assert.equal(await apps.locator('#capture-history details').count(),1);
   await back();
   await menu('Private profile');
@@ -339,6 +425,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(pub.locator('#leave-recipient'));
   await back();
   await menu('Applications');
+  await openApplication(apps,'Product Designer · Studio North');
+  await applicationPanel(apps,'submission-history');
   assert.ok((await apps.locator('#capture-history').textContent()).includes(old));
   assert.ok(!(await apps.locator('#capture-history').textContent()).includes(changed));
   await back();
@@ -585,4 +673,3 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
  }
  } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});
-
