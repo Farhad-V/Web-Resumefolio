@@ -30,6 +30,9 @@ type Draft = {
     body: string;
     priority: Priority;
     state: State;
+    assigneeId: string;
+    dueDate: string;
+    dueTimezone: string;
 };
 
 type Attempt = {
@@ -56,6 +59,9 @@ const emptyDraft: Draft = {
     body: '',
     priority: 'normal',
     state: 'todo',
+    assigneeId: '',
+    dueDate: '',
+    dueTimezone: '',
 };
 
 function csrfToken(): string {
@@ -308,8 +314,17 @@ export default function RepositoryIssues({
             return;
         }
 
+        const assignee = draft.assigneeId.trim();
+        const zone = draft.dueTimezone.trim();
+        if ((assignee && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(assignee)) || (draft.dueDate && !zone)) {
+            setError('Enter a valid assignee UUID and a timezone for any due date.');
+            return;
+        }
         const body = {
             title,
+            assigneeId: assignee || null,
+            dueDate: draft.dueDate || null,
+            dueTimezone: draft.dueDate ? zone : null,
             body: draft.body,
             priority: draft.priority,
             ...(draft.id ? {
@@ -347,6 +362,9 @@ export default function RepositoryIssues({
             body: issue.body,
             priority: issue.priority,
             state: issue.state,
+            assigneeId: issue.assigneeId ?? '',
+            dueDate: issue.dueDate ?? '',
+            dueTimezone: issue.dueTimezone ?? '',
         });
     }
 
@@ -537,6 +555,18 @@ export default function RepositoryIssues({
                                 ))}
                             </select>
                         </label>
+                        <label>
+                            Assignee actor UUID (optional)
+                            <input value={draft.assigneeId} maxLength={36} spellCheck={false} onChange={event => setDraft({ ...draft, assigneeId: event.target.value })} />
+                        </label>
+                        <label>
+                            Due date (optional)
+                            <input type="date" min="1000-01-01" max="9999-12-31" value={draft.dueDate} onChange={event => setDraft({ ...draft, dueDate: event.target.value, dueTimezone: event.target.value ? (draft.dueTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC') : '' })} />
+                        </label>
+                        {draft.dueDate && <label>
+                            Due timezone (IANA)
+                            <input required maxLength={64} value={draft.dueTimezone} placeholder="Europe/Berlin" onChange={event => setDraft({ ...draft, dueTimezone: event.target.value })} />
+                        </label>}
                         {draft.id && (
                             <label>
                                 Status
