@@ -63,10 +63,8 @@ class IssueUpdate
             ], $input['changes']);
             $assigneeBytes = $values['assigneeId'] === null ? null : Uuid::fromString($values['assigneeId'])->getBytes();
             if ($assigneeBytes !== null) {
-                abort_unless(DB::table('repository_grants as g')->join('identity_actors as a', 'a.id', '=', 'g.user_id')
-                    ->where('g.repository_id', $repositoryBytes)->where('g.user_id', $assigneeBytes)
-                    ->whereIn('g.role', ['reader', 'writer', 'owner'])->where('a.active', true)
-                    ->where('a.issuer', $actor->issuer)->lockForUpdate()->exists(), 422);
+                abort_unless(app(IssueAssignees::class)->eligible($actor, $repositoryBytes)
+                    ->where('g.user_id', $assigneeBytes)->lockForUpdate()->exists(), 422);
             }
             $version = (int) $row->version + 1;
             $now = now();

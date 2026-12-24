@@ -560,6 +560,128 @@ class WorkspaceIdentityTest extends TestCase
             ->assertJsonPath('data.0.id', $created->json('data.id'));
     }
 
+    public function test_browser_assignee_picker_requires_current_write_authority(): void
+    {
+        $this->enable();
+        $repository = (string) Uuid::uuid7();
+        $this->getJson("/workspace/repositories/{$repository}/issue-assignees")->assertUnauthorized();
+
+        $actor = $this->actor();
+        $reader = $this->repository($actor, 'Readable only', 'reader');
+        $writer = $this->repository($actor, 'Writable', 'writer');
+        $hidden = $this->repository($actor, 'Hidden', null);
+        $archived = $this->repository($actor, 'Archived', 'owner', 'archived');
+        $this->allow($actor, 5);
+
+        $this->getJson("/workspace/repositories/{$reader}/issue-assignees")->assertForbidden();
+        $this->getJson("/workspace/repositories/{$hidden}/issue-assignees")->assertNotFound();
+        $this->getJson("/workspace/repositories/{$archived}/issue-assignees")->assertNotFound();
+        $url = "/workspace/repositories/{$writer}/issue-assignees";
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.isSelf', true);
+        DB::table('repository_grants')->where('repository_id', Uuid::fromString($writer)->getBytes())
+            ->where('user_id', $actor->id)->delete();
+        $this->getJson($url)->assertNotFound();
+    }
+
+    public function test_browser_assignee_picker_pages_only_eligible_local_members(): void
+    {
+        $this->enable();
+        $actor = $this->actor();
+        $repository = $this->repository($actor, 'Assignable repository', 'owner');
+        $bytes = Uuid::fromString($repository)->getBytes();
+        $members = [(string) Uuid::fromBytes($actor->id) => 'owner'];
+
+        foreach ([
+            ['reader', true, $actor->issuer, true],
+            ['writer', true, $actor->issuer, true],
+            ['owner', false, $actor->issuer, true],
+            ['writer', true, 'https://other.invalid', true],
+            ['writer', true, $actor->issuer, false],
+            ['invalid', true, $actor->issuer, true],
+        ] as [$role, $active, $issuer, $granted]) {
+            $id = Uuid::uuid7();
+            IdentityActor::query()->create([
+                'id' => $id->getBytes(), 'issuer' => $issuer,
+                'core_subject' => (string) Uuid::uuid7(), 'active' => $active,
+            ]);
+            if ($granted) {
+                DB::table('repository_grants')->insert([
+                    'repository_id' => $bytes, 'user_id' => $id->getBytes(), 'role' => $role,
+                ]);
+            }
+            if ($granted && $active && $issuer === $actor->issuer && in_array($role, ['reader', 'writer'], true)) {
+                $members[(string) $id] = $role;
+            }
+        }
+
+        $this->allow($actor, 6);
+        $url = "/workspace/repositories/{$repository}/issue-assignees";
+        $first = $this->getJson($url.'?limit=2')->assertOk()->assertJsonCount(2, 'data');
+        $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
+        $cursor = $first->json('nextCursor');
+        $this->assertIsString($cursor);
+        $last = $this->getJson($url.'?limit=2&cursor='.$cursor)
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('nextCursor', null);
+        $actual = [];
+        foreach (array_merge($first->json('data'), $last->json('data')) as $item) {
+            $this->assertSame(['id', 'role', 'isSelf'], array_keys($item));
+            $this->assertArrayNotHasKey($item['id'], $actual);
+            $actual[$item['id']] = $item['role'];
+            $this->assertSame($item['id'] === (string) Uuid::fromBytes($actor->id), $item['isSelf']);
+        }
+        ksort($members);
+        ksort($actual);
+        $this->assertSame($members, $actual);
+
+        $this->getJson($url.'?limit=101')->assertUnprocessable();
+        $this->getJson($url.'?cursor=not-a-uuid')->assertUnprocessable();
+        $this->getJson($url.'?unexpected=1')->assertUnprocessable();
+
+        $revoked = array_key_first(array_filter($members, fn ($role) => $role === 'reader'));
+        DB::table('repository_grants')->where('repository_id', $bytes)
+            ->where('user_id', Uuid::fromString($revoked)->getBytes())->delete();
+        $this->getJson($url)->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonMissing(['id' => $revoked]);
+    }
+
+    public function test_browser_issue_rejects_revoked_assignee_and_allows_explicit_recovery(): void
+    {
+        $this->enable();
+        $actor = $this->actor();
+        $repository = $this->repository($actor, 'Assignable issue', 'writer');
+        $member = IdentityActor::query()->create([
+            'id' => Uuid::uuid7()->getBytes(), 'issuer' => $actor->issuer,
+            'core_subject' => (string) Uuid::uuid7(), 'active' => true,
+        ]);
+        $bytes = Uuid::fromString($repository)->getBytes();
+        $memberId = (string) Uuid::fromBytes($member->id);
+        DB::table('repository_grants')->insert([
+            'repository_id' => $bytes, 'user_id' => $member->id, 'role' => 'reader',
+        ]);
+        $this->allow($actor, 4);
+        $url = "/workspace/repositories/{$repository}/issues";
+        $created = $this->postJson($url, [
+            'title' => 'Assigned work', 'body' => '', 'assigneeId' => $memberId,
+        ], ['Idempotency-Key' => 'assign-member'])->assertCreated()->assertJsonPath('data.assigneeId', $memberId);
+        $issueUrl = $url.'/'.$created->json('data.id');
+        DB::table('repository_grants')->where('repository_id', $bytes)->where('user_id', $member->id)->delete();
+
+        $this->postJson($url, [
+            'title' => 'Revoked assignment', 'body' => '', 'assigneeId' => $memberId,
+        ], ['Idempotency-Key' => 'revoked-create'])->assertUnprocessable();
+        $this->patchJson($issueUrl, [
+            'expectedVersion' => 1, 'state' => 'in_progress',
+        ], ['Idempotency-Key' => 'revoked-move'])->assertUnprocessable();
+        $this->patchJson($issueUrl, [
+            'expectedVersion' => 1, 'assigneeId' => null, 'state' => 'in_progress',
+        ], ['Idempotency-Key' => 'clear-and-move'])->assertOk()
+            ->assertJsonPath('data.assigneeId', null)->assertJsonPath('data.state', 'in_progress')
+            ->assertJsonPath('data.version', 2);
+        $this->assertDatabaseCount('issues', 1);
+        $this->assertDatabaseCount('issue_events', 2);
+    }
+
     public function test_browser_issue_creation_is_idempotent(): void
     {
         $this->enable();
@@ -638,6 +760,10 @@ class WorkspaceIdentityTest extends TestCase
         $created = $this->postJson($url, [
             'title' => 'Kanban task',
             'body' => '',
+            'assigneeId' => (string) Uuid::fromBytes($actor->id),
+            'priority' => 'high',
+            'dueDate' => '2030-01-02',
+            'dueTimezone' => 'Europe/Berlin',
         ], [
             'Idempotency-Key' => 'kanban-create',
         ])->assertCreated();
@@ -652,7 +778,11 @@ class WorkspaceIdentityTest extends TestCase
             'Idempotency-Key' => 'kanban-move',
         ])->assertOk()
             ->assertJsonPath('data.state', 'in_progress')
-            ->assertJsonPath('data.version', 2);
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.assigneeId', (string) Uuid::fromBytes($actor->id))
+            ->assertJsonPath('data.priority', 'high')
+            ->assertJsonPath('data.dueDate', '2030-01-02')
+            ->assertJsonPath('data.dueTimezone', 'Europe/Berlin');
 
         $this->patchJson($issueUrl, [
             'expectedVersion' => 1,

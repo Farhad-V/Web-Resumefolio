@@ -157,6 +157,19 @@ jobs:
             Remove-Item Env:RF_PREVIEW_URL -ErrorAction SilentlyContinue
           }
 
+      - name: Verify actual Forge issue workspace in Chromium
+        run: |
+          Push-Location Application/ProjectForge
+          try {
+            npm ci --ignore-scripts --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw "Forge frontend dependency installation failed." }
+          }
+          finally {
+            Pop-Location
+          }
+          Remove-Item Env:RF_CHROMIUM -ErrorAction SilentlyContinue
+          node Application/tools/browser-qa/forge-issue-workspace.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Forge issue workspace regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
