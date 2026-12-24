@@ -564,7 +564,7 @@ class WorkspaceIdentityTest extends TestCase
     {
         $this->enable();
         $repository = (string) Uuid::uuid7();
-        $this->getJson("/workspace/repositories/{$repository}/issue-assignees")->assertUnauthorized();
+        $this->get("/workspace/repositories/{$repository}/issue-assignees", ['Accept' => 'application/json'])->assertUnauthorized();
 
         $actor = $this->actor();
         $reader = $this->repository($actor, 'Readable only', 'reader');
@@ -573,15 +573,15 @@ class WorkspaceIdentityTest extends TestCase
         $archived = $this->repository($actor, 'Archived', 'owner', 'archived');
         $this->allow($actor, 5);
 
-        $this->getJson("/workspace/repositories/{$reader}/issue-assignees")->assertForbidden();
-        $this->getJson("/workspace/repositories/{$hidden}/issue-assignees")->assertNotFound();
-        $this->getJson("/workspace/repositories/{$archived}/issue-assignees")->assertNotFound();
+        $this->get("/workspace/repositories/{$reader}/issue-assignees", ['Accept' => 'application/json'])->assertForbidden();
+        $this->get("/workspace/repositories/{$hidden}/issue-assignees", ['Accept' => 'application/json'])->assertNotFound();
+        $this->get("/workspace/repositories/{$archived}/issue-assignees", ['Accept' => 'application/json'])->assertNotFound();
         $url = "/workspace/repositories/{$writer}/issue-assignees";
-        $this->getJson($url)->assertOk()->assertJsonCount(1, 'data')
+        $this->get($url, ['Accept' => 'application/json'])->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.isSelf', true);
         DB::table('repository_grants')->where('repository_id', Uuid::fromString($writer)->getBytes())
             ->where('user_id', $actor->id)->delete();
-        $this->getJson($url)->assertNotFound();
+        $this->get($url, ['Accept' => 'application/json'])->assertNotFound();
     }
 
     public function test_browser_assignee_picker_pages_only_eligible_local_members(): void
@@ -617,11 +617,11 @@ class WorkspaceIdentityTest extends TestCase
 
         $this->allow($actor, 6);
         $url = "/workspace/repositories/{$repository}/issue-assignees";
-        $first = $this->getJson($url.'?limit=2')->assertOk()->assertJsonCount(2, 'data');
+        $first = $this->get($url.'?limit=2', ['Accept' => 'application/json'])->assertOk()->assertJsonCount(2, 'data');
         $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
         $cursor = $first->json('nextCursor');
         $this->assertIsString($cursor);
-        $last = $this->getJson($url.'?limit=2&cursor='.$cursor)
+        $last = $this->get($url.'?limit=2&cursor='.$cursor, ['Accept' => 'application/json'])
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('nextCursor', null);
         $actual = [];
         foreach (array_merge($first->json('data'), $last->json('data')) as $item) {
@@ -634,14 +634,14 @@ class WorkspaceIdentityTest extends TestCase
         ksort($actual);
         $this->assertSame($members, $actual);
 
-        $this->getJson($url.'?limit=101')->assertUnprocessable();
-        $this->getJson($url.'?cursor=not-a-uuid')->assertUnprocessable();
-        $this->getJson($url.'?unexpected=1')->assertUnprocessable();
+        $this->get($url.'?limit=101', ['Accept' => 'application/json'])->assertUnprocessable();
+        $this->get($url.'?cursor=not-a-uuid', ['Accept' => 'application/json'])->assertUnprocessable();
+        $this->get($url.'?unexpected=1', ['Accept' => 'application/json'])->assertUnprocessable();
 
         $revoked = array_key_first(array_filter($members, fn ($role) => $role === 'reader'));
         DB::table('repository_grants')->where('repository_id', $bytes)
             ->where('user_id', Uuid::fromString($revoked)->getBytes())->delete();
-        $this->getJson($url)->assertOk()->assertJsonCount(2, 'data')
+        $this->get($url, ['Accept' => 'application/json'])->assertOk()->assertJsonCount(2, 'data')
             ->assertJsonMissing(['id' => $revoked]);
     }
 
