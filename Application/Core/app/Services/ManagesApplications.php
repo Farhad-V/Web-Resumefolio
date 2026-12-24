@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\DomainUuid;
 use App\Support\IdentityAudit;
 use Carbon\CarbonImmutable;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 use stdClass;
@@ -79,24 +80,49 @@ trait ManagesApplications
         return $row;
     }
 
-    private function resumeChoices(User $user): array
+    private function resumeChoices(User $user, array $parameters = []): array
     {
-        $page = DB::table('resumes')->where('owner_id', $user->id)->whereNull('deleted_at')->whereNull('archived_at')->orderByDesc('id')->simplePaginate(20, ['id', 'title'], 'resumesPage');
+        $page = DB::table('resumes')->where('owner_id', $user->id)->whereNull('deleted_at')->whereNull('archived_at')->orderByDesc('id')->simplePaginate(20, ['id', 'title'], 'resumesPage')->appends($parameters);
 
         return ['items' => collect($page->items())->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id), 'title' => $row->title])->all(), 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl()];
     }
 
-    public function applicationOverview(User $actor, SessionContext $context): array
+    public function applicationOverview(User $actor, SessionContext $context, array $filters): array
     {
-        return $this->locked($actor, $context, function ($global, $account, $user) {
-            $page = DB::table('applications as a')->leftJoin('resumes as r', fn ($join) => $join->on('r.id', '=', 'a.resume_id')->on('r.owner_id', '=', 'a.owner_id'))
-                ->where('a.owner_id', $user->id)->whereNull('a.deleted_at')->orderByDesc('a.id')->simplePaginate(20,
-                    ['a.id', 'a.company', 'a.opportunity_title', 'a.resume_id', 'a.status', 'a.next_action', 'a.follow_up_date', 'a.follow_up_timezone', 'a.archived_at', 'r.title as resume_title']);
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($filters) {
+            $query = DB::table('applications as a')->leftJoin('resumes as r', fn ($join) => $join->on('r.id', '=', 'a.resume_id')->on('r.owner_id', '=', 'a.owner_id'))
+                ->where('a.owner_id', $user->id)->whereNull('a.deleted_at');
+            if ($filters['q'] !== '') {
+                // Treat LIKE metacharacters as literal search text. The pattern is bound, not interpolated into SQL.
+                $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($filters['q'])).'%';
+                $query->where(function ($search) use ($pattern) {
+                    $search->whereRaw("LOWER(a.company) LIKE ? ESCAPE '!'", [$pattern])
+                        ->orWhereRaw("LOWER(a.opportunity_title) LIKE ? ESCAPE '!'", [$pattern])
+                        ->orWhereRaw("LOWER(r.title) LIKE ? ESCAPE '!'", [$pattern])
+                        ->orWhereRaw("LOWER(a.next_action) LIKE ? ESCAPE '!'", [$pattern]);
+                });
+            }
+            if ($filters['status'] !== 'all') {
+                $query->where('a.status', $filters['status']);
+            }
+            if ($filters['scope'] === 'active') {
+                $query->whereNull('a.archived_at');
+            } elseif ($filters['scope'] === 'archived') {
+                $query->whereNotNull('a.archived_at');
+            }
+            if ($filters['view'] === 'followups') {
+                $query->where(fn ($followup) => $followup->whereNotNull('a.follow_up_date')->orWhereNotNull('a.next_action'))
+                    ->orderByRaw('CASE WHEN a.follow_up_date IS NULL THEN 1 ELSE 0 END')->orderBy('a.follow_up_date');
+            }
+            $page = $query->orderByDesc('a.id')->simplePaginate(20,
+                ['a.id', 'a.company', 'a.opportunity_title', 'a.resume_id', 'a.status', 'a.next_action', 'a.follow_up_date', 'a.follow_up_timezone', 'a.archived_at', 'r.title as resume_title'])
+                ->appends([...$filters, 'resumesPage' => Paginator::resolveCurrentPage('resumesPage')]);
 
             return ['items' => collect($page->items())->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id), 'company' => $row->company, 'opportunityTitle' => $row->opportunity_title,
                 'resumeId' => $row->resume_id === null ? null : (string) Uuid::fromBytes($row->resume_id), 'resumeTitle' => $row->resume_title, 'status' => $row->status, 'nextAction' => $row->next_action,
                 'followUpDate' => $row->follow_up_date, 'followUpTimezone' => $row->follow_up_timezone, 'archived' => $row->archived_at !== null])->all(),
-                'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl(), 'resumes' => $this->resumeChoices($user)];
+                'filters' => $filters, 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl(),
+                'resumes' => $this->resumeChoices($user, [...$filters, 'page' => $page->currentPage()])];
         });
     }
 

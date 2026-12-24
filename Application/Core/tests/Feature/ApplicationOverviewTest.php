@@ -44,6 +44,43 @@ class ApplicationOverviewTest extends TestCase
         $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['next']])->assertNotFound();
     }
 
+    public function test_search_and_followup_filters_apply_before_pagination_and_remain_owner_scoped(): void
+    {
+        $f = $this->fixture();
+        $this->patchJson($f['old'].'/details', [
+            'expectedVersion' => 1, 'company' => 'North 100% Studio', 'opportunityTitle' => 'Original role',
+            'opportunityUrl' => null, 'coverLetter' => 'Private letter only', 'nextAction' => 'Check portal',
+            'followUpDate' => '2027-03-28', 'followUpTimezone' => 'Europe/Berlin',
+        ])->assertOk();
+        for ($i = 0; $i < 21; $i++) {
+            $this->postJson($f['base'], [...$f['command'], 'operationId' => (string) Uuid::uuid7(), 'company' => 'North 100X Studio '.$i])->assertCreated();
+        }
+        $this->getJson('/workspace/applications?q=100%25')->assertOk()->assertJsonCount(1, 'applications.items')
+            ->assertJsonPath('applications.items.0.id', $f['id']);
+        $this->getJson('/workspace/applications?q=private+letter')->assertOk()->assertJsonCount(0, 'applications.items');
+        $this->getJson('/workspace/applications?q=CHECK+PORTAL&view=followups&scope=active&status=preparing')
+            ->assertOk()->assertJsonCount(1, 'applications.items')->assertJsonPath('applications.items.0.followUpDate', '2027-03-28');
+        $this->getJson('/workspace/applications?view=followups&status=interview')->assertOk()->assertJsonCount(0, 'applications.items');
+        $this->get('/workspace/applications?view=followups&scope=active')->assertInertia(fn ($page) => $page
+            ->component('ApplicationIndex')->where('applications.filters.view', 'followups')
+            ->where('applications.items.0.id', $f['id']));
+
+        $first = $this->getJson('/workspace/applications?q=north&status=preparing&scope=active')
+            ->assertOk()->assertJsonCount(20, 'applications.items')->json('applications');
+        $this->assertNotNull($first['next']);
+        $this->getJson($first['next'])->assertOk()->assertJsonCount(2, 'applications.items')->assertJsonPath('applications.filters.q', 'north')
+            ->assertJsonPath('applications.filters.status', 'preparing')->assertJsonPath('applications.filters.scope', 'active');
+
+        DB::table('applications')->where('id', Uuid::fromString($f['id'])->getBytes())->update(['archived_at' => now()]);
+        $this->getJson('/workspace/applications?view=followups&scope=active')->assertOk()->assertJsonCount(0, 'applications.items');
+        $this->getJson('/workspace/applications?view=followups&scope=archived')->assertOk()->assertJsonCount(1, 'applications.items')
+            ->assertJsonPath('applications.items.0.archived', true);
+        $this->signedIn(User::factory()->create());
+        $this->getJson('/workspace/applications?q=north&view=followups&scope=archived')->assertOk()->assertJsonCount(0, 'applications.items');
+        $this->getJson('/workspace/applications?status=unknown')->assertUnprocessable();
+        $this->getJson('/workspace/applications?q%5B%5D=north')->assertUnprocessable();
+    }
+
     public function test_explicit_reassociation_keeps_identity_details_and_original_create_replay(): void
     {
         $f = $this->fixture();

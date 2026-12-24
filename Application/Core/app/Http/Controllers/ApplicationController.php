@@ -12,7 +12,15 @@ class ApplicationController extends Controller
 {
     public function index(Request $request, StorageReservations $storage)
     {
-        $applications = $storage->applicationOverview($request->user(), SessionContext::fromRequest($request));
+        $input = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:all,preparing,ready,submitted,interview,offer,rejected,withdrawn'],
+            'scope' => ['nullable', 'in:all,active,archived'],
+            'view' => ['nullable', 'in:all,followups'],
+        ]);
+        $filters = ['q' => trim($input['q'] ?? ''), 'status' => $input['status'] ?? 'all',
+            'scope' => $input['scope'] ?? 'all', 'view' => $input['view'] ?? 'all'];
+        $applications = $storage->applicationOverview($request->user(), SessionContext::fromRequest($request), $filters);
 
         return $request->expectsJson() ? response()->json(['applications' => $applications]) : Inertia::render('ApplicationIndex', ['applications' => $applications]);
     }
