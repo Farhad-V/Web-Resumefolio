@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Identity\CoreIdentity;
 use App\Models\IdentityActor;
+use App\Services\GitAuthority;
 use App\Services\RepositoryReadClient;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Ramsey\Uuid\Uuid;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class WorkspaceIdentityTest extends TestCase
@@ -647,7 +649,7 @@ class WorkspaceIdentityTest extends TestCase
             ->assertOk()->assertJsonPath('data.version', 2);
         $this->assertDatabaseCount('repository_grant_events', 1);
 
-        $authority = app(\App\Services\GitAuthority::class);
+        $authority = app(GitAuthority::class);
         $pat = $authority->issue($member, 1, 'write');
         $core = \Mockery::mock(CoreIdentity::class);
         $core->shouldReceive('accountStatus')->with($member->core_subject, 1)->twice();
@@ -656,7 +658,7 @@ class WorkspaceIdentityTest extends TestCase
             try {
                 $authority->authorize($pat['token'], $repository, $operation, $core);
                 $this->fail('Current grant must deny this Git admission.');
-            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            } catch (HttpException $e) {
                 $this->assertSame(403, $e->getStatusCode());
             }
         };
