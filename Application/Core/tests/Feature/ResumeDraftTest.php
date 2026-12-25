@@ -58,7 +58,6 @@ class ResumeDraftTest extends TestCase
         $this->get($path.'/source')->assertNotFound();
         $this->getJson($path.'/publication')->assertNotFound();
         $this->patchJson($path, ['expectedVersion' => 3, 'entries' => []])->assertNotFound();
-        $this->postJson($path.'/pdfs', ['expectedVersion' => 3, 'operationId' => (string) Uuid::uuid7()])->assertNotFound();
         $this->postJson('/resumes/'.$id.'/drafts', ['locale' => 'en', 'expectedSourceVersion' => 1, 'selectedEntryIds' => []])->assertConflict();
         $this->get($german)->assertInertia(fn (Assert $p) => $p->where('draft.version', 1)->has('draft.entries', 0));
         $this->get('/workspace/resumes')->assertInertia(fn (Assert $p) => $p->where('resumes.0.locales', ['de'])->where('resumes.0.retainedLocales', ['en']));
@@ -75,8 +74,23 @@ class ResumeDraftTest extends TestCase
         $this->getJson($trash)->assertOk()->assertJsonCount(0, 'trash.items');
         foreach (['resume.draft_trashed' => 3, 'resume.draft_recovered' => 4] as $event => $version) {
             $audit = DB::table('audit_events')->where('actor_id', $owner->id)->where('event_type', $event)->sole();
-            $this->assertSame(['version' => $version, 'locale' => 'en'], json_decode($audit->metadata_json, true));
+            $metadata = json_decode($audit->metadata_json, true);
+            $this->assertCount(2, $metadata);
+            $this->assertSame($version, $metadata['version']);
+            $this->assertSame('en', $metadata['locale']);
         }
+    }
+
+    public function test_trashed_draft_cannot_generate_a_new_pdf(): void
+    {
+        $owner = User::factory()->create();
+        $id = $this->createResume($owner, $this->source($owner));
+        $path = '/resumes/'.$id.'/drafts/en';
+        $this->patchJson($path.'/trash', ['expectedVersion' => 1, 'trashed' => true, 'confirmed' => true])->assertOk();
+        // Exercise the existing PDF throttle normally, with a separate actor from
+        // the multi-command trash/recovery scenario.
+        $this->postJson($path.'/pdfs', ['expectedVersion' => 2, 'operationId' => (string) Uuid::uuid7()])->assertNotFound();
+        $this->assertSame(0, DB::table('generated_draft_pdfs')->where('owner_id', $owner->id)->count());
     }
 
     public function test_expired_draft_trash_cannot_be_restored_or_overwritten(): void
