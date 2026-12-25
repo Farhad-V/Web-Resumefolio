@@ -82,6 +82,80 @@ class ApplicationDetailsTest extends TestCase
         $this->assertDatabaseHas('applications', ['id' => Uuid::fromString($f['id'])->getBytes(), 'version' => 1, 'company' => 'Original company']);
     }
 
+    public function test_owner_archives_and_restores_without_changing_details_or_progress(): void
+    {
+        $f = $this->fixture();
+        $id = $this->postJson('/applications', ['operationId' => (string) Uuid::uuid7(), 'company' => 'Archive sample', 'opportunityTitle' => 'Independent role'])->assertCreated()->json('application.id');
+        $path = '/applications/'.$id;
+        $this->patchJson($path.'/details', $this->details())->assertOk();
+        $progress = ['operationId' => (string) Uuid::uuid7(), 'expectedVersion' => 2, 'status' => 'interview', 'confirmed' => true];
+        $event = $this->postJson($path.'/progress', $progress)->assertCreated()->json('event');
+        $this->patchJson($path.'/archive', ['expectedVersion' => 2, 'archived' => true])->assertConflict();
+        $this->patchJson($path.'/archive', ['expectedVersion' => 3, 'archived' => true])->assertOk()->assertJsonPath('application.archived', true)->assertJsonPath('application.version', 4);
+        $this->getJson($path.'/details')->assertOk()->assertJsonPath('application.canCapture', false)->assertJsonPath('application.coverLetter', $this->details()['coverLetter']);
+        $this->getJson($path.'/progress')->assertOk()->assertJsonPath('application.canChange', false)->assertJsonPath('application.status', 'interview')->assertJsonPath('application.history.items.0', $event);
+        $this->getJson('/workspace/applications?view=followups&scope=active')->assertOk()->assertJsonCount(0, 'applications.items');
+        $this->getJson('/workspace/applications?view=followups&scope=archived')->assertOk()->assertJsonCount(1, 'applications.items')->assertJsonPath('applications.items.0.id', $id);
+        $this->patchJson($path.'/details', $this->details(4))->assertConflict();
+        $this->postJson($path.'/progress', [...$progress, 'operationId' => (string) Uuid::uuid7(), 'expectedVersion' => 4])->assertConflict();
+        $this->patchJson($path.'/resume', ['expectedVersion' => 4, 'resumeId' => $f['resume']])->assertConflict();
+        $this->patchJson($path.'/archive', ['expectedVersion' => 4, 'archived' => true])->assertOk()->assertJsonPath('application.version', 4);
+        $this->from($path.'/details')->patch($path.'/archive', ['expectedVersion' => 3, 'archived' => false])->assertRedirect($path.'/details')->assertSessionHasErrors('archive');
+        $this->patch($path.'/archive', ['expectedVersion' => 4, 'archived' => false])->assertRedirect($path.'/details')->assertSessionHas('status', 'Application restored.');
+        $this->getJson($path.'/details')->assertOk()->assertJsonPath('application.version', 5)->assertJsonPath('application.canCapture', true)->assertJsonPath('application.followUpDate', '2027-03-28');
+        $this->getJson('/workspace/applications?view=followups&scope=active')->assertOk()->assertJsonCount(1, 'applications.items')->assertJsonPath('applications.items.0.id', $id);
+        $this->getJson($path.'/progress')->assertOk()->assertJsonPath('application.history.items.0', $event);
+        foreach (['application.archived', 'application.restored'] as $type) {
+            $audit = DB::table('audit_events')->where('actor_id', $f['owner']->id)->where('event_type', $type)->sole();
+            $this->assertSame(['application_id' => $id], json_decode($audit->metadata_json, true));
+        }
+    }
+
+    public function test_archive_audit_failure_rolls_back_state_and_version(): void
+    {
+        $f = $this->fixture();
+        $fail = true;
+        DB::listen(function ($query) use (&$fail) {
+            if ($fail && str_starts_with($query->sql, 'insert into `audit_events`') && in_array('application.archived', $query->bindings, true)) {
+                $fail = false;
+                throw new \RuntimeException('Synthetic archive audit failure');
+            }
+        });
+        $path = '/applications/'.$f['id'].'/archive';
+        $command = ['expectedVersion' => 1, 'archived' => true];
+        $this->withoutExceptionHandling();
+        try {
+            $this->patchJson($path, $command);
+            $this->fail('Expected audit rollback');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Synthetic archive audit failure', $error->getMessage());
+        }
+        $this->assertDatabaseHas('applications', ['id' => Uuid::fromString($f['id'])->getBytes(), 'version' => 1, 'archived_at' => null]);
+        $this->assertSame(0, DB::table('audit_events')->where('actor_id', $f['owner']->id)->where('event_type', 'application.archived')->count());
+        $this->patchJson($path, $command)->assertOk()->assertJsonPath('application.version', 2);
+    }
+
+    public function test_archive_rejects_foreign_deleted_revoked_and_invalid_requests(): void
+    {
+        $f = $this->fixture();
+        $path = '/applications/'.$f['id'].'/archive';
+        $command = ['expectedVersion' => 1, 'archived' => true];
+        $this->patchJson($path, ['expectedVersion' => 1])->assertUnprocessable();
+        $this->patchJson($path, [...$command, 'archived' => 'yes'])->assertUnprocessable();
+        $this->patchJson($path, [...$command, 'ownerId' => $f['owner']->getAuthIdentifier()])->assertUnprocessable();
+        $this->signedIn(User::factory()->create());
+        $this->patchJson($path, $command)->assertNotFound();
+        $this->signedIn($f['owner']);
+        $row = DB::table('applications')->where('id', Uuid::fromString($f['id'])->getBytes());
+        $row->update(['deleted_at' => now()]);
+        $this->patchJson($path, $command)->assertNotFound();
+        $row->update(['deleted_at' => null]);
+        $f['owner']->increment('session_generation');
+        $this->patchJson($path, $command)->assertRedirect('/login');
+        $this->assertDatabaseHas('applications', ['id' => Uuid::fromString($f['id'])->getBytes(), 'version' => 1, 'archived_at' => null]);
+        $this->assertSame(0, DB::table('audit_events')->where('actor_id', $f['owner']->id)->whereIn('event_type', ['application.archived', 'application.restored'])->count());
+    }
+
     public function test_detail_edit_invalidates_capture_review_and_preserves_completed_material(): void
     {
         $f = $this->fixture();
@@ -97,6 +171,14 @@ class ApplicationDetailsTest extends TestCase
         $original = $this->getJson($path)->assertOk()->json('event');
         $bytes = $this->get($path.'/files/'.$pdf)->assertOk()->getContent();
         $this->patchJson($f['path'].'/details', [...$this->details(3), 'company' => 'Later company', 'coverLetter' => 'Later preparation'])->assertOk();
+        $this->assertSame($original, $this->getJson($path)->assertOk()->json('event'));
+        $this->get($path.'/files/'.$pdf)->assertOk()->assertContent($bytes);
+        $archive = '/applications/'.$f['id'].'/archive';
+        $this->patchJson($archive, ['expectedVersion' => 4, 'archived' => true])->assertOk()->assertJsonPath('application.version', 5);
+        $this->getJson($f['path'].'/details')->assertOk()->assertJsonPath('application.canCapture', false);
+        $this->assertSame($original, $this->getJson($path)->assertOk()->json('event'));
+        $this->get($path.'/files/'.$pdf)->assertOk()->assertContent($bytes);
+        $this->patchJson($archive, ['expectedVersion' => 5, 'archived' => false])->assertOk()->assertJsonPath('application.version', 6);
         $this->assertSame($original, $this->getJson($path)->assertOk()->json('event'));
         $this->get($path.'/files/'.$pdf)->assertOk()->assertContent($bytes);
     }

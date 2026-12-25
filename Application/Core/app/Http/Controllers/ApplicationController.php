@@ -48,6 +48,23 @@ class ApplicationController extends Controller
         return $request->expectsJson() ? response()->json(['application' => $app]) : Inertia::render('ApplicationDetails', ['application' => $app]);
     }
 
+    public function archive(Request $request, StorageReservations $storage, string $applicationId)
+    {
+        abort_unless(array_diff(array_keys($request->except('_token')), ['expectedVersion', 'archived']) === [], 422);
+        $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'], 'archived' => ['required', 'boolean']]);
+        try {
+            $result = $storage->setApplicationArchived($request->user(), SessionContext::fromRequest($request), $applicationId, (int) $data['expectedVersion'], (bool) $data['archived']);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
+                throw $exception;
+            }
+
+            return back()->withErrors(['archive' => $exception->getMessage()]);
+        }
+
+        return $request->expectsJson() ? response()->json(['application' => $result]) : redirect('/applications/'.$applicationId.'/details')->with('status', $result['archived'] ? 'Application archived. Recorded history is preserved.' : 'Application restored.');
+    }
+
     public function progress(Request $request, StorageReservations $storage, string $applicationId)
     {
         $app = $storage->applicationProgress($request->user(), SessionContext::fromRequest($request), $applicationId);

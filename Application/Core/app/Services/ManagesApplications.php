@@ -72,6 +72,24 @@ trait ManagesApplications
         });
     }
 
+    public function setApplicationArchived(User $actor, SessionContext $context, string $id, int $version, bool $archived): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $version, $archived) {
+            $app = $this->applicationRow($user, $id);
+            abort_unless((int) $app->version === $version, 409, 'This application changed. Reload its saved state before archiving or restoring.');
+            if (($app->archived_at !== null) === $archived) {
+                return ['id' => $id, 'version' => $version, 'archived' => $archived];
+            }
+            abort_unless($version < 9007199254740991, 409, 'The application version cannot be advanced.');
+            abort_if(DB::table('submission_captures')->where('application_id', $app->id)->where('state', 'processing')->exists(), 409, 'Resolve the unfinished material capture before changing the archive state.');
+            $now = now();
+            DB::table('applications')->where('id', $app->id)->update(['archived_at' => $archived ? $now : null, 'version' => $version + 1, 'updated_at' => $now]);
+            IdentityAudit::record($archived ? 'application.archived' : 'application.restored', $user, null, ['application_id' => $id]);
+
+            return ['id' => $id, 'version' => $version + 1, 'archived' => $archived];
+        });
+    }
+
     private function applicationRow(User $user, string $id): stdClass
     {
         $row = DB::table('applications')->where('id', DomainUuid::bytes($id))->where('owner_id', $user->id)->whereNull('deleted_at')->lockForUpdate()->first();
