@@ -67,7 +67,7 @@ trait ManagesApplications
             $app = $this->applicationRow($user, $id);
 
             return ['id' => $id, 'resumeId' => $app->resume_id === null ? null : (string) Uuid::fromBytes($app->resume_id), 'company' => $app->company, 'opportunityTitle' => $app->opportunity_title,
-                'version' => (int) $app->version, 'status' => $app->status, 'canCapture' => $app->archived_at === null, 'opportunityUrl' => $app->opportunity_url, 'coverLetter' => $app->cover_letter,
+                'version' => (int) $app->version, 'status' => $app->status, 'canCapture' => $app->archived_at === null, 'canTrash' => $this->canTrashApplication($app), 'opportunityUrl' => $app->opportunity_url, 'coverLetter' => $app->cover_letter,
                 'nextAction' => $app->next_action, 'followUpDate' => $app->follow_up_date, 'followUpTimezone' => $app->follow_up_timezone];
         });
     }
@@ -87,6 +87,55 @@ trait ManagesApplications
             IdentityAudit::record($archived ? 'application.archived' : 'application.restored', $user, null, ['application_id' => $id]);
 
             return ['id' => $id, 'version' => $version + 1, 'archived' => $archived];
+        });
+    }
+
+    private function canTrashApplication(stdClass $app): bool
+    {
+        // Preserve access to attributed progress, actual material and capture receipts.
+        foreach (['application_progress_events', 'submission_events', 'submission_captures'] as $table) {
+            if (DB::table($table)->where('application_id', $app->id)->where('owner_id', $app->owner_id)->exists()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function applicationTrash(User $actor, SessionContext $context): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) {
+            $cutoff = CarbonImmutable::now('UTC')->subDays(30)->format('Y-m-d H:i:s.u');
+            $page = DB::table('applications')->where('owner_id', $user->id)->where('deleted_at', '>', $cutoff)
+                ->orderByDesc('deleted_at')->orderByDesc('id')->simplePaginate(20, ['id', 'company', 'opportunity_title', 'version', 'archived_at', 'deleted_at']);
+
+            return ['items' => collect($page->items())->map(fn ($row) => [
+                'id' => (string) Uuid::fromBytes($row->id), 'company' => $row->company, 'opportunityTitle' => $row->opportunity_title,
+                'version' => (int) $row->version, 'archived' => $row->archived_at !== null,
+                'restoreUntil' => CarbonImmutable::parse($row->deleted_at, 'UTC')->addDays(30)->format('Y-m-d\TH:i:s.u\Z'),
+            ])->all(), 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl()];
+        });
+    }
+
+    public function setApplicationTrashed(User $actor, SessionContext $context, string $id, int $version, bool $trashed): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $version, $trashed) {
+            $app = DB::table('applications')->where('id', DomainUuid::bytes($id))->where('owner_id', $user->id)->lockForUpdate()->first();
+            abort_unless($app !== null, 404);
+            $now = CarbonImmutable::now('UTC');
+            abort_if($app->deleted_at !== null && CarbonImmutable::parse($app->deleted_at, 'UTC')->addDays(30)->lessThanOrEqualTo($now), 404);
+            abort_unless((int) $app->version === $version, 409, 'This application changed. Reload its saved state.');
+            if (($app->deleted_at !== null) === $trashed) {
+                return ['id' => $id, 'version' => $version, 'trashed' => $trashed];
+            }
+            abort_unless($version < 9007199254740991, 409, 'The application version cannot be advanced.');
+            abort_if($trashed && ! $this->canTrashApplication($app), 409, 'Archive applications with progress history or material capture records instead.');
+            DB::table('applications')->where('id', $app->id)->update([
+                'deleted_at' => $trashed ? $now->format('Y-m-d H:i:s.u') : null, 'version' => $version + 1, 'updated_at' => $now,
+            ]);
+            IdentityAudit::record($trashed ? 'application.trashed' : 'application.trash_restored', $user, null, ['application_id' => $id]);
+
+            return ['id' => $id, 'version' => $version + 1, 'trashed' => $trashed];
         });
     }
 

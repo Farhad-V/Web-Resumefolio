@@ -111,6 +111,103 @@ class ApplicationDetailsTest extends TestCase
         }
     }
 
+    public function test_private_application_trash_recovers_saved_details_and_previous_archive_state(): void
+    {
+        $f = $this->fixture();
+        $path = '/applications/'.$f['id'];
+        $trash = '/workspace/applications/trash';
+        $id = Uuid::fromString($f['id'])->getBytes();
+        $this->patchJson($f['path'].'/details', $this->details())->assertOk();
+        $this->patchJson($path.'/archive', ['expectedVersion' => 2, 'archived' => true])->assertOk();
+        $this->getJson($f['path'].'/details')->assertOk()->assertJsonPath('application.canTrash', true);
+        $command = ['expectedVersion' => 3, 'trashed' => true, 'confirmed' => true];
+        $this->patchJson($path.'/trash', [...$command, 'confirmed' => false])->assertUnprocessable();
+        $this->patchJson($path.'/trash', [...$command, 'expectedVersion' => 2])->assertConflict();
+        $this->patchJson($path.'/trash', $command)->assertOk()->assertJsonPath('application.version', 4);
+        $this->patchJson($path.'/trash', [...$command, 'expectedVersion' => 4])->assertOk()->assertJsonPath('application.version', 4);
+        $this->getJson('/workspace/applications?scope=all')->assertOk()->assertJsonCount(0, 'applications.items');
+        $this->getJson($path.'/details')->assertNotFound();
+        $this->getJson($path.'/progress')->assertNotFound();
+        $this->getJson($f['path'])->assertNotFound();
+        $this->patchJson($f['path'].'/details', $this->details(4))->assertNotFound();
+        $this->postJson($f['base'], $f['command'])->assertConflict();
+        $this->getJson($trash)->assertOk()->assertJsonCount(1, 'trash.items')->assertJsonPath('trash.items.0.id', $f['id'])
+            ->assertJsonPath('trash.items.0.archived', true)->assertJsonMissingPath('trash.items.0.coverLetter');
+        $this->signedIn(User::factory()->create());
+        $this->getJson($trash)->assertOk()->assertJsonCount(0, 'trash.items');
+        $restore = ['expectedVersion' => 4, 'trashed' => false, 'confirmed' => true];
+        $this->patchJson($path.'/trash', $restore)->assertNotFound();
+        $this->signedIn($f['owner']);
+        $this->patchJson($path.'/trash', [...$restore, 'expectedVersion' => 3])->assertConflict();
+        $this->patch($path.'/trash', $restore)->assertRedirect($trash);
+        $this->getJson($trash)->assertOk()->assertJsonCount(0, 'trash.items');
+        $this->assertDatabaseHas('applications', ['id' => $id, 'deleted_at' => null, 'version' => 5]);
+        $this->getJson($f['path'].'/details')->assertOk()->assertJsonPath('application.canCapture', false)
+            ->assertJsonPath('application.coverLetter', $this->details()['coverLetter'])->assertJsonPath('application.followUpDate', '2027-03-28');
+        foreach (['application.trashed', 'application.trash_restored'] as $type) {
+            $audit = DB::table('audit_events')->where('actor_id', $f['owner']->id)->where('event_type', $type)->sole();
+            $this->assertSame(['application_id' => $f['id']], json_decode($audit->metadata_json, true));
+        }
+    }
+
+    public function test_expired_trash_is_not_recoverable_and_is_not_physically_deleted(): void
+    {
+        $f = $this->fixture();
+        $id = Uuid::fromString($f['id'])->getBytes();
+        $path = '/applications/'.$f['id'].'/trash';
+        $this->patchJson($path, ['expectedVersion' => 1, 'trashed' => true, 'confirmed' => true])->assertOk();
+        $this->freezeTime();
+        $cutoff = now('UTC')->subDays(30);
+        DB::table('applications')->where('id', $id)->update(['deleted_at' => $cutoff->copy()->addSecond()->format('Y-m-d H:i:s.u')]);
+        $this->getJson('/workspace/applications/trash')->assertOk()->assertJsonCount(1, 'trash.items');
+        DB::table('applications')->where('id', $id)->update(['deleted_at' => $cutoff->format('Y-m-d H:i:s.u')]);
+        $this->getJson('/workspace/applications/trash')->assertOk()->assertJsonCount(0, 'trash.items');
+        $this->patchJson($path, ['expectedVersion' => 2, 'trashed' => false, 'confirmed' => true])->assertNotFound();
+        $this->assertDatabaseHas('applications', ['id' => $id, 'version' => 2]);
+        $this->assertNotNull(DB::table('applications')->where('id', $id)->value('deleted_at'));
+    }
+
+    public function test_standalone_trash_requires_current_account_and_rolls_back_on_audit_failure(): void
+    {
+        $f = $this->fixture();
+        $id = $this->postJson('/applications', ['operationId' => (string) Uuid::uuid7(), 'company' => 'Standalone', 'opportunityTitle' => 'Role'])->assertCreated()->json('application.id');
+        $path = '/applications/'.$id.'/trash';
+        $command = ['expectedVersion' => 1, 'trashed' => true, 'confirmed' => true];
+        $fail = true;
+        DB::listen(function ($query) use (&$fail) {
+            if ($fail && str_starts_with($query->sql, 'insert into `audit_events`') && in_array('application.trashed', $query->bindings, true)) {
+                $fail = false;
+                throw new \RuntimeException('Synthetic trash audit failure');
+            }
+        });
+        $this->withoutExceptionHandling();
+        try {
+            $this->patchJson($path, $command);
+            $this->fail('Expected audit rollback');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Synthetic trash audit failure', $error->getMessage());
+        }
+        $this->assertDatabaseHas('applications', ['id' => Uuid::fromString($id)->getBytes(), 'version' => 1, 'deleted_at' => null]);
+        $this->assertSame(0, DB::table('audit_events')->where('actor_id', $f['owner']->id)->where('event_type', 'application.trashed')->count());
+        $this->withExceptionHandling();
+        $this->patchJson($path, $command)->assertOk();
+        $this->patchJson($path, ['expectedVersion' => 2, 'trashed' => false, 'confirmed' => true])->assertOk();
+        $this->getJson('/applications/'.$id.'/details')->assertOk()->assertJsonPath('application.canCapture', true)->assertJsonPath('application.version', 3);
+        $f['owner']->increment('session_generation');
+        $this->patchJson($path, [...$command, 'expectedVersion' => 3])->assertRedirect('/login');
+        $this->assertDatabaseHas('applications', ['id' => Uuid::fromString($id)->getBytes(), 'version' => 3, 'deleted_at' => null]);
+    }
+
+    public function test_progress_history_requires_archive_instead_of_trash(): void
+    {
+        $f = $this->fixture();
+        $path = '/applications/'.$f['id'];
+        $event = $this->postJson($path.'/progress', ['operationId' => (string) Uuid::uuid7(), 'expectedVersion' => 1, 'status' => 'interview', 'confirmed' => true])->assertCreated()->json('event');
+        $this->getJson($path.'/details')->assertOk()->assertJsonPath('application.canTrash', false);
+        $this->patchJson($path.'/trash', ['expectedVersion' => 2, 'trashed' => true, 'confirmed' => true])->assertConflict();
+        $this->getJson($path.'/progress')->assertOk()->assertJsonPath('application.history.items.0', $event);
+    }
+
     public function test_archive_audit_failure_rolls_back_state_and_version(): void
     {
         $f = $this->fixture();
@@ -173,6 +270,8 @@ class ApplicationDetailsTest extends TestCase
         $this->patchJson($f['path'].'/details', [...$this->details(3), 'company' => 'Later company', 'coverLetter' => 'Later preparation'])->assertOk();
         $this->assertSame($original, $this->getJson($path)->assertOk()->json('event'));
         $this->get($path.'/files/'.$pdf)->assertOk()->assertContent($bytes);
+        $this->getJson($f['path'].'/details')->assertOk()->assertJsonPath('application.canTrash', false);
+        $this->patchJson('/applications/'.$f['id'].'/trash', ['expectedVersion' => 4, 'trashed' => true, 'confirmed' => true])->assertConflict();
         $archive = '/applications/'.$f['id'].'/archive';
         $this->patchJson($archive, ['expectedVersion' => 4, 'archived' => true])->assertOk()->assertJsonPath('application.version', 5);
         $this->getJson($f['path'].'/details')->assertOk()->assertJsonPath('application.canCapture', false);

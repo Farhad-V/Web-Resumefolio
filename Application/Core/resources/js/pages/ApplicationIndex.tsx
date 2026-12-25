@@ -21,6 +21,7 @@ export default function ApplicationIndex({ applications: apps }: { applications:
         <nav className="workspace-section-nav" aria-label="Application views">
             <Link href={indexPath} aria-current={apps.filters.view === 'all' ? 'page' : undefined} className={apps.filters.view === 'all' ? 'font-semibold underline' : undefined}>All applications</Link>
             <Link href={`${indexPath}?view=followups&scope=active`} aria-current={apps.filters.view === 'followups' ? 'page' : undefined} className={apps.filters.view === 'followups' ? 'font-semibold underline' : undefined}>Follow-ups</Link>
+            <Link href="/workspace/applications/trash">Trash</Link>
         </nav>
         <section aria-labelledby="your-applications" className="space-y-4">
             <h2 id="your-applications" tabIndex={-1} className="text-xl font-semibold">{apps.filters.view === 'followups' ? 'Follow-ups' : 'Your opportunities'}</h2>

@@ -65,6 +65,30 @@ class ApplicationController extends Controller
         return $request->expectsJson() ? response()->json(['application' => $result]) : redirect('/applications/'.$applicationId.'/details')->with('status', $result['archived'] ? 'Application archived. Recorded history is preserved.' : 'Application restored.');
     }
 
+    public function trash(Request $request, StorageReservations $storage)
+    {
+        $items = $storage->applicationTrash($request->user(), SessionContext::fromRequest($request));
+
+        return $request->expectsJson() ? response()->json(['trash' => $items]) : Inertia::render('ApplicationTrash', ['trash' => $items]);
+    }
+
+    public function changeTrash(Request $request, StorageReservations $storage, string $applicationId)
+    {
+        abort_unless(array_diff(array_keys($request->except('_token')), ['expectedVersion', 'trashed', 'confirmed']) === [], 422);
+        $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'], 'trashed' => ['required', 'boolean'], 'confirmed' => ['required', 'accepted']]);
+        try {
+            $result = $storage->setApplicationTrashed($request->user(), SessionContext::fromRequest($request), $applicationId, (int) $data['expectedVersion'], (bool) $data['trashed']);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
+                throw $exception;
+            }
+
+            return back()->withErrors(['trash' => $exception->getMessage()]);
+        }
+
+        return $request->expectsJson() ? response()->json(['application' => $result]) : redirect('/workspace/applications/trash')->with('status', $result['trashed'] ? 'Application moved to trash. Recover it within 30 days.' : 'Application recovered. Its previous archive state is unchanged.');
+    }
+
     public function progress(Request $request, StorageReservations $storage, string $applicationId)
     {
         $app = $storage->applicationProgress($request->user(), SessionContext::fromRequest($request), $applicationId);
