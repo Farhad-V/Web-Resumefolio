@@ -3,13 +3,14 @@ import type { FormEvent } from 'react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import { DraftErrors, EntrySelection, language, primaryButton, textControl, type Entry } from '../components/ResumeForms';
 
-type Resume = { id: string; title: string; locales: ('en' | 'de')[] };
+type Resume = { id: string; title: string; locales: ('en' | 'de')[]; retainedLocales?: ('en' | 'de')[] };
 type Source = { version: number; entries: Entry[] };
 
 function OtherLanguage({ resume, source }: { resume: Resume; source: Source }) {
-    const locale = resume.locales.includes('en') ? 'de' : 'en';
+    const existing = [...resume.locales, ...(resume.retainedLocales ?? [])];
+    const locale = existing.includes('en') ? 'de' : 'en';
     const form = useForm({ locale, expectedSourceVersion: source.version, selectedEntryIds: [] as string[] });
-    if (resume.locales.length === 2) return null;
+    if (existing.length === 2) return null;
     return <form onSubmit={event => { event.preventDefault(); form.post(`/resumes/${resume.id}/drafts`); }}>
         <DraftErrors errors={form.errors} reload="/workspace/resumes" />
         <button disabled={form.processing} className="min-h-11 text-sm underline underline-offset-4 disabled:opacity-60">{form.processing ? 'Creating…' : `Start empty ${language[locale]} draft`}</button>
@@ -23,13 +24,14 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
         <Head title="Your resume drafts" />
         <main className="workspace-library workspace-resumes">
             <div className="workspace-page-heading"><div><h1>Your resume drafts</h1><p>Make a version for each opportunity. English and German content are written independently, with no automatic translation.</p></div><a className="workspace-primary" href="#new-resume">Create a resume</a></div>
-            <nav className="workspace-section-nav" aria-label="Resume sections"><a href="#saved-drafts">Saved resumes ({resumes.length})</a><a href="#new-resume">Create a resume</a></nav>
+            <nav className="workspace-section-nav" aria-label="Resume sections"><a href="#saved-drafts">Saved resumes ({resumes.length})</a><a href="#new-resume">Create a resume</a><Link href="/workspace/resumes/trash">Draft trash</Link></nav>
             <section aria-labelledby="saved-drafts" className="workspace-library-section">
                 <h2 id="saved-drafts" tabIndex={-1} className="text-xl font-semibold">Saved resumes</h2>
                 {resumes.length === 0 ? <p className="mt-4 text-muted">No resume drafts yet. Create your first one below.</p> : <ul className="workspace-library-list">
                     {resumes.map(resume => <li key={resume.id} className="py-5">
                         <h3 className="break-words text-lg font-medium">{resume.title}</h3>
                         <div className="workspace-draft-actions">{resume.locales.map(locale => <Link key={locale} href={`/resumes/${resume.id}/drafts/${locale}`} className="workspace-draft-language">Open {language[locale]} draft</Link>)}</div>
+                        {!!resume.retainedLocales?.length && <p className="text-sm text-muted">{resume.retainedLocales.map(locale => language[locale]).join(', ')} draft retained in trash. <Link className="underline" href="/workspace/resumes/trash">Check recovery availability</Link></p>}
                         <OtherLanguage resume={resume} source={source} />
                     </li>)}
                 </ul>}

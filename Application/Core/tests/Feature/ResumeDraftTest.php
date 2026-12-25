@@ -13,11 +13,12 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\AuthenticatesAccounts;
+use Tests\Concerns\CreatesRecoveryPublication;
 use Tests\TestCase;
 
 class ResumeDraftTest extends TestCase
 {
-    use AuthenticatesAccounts, DatabaseTransactions;
+    use AuthenticatesAccounts, CreatesRecoveryPublication, DatabaseTransactions;
 
     private function source(User $user, array $texts = ['First source', 'Second source']): Profile
     {
@@ -32,6 +33,118 @@ class ResumeDraftTest extends TestCase
         $this->signedIn($user)->post('/resumes', ['title' => 'Developer application', 'locale' => 'en', 'expectedSourceVersion' => (int) $profile->version, 'selectedEntryIds' => array_column($profile->content_json['entries'], 'id')])->assertRedirect();
 
         return (string) Uuid::fromBytes(Resume::query()->where('owner_id', $user->id)->orderByDesc('id')->firstOrFail()->id);
+    }
+
+    public function test_private_language_draft_trash_is_versioned_and_owner_scoped(): void
+    {
+        $owner = User::factory()->create();
+        $profile = $this->source($owner);
+        $id = $this->createResume($owner, $profile);
+        $path = '/resumes/'.$id.'/drafts/en';
+        $german = '/resumes/'.$id.'/drafts/de';
+        $trash = '/workspace/resumes/trash';
+        $this->post('/resumes/'.$id.'/drafts', ['locale' => 'de', 'expectedSourceVersion' => 1, 'selectedEntryIds' => []])->assertRedirect($german);
+        $entries = $profile->content_json['entries'];
+        $entries[0]['text'] = 'Private tailored wording';
+        $this->patch($path, ['expectedVersion' => 1, 'entries' => $entries])->assertRedirect($path);
+        $command = ['expectedVersion' => 2, 'trashed' => true, 'confirmed' => true];
+        $this->get($path)->assertInertia(fn (Assert $p) => $p->where('canTrash', true));
+        $this->patchJson($path.'/trash', [...$command, 'confirmed' => false])->assertUnprocessable();
+        $this->patchJson($path.'/trash', [...$command, 'ownerId' => $owner->getAuthIdentifier()])->assertUnprocessable();
+        $this->patchJson($path.'/trash', [...$command, 'expectedVersion' => 1])->assertConflict();
+        $this->patchJson($path.'/trash', $command)->assertOk()->assertJsonPath('draft.version', 3);
+        $this->patchJson($path.'/trash', [...$command, 'expectedVersion' => 3])->assertOk()->assertJsonPath('draft.version', 3);
+        $this->get($path)->assertNotFound();
+        $this->get($path.'/source')->assertNotFound();
+        $this->getJson($path.'/publication')->assertNotFound();
+        $this->patchJson($path, ['expectedVersion' => 3, 'entries' => []])->assertNotFound();
+        $this->postJson($path.'/pdfs', ['expectedVersion' => 3, 'operationId' => (string) Uuid::uuid7()])->assertNotFound();
+        $this->postJson('/resumes/'.$id.'/drafts', ['locale' => 'en', 'expectedSourceVersion' => 1, 'selectedEntryIds' => []])->assertConflict();
+        $this->get($german)->assertInertia(fn (Assert $p) => $p->where('draft.version', 1)->has('draft.entries', 0));
+        $this->get('/workspace/resumes')->assertInertia(fn (Assert $p) => $p->where('resumes.0.locales', ['de'])->where('resumes.0.retainedLocales', ['en']));
+        $this->getJson($trash)->assertOk()->assertJsonCount(1, 'trash.items')->assertJsonPath('trash.items.0.locale', 'en')->assertJsonMissingPath('trash.items.0.entries');
+        $restore = ['expectedVersion' => 3, 'trashed' => false, 'confirmed' => true];
+        $other = User::factory()->administrator()->create();
+        $this->signedIn($other, true);
+        $this->getJson($trash)->assertOk()->assertJsonCount(0, 'trash.items');
+        $this->patchJson($path.'/trash', $restore)->assertNotFound();
+        $this->signedIn($owner);
+        $this->patchJson($path.'/trash', [...$restore, 'expectedVersion' => 2])->assertConflict();
+        $this->patch($path.'/trash', $restore)->assertRedirect($trash);
+        $this->get($path)->assertInertia(fn (Assert $p) => $p->where('draft.version', 4)->where('draft.entries', $entries));
+        $this->getJson($trash)->assertOk()->assertJsonCount(0, 'trash.items');
+        foreach (['resume.draft_trashed' => 3, 'resume.draft_recovered' => 4] as $event => $version) {
+            $audit = DB::table('audit_events')->where('actor_id', $owner->id)->where('event_type', $event)->sole();
+            $this->assertSame(['version' => $version, 'locale' => 'en'], json_decode($audit->metadata_json, true));
+        }
+    }
+
+    public function test_expired_draft_trash_cannot_be_restored_or_overwritten(): void
+    {
+        $owner = User::factory()->create();
+        $id = $this->createResume($owner, $this->source($owner));
+        $path = '/resumes/'.$id.'/drafts/en';
+        $this->patchJson($path.'/trash', ['expectedVersion' => 1, 'trashed' => true, 'confirmed' => true])->assertOk();
+        $this->freezeTime();
+        $cutoff = now('UTC')->subDays(30);
+        $draft = ResumeDraft::query()->where('owner_id', $owner->id)->sole();
+        $draft->forceFill(['deleted_at' => $cutoff->copy()->addSecond()->format('Y-m-d H:i:s.u')])->save();
+        $this->getJson('/workspace/resumes/trash')->assertOk()->assertJsonCount(1, 'trash.items');
+        $draft->forceFill(['deleted_at' => $cutoff->format('Y-m-d H:i:s.u')])->save();
+        $this->getJson('/workspace/resumes/trash')->assertOk()->assertJsonCount(0, 'trash.items');
+        $this->patchJson($path.'/trash', ['expectedVersion' => 2, 'trashed' => false, 'confirmed' => true])->assertNotFound();
+        $this->postJson('/resumes/'.$id.'/drafts', ['locale' => 'en', 'expectedSourceVersion' => 1, 'selectedEntryIds' => []])->assertConflict();
+        $this->assertDatabaseHas('resume_drafts', ['id' => $draft->id, 'version' => 2]);
+        $this->assertNotNull($draft->fresh()->deleted_at);
+    }
+
+    public function test_publication_and_application_references_block_trashing_draft(): void
+    {
+        $f = $this->recoveryPublication();
+        $path = '/resumes/'.$f['resume'].'/drafts/en';
+        $version = (int) ResumeDraft::query()->where('owner_id', $f['owner']->id)->sole()->version;
+        $publication = $this->getJson($f['path'])->assertOk()->json('publication');
+        $this->get($path)->assertInertia(fn (Assert $p) => $p->where('canTrash', false));
+        $this->patchJson($path.'/trash', ['expectedVersion' => $version, 'trashed' => true, 'confirmed' => true])->assertConflict();
+        $this->assertSame($publication, $this->getJson($f['path'])->assertOk()->json('publication'));
+
+        $id = $this->createResume($f['owner'], Profile::query()->where('owner_id', $f['owner']->id)->sole());
+        $this->postJson('/applications', ['operationId' => (string) Uuid::uuid7(), 'company' => 'Reference company', 'opportunityTitle' => 'Role', 'resumeId' => $id])->assertCreated();
+        $this->patchJson('/resumes/'.$id.'/drafts/en/trash', ['expectedVersion' => 1, 'trashed' => true, 'confirmed' => true])->assertConflict();
+    }
+
+    public function test_trash_rejects_revoked_actor_and_rolls_back_audit_failure(): void
+    {
+        $owner = User::factory()->create();
+        $id = $this->createResume($owner, $this->source($owner));
+        $path = '/resumes/'.$id.'/drafts/en';
+        $fail = true;
+        DB::listen(function ($query) use (&$fail) {
+            if ($fail && str_starts_with($query->sql, 'insert into `audit_events`') && in_array('resume.draft_trashed', $query->bindings, true)) {
+                $fail = false;
+                throw new \RuntimeException('Synthetic draft trash audit failure');
+            }
+        });
+        $this->withoutExceptionHandling();
+        try {
+            $this->patchJson($path.'/trash', ['expectedVersion' => 1, 'trashed' => true, 'confirmed' => true]);
+            $this->fail('Expected audit rollback');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Synthetic draft trash audit failure', $error->getMessage());
+        }
+        $this->withExceptionHandling();
+        $draft = ResumeDraft::query()->where('owner_id', $owner->id)->sole();
+        $this->assertDatabaseHas('resume_drafts', ['id' => $draft->id, 'version' => 1, 'deleted_at' => null]);
+        $this->assertSame(0, DB::table('audit_events')->where('actor_id', $owner->id)->where('event_type', 'resume.draft_trashed')->count());
+        $context = $this->contextFor($owner);
+        $owner->increment('session_generation');
+        try {
+            app(ResumeDrafts::class)->changeTrash($owner, $context, $id, 'en', 1, true);
+            $this->fail('A revoked writer must be denied under lock.');
+        } catch (HttpException $error) {
+            $this->assertSame(403, $error->getStatusCode());
+        }
+        $this->assertDatabaseHas('resume_drafts', ['id' => $draft->id, 'version' => 1, 'deleted_at' => null]);
     }
 
     public function test_create_and_list_real_private_drafts_in_selected_language(): void

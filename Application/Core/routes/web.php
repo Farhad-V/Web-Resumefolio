@@ -69,6 +69,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
     Route::middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class, ShareWorkspace::class])->group(function () {
         Route::get('/workspace', [WorkspaceController::class, 'index'])->name('workspace');
         Route::get('/workspace/resumes', [ResumeDraftController::class, 'index'])->name('resumes.index');
+        Route::get('/workspace/resumes/trash', [ResumeDraftController::class, 'trash']);
         Route::get('/workspace/media', [MediaLibraryController::class, 'index'])->name('media.index');
         Route::post('/media/text', [MediaLibraryController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/media/images', [MediaLibraryController::class, 'image'])->middleware('throttle:20,1');
@@ -114,6 +115,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::put('/resumes/{id}/drafts/{locale}/pdf-downloads', [PdfDownloadSettingsController::class, 'update'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}/pdf-downloads/{variant}/{artifactId}', [PrivateMediaController::class, 'pdfContent']);
         Route::patch('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'update']);
+        Route::patch('/resumes/{id}/drafts/{locale}/trash', [ResumeDraftController::class, 'changeTrash'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}/source', [ResumeDraftController::class, 'preview']);
         Route::post('/resumes/{id}/drafts/{locale}/apply', [ResumeDraftController::class, 'apply']);
         Route::get('/workspace/applications', [ApplicationController::class, 'index']);
