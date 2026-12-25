@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -60,6 +61,37 @@ class PasswordRecoveryTest extends TestCase
         $this->assertGuest();
         $this->assertTrue(Hash::check(self::PASSWORD, $user->fresh()->password_hash));
         $this->post('/reset-password', [...$fragment, 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])->assertSessionHasErrors('token');
+    }
+
+    public function test_queued_recovery_does_not_send_after_account_revocation(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post('/forgot-password', [
+            'email' => $user->email_normalized,
+        ])->assertSessionHasNoErrors();
+
+        $payload = json_decode(DB::table('jobs')->sole()->payload, true);
+        $job = unserialize(decrypt($payload['data']['command']));
+
+        $this->assertInstanceOf(SendPasswordRecovery::class, $job);
+
+        Mail::mailer('array');
+
+        foreach (['suspended', 'disabled'] as $state) {
+            $user->forceFill(['state' => $state])->save();
+            $job->handle();
+        }
+
+        Password::broker('users')->deleteToken($user);
+        $user->forceFill(['state' => 'active'])->save();
+
+        $job->handle();
+
+        $this->assertCount(
+            0,
+            Mail::getSymfonyTransport()->messages()
+        );
     }
 
     public function test_password_reset_revokes_only_its_accounts_sessions_and_does_not_remove_totp(): void
