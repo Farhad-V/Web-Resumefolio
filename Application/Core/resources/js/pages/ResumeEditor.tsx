@@ -11,7 +11,7 @@ import { DraftErrors, draftPath, language, primaryButton, textControl, type Draf
 type PrivateFile = { id: string; name: string; detectedMime: string; state: string };
 type Media = { items: PrivateFile[]; selected: PrivateFile[]; previous: string | null; next: string | null };
 
-type EditorProps = { draft: Draft; media: Media; youtubeLinks: YoutubeLink[]; renditions: DraftPdf[]; uploadedPdf: UploadedPdf; pdfLibrary: PdfLibrary; pdfDownloads: PdfDownloads };
+type EditorProps = { draft: Draft; canTrash?: boolean; media: Media; youtubeLinks: YoutubeLink[]; renditions: DraftPdf[]; uploadedPdf: UploadedPdf; pdfLibrary: PdfLibrary; pdfDownloads: PdfDownloads };
 
 export default function ResumeEditor(props: EditorProps) {
     const { draft } = props;
@@ -19,10 +19,11 @@ export default function ResumeEditor(props: EditorProps) {
     return <Editor key={`${draft.resumeId}/${draft.locale}/${draft.version}`} {...props} />;
 }
 
-function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrary, pdfDownloads }: EditorProps) {
+function Editor({ draft, canTrash, media, youtubeLinks, renditions, uploadedPdf, pdfLibrary, pdfDownloads }: EditorProps) {
     const { status } = usePage<{ status?: string }>().props;
     const form = useForm({ expectedVersion: draft.version, entries: draft.entries, selectedArtifactIds: draft.selectedArtifactIds ?? [], selectedYoutubeIds: draft.selectedYoutubeIds ?? [], presentation: draft.presentation ?? { template: 'formal' as const, sections: [] } });
     const path = draftPath(draft);
+    const trash = useForm({ expectedVersion: draft.version, trashed: true, confirmed: false });
     const files = new Map([...media.selected, ...media.items].map(file => [file.id, file]));
     function sectionFor(id: string): ResumeSection {
         return form.data.presentation.sections.find(section => section.entryId === id) ?? { entryId: id, heading: '', kind: 'custom', artifactIds: [], youtubeIds: [] };
@@ -63,7 +64,7 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
                 form.transform(data => ({ ...data, presentation: selectedPresentation() }));
                 form.patch(path, { onSuccess: page => { const saved = page.props.draft as Draft; const data = { expectedVersion: saved.version, entries: saved.entries, selectedArtifactIds: saved.selectedArtifactIds ?? [], selectedYoutubeIds: saved.selectedYoutubeIds ?? [], presentation: saved.presentation ?? { template: 'formal' as const, sections: [] } }; form.setData(data); form.setDefaults(data); } });
             }}>
-                <fieldset disabled={form.processing} className="space-y-7"><legend className="sr-only">Edit draft entries</legend>
+                <fieldset disabled={form.processing || trash.processing} className="space-y-7"><legend className="sr-only">Edit draft entries</legend>
                 <DraftErrors errors={form.errors} reload={path} />
                 <fieldset id="resume-template" data-stage="template" className="resume-stage space-y-4"><legend className="text-xl font-semibold">1. Choose a template</legend>
                     <p className="text-muted">The template changes the layout, not your wording, language or selected files.</p>
@@ -135,7 +136,7 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
                     </label>{draft.selectedYoutubeIds?.includes(link.id) && <Link href={`${path}/youtube/${link.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Preview saved selection: {link.name}</Link>}</div>)}
                 </section>
                 </section>
-                <div className="resume-savebar"><button disabled={form.processing} className={primaryButton}>{form.processing ? 'Saving…' : 'Save private draft'}</button><p className="text-sm text-muted">Saves your content, template and media choices. Recruiter access stays separate.</p></div>
+                <div className="resume-savebar"><button disabled={form.processing || trash.processing} className={primaryButton}>{form.processing ? 'Saving…' : 'Save private draft'}</button><p className="text-sm text-muted">Saves your content, template and media choices. Recruiter access stays separate.</p></div>
                 </fieldset>
             </form>
             <section id="resume-live-preview" data-stage="preview" className="resume-stage mt-12 scroll-mt-6 space-y-4" aria-labelledby="resume-preview-title">
@@ -151,9 +152,9 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
                 }} />
             </section>
             <section data-stage="pdf" className="resume-stage resume-pdf-group mt-12" aria-labelledby="resume-pdf-title"><h2 id="resume-pdf-title" className="resume-stage-title">5. PDF versions and downloads</h2>
-            <GeneratedDraftPdfs key={draft.version} draft={draft} renditions={renditions} unsaved={form.isDirty} />
-            <UploadedDraftPdfs draft={draft} saved={uploadedPdf} library={pdfLibrary} unsaved={form.isDirty} />
-            <PdfDownloadChoices key={`${draft.version}/${pdfDownloads.version}`} draft={draft} saved={pdfDownloads} unsaved={form.isDirty} />
+            <GeneratedDraftPdfs key={draft.version} draft={draft} renditions={renditions} unsaved={form.isDirty || trash.processing} />
+            <UploadedDraftPdfs draft={draft} saved={uploadedPdf} library={pdfLibrary} unsaved={form.isDirty || trash.processing} />
+            <PdfDownloadChoices key={`${draft.version}/${pdfDownloads.version}`} draft={draft} saved={pdfDownloads} unsaved={form.isDirty || trash.processing} />
             </section>
             <section data-stage="publish" className="resume-stage mt-12 space-y-4" aria-labelledby="publication-review"><h2 id="publication-review" className="resume-stage-title">6. Publish a reviewed version</h2>
                 <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/resumes/${draft.resumeId}/submissions`}>Record actual submitted material and view history</Link>
@@ -164,6 +165,18 @@ function Editor({ draft, media, youtubeLinks, renditions, uploadedPdf, pdfLibrar
                 <h2 id="source-review" className="text-xl font-semibold">Review profile changes</h2>
                 <p className="mt-3 text-muted">Compare saved profile entries with this saved draft, then choose which linked entries to update. Independent draft wording stays protected.</p>
                 {form.isDirty ? <p className="mt-4 font-medium">Save your draft before comparing profile changes.</p> : <Link className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/source`}>Preview profile changes</Link>}
+            </section>
+            <section className="resume-stage mt-12 space-y-4" aria-labelledby="draft-trash-heading">
+                <h2 id="draft-trash-heading" className="text-xl font-semibold">Private draft trash</h2>
+                {canTrash ? <>
+                    <p className="text-muted">Move this language draft to trash. Recover it within 30 days. Other language drafts and saved library files are not changed.</p>
+                    <DraftErrors errors={trash.errors} reload={path} />
+                    <form className="space-y-3" onSubmit={event => { event.preventDefault(); trash.patch(`${path}/trash`); }}>
+                        <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5 shrink-0" checked={trash.data.confirmed} disabled={form.processing || form.isDirty || trash.processing} onChange={event => trash.setData('confirmed', event.target.checked)} />I confirm moving this draft to trash.</label>
+                        {form.isDirty && <p className="text-sm text-muted">Save your changes before moving to trash.</p>}
+                        <button className={primaryButton} disabled={form.processing || form.isDirty || trash.processing || !trash.data.confirmed}>{trash.processing ? 'Moving to trash…' : 'Move draft to trash'}</button>
+                    </form>
+                </> : <p className="text-muted">Drafts with publication or application references, or unfinished PDF generation, cannot be moved to trash.</p>}
             </section>
         </main>
     </>;

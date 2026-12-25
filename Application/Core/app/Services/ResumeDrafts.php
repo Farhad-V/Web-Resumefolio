@@ -8,6 +8,7 @@ use App\Models\Resume;
 use App\Models\ResumeDraft;
 use App\Models\User;
 use App\Support\DomainUuid;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Ramsey\Uuid\Uuid;
@@ -31,6 +32,53 @@ class ResumeDrafts
 
         return ResumeDraft::query()->where('resume_id', $resume->id)->where('owner_id', $resume->owner_id)
             ->where('locale', $locale)->whereNull('deleted_at')->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();
+    }
+
+    public function canTrash(ResumeDraft $draft): bool
+    {
+        // Keep publication and application history reachable. A PDF worker may
+        // finish outside the request transaction, so protect unfinished work too.
+        return ! DB::table('publication_revisions')->where('owner_id', $draft->owner_id)->where('resume_id', $draft->resume_id)->where('locale', $draft->locale)->exists()
+            && ! DB::table('applications')->where('owner_id', $draft->owner_id)->where('resume_id', $draft->resume_id)->exists()
+            && ! DB::table('generated_draft_pdfs')->where('owner_id', $draft->owner_id)->where('draft_id', $draft->id)->where('state', 'processing')->exists();
+    }
+
+    public function trash(User $user, SessionContext $context): array
+    {
+        return DB::transaction(function () use ($user, $context) {
+            $actor = $this->actor($user, $context);
+            $cutoff = CarbonImmutable::now('UTC')->subDays(30)->format('Y-m-d H:i:s.u');
+            $page = DB::table('resume_drafts as d')->join('resumes as r', fn ($join) => $join->on('r.id', '=', 'd.resume_id')->on('r.owner_id', '=', 'd.owner_id'))
+                ->where('d.owner_id', $actor->id)->whereNull('r.deleted_at')->whereNull('r.archived_at')->where('d.deleted_at', '>', $cutoff)
+                ->orderByDesc('d.deleted_at')->orderByDesc('d.id')->simplePaginate(20, ['d.resume_id', 'd.locale', 'd.version', 'd.deleted_at', 'r.title']);
+
+            return ['items' => collect($page->items())->map(fn ($row) => [
+                'resumeId' => (string) Uuid::fromBytes($row->resume_id), 'title' => $row->title, 'locale' => $row->locale,
+                'version' => (int) $row->version, 'restoreUntil' => CarbonImmutable::parse($row->deleted_at, 'UTC')->addDays(30)->format('Y-m-d\TH:i:s.u\Z'),
+            ])->all(), 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl()];
+        });
+    }
+
+    public function changeTrash(User $user, SessionContext $context, string $id, string $locale, int $version, bool $trashed): array
+    {
+        return DB::transaction(function () use ($user, $context, $id, $locale, $version, $trashed) {
+            $actor = $this->actor($user, $context);
+            $resume = $this->owned($actor, $id, true);
+            abort_unless(in_array($locale, ['en', 'de'], true), 404);
+            $draft = ResumeDraft::query()->where('resume_id', $resume->id)->where('owner_id', $actor->id)->where('locale', $locale)->lockForUpdate()->firstOrFail();
+            $now = CarbonImmutable::now('UTC');
+            abort_if($draft->deleted_at !== null && CarbonImmutable::parse($draft->deleted_at, 'UTC')->addDays(30)->lessThanOrEqualTo($now), 404);
+            abort_unless((int) $draft->version === $version, 409, 'This draft changed. Reload the saved state.');
+            if (($draft->deleted_at !== null) === $trashed) {
+                return ['resumeId' => $id, 'locale' => $locale, 'version' => $version, 'trashed' => $trashed];
+            }
+            $this->version($draft, $version);
+            abort_if($trashed && ! $this->canTrash($draft), 409, 'A draft with publication or application references, or unfinished PDF generation, cannot be moved to trash.');
+            $draft->forceFill(['deleted_at' => $trashed ? $now->format('Y-m-d H:i:s.u') : null, 'version' => $version + 1])->save();
+            $this->audit($actor, $draft, $trashed ? 'resume.draft_trashed' : 'resume.draft_recovered');
+
+            return ['resumeId' => $id, 'locale' => $locale, 'version' => $version + 1, 'trashed' => $trashed];
+        });
     }
 
     private function actor(User $user, SessionContext $context): User
@@ -71,7 +119,7 @@ class ResumeDrafts
             } else {
                 $resume = $this->owned($actor, $resumeId, true);
             }
-            abort_if(ResumeDraft::query()->where('resume_id', $resume->id)->where('locale', $locale)->exists(), 409, 'This language draft already exists. Open the saved draft.');
+            abort_if(ResumeDraft::query()->where('resume_id', $resume->id)->where('locale', $locale)->exists(), 409, 'This language draft already exists or is retained in trash. Open or recover the saved draft.');
             $draft = new ResumeDraft;
             $draft->forceFill(['id' => Uuid::uuid7()->getBytes(), 'resume_id' => $resume->id, 'owner_id' => $actor->id, 'locale' => $locale, 'version' => 1, 'source_profile_version' => $sourceVersion, 'content_json' => ['entries' => $entries, 'sourceEntries' => array_column($entries, 'text', 'id')]])->save();
             $this->audit($actor, $draft, 'resume.draft_created');

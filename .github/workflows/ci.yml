@@ -187,6 +187,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core application archive regression failed." }
           node Application/tools/browser-qa/core-application-trash.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core application trash regression failed." }
+          node Application/tools/browser-qa/core-resume-trash.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume trash regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare

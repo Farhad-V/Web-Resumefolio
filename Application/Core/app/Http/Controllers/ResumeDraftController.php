@@ -25,10 +25,30 @@ class ResumeDraftController extends Controller
     public function index(Request $request)
     {
         $resumes = Resume::query()->where('owner_id', $request->user()->getKey())->whereNull('deleted_at')->whereNull('archived_at')->orderByDesc('id')->limit(100)->get();
-        $drafts = ResumeDraft::query()->where('owner_id', $request->user()->getKey())->whereNull('deleted_at')->get(['resume_id', 'locale']);
+        $drafts = ResumeDraft::query()->where('owner_id', $request->user()->getKey())->get(['resume_id', 'locale', 'deleted_at']);
 
         return Inertia::render('ResumeIndex', ['resumes' => $resumes->map(fn ($r) => ['id' => (string) Uuid::fromBytes($r->id), 'title' => $r->title,
-            'locales' => $drafts->where('resume_id', $r->id)->pluck('locale')->values()]), 'source' => $this->source($request)]);
+            'locales' => $drafts->where('resume_id', $r->id)->whereNull('deleted_at')->pluck('locale')->values(),
+            'retainedLocales' => $drafts->where('resume_id', $r->id)->whereNotNull('deleted_at')->pluck('locale')->values()]), 'source' => $this->source($request)]);
+    }
+
+    public function trash(Request $request, ResumeDrafts $drafts)
+    {
+        $trash = $drafts->trash($request->user(), SessionContext::fromRequest($request));
+
+        return $request->expectsJson() ? response()->json(['trash' => $trash]) : Inertia::render('ResumeTrash', ['trash' => $trash]);
+    }
+
+    public function changeTrash(Request $request, ResumeDrafts $drafts, string $id, string $locale)
+    {
+        $this->only($request, ['expectedVersion', 'trashed', 'confirmed']);
+        $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'], 'trashed' => ['required', 'boolean'], 'confirmed' => ['required', 'accepted']]);
+
+        return $this->command($request, function () use ($request, $drafts, $id, $locale, $data) {
+            $result = $drafts->changeTrash($request->user(), SessionContext::fromRequest($request), $id, $locale, (int) $data['expectedVersion'], (bool) $data['trashed']);
+
+            return $request->expectsJson() ? response()->json(['draft' => $result]) : redirect('/workspace/resumes/trash')->with('status', $result['trashed'] ? 'Draft moved to trash. Recover it within 30 days.' : 'Private draft recovered.');
+        });
     }
 
     private function source(Request $request): array
@@ -61,7 +81,7 @@ class ResumeDraftController extends Controller
             ->whereNotIn('reservation_id', DB::table('generated_draft_pdfs')->select('reservation_id'))
             ->whereNotIn('reservation_id', DB::table('generated_publication_pdfs')->select('reservation_id'))->orderByDesc('id')->simplePaginate(20, ['*'], 'pdfPage');
 
-        return Inertia::render('ResumeEditor', ['draft' => $payload, 'pdfDownloads' => app(PdfDownloadSettings::class)->summary($draft), 'renditions' => $renditions, 'uploadedPdf' => app(UploadedDraftPdfs::class)->summary($draft),
+        return Inertia::render('ResumeEditor', ['draft' => $payload, 'canTrash' => $drafts->canTrash($draft), 'pdfDownloads' => app(PdfDownloadSettings::class)->summary($draft), 'renditions' => $renditions, 'uploadedPdf' => app(UploadedDraftPdfs::class)->summary($draft),
             'pdfLibrary' => ['items' => $uploadedCandidates->getCollection()->map->publicData(), 'previous' => $uploadedCandidates->previousPageUrl(), 'next' => $uploadedCandidates->nextPageUrl()],
             'youtubeLinks' => $youtube->map->publicData(), 'media' => ['items' => $files->getCollection()->map->publicData(),
                 'selected' => $selected->map->publicData(), 'previous' => $files->previousPageUrl(), 'next' => $files->nextPageUrl()]]);
