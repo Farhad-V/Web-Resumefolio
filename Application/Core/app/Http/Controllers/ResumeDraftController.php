@@ -25,11 +25,12 @@ class ResumeDraftController extends Controller
     public function index(Request $request)
     {
         $resumes = Resume::query()->where('owner_id', $request->user()->getKey())->whereNull('deleted_at')->whereNull('archived_at')->orderByDesc('id')->limit(100)->get();
-        $drafts = ResumeDraft::query()->where('owner_id', $request->user()->getKey())->get(['resume_id', 'locale', 'deleted_at']);
+        $drafts = ResumeDraft::query()->where('owner_id', $request->user()->getKey())->get(['resume_id', 'locale', 'deleted_at', 'trash_reclaimed_at']);
 
         return Inertia::render('ResumeIndex', ['resumes' => $resumes->map(fn ($r) => ['id' => (string) Uuid::fromBytes($r->id), 'title' => $r->title,
             'locales' => $drafts->where('resume_id', $r->id)->whereNull('deleted_at')->pluck('locale')->values(),
-            'retainedLocales' => $drafts->where('resume_id', $r->id)->whereNotNull('deleted_at')->pluck('locale')->values()]), 'source' => $this->source($request)]);
+            'retainedLocales' => $drafts->where('resume_id', $r->id)->whereNotNull('deleted_at')->whereNull('trash_reclaimed_at')->pluck('locale')->values(),
+            'reclaimedLocales' => $drafts->where('resume_id', $r->id)->whereNotNull('trash_reclaimed_at')->pluck('locale')->values()]), 'source' => $this->source($request)]);
     }
 
     public function trash(Request $request, ResumeDrafts $drafts)
