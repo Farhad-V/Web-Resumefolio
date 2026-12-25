@@ -3,11 +3,11 @@ import type { FormEvent } from 'react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import { DraftErrors, EntrySelection, language, primaryButton, textControl, type Entry } from '../components/ResumeForms';
 
-type Resume = { id: string; title: string; locales: ('en' | 'de')[]; retainedLocales?: ('en' | 'de')[] };
+type Resume = { id: string; title: string; locales: ('en' | 'de')[]; retainedLocales?: ('en' | 'de')[]; reclaimedLocales?: ('en' | 'de')[] };
 type Source = { version: number; entries: Entry[] };
 
 function OtherLanguage({ resume, source }: { resume: Resume; source: Source }) {
-    const existing = [...resume.locales, ...(resume.retainedLocales ?? [])];
+    const existing = [...resume.locales, ...(resume.retainedLocales ?? []), ...(resume.reclaimedLocales ?? [])];
     const locale = existing.includes('en') ? 'de' : 'en';
     const form = useForm({ locale, expectedSourceVersion: source.version, selectedEntryIds: [] as string[] });
     if (existing.length === 2) return null;
@@ -32,6 +32,7 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
                         <h3 className="break-words text-lg font-medium">{resume.title}</h3>
                         <div className="workspace-draft-actions">{resume.locales.map(locale => <Link key={locale} href={`/resumes/${resume.id}/drafts/${locale}`} className="workspace-draft-language">Open {language[locale]} draft</Link>)}</div>
                         {!!resume.retainedLocales?.length && <p className="text-sm text-muted">{resume.retainedLocales.map(locale => language[locale]).join(', ')} draft retained in trash. <Link className="underline" href="/workspace/resumes/trash">Check recovery availability</Link></p>}
+                        {!!resume.reclaimedLocales?.length && <p className="text-sm text-muted">{resume.reclaimedLocales.map(locale => language[locale]).join(', ')} draft content was cleared after expiry. Create a new resume for a fresh version.</p>}
                         <OtherLanguage resume={resume} source={source} />
                     </li>)}
                 </ul>}
