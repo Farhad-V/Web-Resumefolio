@@ -2095,3 +2095,44 @@ body, .forge-shell { background: var(--pf-scene) fixed; }
         padding: 16px;
     }
 }
+
+.pf-members {
+    min-width: 0;
+    padding: clamp(12px, 2vw, 24px);
+}
+.pf-members-heading, .pf-member-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+.pf-members h2 { font-size: 1.15rem; font-weight: 650; }
+.pf-members p { margin-block: .75rem; }
+.pf-members-list { list-style: none; margin-block: 1rem; padding: 0; }
+.pf-members-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .8rem 0;
+    border-bottom: 1px solid var(--border-line);
+}
+.pf-members-list li > div { min-width: 0; }
+.pf-members-list strong, .pf-members-list code, .pf-own-actor-id {
+    display: block;
+    overflow-wrap: anywhere;
+}
+.pf-members-form { margin-top: 1.25rem; max-width: 36rem; }
+.pf-members-form h3 { font-weight: 650; }
+.pf-members-form fieldset { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: .5rem; border: 0; }
+.pf-members-form input:not([type="checkbox"]), .pf-members-form select {
+    width: 100%; min-width: 0; padding: .55rem;
+    border: 1px solid var(--border-interactive); border-radius: .5rem;
+    background: var(--surface-panel);
+}
+.pf-member-confirm { display: flex; align-items: baseline; gap: .5rem; }
+.pf-members-error { color: var(--error-foreground); font-weight: 600; }
+.pf-members button { min-height: 44px; }
+.pf-members button:disabled { opacity: .6; cursor: not-allowed; }

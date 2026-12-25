@@ -2,8 +2,9 @@ import { Head } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 import ForgeShell from '../components/ForgeShell';
 import RepositoryIssues from '../components/RepositoryIssues';
+import RepositoryMembers from '../components/RepositoryMembers';
 
-type RepositoryTab = 'files' | 'history' | 'issues' | 'kanban';
+type RepositoryTab = 'files' | 'history' | 'issues' | 'kanban' | 'members';
 
 type Entry = {
     path: string;
@@ -460,6 +461,12 @@ export default function RepositoryDetail({
                     </svg>
                     Commits
                 </button>
+                {repository.role === 'owner' && <button type="button" aria-pressed={tab === 'members'} onClick={() => selectTab('members')}>
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                        <circle cx="9" cy="8" r="3" /><path d="M3 19v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5" />
+                    </svg>
+                    Access
+                </button>}
             </nav>
         </section>
     );
@@ -496,7 +503,9 @@ export default function RepositoryDetail({
                 <div className="pf-explorer">
 
 
-                {tab === 'issues' || tab === 'kanban' ? (
+                {tab === 'members' && repository.role === 'owner' ? (
+                    <RepositoryMembers key={repository.id} repositoryId={repository.id} />
+                ) : tab === 'issues' || tab === 'kanban' ? (
                     <RepositoryIssues
                         key={repository.id}
                         repositoryId={repository.id}

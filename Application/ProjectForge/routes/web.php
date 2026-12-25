@@ -4,6 +4,7 @@ use App\Http\Controllers\BrowserIssueController;
 use App\Http\Controllers\GitAuthorityController;
 use App\Http\Controllers\IdentityController;
 use App\Http\Controllers\RepositoryCreateController;
+use App\Http\Controllers\RepositoryMembershipController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -14,6 +15,10 @@ if (config('identity.enabled')) {
         Route::post('/workspace/repositories', [RepositoryCreateController::class, 'store'])->middleware('throttle:20,1,forge-repository-create');
         Route::get('/workspace/repositories/{repository}/provisioning', [RepositoryCreateController::class, 'show'])->middleware('throttle:60,1,forge-repository-status');
     }
+    Route::get('/workspace/repositories/{repository}/members', [RepositoryMembershipController::class, 'index'])
+        ->middleware('throttle:60,1,forge-membership-read');
+    Route::patch('/workspace/repositories/{repository}/members/{member}', [RepositoryMembershipController::class, 'update'])
+        ->middleware('throttle:30,1,forge-membership-write');
     Route::get('/workspace/repositories/{repository}/issues', [BrowserIssueController::class, 'index'])
         ->middleware('throttle:60,1,forge-browser-issue-read');
     Route::get('/workspace/repositories/{repository}/issue-assignees', [BrowserIssueController::class, 'assignees'])
