@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\SendAccountInvitation;
 use App\Models\User;
+use App\Services\AccountAdministration;
 use App\Services\AccountInvitations;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Auth;
@@ -85,6 +86,41 @@ class AccountInvitationTest extends TestCase
         $this->assertSame('Activate your Resumefolio account', $message['Subject']);
         $this->assertSame(1, preg_match('~/activate#([a-f0-9]{64})~', $message['Text'], $matches));
         $this->assertSame(hash('sha256', $matches[1], true), DB::table('invitations')->sole()->token_hash);
+    }
+
+    public function test_queued_invitation_does_not_send_after_account_disable(): void
+    {
+        $admin = User::factory()->administrator()->create();
+
+        app(AccountInvitations::class)->invite(
+            $admin,
+            'revoked-invitation@example.test',
+            $this->contextFor($admin)
+        );
+
+        $payload = json_decode(DB::table('jobs')->sole()->payload, true);
+        $job = unserialize(decrypt($payload['data']['command']));
+
+        $this->assertInstanceOf(SendAccountInvitation::class, $job);
+
+        $target = User::query()
+            ->where('email_normalized', 'revoked-invitation@example.test')
+            ->sole();
+
+        app(AccountAdministration::class)->change(
+            $admin,
+            $target->getAuthIdentifier(),
+            'state',
+            'disabled',
+            (int) $target->version,
+            $this->contextFor($admin)
+        );
+
+        Mail::mailer('array');
+        $job->handle();
+
+        $this->assertCount(0, Mail::getSymfonyTransport()->messages());
+        $this->assertSame('disabled', $target->fresh()->state);
     }
 
     public function test_duplicate_email_and_authority_fields_are_rejected(): void
