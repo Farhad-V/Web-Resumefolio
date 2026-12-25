@@ -117,11 +117,13 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/resumes/{id}/drafts/{locale}/source', [ResumeDraftController::class, 'preview']);
         Route::post('/resumes/{id}/drafts/{locale}/apply', [ResumeDraftController::class, 'apply']);
         Route::get('/workspace/applications', [ApplicationController::class, 'index']);
+        Route::get('/workspace/applications/trash', [ApplicationController::class, 'trash']);
         Route::post('/applications', [ApplicationController::class, 'store'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}', [ApplicationController::class, 'show']);
         Route::get('/applications/{applicationId}/details', [ApplicationController::class, 'details']);
         Route::patch('/applications/{applicationId}/details', [SubmittedMaterialController::class, 'updateCanonicalDetails'])->middleware('throttle:20,1');
         Route::patch('/applications/{applicationId}/archive', [ApplicationController::class, 'archive'])->middleware('throttle:20,1');
+        Route::patch('/applications/{applicationId}/trash', [ApplicationController::class, 'changeTrash'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}/progress', [ApplicationController::class, 'progress']);
         Route::post('/applications/{applicationId}/progress', [ApplicationController::class, 'recordProgress'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}/resume', [ApplicationController::class, 'resume']);

@@ -2,7 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import { DraftErrors, primaryButton, textControl } from '../components/ResumeForms';
 
-type Application = { id: string; resumeId: string | null; company: string; opportunityTitle: string; version: number; status: string; canCapture: boolean; opportunityUrl: string | null; coverLetter: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null };
+type Application = { id: string; resumeId: string | null; company: string; opportunityTitle: string; version: number; status: string; canCapture: boolean; canTrash: boolean; opportunityUrl: string | null; coverLetter: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null };
 
 export default function ApplicationDetails({ application, status }: { application: Application; status?: string }) {
     return <DetailsForm key={`${application.id}/${application.version}`} application={application} status={status} />;
@@ -12,7 +12,8 @@ function DetailsForm({ application: app, status }: { application: Application; s
     const path = app.resumeId ? `/resumes/${app.resumeId}/submission-contexts/${app.id}` : `/applications/${app.id}`;
     const form = useForm({ expectedVersion: app.version, company: app.company, opportunityTitle: app.opportunityTitle, opportunityUrl: app.opportunityUrl ?? '', coverLetter: app.coverLetter, nextAction: app.nextAction ?? '', followUpDate: app.followUpDate ?? '', followUpTimezone: app.followUpTimezone ?? '' });
     const archive = useForm({ expectedVersion: app.version, archived: app.canCapture });
-    const busy = form.processing || archive.processing;
+    const trash = useForm({ expectedVersion: app.version, trashed: true, confirmed: false });
+    const busy = form.processing || archive.processing || trash.processing;
     return <><Head title="Application details" /><main className="workspace-library workspace-applications space-y-7">
         <nav aria-label="Application navigation" className="flex flex-wrap gap-x-6"><Link className="inline-flex min-h-11 items-center underline" href="/workspace/applications">All applications</Link><Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/progress`}>Progress and history</Link>{app.resumeId && <Link className="inline-flex min-h-11 items-center underline" href={path}>Actual material</Link>}<Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/resume`}>{app.resumeId ? 'Change associated resume' : 'Choose a resume for material capture'}</Link></nav>
         <header className="workspace-application-heading space-y-3"><h1 className="text-3xl font-semibold">Application details</h1><p className="break-words text-xl">{app.company} · {app.opportunityTitle}</p>
@@ -43,6 +44,18 @@ function DetailsForm({ application: app, status }: { application: Application; s
                 {form.isDirty && <p className="mb-3 text-sm text-muted">Save your changes before archiving.</p>}
                 <button type="submit" className={primaryButton} disabled={busy || form.isDirty}>{archive.processing ? 'Saving archive state…' : app.canCapture ? 'Archive application' : 'Restore application'}</button>
             </form>
+        </section>
+        <section className="space-y-3 border-t border-control pt-6" aria-labelledby="trash-heading">
+            <h2 id="trash-heading" className="text-xl font-semibold">Application trash</h2>
+            {app.canTrash ? <>
+                <p className="text-muted">Move this private application out of your workspace. You can recover it within 30 days. No recorded material is deleted by this action.</p>
+                <DraftErrors errors={trash.errors} reload={`${path}/details`} />
+                <form className="space-y-3" onSubmit={event => { event.preventDefault(); trash.patch(`/applications/${app.id}/trash`); }}>
+                    <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={trash.data.confirmed} disabled={busy || form.isDirty} onChange={event => trash.setData('confirmed', event.target.checked)} />I confirm moving this application to trash.</label>
+                    {form.isDirty && <p className="text-sm text-muted">Save your changes before moving to trash.</p>}
+                    <button className={primaryButton} disabled={busy || form.isDirty || !trash.data.confirmed}>{trash.processing ? 'Moving to trash…' : 'Move to trash'}</button>
+                </form>
+            </> : <p className="text-muted">Applications with recorded progress or material captures must use the archive to preserve access to history.</p>}
         </section>
     </main></>;
 }
