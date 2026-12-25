@@ -16,6 +16,8 @@ if (config('identity.enabled')) {
     }
     Route::get('/workspace/repositories/{repository}/issues', [BrowserIssueController::class, 'index'])
         ->middleware('throttle:60,1,forge-browser-issue-read');
+    Route::get('/workspace/repositories/{repository}/issue-assignees', [BrowserIssueController::class, 'assignees'])
+        ->middleware('throttle:60,1,forge-browser-issue-read');
     Route::post('/workspace/repositories/{repository}/issues', [BrowserIssueController::class, 'store'])
         ->middleware('throttle:60,1,forge-browser-issue-write');
     Route::patch('/workspace/repositories/{repository}/issues/{issue}', [BrowserIssueController::class, 'update'])

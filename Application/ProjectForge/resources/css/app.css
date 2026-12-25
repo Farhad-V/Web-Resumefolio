@@ -2050,6 +2050,7 @@ body, .forge-shell { background: var(--pf-scene) fixed; }
 
 .pf-issue-compose-page fieldset {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     min-width: 0;
     border: 0;

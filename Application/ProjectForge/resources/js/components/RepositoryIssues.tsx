@@ -2,6 +2,11 @@ import { useEffect, useRef, useState, type FormEvent, type DragEvent } from 'rea
 
 type State = 'todo' | 'in_progress' | 'done';
 type Priority = 'low' | 'normal' | 'high';
+type Assignee = {
+    id: string;
+    role: 'reader' | 'writer' | 'owner';
+    isSelf: boolean;
+};
 
 type Issue = {
     id: string;
@@ -41,7 +46,18 @@ type Attempt = {
     body: string;
     key: string;
     issueId: string | null;
+    kind: 'save' | 'move';
 };
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function validAssignee(value: unknown): value is Assignee {
+    if (!value || typeof value !== 'object') return false;
+    const member = value as Assignee;
+    return typeof member.id === 'string' && uuid.test(member.id)
+        && ['reader', 'writer', 'owner'].includes(member.role)
+        && typeof member.isSelf === 'boolean';
+}
 
 const states: State[] = ['todo', 'in_progress', 'done'];
 const priorities: Priority[] = ['low', 'normal', 'high'];
@@ -127,6 +143,10 @@ export default function RepositoryIssues({
     const [attempt, setAttempt] = useState<Attempt | null>(null);
     const [selected, setSelected] = useState<Issue | null>(null);
     const [denied, setDenied] = useState(false);
+    const [members, setMembers] = useState<Assignee[]>([]);
+    const [membersCursor, setMembersCursor] = useState<string | null>(null);
+    const [membersLoading, setMembersLoading] = useState(false);
+    const [membersError, setMembersError] = useState('');
     const [draggedIssue, setDraggedIssue] = useState<string | null>(null);
     const [dropTarget, setDropTarget] = useState<State | null>(null);
     const dragId = useRef<string | null>(null);
@@ -134,6 +154,7 @@ export default function RepositoryIssues({
     const readController = useRef<AbortController | null>(null);
     const writeController = useRef<AbortController | null>(null);
     const writeLock = useRef(false);
+    const membersController = useRef<AbortController | null>(null);
 
     async function load(nextCursor: string | null = null) {
         readController.current?.abort();
@@ -217,6 +238,67 @@ export default function RepositoryIssues({
         };
     }, [repositoryId]);
 
+    async function loadMembers(nextCursor: string | null = null) {
+        membersController.current?.abort();
+        const controller = new AbortController();
+        membersController.current = controller;
+        setMembersLoading(true);
+        setMembersError('');
+        if (!nextCursor) {
+            setMembers([]);
+            setMembersCursor(null);
+        }
+        const params = new URLSearchParams({ limit: '100' });
+        if (nextCursor) params.set('cursor', nextCursor);
+
+        try {
+            const response = await fetch(
+                `/workspace/repositories/${encodeURIComponent(repositoryId)}/issue-assignees?${params}`, {
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    redirect: 'error',
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                }
+            );
+            if (controller.signal.aborted) return;
+            if (!response.ok) {
+                if ([401, 403, 404].includes(response.status)) {
+                    readController.current?.abort();
+                    setLoading(false);
+                    setMembers([]);
+                    setMembersCursor(null);
+                    setIssues([]);
+                    setCursor(null);
+                    setSelected(null);
+                    setDraft(null);
+                    setDenied(true);
+                    setError(message(response.status));
+                }
+                throw new Error(message(response.status));
+            }
+            const result = await response.json() as { data: unknown; nextCursor: unknown };
+            if (!Array.isArray(result.data) || !result.data.every(validAssignee)
+                || !(result.nextCursor === null || (typeof result.nextCursor === 'string' && uuid.test(result.nextCursor)))) {
+                throw new Error('Unexpected repository member response.');
+            }
+            if (controller.signal.aborted) return;
+            const items: Assignee[] = result.data;
+            setMembers(previous => {
+                const merged = new Map((nextCursor ? previous : []).map(member => [member.id, member]));
+                items.forEach(member => merged.set(member.id, member));
+                return [...merged.values()].sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.id.localeCompare(b.id));
+            });
+            setMembersCursor(result.nextCursor);
+        } catch (failure) {
+            if (!controller.signal.aborted) {
+                setMembersError(failure instanceof Error ? failure.message : 'Repository member loading failed.');
+            }
+        } finally {
+            if (!controller.signal.aborted) setMembersLoading(false);
+        }
+    }
+
     async function submit(request: Attempt) {
         if (!canWrite || denied || writeLock.current) return;
 
@@ -267,7 +349,12 @@ export default function RepositoryIssues({
                         void load();
                     }
 
-                    setError(message(response.status));
+                    if (response.status === 422 && request.kind === 'save') {
+                        void loadMembers();
+                    }
+                    setError(response.status === 422
+                        ? 'Check the issue fields and current assignee eligibility. A removed member must be unassigned or replaced.'
+                        : message(response.status));
                     return;
                 }
 
@@ -288,7 +375,7 @@ export default function RepositoryIssues({
                 updated,
             ].sort((a, b) => a.number - b.number));
 
-            setSelected(updated);
+            setSelected(request.kind === 'move' ? null : updated);
             setDraft(null);
             setAttempt(null);
             setNotice(`Issue #${updated.number} saved.`);
@@ -316,8 +403,8 @@ export default function RepositoryIssues({
 
         const assignee = draft.assigneeId.trim();
         const zone = draft.dueTimezone.trim();
-        if ((assignee && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(assignee)) || (draft.dueDate && !zone)) {
-            setError('Enter a valid assignee UUID and a timezone for any due date.');
+        if ((assignee && !uuid.test(assignee)) || (draft.dueDate && !zone)) {
+            setError('Select an assignee from the repository and enter a timezone for any due date.');
             return;
         }
         const body = {
@@ -339,6 +426,7 @@ export default function RepositoryIssues({
             body: JSON.stringify(body),
             key: crypto.randomUUID(),
             issueId: draft.id,
+            kind: 'save',
         });
     }
 
@@ -351,6 +439,7 @@ export default function RepositoryIssues({
             body: JSON.stringify({ expectedVersion: issue.version, state }),
             key: crypto.randomUUID(),
             issueId: issue.id,
+            kind: 'move',
         });
     }
 
@@ -374,6 +463,20 @@ export default function RepositoryIssues({
 
     const busy = saving || attempt !== null;
     const writable = canWrite && !denied;
+    const editing = draft !== null;
+
+    useEffect(() => {
+        if (editing && writable) {
+            void loadMembers();
+        } else {
+            setMembers([]);
+            setMembersCursor(null);
+            setMembersLoading(false);
+            setMembersError('');
+        }
+
+        return () => membersController.current?.abort();
+    }, [repositoryId, editing, writable]);
 
     const visible = issues.filter(issue => {
         const matchesState = filter === 'all'
@@ -439,6 +542,7 @@ export default function RepositoryIssues({
                         <span className={`pf-priority pf-priority-${issue.priority}`}>
                             {issue.priority}
                         </span>
+                        {issue.assigneeId && <span title={issue.assigneeId}>Assigned · {issue.assigneeId.slice(0, 8)}…</span>}
                         {issue.dueDate && <span>Due {issue.dueDate}</span>}
                     </div>
                     {view === 'kanban' && writable && (
@@ -556,9 +660,32 @@ export default function RepositoryIssues({
                             </select>
                         </label>
                         <label>
-                            Assignee actor UUID (optional)
-                            <input value={draft.assigneeId} maxLength={36} spellCheck={false} onChange={event => setDraft({ ...draft, assigneeId: event.target.value })} />
+                            Assignee (optional)
+                            <select
+                                value={draft.assigneeId}
+                                onChange={event => setDraft({ ...draft, assigneeId: event.target.value })}
+                                aria-describedby="pf-assignee-help"
+                            >
+                                <option value="">Unassigned</option>
+                                {draft.assigneeId && !members.some(member => member.id === draft.assigneeId) && (
+                                    <option value={draft.assigneeId}>Current assignee (not in loaded members) · {draft.assigneeId}</option>
+                                )}
+                                {members.map(member => (
+                                    <option key={member.id} value={member.id}>
+                                        {member.isSelf ? `You (${member.role})` : `${member.role} · ${member.id}`}
+                                    </option>
+                                ))}
+                            </select>
                         </label>
+                        <p id="pf-assignee-help" className="pf-issue-meta">
+                            Active repository members are identified by their Forge role and actor ID.
+                        </p>
+                        {membersLoading && <p role="status">Loading repository members…</p>}
+                        {membersError && <p role="alert" className="forge-error">{membersError}</p>}
+                        {(membersError || membersCursor) && <div className="pf-issue-actions">
+                            {membersError && <button type="button" className="forge-secondary" disabled={membersLoading} onClick={() => void loadMembers()}>Retry members</button>}
+                            {membersCursor && <button type="button" className="forge-secondary" disabled={membersLoading} onClick={() => void loadMembers(membersCursor)}>Load more members</button>}
+                        </div>}
                         <label>
                             Due date (optional)
                             <input type="date" min="1000-01-01" max="9999-12-31" value={draft.dueDate} onChange={event => setDraft({ ...draft, dueDate: event.target.value, dueTimezone: event.target.value ? (draft.dueTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC') : '' })} />
