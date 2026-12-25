@@ -11,6 +11,8 @@ export default function ApplicationDetails({ application, status }: { applicatio
 function DetailsForm({ application: app, status }: { application: Application; status?: string }) {
     const path = app.resumeId ? `/resumes/${app.resumeId}/submission-contexts/${app.id}` : `/applications/${app.id}`;
     const form = useForm({ expectedVersion: app.version, company: app.company, opportunityTitle: app.opportunityTitle, opportunityUrl: app.opportunityUrl ?? '', coverLetter: app.coverLetter, nextAction: app.nextAction ?? '', followUpDate: app.followUpDate ?? '', followUpTimezone: app.followUpTimezone ?? '' });
+    const archive = useForm({ expectedVersion: app.version, archived: app.canCapture });
+    const busy = form.processing || archive.processing;
     return <><Head title="Application details" /><main className="workspace-library workspace-applications space-y-7">
         <nav aria-label="Application navigation" className="flex flex-wrap gap-x-6"><Link className="inline-flex min-h-11 items-center underline" href="/workspace/applications">All applications</Link><Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/progress`}>Progress and history</Link>{app.resumeId && <Link className="inline-flex min-h-11 items-center underline" href={path}>Actual material</Link>}<Link className="inline-flex min-h-11 items-center underline" href={`/applications/${app.id}/resume`}>{app.resumeId ? 'Change associated resume' : 'Choose a resume for material capture'}</Link></nav>
         <header className="workspace-application-heading space-y-3"><h1 className="text-3xl font-semibold">Application details</h1><p className="break-words text-xl">{app.company} · {app.opportunityTitle}</p>
@@ -19,20 +21,29 @@ function DetailsForm({ application: app, status }: { application: Application; s
         {status && <p role="status">{status}</p>}
         {!app.canCapture && <p role="status">This application is archived. Restore it before editing.</p>}
         <form className="space-y-6" onSubmit={event => { event.preventDefault(); form.patch(`${path}/details`); }}>
-            <fieldset disabled={!app.canCapture || form.processing} className="space-y-5"><legend className="mb-4 text-xl font-semibold">Opportunity</legend>
+            <fieldset disabled={!app.canCapture || busy} className="space-y-5"><legend className="mb-4 text-xl font-semibold">Opportunity</legend>
                 <label className="block">Company<input className={textControl} required maxLength={255} value={form.data.company} onChange={event => form.setData('company', event.target.value)} /></label>
                 <label className="block">Opportunity or role<input className={textControl} required maxLength={255} value={form.data.opportunityTitle} onChange={event => form.setData('opportunityTitle', event.target.value)} /></label>
                 <label className="block">Opportunity URL (optional)<input className={textControl} type="url" maxLength={2048} value={form.data.opportunityUrl} onChange={event => form.setData('opportunityUrl', event.target.value)} /></label>
                 <label className="block">Authored cover letter (optional)<textarea className={`${textControl} min-h-64`} maxLength={100000} value={form.data.coverLetter} onChange={event => form.setData('coverLetter', event.target.value)} /></label>
             </fieldset>
-            <fieldset disabled={!app.canCapture || form.processing} className="space-y-5 border-t border-control pt-6"><legend className="mb-4 text-xl font-semibold">Next step</legend>
+            <fieldset disabled={!app.canCapture || busy} className="space-y-5 border-t border-control pt-6"><legend className="mb-4 text-xl font-semibold">Next step</legend>
                 <label className="block">Next action (optional)<textarea className={textControl} maxLength={2048} value={form.data.nextAction} onChange={event => form.setData('nextAction', event.target.value)} /></label>
                 <label className="block">Follow-up date (optional)<input className={textControl} type="date" value={form.data.followUpDate} onChange={event => form.setData('followUpDate', event.target.value)} /></label>
                 <label className="block">Follow-up timezone<input className={textControl} required={!!form.data.followUpDate} maxLength={64} placeholder="Europe/Berlin" value={form.data.followUpTimezone} onChange={event => form.setData('followUpTimezone', event.target.value)} /></label>
                 <p className="text-sm text-muted">Enter a timezone with the date, or clear both. This is a date you track manually; saving creates no reminder or calendar event.</p>
             </fieldset>
-            <button className={primaryButton} disabled={!app.canCapture || form.processing}>{form.processing ? 'Saving details…' : 'Save application details'}</button>
+            <button className={primaryButton} disabled={!app.canCapture || busy}>{form.processing ? 'Saving details…' : 'Save application details'}</button>
         </form>
+        <section className="space-y-3 border-t border-control pt-6" aria-labelledby="archive-heading">
+            <h2 id="archive-heading" className="text-xl font-semibold">Application archive</h2>
+            <p className="text-muted">{app.canCapture ? 'Archive to remove this application from active follow-ups and prevent further edits. Its details, progress and recorded material history remain available.' : 'Restore this application to edit its details and track its follow-up again. Recorded history remains unchanged.'}</p>
+            <DraftErrors errors={archive.errors} reload={`${path}/details`} />
+            <form onSubmit={event => { event.preventDefault(); archive.patch(`/applications/${app.id}/archive`); }}>
+                {form.isDirty && <p className="mb-3 text-sm text-muted">Save your changes before archiving.</p>}
+                <button type="submit" className={primaryButton} disabled={busy || form.isDirty}>{archive.processing ? 'Saving archive state…' : app.canCapture ? 'Archive application' : 'Restore application'}</button>
+            </form>
+        </section>
     </main></>;
 }
 ApplicationDetails.layout = WorkspaceShell;

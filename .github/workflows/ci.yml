@@ -172,6 +172,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Forge issue workspace regression failed." }
           node Application/tools/browser-qa/forge-membership.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Forge membership regression failed." }
+      - name: Verify actual Core application archive in Chromium
+        run: |
+          Push-Location Application/Core
+          try {
+            npm ci --ignore-scripts --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw "Core frontend dependency installation failed." }
+          }
+          finally {
+            Pop-Location
+          }
+          Remove-Item Env:RF_CHROMIUM -ErrorAction SilentlyContinue
+          node Application/tools/browser-qa/core-application-archive.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core application archive regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare

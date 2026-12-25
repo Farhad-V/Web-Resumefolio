@@ -138,6 +138,7 @@ class ApplicationOverviewTest extends TestCase
         $review = $this->postJson($f['old'].'/review', $input)->assertOk()->json('review.captureReview');
         $probe = function () use ($f) {
             $this->patchJson('/applications/'.$f['id'].'/resume', ['expectedVersion' => 1, 'resumeId' => $f['next']])->assertConflict();
+            $this->patchJson('/applications/'.$f['id'].'/archive', ['expectedVersion' => 1, 'archived' => true])->assertConflict();
         };
         app()->instance(SubmittedMaterialVerifier::class, new class($probe) extends SubmittedMaterialVerifier
         {
