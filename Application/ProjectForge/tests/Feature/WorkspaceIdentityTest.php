@@ -590,7 +590,7 @@ class WorkspaceIdentityTest extends TestCase
         $this->patchJson($url.'/'.$otherId, ['expectedVersion' => 1, 'role' => 'owner'])->assertUnprocessable();
         $this->patchJson($url.'/'.$otherId, ['expectedVersion' => 1, 'role' => ['reader']])->assertUnprocessable();
         $this->patchJson($url.'/'.$otherId, ['expectedVersion' => '1', 'role' => 'reader'])->assertUnprocessable();
-        $this->call('PATCH', $url.'/'.$otherId, [], [], [], [
+        $this->call('PATCH', $url.'/'.$otherId, [], $this->prepareCookiesForJsonRequest(), [], [
             'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json',
         ], '{"expectedVersion":1,"role":"reader","role":"writer"}')->assertUnprocessable();
         // An owner role alone is not sufficient if it is not the repository's recorded owner.
