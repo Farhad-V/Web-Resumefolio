@@ -106,7 +106,7 @@ trait ManagesApplications
     {
         return $this->locked($actor, $context, function ($global, $account, $user) {
             $cutoff = CarbonImmutable::now('UTC')->subDays(30)->format('Y-m-d H:i:s.u');
-            $page = DB::table('applications')->where('owner_id', $user->id)->where('deleted_at', '>', $cutoff)
+            $page = DB::table('applications')->where('owner_id', $user->id)->whereNull('trash_reclaimed_at')->where('deleted_at', '>', $cutoff)
                 ->orderByDesc('deleted_at')->orderByDesc('id')->simplePaginate(20, ['id', 'company', 'opportunity_title', 'version', 'archived_at', 'deleted_at']);
 
             return ['items' => collect($page->items())->map(fn ($row) => [
@@ -121,7 +121,7 @@ trait ManagesApplications
     {
         return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $version, $trashed) {
             $app = DB::table('applications')->where('id', DomainUuid::bytes($id))->where('owner_id', $user->id)->lockForUpdate()->first();
-            abort_unless($app !== null, 404);
+            abort_unless($app !== null && $app->trash_reclaimed_at === null, 404);
             $now = CarbonImmutable::now('UTC');
             abort_if($app->deleted_at !== null && CarbonImmutable::parse($app->deleted_at, 'UTC')->addDays(30)->lessThanOrEqualTo($now), 404);
             abort_unless((int) $app->version === $version, 409, 'This application changed. Reload its saved state.');

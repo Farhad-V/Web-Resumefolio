@@ -49,7 +49,7 @@ class ResumeDrafts
             $actor = $this->actor($user, $context);
             $cutoff = CarbonImmutable::now('UTC')->subDays(30)->format('Y-m-d H:i:s.u');
             $page = DB::table('resume_drafts as d')->join('resumes as r', fn ($join) => $join->on('r.id', '=', 'd.resume_id')->on('r.owner_id', '=', 'd.owner_id'))
-                ->where('d.owner_id', $actor->id)->whereNull('r.deleted_at')->whereNull('r.archived_at')->where('d.deleted_at', '>', $cutoff)
+                ->where('d.owner_id', $actor->id)->whereNull('r.deleted_at')->whereNull('r.archived_at')->whereNull('d.trash_reclaimed_at')->where('d.deleted_at', '>', $cutoff)
                 ->orderByDesc('d.deleted_at')->orderByDesc('d.id')->simplePaginate(20, ['d.resume_id', 'd.locale', 'd.version', 'd.deleted_at', 'r.title']);
 
             return ['items' => collect($page->items())->map(fn ($row) => [
@@ -66,6 +66,7 @@ class ResumeDrafts
             $resume = $this->owned($actor, $id, true);
             abort_unless(in_array($locale, ['en', 'de'], true), 404);
             $draft = ResumeDraft::query()->where('resume_id', $resume->id)->where('owner_id', $actor->id)->where('locale', $locale)->lockForUpdate()->firstOrFail();
+            abort_if($draft->trash_reclaimed_at !== null, 404);
             $now = CarbonImmutable::now('UTC');
             abort_if($draft->deleted_at !== null && CarbonImmutable::parse($draft->deleted_at, 'UTC')->addDays(30)->lessThanOrEqualTo($now), 404);
             abort_unless((int) $draft->version === $version, 409, 'This draft changed. Reload the saved state.');
