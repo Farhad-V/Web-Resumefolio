@@ -83,7 +83,8 @@ class AccountAdministrationTest extends TestCase
         $this->postJson('/admin/accounts/'.$admin->getAuthIdentifier().'/state', ['expectedVersion' => 1, 'state' => 'disabled'])->assertForbidden();
         $this->assertSame('active', $target->fresh()->state);
         $this->assertSame(2, $target->fresh()->version);
-        $this->assertDatabaseCount('audit_events', 1);
+        $this->assertSame(1, DB::table('audit_events')->where('outcome', 'accepted')->count());
+        $this->assertSame(7, DB::table('audit_events')->where('event_type', 'account.administration_rejected')->where('outcome', 'denied')->count());
     }
 
     public function test_invited_accounts_cannot_be_activated_or_promoted_through_administration(): void

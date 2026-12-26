@@ -48,6 +48,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
             <p>Administration</p><ul>
                 <li><Link href="/admin/invitations" aria-current={path === '/admin/invitations' ? 'page' : undefined}>Invite an account</Link></li>
                 <li><Link href="/admin/accounts" aria-current={path === '/admin/accounts' ? 'page' : undefined}>Manage accounts</Link></li>
+                <li><Link href="/admin/account-audit" aria-current={path === '/admin/account-audit' ? 'page' : undefined}>Account audit</Link></li>
             </ul>
         </div>}</nav>;
     }
