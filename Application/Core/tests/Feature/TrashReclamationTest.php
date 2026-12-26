@@ -88,6 +88,49 @@ class TrashReclamationTest extends TestCase
         $this->postJson('/applications', $command)->assertConflict();
     }
 
+    public function test_reclaimed_application_cannot_reappear_after_clock_rollback(): void
+    {
+        $owner = User::factory()->create();
+        [$id] = $this->application($owner);
+        $bytes = Uuid::fromString($id)->getBytes();
+        $path = '/applications/'.$id.'/trash';
+        $this->patchJson($path, ['expectedVersion' => 1, 'trashed' => true, 'confirmed' => true])->assertOk();
+        $this->freezeTime();
+        $this->expire('applications', $bytes);
+        $this->assertSame('reclaimed', $this->inspect($owner, 'application', $id, true, 2));
+        $reclaimed = DB::table('applications')->where('id', $bytes)->sole();
+        $this->assertNotNull($reclaimed->trash_reclaimed_at);
+
+        $this->travelTo(now()->subSecond());
+        $this->signedIn($owner)->getJson('/workspace/applications/trash')->assertOk()->assertJsonCount(0, 'trash.items');
+        $this->patchJson($path, ['expectedVersion' => 2, 'trashed' => false, 'confirmed' => true])->assertNotFound();
+        $this->patchJson($path, ['expectedVersion' => 2, 'trashed' => true, 'confirmed' => true])->assertNotFound();
+        $this->getJson('/applications/'.$id.'/details')->assertNotFound();
+        $this->assertEquals($reclaimed, DB::table('applications')->where('id', $bytes)->sole());
+    }
+
+    public function test_reclaimed_draft_cannot_reappear_after_clock_rollback(): void
+    {
+        $owner = User::factory()->create();
+        $this->signedIn($owner)->post('/resumes', ['title' => 'Private resume', 'locale' => 'en', 'expectedSourceVersion' => 1, 'selectedEntryIds' => []])->assertRedirect();
+        $resume = (string) Uuid::fromBytes(Resume::query()->where('owner_id', $owner->id)->sole()->id);
+        $path = '/resumes/'.$resume.'/drafts/en';
+        $this->patchJson($path.'/trash', ['expectedVersion' => 1, 'trashed' => true, 'confirmed' => true])->assertOk();
+        $draft = DB::table('resume_drafts')->where('owner_id', $owner->id)->sole();
+        $this->freezeTime();
+        $this->expire('resume_drafts', $draft->id);
+        $this->assertSame('reclaimed', $this->inspect($owner, 'draft', (string) Uuid::fromBytes($draft->id), true, 2));
+        $reclaimed = DB::table('resume_drafts')->where('id', $draft->id)->sole();
+        $this->assertNotNull($reclaimed->trash_reclaimed_at);
+
+        $this->travelTo(now()->subSecond());
+        $this->signedIn($owner)->getJson('/workspace/resumes/trash')->assertOk()->assertJsonCount(0, 'trash.items');
+        $this->patchJson($path.'/trash', ['expectedVersion' => 2, 'trashed' => false, 'confirmed' => true])->assertNotFound();
+        $this->patchJson($path.'/trash', ['expectedVersion' => 2, 'trashed' => true, 'confirmed' => true])->assertNotFound();
+        $this->get($path)->assertNotFound();
+        $this->assertEquals($reclaimed, DB::table('resume_drafts')->where('id', $draft->id)->sole());
+    }
+
     public function test_progress_and_publication_history_hold_even_an_expired_record(): void
     {
         $f = $this->recoveryPublication();
