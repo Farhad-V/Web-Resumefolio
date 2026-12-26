@@ -1,6 +1,8 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
+let stage = 'synthetic account and browser startup';
+
 (async () => {
     assert.equal(process.env.GITHUB_ACTIONS, 'true', 'CI-only synthetic account');
     const email = process.env.RF_LOCAL_QA_EMAIL;
@@ -12,6 +14,7 @@ const assert = require('node:assert/strict');
         const page = await context.newPage();
         const core = 'http://127.0.0.1:8180';
         const forge = 'http://127.0.0.1:8181';
+        stage = 'shared sign-in';
         await page.goto(forge);
         await page.getByRole('link', { name: 'Continue with Core' }).click();
         await page.waitForURL(core + '/login');
@@ -23,7 +26,46 @@ const assert = require('node:assert/strict');
         assert.equal((await page.request.get(forge + '/identity/session')).status(), 200);
         await page.goto(core + '/workspace');
         await page.getByRole('heading', { name: 'Your workspace', exact: true }).waitFor();
-        await page.getByRole('link', { name: 'Review ProjectForge access' }).waitFor();
+        stage = 'dashboard entry and empty state';
+        const openForge = page.getByRole('link', { name: /Open ProjectForge/ });
+        await openForge.waitFor();
+        assert.equal(await openForge.getAttribute('href'), forge);
+        assert.equal(await openForge.getAttribute('target'), '_blank');
+        await page.getByText('No active applications yet. Track an opportunity to get started.').waitFor();
+        stage = 'create application and save follow-up';
+        await page.getByRole('link', { name: 'Track an application', exact: true }).click();
+        await page.getByRole('heading', { name: 'Applications', exact: true }).waitFor();
+        await page.getByRole('link', { name: 'Add an opportunity', exact: true }).first().click();
+        await page.getByLabel('Company', { exact: true }).fill('Synthetic dashboard company');
+        await page.getByLabel('Opportunity or role', { exact: true }).fill('Developer');
+        await page.getByRole('button', { name: 'Create application', exact: true }).click();
+        await page.waitForURL(/\/applications\/[a-f0-9-]+\/details$/);
+        await page.getByRole('heading', { name: 'Application details', exact: true }).waitFor();
+        const detailUrl = page.url();
+        assert.equal(await page.getByRole('navigation', { name: 'Workspace', exact: true }).filter({ visible: true }).getByRole('link', { name: 'Applications', exact: true }).getAttribute('aria-current'), 'page');
+        await page.getByLabel('Next action (optional)').fill('Check application status');
+        await page.getByLabel('Follow-up date (optional)').fill('2030-01-02');
+        await page.getByLabel('Follow-up timezone').fill('Europe/Berlin');
+        await page.getByRole('button', { name: 'Save application details', exact: true }).click();
+        await page.getByText('Application details saved.', { exact: true }).waitFor();
+        stage = 'saved dashboard summary';
+        await page.goto(core + '/workspace');
+        await page.getByRole('link', { name: 'Synthetic dashboard company · Developer', exact: true }).waitFor();
+        await page.getByText('Check application status', { exact: true }).waitFor();
+        await page.getByText('2030-01-02', { exact: true }).waitFor();
+        const followupCount = page.locator('.workspace-application-summary').getByRole('link', { name: /Follow-ups/ });
+        assert.equal(await followupCount.locator('strong').innerText(), '1');
+        stage = 'responsive dashboard and saved detail link';
+        for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+            await page.setViewportSize(viewport);
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        }
+        await page.getByRole('link', { name: 'Synthetic dashboard company · Developer', exact: true }).click();
+        await page.waitForURL(detailUrl);
+        await page.getByLabel('Next action (optional)').waitFor();
+        assert.equal(await page.getByLabel('Next action (optional)').inputValue(), 'Check application status');
+        console.log('PASS: real Core application creation, follow-up save, dashboard summary, responsive layouts and return to saved details');
+        stage = 'anonymous Forge denial';
         await context.close();
         const anonymous = await browser.newContext();
         assert.equal((await anonymous.request.get(forge + '/identity/session')).status(), 401);
@@ -34,6 +76,6 @@ const assert = require('node:assert/strict');
     }
 })().catch(error => {
     // Never print Playwright traces with login input values or OAuth codes.
-    console.error('Local shared sign-in browser verification failed:', error.name);
+    console.error('Local shared sign-in browser verification failed:', stage, error.name);
     process.exitCode = 1;
 });
