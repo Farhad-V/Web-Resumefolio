@@ -150,6 +150,10 @@ export default function RepositoryIssues({
     const [draggedIssue, setDraggedIssue] = useState<string | null>(null);
     const [dropTarget, setDropTarget] = useState<State | null>(null);
     const dragId = useRef<string | null>(null);
+    const moveFocus = useRef<string | null>(null);
+    const issueSection = useRef<HTMLElement | null>(null);
+    const refreshButton = useRef<HTMLButtonElement | null>(null);
+    const retryButton = useRef<HTMLButtonElement | null>(null);
 
     const readController = useRef<AbortController | null>(null);
     const writeController = useRef<AbortController | null>(null);
@@ -430,9 +434,10 @@ export default function RepositoryIssues({
         });
     }
 
-    function move(issue: Issue, state: State) {
+    function move(issue: Issue, state: State, restoreFocus = false) {
         if (!canWrite || denied || attempt || draft || loading || writeLock.current || state === issue.state) return;
 
+        moveFocus.current = restoreFocus ? issue.id : null;
         void submit({
             url: `${endpoint}/${encodeURIComponent(issue.id)}`,
             method: 'PATCH',
@@ -464,6 +469,26 @@ export default function RepositoryIssues({
     const busy = saving || attempt !== null;
     const writable = canWrite && !denied;
     const editing = draft !== null;
+
+    // A card changing columns is remounted. Restore the keyboard location only
+    // after the server outcome (and any conflict refresh) has settled.
+    useEffect(() => {
+        if (!moveFocus.current || saving || loading) return;
+        if (view !== 'kanban' || issuePage !== 'list') {
+            moveFocus.current = null;
+            return;
+        }
+        if (attempt) {
+            retryButton.current?.focus();
+            return;
+        }
+
+        const target = issueSection.current?.querySelector<HTMLSelectElement>(
+            `select[data-move-issue="${moveFocus.current}"]`
+        );
+        moveFocus.current = null;
+        (target && !target.disabled ? target : refreshButton.current)?.focus();
+    }, [saving, loading, issuePage, view, attempt]);
 
     useEffect(() => {
         if (editing && writable) {
@@ -550,8 +575,10 @@ export default function RepositoryIssues({
                             Move to
                             <select
                                 value={issue.state}
+                                aria-label={`Move to · issue #${issue.number}`}
+                                data-move-issue={issue.id}
                                 disabled={busy || draft !== null || loading}
-                                onChange={event => move(issue, event.target.value as State)}
+                                onChange={event => move(issue, event.target.value as State, true)}
                             >
                                 {states.map(state => (
                                     <option key={state} value={state}>{labels[state]}</option>
@@ -565,11 +592,12 @@ export default function RepositoryIssues({
     }
 
     return (
-        <section className="pf-issues" aria-label="Repository issues" aria-busy={loading || saving}>
+        <section ref={issueSection} className="pf-issues" aria-label="Repository issues" aria-busy={loading || saving}>
             <div className="pf-issue-toolbar" hidden={issuePage !== 'list'}>
                 <h2>{view === 'kanban' ? 'Project board' : 'Issues'}</h2>
 
                 <button
+                    ref={refreshButton}
                     className="forge-secondary"
                     type="button"
                     disabled={loading || busy || draft !== null}
@@ -603,6 +631,7 @@ export default function RepositoryIssues({
             {attempt && !saving && (
                 <button
                     type="button"
+                    ref={retryButton}
                     className="forge-primary"
                     onClick={() => void submit(attempt)}
                 >

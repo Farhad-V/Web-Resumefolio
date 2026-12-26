@@ -51,6 +51,7 @@ export default function Workspace({ appName, coreUrl, actorId, filters, reposito
     </span>
 </li>)}
                     </ul> : <div className="forge-empty"><h2>{emptyPage ? 'No results on this page' : filters.q ? 'No repositories match your filter' : 'No permitted repositories'}</h2><p>{emptyPage ? 'Return to the first page to browse the current results.' : filters.q ? 'Try another name or clear the filter to see all permitted repositories.' : 'Repositories appear here when you have an active repository grant. Ask the repository owner if you expected access.'}</p>{emptyPage && <Link className="forge-text-link" href={`/workspace?q=${encodeURIComponent(filters.q)}`}>First page</Link>}</div>}
+                    {!canCreateRepository && <p className="forge-session-note">Repository creation is not available in this installation. You can still work with repositories for which you have access.</p>}
                     {repositories.lastPage > 1 && !emptyPage && <nav aria-label="Repository pages" className="forge-pagination">
                         {repositories.previousUrl ? <Link className="forge-secondary" href={repositories.previousUrl}>Previous page</Link> : <span />}
                         <span>Page {repositories.currentPage} of {repositories.lastPage}</span>
