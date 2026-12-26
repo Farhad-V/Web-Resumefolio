@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Ramsey\Uuid\Uuid;
@@ -33,6 +34,8 @@ class WorkspaceTest extends TestCase
         Profile::query()->where('owner_id', $other->id)->update(['content_json' => json_encode(['entries' => [['id' => (string) Uuid::uuid7(), 'text' => 'Private foreign content']]])]);
         $this->signedIn($owner)->get('/workspace?userId='.$other->getAuthIdentifier())->assertInertia(fn (Assert $page) => $page
             ->component('Workspace')->where('profileSummary.state', 'empty')->where('profileSummary.entryCount', 0)
+            ->where('applicationSummary.activeCount', 0)->where('applicationSummary.archivedCount', 0)
+            ->where('applicationSummary.followupCount', 0)->has('applicationSummary.followups', 0)
             ->where('workspace.accountLabel', $owner->email_normalized)->where('workspace.canAdmin', false)
             ->where('workspace.forge.state', 'not_entitled')->where('workspace.forge.url', null)
             ->missing('user')->missing('profile')->missing('sessions'));
@@ -48,6 +51,53 @@ class WorkspaceTest extends TestCase
         Profile::query()->where('owner_id', $user->id)->delete();
         $this->signedIn($user)->get('/workspace')->assertInertia(fn (Assert $page) => $page
             ->where('profileSummary.state', 'unavailable')->where('profileSummary.entryCount', null));
+    }
+
+    public function test_dashboard_shows_only_current_owned_followups_and_caps_the_preview(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $owner = User::factory()->create();
+        $other = User::factory()->administrator()->create();
+        $this->signedIn($owner);
+        $ids = [];
+        foreach ([5, 2, 4, 3, 1, 6] as $day) {
+            $ids[$day] = $this->createDashboardApplication('Own application '.$day, '2030-01-0'.$day);
+        }
+        $this->createDashboardApplication('Own undated follow-up', null);
+        $this->createDashboardApplication('No follow-up', null, null);
+        $archived = $this->createDashboardApplication('Archived private application', '2029-01-01');
+        $trashed = $this->createDashboardApplication('Trashed private application', '2029-01-01');
+        $this->patchJson('/applications/'.$archived.'/archive', ['expectedVersion' => 2, 'archived' => true])->assertOk();
+        $this->patchJson('/applications/'.$trashed.'/trash', ['expectedVersion' => 2, 'trashed' => true, 'confirmed' => true])->assertOk();
+
+        $this->signedIn($other, true);
+        $foreign = $this->createDashboardApplication('Foreign private application', '2029-01-01');
+        $this->get('/workspace?ownerId='.$owner->getAuthIdentifier())->assertInertia(fn (Assert $page) => $page
+            ->where('applicationSummary.activeCount', 1)->where('applicationSummary.followupCount', 1)
+            ->has('applicationSummary.followups', 1)->where('applicationSummary.followups.0.id', $foreign));
+
+        $this->signedIn($owner);
+        $response = $this->get('/workspace?ownerId='.$other->getAuthIdentifier().'&page=2');
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('applicationSummary.activeCount', 8)->where('applicationSummary.archivedCount', 1)
+            ->where('applicationSummary.followupCount', 7)->has('applicationSummary.followups', 5)
+            ->where('applicationSummary.followups.0.id', $ids[1])->where('applicationSummary.followups.1.id', $ids[2])
+            ->where('applicationSummary.followups.2.id', $ids[3])->where('applicationSummary.followups.3.id', $ids[4])
+            ->where('applicationSummary.followups.4.id', $ids[5])->where('applicationSummary.followups.0.followUpTimezone', 'Europe/Berlin')
+            ->where('applicationSummary.followups.0.nextAction', 'Check status')->missing('applicationSummary.followups.0.coverLetter'));
+        $response->assertDontSee('Foreign private application')->assertDontSee('Archived private application')
+            ->assertDontSee('Trashed private application')->assertDontSee('Private authored letter');
+    }
+
+    private function createDashboardApplication(string $company, ?string $date, ?string $action = 'Check status'): string
+    {
+        $id = $this->postJson('/applications', ['operationId' => (string) Uuid::uuid7(), 'company' => $company, 'opportunityTitle' => 'Developer'])
+            ->assertCreated()->json('application.id');
+        $this->patchJson('/applications/'.$id.'/details', ['expectedVersion' => 1, 'company' => $company,
+            'opportunityTitle' => 'Developer', 'opportunityUrl' => null, 'coverLetter' => 'Private authored letter',
+            'nextAction' => $action, 'followUpDate' => $date, 'followUpTimezone' => $date === null ? null : 'Europe/Berlin'])->assertOk();
+
+        return $id;
     }
 
     public function test_future_sections_report_unavailable_without_invented_records(): void
