@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Auth\SessionContext;
 use App\Models\User;
 use App\Services\AccountAdministration;
+use App\Services\AccountAudit;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -27,7 +30,7 @@ class AccountAdministrationController extends Controller
         ]);
     }
 
-    public function change(Request $request, string $userId, string $operation, AccountAdministration $administration)
+    public function change(Request $request, string $userId, string $operation, AccountAdministration $administration, AccountAudit $audit)
     {
         $rules = ['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991']];
         $field = match ($operation) {
@@ -36,11 +39,21 @@ class AccountAdministrationController extends Controller
         if ($field !== null) {
             $rules[$field] = $field === 'state' ? ['required', 'in:active,suspended,disabled'] : ['required', 'boolean:strict'];
         }
-        $input = $request->validate($rules);
-        abort_unless(array_diff(array_keys($request->except('_token', '_method')), array_keys($rules)) === [], 422);
+        $context = SessionContext::fromRequest($request);
         try {
-            $administration->change($request->user(), $userId, $operation, $field ? $input[$field] : null, (int) $input['expectedVersion'], SessionContext::fromRequest($request));
+            $input = $request->validate($rules);
+            abort_unless(array_diff(array_keys($request->except('_token', '_method')), array_keys($rules)) === [], 422);
+            $administration->change($request->user(), $userId, $operation, $field ? $input[$field] : null, (int) $input['expectedVersion'], $context);
+        } catch (ValidationException $exception) {
+            $audit->rejected($request->user(), $context, $userId, $operation, 422);
+
+            throw $exception;
+        } catch (ModelNotFoundException $exception) {
+            $audit->rejected($request->user(), $context, $userId, $operation, 404);
+
+            throw $exception;
         } catch (HttpException $exception) {
+            $audit->rejected($request->user(), $context, $userId, $operation, $exception->getStatusCode());
             if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
                 throw $exception;
             }

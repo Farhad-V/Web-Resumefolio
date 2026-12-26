@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountAdministrationController;
+use App\Http\Controllers\AccountAuditController;
 use App\Http\Controllers\AccountInvitationController;
 use App\Http\Controllers\ActivateAccountController;
 use App\Http\Controllers\ActorJwksController;
@@ -158,8 +159,11 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/admin/invitations', [AccountInvitationController::class, 'create'])->name('invitations.create');
         Route::post('/admin/invitations', [AccountInvitationController::class, 'store'])->middleware('throttle:10,1')->name('invitations.store');
     });
+    Route::middleware(['can:viewAccountAudit,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class, ShareWorkspace::class])->group(function () {
+        Route::get('/admin/account-audit', [AccountAuditController::class, 'index'])->name('accounts.audit');
+    });
     Route::middleware(['can:manageAccounts,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class, ShareWorkspace::class])->group(function () {
         Route::get('/admin/accounts', [AccountAdministrationController::class, 'index'])->name('accounts.manage');
-        Route::post('/admin/accounts/{userId}/{operation}', [AccountAdministrationController::class, 'change'])->whereIn('operation', ['state', 'administrator', 'revoke_sessions'])->name('accounts.change');
+        Route::post('/admin/accounts/{userId}/{operation}', [AccountAdministrationController::class, 'change'])->whereIn('operation', ['state', 'administrator', 'revoke_sessions'])->middleware('throttle:20,1,account-administration')->name('accounts.change');
     });
 });
