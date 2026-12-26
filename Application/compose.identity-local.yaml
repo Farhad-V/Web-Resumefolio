@@ -1,0 +1,49 @@
+# Explicit local browser sign-in only. Never use as a deployment override.
+services:
+  core:
+    environment:
+      IDENTITY_ENABLED: "true"
+      IDENTITY_LOCAL_LOOPBACK: "true"
+      IDENTITY_CORE_ISSUER: http://127.0.0.1:8180
+      IDENTITY_FORGE_REDIRECT: http://127.0.0.1:8181/identity/callback
+      IDENTITY_CLIENT_ID: ${RF_LOCAL_IDENTITY_CLIENT:?Run the guarded local identity helper}
+      IDENTITY_PRIVATE_KEY_FILE: /run/secrets/identity_private
+      IDENTITY_PUBLIC_KEY_FILE: /run/secrets/identity_public
+      IDENTITY_STATUS_SECRET_FILE: /run/secrets/identity_status
+      IDENTITY_ACTOR_KEY_ID: local-actor-a
+      IDENTITY_ACTOR_PRIVATE_KEY_FILE: /run/secrets/actor_private
+      IDENTITY_ACTOR_PUBLIC_MANIFEST_FILE: /run/secrets/actor_manifest
+      PROJECTFORGE_WEB_URL: http://127.0.0.1:8181
+    secrets:
+      - {source: local_identity_private, target: identity_private}
+      - {source: local_identity_public, target: identity_public}
+      - {source: local_identity_status, target: identity_status}
+      - {source: local_actor_private, target: actor_private}
+      - {source: local_actor_manifest, target: actor_manifest}
+    networks: [core, core-web, local-identity]
+  forge:
+    environment:
+      IDENTITY_ENABLED: "true"
+      IDENTITY_LOCAL_LOOPBACK: "true"
+      IDENTITY_CORE_ISSUER: http://127.0.0.1:8180
+      IDENTITY_FORGE_REDIRECT: http://127.0.0.1:8181/identity/callback
+      IDENTITY_CLIENT_ID: ${RF_LOCAL_IDENTITY_CLIENT:?Run the guarded local identity helper}
+      IDENTITY_STATUS_SECRET_FILE: /run/secrets/identity_status
+      IDENTITY_JWKS_URL: http://127.0.0.1:8180/.well-known/jwks.json
+    secrets:
+      - {source: local_identity_status, target: identity_status}
+    networks: [forge, forge-web, local-identity]
+networks:
+  local-identity:
+    internal: true
+secrets:
+  local_identity_private:
+    file: ../.local/docker-secrets/local-identity/identity_private
+  local_identity_public:
+    file: ../.local/docker-secrets/local-identity/identity_public
+  local_identity_status:
+    file: ../.local/docker-secrets/local-identity/identity_status
+  local_actor_private:
+    file: ../.local/docker-secrets/local-identity/actor_private
+  local_actor_manifest:
+    file: ../.local/docker-secrets/local-identity/actor_manifest

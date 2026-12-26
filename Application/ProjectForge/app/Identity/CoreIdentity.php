@@ -5,6 +5,7 @@ namespace App\Identity;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use GuzzleHttp\Client;
+use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
@@ -28,7 +29,7 @@ class CoreIdentity
             $url = config('identity.'.$name);
             $valid = is_string($url) && filter_var($url, FILTER_VALIDATE_URL) && ! parse_url($url, PHP_URL_USER) && ! parse_url($url, PHP_URL_QUERY) && ! parse_url($url, PHP_URL_FRAGMENT);
             $fixture = app()->environment('testing') && in_array(parse_url($url, PHP_URL_HOST), ['identity-core', 'identity-forge'], true);
-            abort_unless($valid && (parse_url($url, PHP_URL_SCHEME) === 'https' || $fixture), 503);
+            abort_unless($valid && (parse_url($url, PHP_URL_SCHEME) === 'https' || $fixture || LocalIdentity::enabled()), 503);
         }
         abort_unless(Uuid::isValid(config('identity.client_id')) && strlen(config('identity.status_secret')) >= 32 && ($this->staticTestKey() ? config('identity.public_key') !== ''
                 : config('identity.jwks_url') === rtrim(config('identity.issuer'), '/').'/.well-known/jwks.json'), 503);
@@ -36,7 +37,8 @@ class CoreIdentity
 
     public function client(): Client
     {
-        $stack = HandlerStack::create();
+        $local = LocalIdentity::enabled();
+        $stack = HandlerStack::create($local ? new CurlHandler : null);
         $stack->push(function ($handler) {
             return function ($request, $options) use ($handler) {
                 $options['sink'] = new BoundedResponseStream(Utils::streamFor(''));
@@ -55,7 +57,11 @@ class CoreIdentity
             return new Response($status, ['Content-Type' => 'application/json'], $body);
         }));
 
-        return new Client(['handler' => $stack, 'connect_timeout' => 2, 'timeout' => 2, 'allow_redirects' => false, 'http_errors' => true]);
+        // Keep the browser-visible issuer identical to the validated token issuer.
+        // Only the local backchannel connects via the private Compose peer network.
+        $options = $local ? ['proxy' => '', 'curl' => [CURLOPT_CONNECT_TO => ['127.0.0.1:8180:core:8000']]] : [];
+
+        return new Client(['handler' => $stack, 'connect_timeout' => 2, 'timeout' => 2, 'allow_redirects' => false, 'http_errors' => true, ...$options]);
     }
 
     public function provider(): GenericProvider

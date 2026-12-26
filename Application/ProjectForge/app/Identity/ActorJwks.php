@@ -91,7 +91,7 @@ class ActorJwks
         abort_unless(is_string($issuer) && filter_var($issuer, FILTER_VALIDATE_URL)
             && parse_url($issuer, PHP_URL_USER) === null && parse_url($issuer, PHP_URL_PASS) === null
             && parse_url($issuer, PHP_URL_QUERY) === null && parse_url($issuer, PHP_URL_FRAGMENT) === null
-            && (parse_url($issuer, PHP_URL_SCHEME) === 'https' || $fixture)
+            && (parse_url($issuer, PHP_URL_SCHEME) === 'https' || $fixture || LocalIdentity::enabled())
             && is_string($url) && $url === rtrim($issuer, '/').'/.well-known/jwks.json', 503);
         try {
             $response = $this->client()->get($url, ['headers' => ['Accept' => 'application/json']]);

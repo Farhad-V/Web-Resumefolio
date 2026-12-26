@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Auth\SessionContext;
+use App\Identity\LocalIdentity;
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +22,9 @@ class ShareWorkspace
                 && ! isset($parts['user']) && ! isset($parts['pass'])
                 && ! isset($parts['query']) && ! isset($parts['fragment']) && in_array($parts['path'] ?? '', ['', '/'], true)
                 && ! in_array(strtolower(rtrim($parts['host'], '.')), $coreHosts, true);
-            $available = $user->projectforge_entitlement && $safe;
+            $local = LocalIdentity::enabled() && $url === LocalIdentity::FORGE
+                && $request->getSchemeAndHttpHost() === LocalIdentity::CORE;
+            $available = $user->projectforge_entitlement && ($safe || $local);
             Inertia::share('workspace', Inertia::always([
                 'accountLabel' => $user->email_normalized, 'canAdmin' => $user->is_admin,
                 'forge' => ['state' => ! $user->projectforge_entitlement ? 'not_entitled' : ($available ? 'available' : 'unavailable'),

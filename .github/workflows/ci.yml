@@ -205,6 +205,8 @@ jobs:
         run: ./Application/tools/docker-local.ps1 Up
       - name: Verify applications and isolation
         run: ./Application/tools/docker-local.ps1 Check
+      - name: Verify real local shared sign-in in Chromium
+        run: ./Application/tools/check-local-shared-sign-in.ps1
       - name: Diagnose failed database startup
         if: failure() && hashFiles('.local/docker-secrets/*') != ''
         run: |
