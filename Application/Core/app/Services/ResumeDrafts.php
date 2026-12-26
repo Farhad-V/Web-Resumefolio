@@ -65,8 +65,7 @@ class ResumeDrafts
             $actor = $this->actor($user, $context);
             $resume = $this->owned($actor, $id, true);
             abort_unless(in_array($locale, ['en', 'de'], true), 404);
-            $draft = ResumeDraft::query()->where('resume_id', $resume->id)->where('owner_id', $actor->id)->where('locale', $locale)->lockForUpdate()->firstOrFail();
-            abort_if($draft->trash_reclaimed_at !== null, 404);
+            $draft = ResumeDraft::query()->where('resume_id', $resume->id)->where('owner_id', $actor->id)->where('locale', $locale)->whereNull('trash_reclaimed_at')->lockForUpdate()->firstOrFail();
             $now = CarbonImmutable::now('UTC');
             abort_if($draft->deleted_at !== null && CarbonImmutable::parse($draft->deleted_at, 'UTC')->addDays(30)->lessThanOrEqualTo($now), 404);
             abort_unless((int) $draft->version === $version, 409, 'This draft changed. Reload the saved state.');
