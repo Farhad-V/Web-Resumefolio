@@ -2,8 +2,13 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import WorkspaceShell, { type WorkspaceContext } from '../components/WorkspaceShell';
 
 type ProfileSummary = { state: 'empty' | 'ready' | 'unavailable'; entryCount: number | null };
+type Followup = { id: string; company: string; opportunityTitle: string; status: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null };
+type ApplicationSummary = { activeCount: number; archivedCount: number; followupCount: number; followups: Followup[] };
+const applications = '/workspace/applications';
+const followups = `${applications}?view=followups&scope=active`;
+const statusLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
-export default function Workspace({ profileSummary }: { profileSummary: ProfileSummary }) {
+export default function Workspace({ profileSummary, applicationSummary }: { profileSummary: ProfileSummary; applicationSummary: ApplicationSummary }) {
     const { workspace } = usePage<{ workspace: WorkspaceContext | null }>().props;
     const forge = workspace?.forge;
     return <>
@@ -11,19 +16,35 @@ export default function Workspace({ profileSummary }: { profileSummary: ProfileS
         <main className="workspace-dashboard">
             <div className="workspace-dashboard-heading">
                 <div className="workspace-introduction"><h1>Your workspace</h1><p>Keep applications moving and prepare the materials you need next.</p></div>
-                <Link className="workspace-primary" href="/workspace/applications">Track an application</Link>
+                <Link className="workspace-primary" href={applications}>Track an application</Link>
             </div>
             <div className="workspace-dashboard-grid">
                 <section className="workspace-dashboard-section" aria-labelledby="applications-heading">
                     <h2 id="applications-heading">Applications & follow-up</h2>
-                    <p className="workspace-supporting">Review your manually recorded applications, current status and next actions.</p>
-                    <Link className="workspace-dashboard-link" href="/workspace/applications">Open applications</Link>
+                    <div className="workspace-application-summary" aria-label="Application totals">
+                        <Link href={`${applications}?scope=active`}><strong>{applicationSummary.activeCount}</strong><span>Active</span></Link>
+                        <Link href={followups}><strong>{applicationSummary.followupCount}</strong><span>Follow-ups</span></Link>
+                        <Link href={`${applications}?scope=archived`}><strong>{applicationSummary.archivedCount}</strong><span>Archived</span></Link>
+                    </div>
+                    <h3 className="workspace-followup-heading">Next actions</h3>
+                    {applicationSummary.followups.length === 0
+                        ? <p className="workspace-supporting">{applicationSummary.activeCount === 0 ? 'No active applications yet. Track an opportunity to get started.' : 'No follow-ups scheduled. Add a next action or follow-up date to an existing application.'}</p>
+                        : <ul className="workspace-followup-list" aria-label="Next actions">{applicationSummary.followups.map(item => <li key={item.id}>
+                            <Link href={`/applications/${item.id}`}><strong>{item.company} · {item.opportunityTitle}</strong></Link>
+                            <span className="workspace-followup-status">{statusLabel(item.status)}</span>
+                            {item.nextAction && <p>{item.nextAction}</p>}
+                            <p className="workspace-supporting">{item.followUpDate ? <><time dateTime={item.followUpDate}>{item.followUpDate}</time> · {item.followUpTimezone}</> : 'No due date'}</p>
+                        </li>)}</ul>}
+                    {applicationSummary.followupCount > applicationSummary.followups.length && <p className="workspace-dashboard-note">Showing {applicationSummary.followups.length} of {applicationSummary.followupCount} follow-ups.</p>}
+                    <div className="workspace-dashboard-actions"><Link className="workspace-dashboard-link" href={followups}>Open all follow-ups</Link><Link className="workspace-dashboard-link" href={applications}>Open applications</Link></div>
                     <p className="workspace-dashboard-note">Recording an application does not send anything to an employer.</p>
                 </section>
                 <section className="workspace-dashboard-section" aria-labelledby="forge-heading">
                     <h2 id="forge-heading">ProjectForge</h2>
                     <p className="workspace-supporting">{forge?.state === 'available' ? 'Continue to your separate repository workspace.' : forge?.state === 'not_entitled' ? 'ProjectForge access is not enabled for this account.' : 'ProjectForge is currently unavailable. Your Core workspace remains available.'}</p>
-                    <Link className="workspace-dashboard-link" href="/workspace/projectforge">{forge?.state === 'available' ? 'Review ProjectForge access' : 'View access information'}</Link>
+                    {forge?.state === 'available' && forge.url
+                        ? <a className="workspace-primary" href={forge.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open ProjectForge <span aria-hidden="true">↗</span><span className="workspace-sr-only"> (opens in a new tab)</span></a>
+                        : <Link className="workspace-dashboard-link" href="/workspace/projectforge">View access information</Link>}
                     <p className="workspace-dashboard-note">Repository permissions and Git credentials are checked separately.</p>
                 </section>
             </div>
