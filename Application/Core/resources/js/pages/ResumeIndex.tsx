@@ -1,9 +1,10 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import WorkspaceShell from '../components/WorkspaceShell';
+import ResumeDraftTrash from '../components/ResumeDraftTrash';
 import { DraftErrors, EntrySelection, language, primaryButton, textControl, type Entry } from '../components/ResumeForms';
 
-type Resume = { id: string; title: string; locales: ('en' | 'de')[]; retainedLocales?: ('en' | 'de')[]; reclaimedLocales?: ('en' | 'de')[] };
+type Resume = { id: string; title: string; locales: ('en' | 'de')[]; drafts?: { locale: 'en' | 'de'; version: number; canTrash: boolean }[]; retainedLocales?: ('en' | 'de')[]; reclaimedLocales?: ('en' | 'de')[] };
 type Source = { version: number; entries: Entry[] };
 
 function OtherLanguage({ resume, source }: { resume: Resume; source: Source }) {
@@ -34,6 +35,7 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
                         {!!resume.retainedLocales?.length && <p className="text-sm text-muted">{resume.retainedLocales.map(locale => language[locale]).join(', ')} draft retained in trash. <Link className="underline" href="/workspace/resumes/trash">Check recovery availability</Link></p>}
                         {!!resume.reclaimedLocales?.length && <p className="text-sm text-muted">{resume.reclaimedLocales.map(locale => language[locale]).join(', ')} draft content was cleared after expiry. Create a new resume for a fresh version.</p>}
                         <OtherLanguage resume={resume} source={source} />
+                        {resume.drafts?.map(draft => <ResumeDraftTrash key={`${draft.locale}/${draft.version}`} resumeId={resume.id} {...draft} />)}
                     </li>)}
                 </ul>}
             </section>

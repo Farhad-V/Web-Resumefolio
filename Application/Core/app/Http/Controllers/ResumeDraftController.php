@@ -25,10 +25,16 @@ class ResumeDraftController extends Controller
     public function index(Request $request)
     {
         $resumes = Resume::query()->where('owner_id', $request->user()->getKey())->whereNull('deleted_at')->whereNull('archived_at')->orderByDesc('id')->limit(100)->get();
-        $drafts = ResumeDraft::query()->where('owner_id', $request->user()->getKey())->get(['resume_id', 'locale', 'deleted_at', 'trash_reclaimed_at']);
+        $drafts = ResumeDraft::query()->where('owner_id', $request->user()->getKey())->whereIn('resume_id', $resumes->pluck('id'))
+            ->select(['resume_id', 'locale', 'version', 'deleted_at', 'trash_reclaimed_at'])
+            ->selectRaw("NOT EXISTS (SELECT 1 FROM publication_revisions p WHERE p.owner_id = resume_drafts.owner_id AND p.resume_id = resume_drafts.resume_id AND p.locale = resume_drafts.locale)
+                AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.owner_id = resume_drafts.owner_id AND a.resume_id = resume_drafts.resume_id)
+                AND NOT EXISTS (SELECT 1 FROM generated_draft_pdfs g WHERE g.owner_id = resume_drafts.owner_id AND g.draft_id = resume_drafts.id AND g.state = 'processing') AS can_trash")
+            ->get();
 
         return Inertia::render('ResumeIndex', ['resumes' => $resumes->map(fn ($r) => ['id' => (string) Uuid::fromBytes($r->id), 'title' => $r->title,
             'locales' => $drafts->where('resume_id', $r->id)->whereNull('deleted_at')->pluck('locale')->values(),
+            'drafts' => $drafts->where('resume_id', $r->id)->whereNull('deleted_at')->map(fn ($draft) => ['locale' => $draft->locale, 'version' => (int) $draft->version, 'canTrash' => (bool) $draft->getAttribute('can_trash')])->values(),
             'retainedLocales' => $drafts->where('resume_id', $r->id)->whereNotNull('deleted_at')->whereNull('trash_reclaimed_at')->pluck('locale')->values(),
             'reclaimedLocales' => $drafts->where('resume_id', $r->id)->whereNotNull('trash_reclaimed_at')->pluck('locale')->values()]), 'source' => $this->source($request)]);
     }
@@ -65,6 +71,17 @@ class ResumeDraftController extends Controller
             'version' => (int) $draft->version, 'entries' => $draft->content_json['entries'], 'presentation' => $draft->content_json['presentation'] ?? ['template' => 'formal', 'sections' => []], 'selectedArtifactIds' => app(ResumeMedia::class)->selected($draft), 'selectedYoutubeIds' => app(PrivateYoutube::class)->selected($draft)];
     }
 
+    private function editorNavigation(Request $request): array
+    {
+        $drafts = DB::table('resume_drafts as d')->join('resumes as r', fn ($join) => $join->on('r.id', '=', 'd.resume_id')->on('r.owner_id', '=', 'd.owner_id'))
+            ->where('d.owner_id', $request->user()->getKey())->whereNull('d.deleted_at')->whereNull('d.trash_reclaimed_at')
+            ->whereNull('r.deleted_at')->whereNull('r.archived_at')->orderByDesc('r.id')->orderBy('d.locale')->limit(200)
+            ->get(['r.id', 'r.title', 'd.locale']);
+
+        return ['sourceVersion' => (int) Profile::query()->where('owner_id', $request->user()->getKey())->value('version'),
+            'drafts' => $drafts->map(fn ($draft) => ['resumeId' => (string) Uuid::fromBytes($draft->id), 'title' => $draft->title, 'locale' => $draft->locale])->all()];
+    }
+
     public function show(Request $request, ResumeDrafts $drafts, string $id, string $locale)
     {
         $resume = $drafts->owned($request->user(), $id);
@@ -82,7 +99,7 @@ class ResumeDraftController extends Controller
             ->whereNotIn('reservation_id', DB::table('generated_draft_pdfs')->select('reservation_id'))
             ->whereNotIn('reservation_id', DB::table('generated_publication_pdfs')->select('reservation_id'))->orderByDesc('id')->simplePaginate(20, ['*'], 'pdfPage');
 
-        return Inertia::render('ResumeEditor', ['draft' => $payload, 'canTrash' => $drafts->canTrash($draft), 'pdfDownloads' => app(PdfDownloadSettings::class)->summary($draft), 'renditions' => $renditions, 'uploadedPdf' => app(UploadedDraftPdfs::class)->summary($draft),
+        return Inertia::render('ResumeEditor', ['draft' => $payload, 'editorNavigation' => $this->editorNavigation($request), 'canTrash' => $drafts->canTrash($draft), 'pdfDownloads' => app(PdfDownloadSettings::class)->summary($draft), 'renditions' => $renditions, 'uploadedPdf' => app(UploadedDraftPdfs::class)->summary($draft),
             'pdfLibrary' => ['items' => $uploadedCandidates->getCollection()->map->publicData(), 'previous' => $uploadedCandidates->previousPageUrl(), 'next' => $uploadedCandidates->nextPageUrl()],
             'youtubeLinks' => $youtube->map->publicData(), 'media' => ['items' => $files->getCollection()->map->publicData(),
                 'selected' => $selected->map->publicData(), 'previous' => $files->previousPageUrl(), 'next' => $files->nextPageUrl()]]);
@@ -109,6 +126,10 @@ class ResumeDraftController extends Controller
             'selectedEntryIds' => ['present', 'array', 'list', 'max:100'], 'selectedEntryIds.*' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/']];
         if ($title) {
             $rules['title'] = ['required', 'string', 'max:120'];
+            $rules['copyFrom'] = ['sometimes', 'array:resumeId,locale,expectedVersion'];
+            $rules['copyFrom.resumeId'] = ['required_with:copyFrom', 'uuid', 'regex:/\A[0-9a-f-]{36}\z/'];
+            $rules['copyFrom.locale'] = ['required_with:copyFrom', 'in:en,de'];
+            $rules['copyFrom.expectedVersion'] = ['required_with:copyFrom', 'integer', 'min:1', 'max:9007199254740991'];
         }
         $this->only($request, array_keys(array_filter($rules, fn ($k) => ! str_contains($k, '.'), ARRAY_FILTER_USE_KEY)));
 
@@ -138,7 +159,12 @@ class ResumeDraftController extends Controller
         $data = $this->validateSelection($request, true);
 
         return $this->command($request, function () use ($request, $data, $drafts) {
-            $id = $drafts->create($request->user(), $data['title'], $data['locale'], (int) $data['expectedSourceVersion'], $data['selectedEntryIds'], SessionContext::fromRequest($request));
+            if (isset($data['copyFrom'])) {
+                abort_unless($data['copyFrom']['locale'] === $data['locale'] && $data['selectedEntryIds'] === [], 422, 'Copy one saved language draft without mixing profile selections.');
+                $id = $drafts->copySaved($request->user(), $data['title'], $data['copyFrom']['resumeId'], $data['locale'], (int) $data['copyFrom']['expectedVersion'], (int) $data['expectedSourceVersion'], SessionContext::fromRequest($request));
+            } else {
+                $id = $drafts->create($request->user(), $data['title'], $data['locale'], (int) $data['expectedSourceVersion'], $data['selectedEntryIds'], SessionContext::fromRequest($request));
+            }
 
             return redirect('/resumes/'.$id.'/drafts/'.$data['locale'])->with('status', 'Your private draft was created.');
         });

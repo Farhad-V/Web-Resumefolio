@@ -44,6 +44,10 @@ jobs:
           $prototype = "Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I156-Resume-Builder"
           node --test "$prototype/resume-domain.test.mjs"
           if ($LASTEXITCODE -ne 0) { throw "Resume Builder unit tests failed." }
+      - name: Verify Resume Editor data integrity
+        run: |
+          node --test Application/Core/resources/js/tests/resumeEditor.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Resume Editor unit tests failed." }
       - name: Verify static design preview
         run: python3 Application/tools/build-design-preview.py --output .local/design-preview-ci
       - name: Verify design preview regressions
