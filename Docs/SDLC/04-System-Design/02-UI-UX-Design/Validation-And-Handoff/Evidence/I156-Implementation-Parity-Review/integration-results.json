@@ -1,0 +1,66 @@
+{
+  "target": "http://127.0.0.1:18183",
+  "database": "separate disposable resumefolio_core_test",
+  "checks": [
+    "Normal password/session login on isolated backend",
+    "Real profile fetch, unsaved inline apply, explicit save and persisted version",
+    "Actual language navigation retains unsaved English and keeps German independent",
+    "Create/copy/save persists independent draft without changing original",
+    "Actual reserve/upload/admit, section association and saved media references",
+    "Real 429 stays inline without blocking overlay or lost edits; explicit retry respects Retry-After",
+    "Real generated PDF bytes, uploaded PDF association, both permitted variants and authorized downloads",
+    "Foreign draft denied and anonymous access redirected to login",
+    "Approved index trash placement requires confirmation, hides trashed draft and restores through existing recovery"
+  ],
+  "errors": [],
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/login"
+    },
+    {
+      "method": "PATCH",
+      "path": "/resumes/01a2b830-756e-7b74-875e-307452b4b6ae/drafts/en"
+    },
+    {
+      "method": "POST",
+      "path": "/resumes"
+    },
+    {
+      "method": "PATCH",
+      "path": "/resumes/01a2b830-85e3-7e2d-b4df-1446ee62592c/drafts/en"
+    },
+    {
+      "method": "POST",
+      "path": "/resumes/01a2b830-756e-7b74-875e-307452b4b6ae/drafts/en/pdfs"
+    },
+    {
+      "method": "PATCH",
+      "path": "/resumes/01a2b830-756e-7b74-875e-307452b4b6ae/drafts/en"
+    },
+    {
+      "method": "PUT",
+      "path": "/resumes/01a2b830-756e-7b74-875e-307452b4b6ae/drafts/en/uploaded-pdf"
+    },
+    {
+      "method": "POST",
+      "path": "/resumes/01a2b830-756e-7b74-875e-307452b4b6ae/drafts/en/pdfs"
+    },
+    {
+      "method": "POST",
+      "path": "/resumes/01a2b830-756e-7b74-875e-307452b4b6ae/drafts/en/pdfs"
+    },
+    {
+      "method": "PUT",
+      "path": "/resumes/01a2b830-756e-7b74-875e-307452b4b6ae/drafts/en/pdf-downloads"
+    },
+    {
+      "method": "PATCH",
+      "path": "/resumes/01a2b830-85e3-7e2d-b4df-1446ee62592c/drafts/en/trash"
+    },
+    {
+      "method": "PATCH",
+      "path": "/resumes/01a2b830-85e3-7e2d-b4df-1446ee62592c/drafts/en/trash"
+    }
+  ]
+}
