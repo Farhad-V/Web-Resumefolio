@@ -78,6 +78,17 @@ class ResumeEditorParityTest extends TestCase
         $this->assertSame($count, Resume::query()->where('owner_id', $owner->id)->count());
     }
 
+    public function test_incomplete_copy_instructions_are_rejected_without_creating_a_resume(): void
+    {
+        $owner = User::factory()->create();
+        [$id] = $this->saved($owner);
+        $this->signedIn($owner);
+        foreach ([[], ['resumeId' => $id], ['resumeId' => $id, 'locale' => 'en']] as $copy) {
+            $this->postJson('/resumes', ['title' => 'Invalid copy', 'locale' => 'en', 'expectedSourceVersion' => 1, 'selectedEntryIds' => [], 'copyFrom' => $copy])->assertUnprocessable();
+        }
+        $this->assertSame(1, Resume::query()->where('owner_id', $owner->id)->count());
+    }
+
     public function test_copy_denies_foreign_drafts_and_cross_language_substitution(): void
     {
         $owner = User::factory()->create();

@@ -126,7 +126,7 @@ class ResumeDraftController extends Controller
             'selectedEntryIds' => ['present', 'array', 'list', 'max:100'], 'selectedEntryIds.*' => ['required', 'uuid', 'distinct:strict', 'regex:/\A[0-9a-f-]{36}\z/']];
         if ($title) {
             $rules['title'] = ['required', 'string', 'max:120'];
-            $rules['copyFrom'] = ['sometimes', 'array:resumeId,locale,expectedVersion'];
+            $rules['copyFrom'] = ['sometimes', 'array:resumeId,locale,expectedVersion', 'required_array_keys:resumeId,locale,expectedVersion'];
             $rules['copyFrom.resumeId'] = ['required_with:copyFrom', 'uuid', 'regex:/\A[0-9a-f-]{36}\z/'];
             $rules['copyFrom.locale'] = ['required_with:copyFrom', 'in:en,de'];
             $rules['copyFrom.expectedVersion'] = ['required_with:copyFrom', 'integer', 'min:1', 'max:9007199254740991'];
