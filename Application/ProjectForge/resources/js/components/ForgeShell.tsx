@@ -85,7 +85,7 @@ export default function ForgeShell({
 
     return (
         <div className="forge-shell">
-            <a className="forge-skip" href="#forge-main">
+            <a className="forge-skip" href="#forge-main" tabIndex={0}>
                 Skip to content
             </a>
 

@@ -53,7 +53,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     }
     return <div className="workspace-shell workspace-glass" data-motion={paused ? 'paused' : 'running'}>
         <div className="workspace-glass-scene" aria-hidden="true"><span className="workspace-orb-violet" /><span className="workspace-orb-coral" /><span className="workspace-orb-small" /><span className="workspace-orb-ring" /></div>
-        <a className="workspace-skip" href="#workspace-main">Skip to content</a>
+        <a className="workspace-skip" href="#workspace-main" tabIndex={0}>Skip to content</a>
         <header className="workspace-header">
             <Link className="workspace-brand" href="/workspace">Resumefolio <span>Core workspace</span></Link>
             <div className="workspace-account"><button type="button" className="workspace-motion-control" aria-pressed={paused} disabled={systemReduced} onClick={toggleMotion}>{systemReduced ? 'Reduced motion enabled' : paused ? 'Resume motion' : 'Pause motion'}</button><span>{context.accountLabel}</span><button disabled={busy} onClick={() => router.post('/logout')}>Sign out</button></div>
