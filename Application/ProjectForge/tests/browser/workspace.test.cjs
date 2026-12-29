@@ -46,13 +46,14 @@ const issue = (number, state, priority, assigneeId = null) => ({
                     branches: [{ name: 'main', revision }], tags: [],
                 }, nextCursor: null });
                 if (url.pathname.endsWith('/content/files')) {
-                    const file = url.searchParams.get('path') === 'README.md';
+                    const filePath = url.searchParams.get('path');
+                    const file = filePath === 'README.md' || filePath === 'large.md';
                     return json({ data: {
-                        repositoryId, revision, path: file ? 'README.md' : '',
+                        repositoryId, revision, path: file ? filePath : '',
                         kind: file ? 'file' : 'directory', entries: [{
-                            path: 'README.md', name: 'README.md', kind: 'file', objectId: 'b'.repeat(40),
-                            ...(file ? { sizeBytes: 80, contentState: 'inline', text: '# Workspace\n<script>window.injected=true</script>\nReadable notes.' } : {}),
-                        }],
+                            path: file ? filePath : 'README.md', name: file ? filePath : 'README.md', kind: 'file', objectId: 'b'.repeat(40),
+                            ...(file ? { sizeBytes: 80, contentState: 'inline', text: filePath === 'large.md' ? '# line\n'.repeat(2001) : '# Workspace\n<script>window.injected=true</script>\nReadable notes.' } : {}),
+                        }, ...(!file ? [{ path: 'large.md', name: 'large.md', kind: 'file', objectId: 'c'.repeat(40) }] : [])],
                     }, nextCursor: null });
                 }
                 if (url.pathname.endsWith('/content/history')) return json({ data: {
@@ -164,6 +165,11 @@ const issue = (number, state, priority, assigneeId = null) => ({
             assert.equal(await page.getByLabel('Git revision', { exact: true }).inputValue(), revision);
             assert.equal(await page.getByRole('navigation', { name: 'File path' })
                 .getByRole('button', { name: 'README.md', exact: true }).count(), 1);
+            await page.getByRole('navigation', { name: 'File path' }).getByRole('button', { name: 'Root', exact: true }).click();
+            await page.getByRole('button', { name: 'large.md', exact: true }).click();
+            await page.getByRole('status').filter({ hasText: 'Documents over 2,000 lines' }).waitFor();
+            assert.equal(await page.getByRole('button', { name: 'Rendered', exact: true }).isDisabled(), true);
+            assert.equal(await page.locator('.pf-explorer-code').textContent(), '# line\n'.repeat(2001));
             await page.getByLabel('Account and appearance', { exact: true }).click();
             for (const mode of ['Dark', 'Light']) {
                 await page.getByRole('button', { name: mode, exact: true }).click();

@@ -21,6 +21,7 @@ File browsing retains the selected revision and path across the Code/Commits
 views. Markdown previews offer source or a plain-text rendered view supporting
 headings and paragraphs. Repository HTML, links and embedded media are displayed
 as text. Binary/oversized content retains the existing unavailable-preview state.
+Markdown documents over 2,000 lines use source display to bound rendered nodes.
 
 Normal local configuration keeps native read, provisioning and Git-authority
 features disabled. See the [local setup and opt-in shared sign-in instructions](../docker/README.md).
