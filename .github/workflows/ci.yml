@@ -176,6 +176,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Forge issue workspace regression failed." }
           node Application/tools/browser-qa/forge-membership.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Forge membership regression failed." }
+          node Application/ProjectForge/tests/browser/workspace.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Forge repository navigation regression failed." }
       - name: Verify actual Core application archive in Chromium
         run: |
           Push-Location Application/Core

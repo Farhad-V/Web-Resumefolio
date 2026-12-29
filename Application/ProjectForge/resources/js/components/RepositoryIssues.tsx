@@ -26,6 +26,7 @@ type Props = {
     repositoryId: string;
     canWrite: boolean;
     view: 'issues' | 'kanban';
+    onNavigationStateChange?: (state: 'clean' | 'dirty' | 'pending') => void;
 };
 
 type Draft = {
@@ -128,6 +129,7 @@ export default function RepositoryIssues({
     repositoryId,
     canWrite,
     view,
+    onNavigationStateChange,
 }: Props) {
     const endpoint = `/workspace/repositories/${encodeURIComponent(repositoryId)}/issues`;
 
@@ -135,11 +137,14 @@ export default function RepositoryIssues({
     const [cursor, setCursor] = useState<string | null>(null);
     const [filter, setFilter] = useState<'all' | 'open' | State>('all');
     const [search, setSearch] = useState('');
+    const [priorityFilter, setPriorityFilter] = useState('all');
+    const [assigneeFilter, setAssigneeFilter] = useState('all');
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
     const [draft, setDraft] = useState<Draft | null>(null);
+    const [initialDraft, setInitialDraft] = useState<Draft | null>(null);
     const [attempt, setAttempt] = useState<Attempt | null>(null);
     const [selected, setSelected] = useState<Issue | null>(null);
     const [denied, setDenied] = useState(false);
@@ -159,6 +164,17 @@ export default function RepositoryIssues({
     const writeController = useRef<AbortController | null>(null);
     const writeLock = useRef(false);
     const membersController = useRef<AbortController | null>(null);
+    const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+
+    useEffect(() => {
+        onNavigationStateChange?.(saving || attempt ? 'pending' : dirty ? 'dirty' : 'clean');
+    }, [saving, attempt, dirty, onNavigationStateChange]);
+
+    function discardDraft() {
+        if (dirty && !window.confirm('Discard unsaved issue changes?')) return false;
+        setDraft(null);
+        return true;
+    }
 
     async function load(nextCursor: string | null = null) {
         readController.current?.abort();
@@ -449,7 +465,7 @@ export default function RepositoryIssues({
     }
 
     function edit(issue: Issue) {
-        setDraft({
+        const values: Draft = {
             id: issue.id,
             version: issue.version,
             title: issue.title,
@@ -459,7 +475,9 @@ export default function RepositoryIssues({
             assigneeId: issue.assigneeId ?? '',
             dueDate: issue.dueDate ?? '',
             dueTimezone: issue.dueTimezone ?? '',
-        });
+        };
+        setInitialDraft(values);
+        setDraft(values);
     }
 
     const issuePage = draft
@@ -509,9 +527,17 @@ export default function RepositoryIssues({
 
         const query = search.trim().toLowerCase();
 
-        return matchesState && (!query
+        return matchesState
+            && (priorityFilter === 'all' || issue.priority === priorityFilter)
+            && (assigneeFilter === 'all' || (assigneeFilter === 'unassigned'
+                ? issue.assigneeId === null : issue.assigneeId === assigneeFilter))
+            && (!query
             || `${issue.title} ${issue.body} #${issue.number}`.toLowerCase().includes(query));
     });
+    const assignees = [...new Set([
+        ...issues.flatMap(issue => issue.assigneeId ? [issue.assigneeId] : []),
+        ...(!['all', 'unassigned'].includes(assigneeFilter) ? [assigneeFilter] : []),
+    ])];
 
     const canDrag = view === 'kanban' && writable && !busy && !draft && !loading;
 
@@ -617,6 +643,7 @@ export default function RepositoryIssues({
                         disabled={busy || loading || draft !== null}
                         onClick={() => {
                             setSelected(null);
+                            setInitialDraft({ ...emptyDraft });
                             setDraft({ ...emptyDraft });
                         }}
                     >
@@ -648,10 +675,7 @@ export default function RepositoryIssues({
                             type="button"
                             className="forge-secondary"
                             disabled={busy}
-                            onClick={() => {
-                                setDraft(null);
-                                setSelected(null);
-                            }}
+                            onClick={() => { if (discardDraft()) setSelected(null); }}
                         >
                             Back to {view === 'kanban' ? 'board' : 'issues'}
                         </button>
@@ -743,7 +767,7 @@ export default function RepositoryIssues({
                             <button
                                 type="button"
                                 className="forge-secondary"
-                                onClick={() => setDraft(null)}
+                                onClick={discardDraft}
                             >
                                 Cancel
                             </button>
@@ -808,7 +832,6 @@ export default function RepositoryIssues({
                             value={search}
                             onChange={event => setSearch(event.target.value)}
                         />
-                        {view === 'issues' && (
                             <select
                                 aria-label="Filter loaded issues by status"
                                 value={filter}
@@ -820,11 +843,24 @@ export default function RepositoryIssues({
                                 <option value="in_progress">In progress</option>
                                 <option value="done">Closed issues</option>
                             </select>
-                        )}
+                        <select aria-label="Filter loaded issues by priority" value={priorityFilter}
+                            onChange={event => setPriorityFilter(event.target.value)}>
+                            <option value="all">All priorities</option>
+                            {priorities.map(priority => <option key={priority} value={priority}>{priority}</option>)}
+                        </select>
+                        <select aria-label="Filter loaded issues by assignee" value={assigneeFilter}
+                            onChange={event => setAssigneeFilter(event.target.value)}>
+                            <option value="all">All assignees</option>
+                            <option value="unassigned">Unassigned</option>
+                            {assignees.map(id => <option key={id} value={id}>{id}</option>)}
+                        </select>
+                        <button className="forge-secondary" type="button" onClick={() => {
+                            setSearch(''); setFilter('all'); setPriorityFilter('all'); setAssigneeFilter('all');
+                        }}>Clear filters</button>
                     </div>
 
                     <p className="pf-issue-meta">
-                        {issues.length} loaded issues
+                        Showing {visible.length} of {issues.length} loaded issues
                         {cursor ? ' — additional issues available' : ''}
                     </p>
 
@@ -843,12 +879,7 @@ export default function RepositoryIssues({
                     ) : (
                         <div className="pf-kanban" aria-label="Issue status board">
                             {states.map(state => {
-                                const cards = issues.filter(issue =>
-                                    issue.state === state &&
-                                    (!search.trim() ||
-                                        `${issue.title} ${issue.body} #${issue.number}`
-                                            .toLowerCase().includes(search.trim().toLowerCase()))
-                                );
+                                const cards = visible.filter(issue => issue.state === state);
 
                                 return (
                                     <section className="pf-kanban-column" key={state}
@@ -859,7 +890,7 @@ export default function RepositoryIssues({
                                                 setDropTarget(current => current === state ? null : current);
                                             }
                                         }}
-                                        onDrop={event => dropIssue(event, state)}> 
+                                        onDrop={event => dropIssue(event, state)}>
                                         <h3>{labels[state]} <span>{cards.length}</span></h3>
                                         {cards.map(issueCard)}
                                         {!cards.length && <p className="pf-issue-meta">No issues</p>}

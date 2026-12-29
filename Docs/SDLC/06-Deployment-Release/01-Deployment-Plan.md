@@ -4,6 +4,9 @@
 
 **Status:** version `1.0.0` is the planned first stable Resumefolio MVP release. No verified release candidate, tag/publication or production deployment is recorded here. This plan establishes required evidence and operating boundaries; it executes no rollout.
 
+[Current continuation evidence and remaining release gates](04-Mvp-Continuation-Readiness.md)
+identify the implemented candidate, fresh local checks and outstanding work.
+
 ## Stable MVP Release
 
 1. Identify the actual candidate and verify exact applicable MVP criteria, supported interfaces and known limitations.

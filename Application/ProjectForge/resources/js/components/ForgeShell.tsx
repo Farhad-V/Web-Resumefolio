@@ -38,18 +38,23 @@ export default function ForgeShell({
     coreUrl,
     signedIn = false,
     repositoryNavigation,
+    beforeLeave,
+    onSignedOut,
     children,
 }: {
     appName: string;
     coreUrl?: string;
     signedIn?: boolean;
     repositoryNavigation?: ReactNode;
+    beforeLeave?: () => boolean;
+    onSignedOut?: () => void;
     children: ReactNode;
 }) {
     const [leaving, setLeaving] = useState(false);
     const [error, setError] = useState('');
 
     async function signOut() {
+        if (beforeLeave && !beforeLeave()) return;
         setLeaving(true);
         setError('');
 
@@ -69,6 +74,7 @@ export default function ForgeShell({
             });
 
             if (!response.ok) throw new Error('Sign-out failed');
+            onSignedOut?.();
 
             router.visit('/');
         } catch {

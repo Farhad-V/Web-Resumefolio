@@ -661,6 +661,7 @@ body {
 
 .pf-explorer-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     border-bottom: 1px solid var(--pf-border);
 }
@@ -717,6 +718,16 @@ body {
 
 .pf-explorer-toolbar nav {
     overflow-wrap: anywhere;
+}
+
+.pf-explorer-toolbar input {
+    min-width: 0;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-canvas);
+    color: var(--pf-text);
 }
 
 .pf-explorer-row {
@@ -873,6 +884,26 @@ body {
     flex: 1;
     min-width: 180px;
 }
+
+.pf-issue-filters select {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.pf-explorer-document {
+    padding: 16px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.pf-explorer-document :is(h2, h3, h4, h5, h6) {
+    margin-block: 1em .5em;
+    font-weight: 650;
+    line-height: 1.35;
+}
+.pf-explorer-document h2 { font-size: 1.4rem; }
+.pf-explorer-document h3 { font-size: 1.2rem; }
+.pf-explorer-document p { margin-block: .75rem; }
 
 .pf-issues input,
 .pf-issues select,

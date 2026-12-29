@@ -4,11 +4,13 @@
 
 ## Current phase gate
 
-**Current owner direction, 2026-12-18:** Complete the Core and ProjectForge prototyping pages and features, verify connected journeys, resolve UX/UI findings and obtain the owner's review before resuming main-application feature work. Prototype operations remain synthetic, light mode is the default, and owner acceptance cannot be substituted by automated checks. The review package records completed interactions, verification and integration gaps separately.
+**Current owner direction, 2026-12-29:** The owner instructed independent execution of the proposed continuation: finalize ProjectForge work, reconcile the implementation backlog, implement missing application integration, verify both applications and prepare release evidence. Main-application feature work may resume within that selected MVP scope. This instruction authorizes continued implementation; it does not record observed usability acceptance, satisfy unexecuted native/host gates, or establish a production release.
+
+**Earlier owner direction, 2026-12-18 (history):** Complete the Core and ProjectForge prototyping pages and features, verify connected journeys, resolve UX/UI findings and obtain the owner's review before resuming main-application feature work. Prototype operations remain synthetic and light mode is the default. The current instruction above supersedes that implementation pause; acceptance evidence remains separate.
 
 **Earlier owner amendment, 2026-12-14 (history):** Continue page-by-page design and implementation using the existing README demo direction, starting with resumes. A complete new wireframe/prototype package was no longer a prerequisite to that authorised work. Usability review and owner acceptance remained open; this did not approve release or deployment. [Change and verification](../../../02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/Changes/CR-RESUME-001.md).
 
-Existing issue identities and unverified acceptance states are retained: Core/Forge prototypes (#156/#157), usability review (#158), then owner handoff (#159). Main-application feature work is paused under the current direction above.
+Existing issue identities and unverified acceptance states are retained: Core/Forge prototypes (#156/#157), usability review (#158), then owner handoff (#159). Continue to attribute implementation, simulated checks, actual integration evidence and owner observations separately.
 
 ## Available inputs
 
