@@ -3,15 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ProjectForge entry | Resumefolio Prototype</title>
+  <title>ProjectForge | Repository workspace</title>
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./forge.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#forge-main">Skip to main content</a>
   <header>
+    <div class="brand-lockup"><strong class="forge-brand">ProjectForge</strong><span>Resumefolio</span></div>
+    <div class="header-actions">
     <a href="../UX01/journeys/j15.html">J15 review sheet</a>
     <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+    </div>
   </header>
   <main id="forge-main" tabindex="-1">
     <p class="notice">Fictional prototype. No sign-in, Git action, permission change, or real repository access occurs here.</p>
@@ -35,7 +38,7 @@
       </div>
     </section>
     <section id="workspace" data-screen aria-labelledby="workspace-title" hidden>
-      <h1 id="workspace-title" tabindex="-1">ProjectForge repositories</h1>
+      <h1 id="workspace-title" tabindex="-1">Repositories</h1>
       <p>Only repositories granted to this fictional account appear here.</p>
       <button type="button" data-core>Return to Core</button>
       <label for="filter">Find a granted repository</label>
@@ -67,29 +70,64 @@
       </div>
     </section>
     <section id="repository" data-screen aria-labelledby="repo-title" hidden>
-      <nav aria-label="Repository path">
+      <nav class="repository-path" aria-label="Repository path">
         <button id="back-repos" type="button">Repositories</button>
         <span aria-current="page" id="breadcrumb"></span>
       </nav>
-      <h1 id="repo-title" tabindex="-1"></h1>
-      <button id="withdraw-access" type="button">Simulate withdrawn access</button>
-      <p id="repo-context" role="status"></p>
+      <div class="repository-heading">
+        <div class="repo-identity"><h1 id="repo-title" tabindex="-1"></h1><span id="repo-kind" class="repo-kind"></span></div>
+        <details class="demo-tools"><summary>Simulation</summary><button id="withdraw-access" type="button">Simulate withdrawn access</button></details>
+      </div>
+      <nav class="repository-views" aria-label="Repository views">
+        <button type="button" data-repository-view="files" aria-controls="repository-files-panel" aria-pressed="true">Files</button>
+        <button type="button" data-repository-view="issues" aria-controls="issue-section" aria-pressed="false" disabled>Issues <span id="repo-issue-count" class="nav-count"></span></button>
+        <button type="button" data-repository-view="git" aria-controls="repository-git-panel" aria-pressed="false">Git access</button>
+      </nav>
+      <div id="repository-files-panel" data-repository-panel="files">
+      <div class="code-workspace">
+      <div class="code-content">
       <div id="revision-controls" hidden>
-        <label for="repository-revision">Revision</label>
-        <select id="repository-revision"></select>
-        <p id="revision-note"></p>
+        <div class="revision-toolbar">
+          <label for="repository-revision">Revision</label>
+          <select id="repository-revision"></select>
+          <span id="revision-current"></span>
+        </div>
         <details id="history-panel">
-          <summary>Revision history</summary>
+          <summary>History <span id="history-count"></span></summary>
           <ul class="repositories" id="revision-history" aria-label="Fictional revisions"></ul>
         </details>
       </div>
       <div id="file-controls" hidden>
-        <label for="repository-file">File path</label>
-        <select id="repository-file"></select>
+        <div class="file-list-heading"><strong>Files</strong><span id="file-count" role="status"></span></div>
+        <div class="file-search-tools">
+          <label for="file-search">Search files</label>
+          <input type="search" id="file-search" placeholder="Filter by file path" maxlength="160" autocomplete="off">
+          <details class="file-jump"><summary>Go to file</summary><label class="file-path-control">File path<select id="repository-file"></select></label></details>
+        </div>
+        <ul id="repository-file-list" aria-label="Files in selected revision"></ul>
+        <p id="file-empty" class="empty-message" hidden>No matching files in this revision.</p>
       </div>
-      <p id="repo-files" role="status"></p>
-      <pre id="preview" hidden></pre>
-      <div class="issue-section" aria-labelledby="git-access-title">
+      <div class="file-reader">
+        <div class="reader-toolbar">
+          <p id="repo-files" role="status"></p>
+          <div id="reader-modes" role="group" aria-label="File display mode" hidden>
+            <button type="button" id="reader-rendered" aria-pressed="true" aria-controls="rendered-file">Preview</button>
+            <button type="button" id="reader-source" aria-pressed="false" aria-controls="preview">Source</button>
+          </div>
+        </div>
+        <article class="markdown-preview" id="rendered-file" aria-label="Rendered file" hidden></article>
+        <pre id="preview" tabindex="0" aria-label="File source" hidden></pre>
+      </div>
+      </div>
+      <aside class="repository-info" aria-label="Repository information">
+        <h2>Repository details</h2>
+        <p id="repo-context" role="status"></p>
+        <p id="revision-note"></p>
+        <dl class="repo-details"><div><dt>Access</dt><dd id="repo-access"></dd></div><div><dt>Revisions</dt><dd id="repo-revision-count"></dd></div><div><dt>Issues</dt><dd id="repo-open-issues"></dd></div></dl>
+      </aside>
+      </div>
+      </div>
+      <div id="repository-git-panel" class="issue-section" data-repository-panel="git" aria-labelledby="git-access-title" hidden>
         <h2 id="git-access-title">Git access</h2>
         <p id="git-authority"></p>
         <p>Use fictional outcomes only. Do not enter a password, token, or real repository address.</p>
@@ -111,17 +149,44 @@
           <p id="git-transfer" role="status" tabindex="-1" hidden>End of simulation. No transfer was attempted and no repository changed.</p>
         </div>
       </div>
-      <div id="issue-section" class="issue-section" hidden>
-        <h2>Issues and board</h2>
-        <p>Changes apply only to this fictional repository and reset on reload. Moving an issue never grants Git access.</p>
-        <div class="board">
-          <div><h3>To do</h3><ul id="board-todo"></ul></div>
-          <div><h3>In progress</h3><ul id="board-in_progress"></ul></div>
-          <div><h3>Done</h3><ul id="board-done"></ul></div>
+      <div id="issue-section" class="issue-section" data-repository-panel="issues" hidden>
+        <div class="issue-heading">
+          <h2>Issues</h2>
+          <button id="new-issue" type="button">New issue</button>
         </div>
+        <p class="scope-note">Repository-scoped issues. Sample changes reset on reload.</p>
+        <div class="issue-layout">
+        <div class="issue-overview">
+        <div class="issue-views" role="group" aria-label="Issue view">
+          <button type="button" id="issues-list-view" aria-controls="issue-list-panel" aria-pressed="true">List</button>
+          <button type="button" id="issues-board-view" aria-controls="issue-board-panel" aria-pressed="false">Kanban board</button>
+        </div>
+        <div class="issue-statuses" role="group" aria-label="Filter by status">
+          <button type="button" data-issue-status="" aria-pressed="true">All <span id="status-all"></span></button>
+          <button type="button" data-issue-status="todo" aria-pressed="false">To do <span id="status-todo"></span></button>
+          <button type="button" data-issue-status="in_progress" aria-pressed="false">In progress <span id="status-in_progress"></span></button>
+          <button type="button" data-issue-status="done" aria-pressed="false">Done <span id="status-done"></span></button>
+        </div>
+        <div class="issue-filters" role="group" aria-label="Filter issues">
+          <label>Search issues<input id="issue-search" type="search" maxlength="120" placeholder="Title, description or #ID"></label>
+          <label>Status<select id="issue-filter-status"><option value="">All statuses</option><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></label>
+          <label>Priority<select id="issue-filter-priority"><option value="">All priorities</option><option>Low</option><option>Normal</option><option>High</option></select></label>
+          <label>Assignee<select id="issue-filter-assignee"><option value="">All assignees</option><option value="unassigned">Unassigned</option><option>Alex Morgan</option><option>Sam Lee</option></select></label>
+          <button type="button" id="issue-filter-reset">Clear filters</button>
+        </div>
+        <p id="issue-filter-count" role="status"></p>
+        <div id="issue-list-panel">
+          <ul id="issue-list" class="issue-list" aria-label="Repository issues"></ul>
+        </div>
+        <div id="issue-board-panel" class="board" hidden>
+          <div><h3>To do <span class="column-count" id="count-todo"></span></h3><ul id="board-todo"></ul></div>
+          <div><h3>In progress <span class="column-count" id="count-in_progress"></span></h3><ul id="board-in_progress"></ul></div>
+          <div><h3>Done <span class="column-count" id="count-done"></span></h3><ul id="board-done"></ul></div>
+        </div>
+        </div>
+        <aside id="issue-editor" class="issue-editor" aria-labelledby="issue-editor-title" hidden>
         <div id="leave-review" hidden role="region" aria-labelledby="leave-title"><h3 id="leave-title" tabindex="-1">Keep your unsaved issue edits?</h3><p>Leaving discards changes in this editor only. Saved issues and repository files remain unchanged.</p><button id="stay-issue" type="button">Keep editing</button><button id="discard-issue" type="button">Discard edits and continue</button></div>
-        <button id="new-issue" type="button">New issue</button>
-        <h3 id="issue-editor-title">Create issue</h3>
+        <div class="editor-heading"><h3 id="issue-editor-title">Create issue</h3><button id="issue-editor-close" type="button">Close editor</button></div>
         <p id="issue-context"></p>
         <form id="issue-form" aria-labelledby="issue-editor-title">
           <fieldset>
@@ -146,10 +211,12 @@
             <select id="issue-target"></select>
             <button id="issue-move" type="button">Move issue</button>
           </div>
-          <button id="issue-concurrent" type="button">Simulate another edit</button>
+          <details class="editor-test"><summary>Test concurrent edit</summary><button id="issue-concurrent" type="button">Simulate another edit</button></details>
         </div>
         <p id="issue-message" role="status"></p>
         <button id="issue-reload" type="button" hidden>Discard unsaved edits and load current version</button>
+        </aside>
+        </div>
       </div>
       <button type="button" data-core>Return to Core</button>
     </section>

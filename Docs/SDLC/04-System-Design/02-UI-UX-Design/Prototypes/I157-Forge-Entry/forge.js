@@ -154,8 +154,38 @@ function changeIssue(issues, repository, scenario, action) {
     return { issue, issues: previous ? issues.map(item => item === previous ? issue : item) : [...issues, issue] };
 }
 
+function filterRepositoryIssues(issues, repositoryId, filters = {}) {
+    if (!repositoryId) return [];
+    const query = (filters.query || "").trim().toLowerCase();
+
+    return issues.filter(issue =>
+        issue.repositoryId === repositoryId &&
+        (!query || [issue.title, issue.body, "#" + issue.id].some(value =>
+            String(value || "").toLowerCase().includes(query))) &&
+        (!filters.status || issue.status === filters.status) &&
+        (!filters.priority || issue.priority === filters.priority) &&
+        (!filters.assignee || (filters.assignee === "unassigned" ? !issue.assignee : issue.assignee === filters.assignee))
+    );
+}
+
+function filterRevisionFiles(revision, query = "") {
+    const term = String(query).trim().toLowerCase();
+    return (revision?.files ?? []).filter(file => file.path.toLowerCase().includes(term));
+}
+
+// This deliberately supports a small, plain-text Markdown subset. Raw HTML,
+// links and embedded media are never interpreted.
+function documentBlocks(text) {
+    return String(text).split(/\r?\n/).flatMap(line => {
+        if (!line.trim()) return [];
+        const heading = /^(#{1,6})\s+(.+)$/.exec(line);
+        return heading ? [{tag: "h" + Math.min(6, heading[1].length + 1), text: heading[2]}]
+            : [{tag: "p", text: line}];
+    });
+}
+
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { issueFieldErrors, issueHasUnsavedChanges, revisionHistory, discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
+    module.exports = { filterRevisionFiles, documentBlocks, filterRepositoryIssues, issueFieldErrors, issueHasUnsavedChanges, revisionHistory, discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
 }
 
 if (typeof document !== "undefined") {
@@ -169,6 +199,7 @@ if (typeof document !== "undefined") {
     const fileSelect = byId("repository-file");
     const historyList = byId("revision-history");
     let requestedPath = "";
+    let readerMode = "rendered";
 
     let creation = null;
     const creationForm = byId("creation-form");
@@ -297,25 +328,118 @@ if (typeof document !== "undefined") {
         return issues.find(item => item.repositoryId === activeRepository?.id && item.id === selectedIssue?.id);
     }
 
+    function selectIssueView(view) {
+        const board = view === "board";
+        byId("issues-list-view").setAttribute("aria-pressed", String(!board));
+        byId("issues-board-view").setAttribute("aria-pressed", String(board));
+        byId("issue-list-panel").hidden = board;
+        byId("issue-board-panel").hidden = !board;
+    }
+
+    byId("issues-list-view").addEventListener("click", () => selectIssueView("list"));
+    byId("issues-board-view").addEventListener("click", () => selectIssueView("board"));
+
+    function issueRow(issue, includeStatus) {
+        const row = document.createElement("li");
+        row.dataset.issueId = String(issue.id);
+        row.dataset.status = issue.status;
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = `#${issue.id} ${issue.title}`;
+        button.addEventListener("click", () => guardIssueNavigation(() => loadIssue(issue, true)));
+
+        const metadata = document.createElement("span");
+        metadata.className = "issue-metadata";
+        const parts = [
+            ...(includeStatus ? [[columns[issue.status], "status-chip"]] : []),
+            [issue.priority + " priority", "priority-chip"],
+            [issue.assignee || "Unassigned", "assignee-chip"],
+            ...(issue.due ? [[issue.due + " (" + issue.zone + ")", "due-chip"]] : [])
+        ];
+        for (const [label, className] of parts) {
+            const chip = document.createElement("span");
+            chip.className = className;
+            chip.textContent = label;
+            metadata.append(chip);
+        }
+
+        row.append(button, metadata);
+        return row;
+    }
+
+    function fillIssueList(list, items, includeStatus) {
+        const rows = items.map(issue => issueRow(issue, includeStatus));
+
+        if (!rows.length) {
+            const empty = document.createElement("li");
+            empty.textContent = "No issues";
+            rows.push(empty);
+        }
+
+        list.replaceChildren(...rows);
+    }
+
+    const issueFilterFields = [
+        "issue-search",
+        "issue-filter-status",
+        "issue-filter-priority",
+        "issue-filter-assignee"
+    ];
+
+    function resetIssueFilters() {
+        issueFilterFields.forEach(id => {
+            byId(id).value = "";
+        });
+    }
+
+    issueFilterFields.forEach(id => {
+        byId(id).addEventListener(
+            id === "issue-search" ? "input" : "change",
+            renderBoard
+        );
+    });
+
+    byId("issue-filter-reset").addEventListener("click", () => {
+        resetIssueFilters();
+        renderBoard();
+    });
+
+    document.querySelectorAll("[data-issue-status]").forEach(button => {
+        button.addEventListener("click", () => {
+            byId("issue-filter-status").value = button.dataset.issueStatus;
+            renderBoard();
+        });
+    });
+
     function renderBoard() {
+        const scoped = filterRepositoryIssues(issues, activeRepository?.id);
+
+        byId("repo-issue-count").textContent = String(scoped.length);
+        byId("repo-open-issues").textContent = String(scoped.filter(issue => issue.status !== "done").length) + " not done";
+        byId("status-all").textContent = String(scoped.length);
+        for (const status of Object.keys(columns)) byId("status-" + status).textContent = String(scoped.filter(issue => issue.status === status).length);
+        document.querySelectorAll("[data-issue-status]").forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.issueStatus === byId("issue-filter-status").value));
+        });
+        const matching = filterRepositoryIssues(scoped, activeRepository?.id, {
+            query: byId("issue-search").value,
+            status: byId("issue-filter-status").value,
+            priority: byId("issue-filter-priority").value,
+            assignee: byId("issue-filter-assignee").value
+        });
+
+        byId("issue-filter-count").textContent = `Showing ${matching.length} of ${scoped.length} issues`;
+
+        fillIssueList(byId("issue-list"), matching, true);
+
         for (const [status, column] of Object.entries(columns)) {
             const list = byId("board-" + status);
-            const items = issues.filter(issue => issue.repositoryId === activeRepository?.id && issue.status === status);
-            const rows = items.map(issue => {
-                const row = document.createElement("li");
-                const button = document.createElement("button");
-                button.type = "button";
-                button.textContent = `#${issue.id} ${issue.title}`;
-                button.addEventListener("click", () => guardIssueNavigation(() => loadIssue(issue, true)));
-                row.append(button, document.createTextNode(` · ${issue.priority} · ${issue.assignee || "Unassigned"}${issue.due ? " · " + issue.due + " (" + issue.zone + ")" : ""}`));
-                return row;
-            });
-            if (!rows.length) {
-                const empty = document.createElement("li");
-                empty.textContent = "No issues";
-                rows.push(empty);
-            }
-            list.replaceChildren(...rows);
+
+            const items = matching.filter(issue => issue.status === status);
+            fillIssueList(list, items, false);
+            byId("count-" + status).textContent = String(items.length);
+
             list.setAttribute("aria-label", column + " issues");
         }
     }
@@ -352,7 +476,10 @@ if (typeof document !== "undefined") {
         byId("issue-target").replaceChildren(...Object.entries(columns)
             .filter(([status]) => status !== issue?.status)
             .map(([status, name]) => new Option(name, status)));
-        if (focus) issueForm.elements.namedItem("title").focus();
+        if (focus) {
+            byId("issue-editor").hidden = false;
+            issueForm.elements.namedItem("title").focus();
+        }
     }
 
     function applyIssueAction(action) {
@@ -384,6 +511,11 @@ if (typeof document !== "undefined") {
         applyIssueAction({ type: selectedIssue ? "edit" : "create", id: selectedIssue?.id, revision: selectedIssue?.revision, input });
     });
     byId("new-issue").addEventListener("click", () => guardIssueNavigation(() => loadIssue(null, true)));
+    byId("issue-editor-close").addEventListener("click", () => guardIssueNavigation(() => {
+        loadIssue(null);
+        byId("issue-editor").hidden = true;
+        byId("new-issue").focus();
+    }));
     byId("issue-move").addEventListener("click", () => {
         if (selectedIssue && fields.some(key => issueForm.elements.namedItem(key).value !== selectedIssue[key])) {
             byId("issue-message").textContent = "Save your edits or reselect the issue before moving it.";
@@ -489,6 +621,14 @@ if (typeof document !== "undefined") {
         resetGitReview();
         revisionSelect.replaceChildren();
         fileSelect.replaceChildren();
+        byId("repository-file-list").replaceChildren();
+        byId("file-count").textContent = "";
+        byId("file-search").value = "";
+        byId("rendered-file").replaceChildren();
+        byId("rendered-file").hidden = true;
+        byId("reader-modes").hidden = true;
+        byId("preview").hidden = true;
+        for (const id of ["revision-current", "history-count", "repo-kind", "repo-access", "repo-revision-count", "repo-open-issues", "repo-issue-count", "status-all", "status-todo", "status-in_progress", "status-done"]) byId(id).textContent = "";
         historyList.replaceChildren();
         requestedPath = "";
         filter.value = "";
@@ -497,9 +637,38 @@ if (typeof document !== "undefined") {
             byId(id).textContent = "";
         }
         loadIssue(null);
+        byId("issue-editor").hidden = true;
+        resetIssueFilters();
+        byId("issue-filter-count").textContent = "";
+        byId("issue-list").replaceChildren();
         for (const status of Object.keys(columns)) byId("board-" + status).replaceChildren();
+        selectIssueView("list");
         show("core");
     }
+
+    const repositoryViewButtons = [...document.querySelectorAll("[data-repository-view]")];
+    const repositoryViewPanels = [...document.querySelectorAll("[data-repository-panel]")];
+
+    function selectRepositoryView(view, focus = false) {
+        const selected = repositoryViewButtons.find(button => button.dataset.repositoryView === view);
+        if (!selected || selected.disabled) return;
+        repositoryViewButtons.forEach(button => button.setAttribute("aria-pressed", String(button === selected)));
+        repositoryViewPanels.forEach(panel => { panel.hidden = panel.dataset.repositoryPanel !== view; });
+        if (focus) selected.focus();
+    }
+
+    repositoryViewButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            if (button.getAttribute("aria-pressed") === "true") return;
+            guardIssueNavigation(() => {
+                if (button.dataset.repositoryView !== "issues") {
+                    loadIssue(null);
+                    byId("issue-editor").hidden = true;
+                }
+                selectRepositoryView(button.dataset.repositoryView, true);
+            });
+        });
+    });
 
     function showRepository(id) {
         const repository = visibleRepositories()
@@ -510,8 +679,12 @@ if (typeof document !== "undefined") {
         renderGitAccess();
         byId("breadcrumb").textContent = repository.name;
         byId("repo-title").textContent = repository.name;
+        byId("repo-kind").textContent = repository.readiness === "ready" ? "Granted repository" : "Setup pending";
+        byId("repo-access").textContent = repository.readiness !== "ready" ? "Pending" : repository.gitRole === "write" ? "Read and write" : repository.gitRole === "read" ? "Read only" : "No Git grant";
         const revisions = repository.readiness === "ready" ? repository.revisions ?? [] : [];
         revisionSelect.replaceChildren(...revisions.map(revision => new Option(revision.id, revision.id)));
+        byId("history-count").textContent = String(revisions.length);
+        byId("repo-revision-count").textContent = String(revisions.length);
         byId("revision-controls").hidden = revisions.length === 0;
         byId("history-panel").open = false;
         historyList.replaceChildren(...revisionHistory(repository).map(revision => {
@@ -528,9 +701,15 @@ if (typeof document !== "undefined") {
             return row;
         }));
         requestedPath = "";
+        readerMode = "rendered";
         showRevision();
-        byId("issue-section").hidden = repository.readiness !== "ready" || !grants.includes(repository.id);
+        repositoryViewButtons.find(button => button.dataset.repositoryView === "issues").disabled =
+            repository.readiness !== "ready" || !grants.includes(repository.id);
+        selectRepositoryView("files");
+        resetIssueFilters();
+        selectIssueView("list");
         loadIssue(null);
+        byId("issue-editor").hidden = true;
         renderBoard();
         show("repository");
     }
@@ -545,6 +724,7 @@ if (typeof document !== "undefined") {
                     ? "Ready. No initial revision or files have been added to this fictional repository."
                     : "No revision to display.";
         byId("revision-note").textContent = revision?.note ?? "";
+        byId("revision-current").textContent = revision?.note ?? "";
         for (const button of historyList.querySelectorAll("button")) {
             button.setAttribute("aria-pressed", String(button.dataset.revision === revision?.id));
         }
@@ -553,12 +733,42 @@ if (typeof document !== "undefined") {
         if (!requestedPath && files.length) requestedPath = files[0].path;
         fileSelect.value = files.some(file => file.path === requestedPath) ? requestedPath : "";
         byId("file-controls").hidden = !files.length;
+        byId("file-search").value = "";
+        renderFileRows();
         showFile();
     }
+
+    function renderFileRows() {
+        const revision = readRevision(activeRepository, revisionSelect.value);
+        const files = filterRevisionFiles(revision, byId("file-search").value);
+        const total = revision?.files.length ?? 0;
+        byId("file-count").textContent = files.length + " of " + total + " files";
+        byId("file-empty").hidden = files.length !== 0 || total === 0;
+        byId("repository-file-list").replaceChildren(...files.map(file => {
+            const row = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.path = file.path;
+            button.textContent = file.path;
+            button.setAttribute("aria-pressed", String(file.path === fileSelect.value));
+            button.addEventListener("click", () => {
+                requestedPath = file.path;
+                fileSelect.value = file.path;
+                showFile();
+            });
+            row.append(button);
+            return row;
+        }));
+    }
+
+    byId("file-search").addEventListener("input", renderFileRows);
 
     function showFile() {
         const revision = readRevision(activeRepository, revisionSelect.value);
         const file = revision?.files.find(item => item.path === fileSelect.value);
+        for (const button of byId("repository-file-list").querySelectorAll("button")) {
+            button.setAttribute("aria-pressed", String(button.dataset.path === file?.path));
+        }
         byId("repo-files").textContent = file
             ? `Path: / ${file.path}`
             : !revision ? "No files or revision to display."
@@ -568,8 +778,22 @@ if (typeof document !== "undefined") {
         byId("breadcrumb").textContent = [activeRepository?.name, revision?.id, file?.path].filter(Boolean).join(" / ");
         const preview = byId("preview");
         preview.textContent = file?.text ?? "";
-        preview.hidden = !file;
+        const markdown = Boolean(file && /\.md$/i.test(file.path));
+        const rendered = byId("rendered-file");
+        rendered.replaceChildren(...(markdown ? documentBlocks(file.text).map(block => {
+            const element = document.createElement(block.tag);
+            element.textContent = block.text;
+            return element;
+        }) : []));
+        byId("reader-modes").hidden = !markdown;
+        byId("reader-rendered").setAttribute("aria-pressed", String(readerMode === "rendered"));
+        byId("reader-source").setAttribute("aria-pressed", String(readerMode === "source"));
+        rendered.hidden = !markdown || readerMode !== "rendered";
+        preview.hidden = !file || (markdown && readerMode === "rendered");
     }
+
+    byId("reader-rendered").addEventListener("click", () => { readerMode = "rendered"; showFile(); });
+    byId("reader-source").addEventListener("click", () => { readerMode = "source"; showFile(); });
 
     function renderRepositories() {
         const visible = visibleRepositories(filter.value);
@@ -585,7 +809,10 @@ if (typeof document !== "undefined") {
             button.textContent = repository.name;
             button.dataset.repository = repository.id;
             button.addEventListener("click", () => showRepository(repository.id));
-            row.append(button, document.createTextNode(` · ${repository.readiness}`));
+            const state = document.createElement("span");
+            state.className = "repo-state";
+            state.textContent = repository.readiness === "ready" ? "Ready" : "Pending setup";
+            row.append(button, state);
             return row;
         }));
     }

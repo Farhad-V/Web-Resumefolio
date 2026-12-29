@@ -352,7 +352,23 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   const earlier = forge.getByRole('button',{name:/demo-r1/});
   const later = forge.getByRole('button',{name:/demo-r2/});
   assert.equal(await later.getAttribute('aria-pressed'),'true');
-  await forge.locator('#repository-file').selectOption('docs/review.md');
+  const fileRows = forge.locator('#repository-file-list button');
+  assert.equal(await fileRows.count(),2);
+  assert.equal(await forge.locator('#rendered-file').isVisible(),true);
+  assert.match(await forge.locator('#rendered-file h2').textContent(),/Sample notes/);
+  await click(forge.locator('#reader-source'));
+  assert.equal(await forge.locator('#preview').isVisible(),true);
+  await click(forge.locator('#reader-rendered'));
+  await forge.locator('#file-search').fill('docs/');
+  assert.equal(await fileRows.count(),1);
+  await forge.locator('#file-search').fill('no-such-file');
+  assert.equal(await fileRows.count(),0);
+  assert.equal(await forge.locator('#file-empty').isVisible(),true);
+  await forge.locator('#file-search').fill('');
+  assert.equal(await fileRows.count(),2);
+  await click(fileRows.filter({hasText:'docs/review.md'}));
+  assert.equal(await forge.locator('#repository-file').inputValue(),'docs/review.md');
+  assert.equal(await fileRows.filter({hasText:'docs/review.md'}).getAttribute('aria-pressed'),'true');
   assert.match(await forge.locator('#preview').textContent(),/Synthetic acceptance notes/);
   await click(earlier);
   assert.equal(await earlier.getAttribute('aria-pressed'),'true');
@@ -361,7 +377,7 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await forge.locator('#preview').isVisible(),false);
   await click(later);
   assert.equal(await forge.locator('#repository-file').inputValue(),'docs/review.md');
-  await forge.locator('#repository-file').selectOption('README.md');
+  await click(fileRows.filter({hasText:'README.md'}));
   assert.match(await forge.locator('#preview').textContent(),/Two files/);
   await click(earlier);
   assert.match(await forge.locator('#preview').textContent(),/Fictional read-only content/);
@@ -369,6 +385,38 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
    .filter(node => node.getBoundingClientRect().right > el.clientWidth + 1)
    .slice(0, 10).map(node => node.id || node.tagName));
   assert.deepEqual(overflow, [], 'Forge repository should reflow without horizontal overflow');
+  // Repository views preserve revision context and protect dirty issue edits.
+  const filesView = forge.locator('[data-repository-view="files"]');
+  const issuesView = forge.locator('[data-repository-view="issues"]');
+  const gitView = forge.locator('[data-repository-view="git"]');
+  assert.equal(await filesView.getAttribute('aria-pressed'),'true');
+  assert.equal(await forge.locator('#issue-section').isVisible(),false);
+  await click(gitView);
+  assert.equal(await forge.locator('#git-review-form').isVisible(),true);
+  assert.equal(await forge.locator('#preview').isVisible(),false);
+  await click(filesView);
+  assert.match(await forge.locator('#preview').textContent(),/Fictional read-only content/);
+  assert.equal(await forge.locator('#repository-revision').inputValue(),'demo-r1');
+  await click(issuesView);
+  assert.equal(await forge.locator('#issue-section').isVisible(),true);
+  assert.equal(await forge.locator('#issue-editor').isVisible(),false);
+  await click(forge.locator('#new-issue'));
+  assert.equal(await forge.locator('#issue-editor').isVisible(),true);
+  await click(forge.locator('#issue-editor-close'));
+  assert.equal(await forge.locator('#issue-editor').isVisible(),false);
+  await click(forge.locator('#new-issue'));
+  await forge.locator('#issue-title').fill('Unsaved navigation check');
+  await click(filesView);
+  assert.equal(await forge.locator('#leave-review').isVisible(),true);
+  await click(forge.locator('#stay-issue'));
+  assert.equal(await forge.locator('#issue-title').inputValue(),'Unsaved navigation check');
+  await click(filesView);
+  await click(forge.locator('#discard-issue'));
+  assert.equal(await filesView.getAttribute('aria-pressed'),'true');
+  assert.equal(await forge.locator('#issue-section').isVisible(),false);
+  await click(issuesView);
+  assert.equal(await forge.locator('#issue-title').inputValue(),'');
+
   // QA-02: isolated Forge field validation
   await click(forge.locator('#new-issue'));
 
@@ -453,14 +501,148 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await issueTitle.inputValue(),'');
 
   console.log('QA-02: Forge field validation isolation PASS at '+width+'x'+height);
+
+  // The list and board must project the same issue identity and saved state.
+  const listView = forge.locator('#issues-list-view');
+  const boardView = forge.locator('#issues-board-view');
+  const issueList = forge.locator('#issue-list');
+  const itemName = /^#\d+ QA-02 validation isolation$/;
+
+  assert.equal(await listView.getAttribute('aria-pressed'),'true');
+  await click(issueList.getByRole('button',{name:itemName}));
+
+  const row = issueList.locator('li[data-issue-id]').filter({hasText:qaIssueName});
+  const issueId = await row.getAttribute('data-issue-id');
+
+  assert.ok(issueId);
+  assert.equal(await row.getAttribute('data-status'),'todo');
+
+  await issueBody.fill('Updated from the shared editor.');
+  await click(boardView);
+
+  assert.equal(await forge.locator('#issue-list-panel').isVisible(),false);
+  assert.equal(await issueBody.inputValue(),'Updated from the shared editor.');
+
+  const boardRow = forge.locator('#board-todo li[data-issue-id="'+issueId+'"]');
+
+  assert.equal(await boardRow.count(),1);
+
+  await click(issueSave);
+  await forge.locator('#issue-target').selectOption('in_progress');
+  await click(forge.locator('#issue-move'));
+
+  assert.equal(await boardRow.count(),0);
+  assert.equal(await forge.locator('#board-in_progress li[data-issue-id="'+issueId+'"]').count(),1);
+
+  await click(listView);
+
+  assert.equal(await row.getAttribute('data-status'),'in_progress');
+  assert.equal(await issueList.locator('li[data-issue-id="'+issueId+'"]').count(),1);
+  assert.match(await row.textContent(),/In progress/);
+
+  await click(row.getByRole('button',{name:itemName}));
+
+  assert.equal(await issueBody.inputValue(),'Updated from the shared editor.');
+
+  await issueTitle.fill('QA-02 synchronized issue');
+  await click(issueSave);
+  await click(boardView);
+
+  const moved = forge.locator('#board-in_progress li[data-issue-id="'+issueId+'"]');
+
+  assert.match(await moved.textContent(),/QA-02 synchronized issue/);
+
+  await click(listView);
+
+  assert.equal(await issueList.locator('li[data-issue-id="'+issueId+'"]').count(),1);
+
+  console.log('Forge unified issue views PASS at '+width+'x'+height);
+
+  const searchIssues = forge.locator('#issue-search');
+  const statusFilter = forge.locator('#issue-filter-status');
+  const priorityFilter = forge.locator('#issue-filter-priority');
+  const assigneeFilter = forge.locator('#issue-filter-assignee');
+  const filterCount = forge.locator('#issue-filter-count');
+
+  await searchIssues.fill('  SYNCHRONIZED  ');
+
+  assert.equal(await issueList.locator('li[data-issue-id]').count(),1);
+  assert.equal(await filterCount.textContent(),'Showing 1 of 2 issues');
+
+  await click(boardView);
+
+  assert.equal(await forge.locator('#issue-board-panel li[data-issue-id]').count(),1);
+
+  await statusFilter.selectOption('done');
+
+  assert.equal(await forge.locator('#issue-board-panel li[data-issue-id]').count(),0);
+  assert.equal(await filterCount.textContent(),'Showing 0 of 2 issues');
+
+  await statusFilter.selectOption('in_progress');
+  await priorityFilter.selectOption('High');
+
+  assert.equal(await forge.locator('#issue-board-panel li[data-issue-id]').count(),0);
+
+  await priorityFilter.selectOption('Normal');
+  await assigneeFilter.selectOption('unassigned');
+
+  assert.equal(await moved.count(),1);
+
+  await click(listView);
+
+  assert.equal(await issueList.locator('li[data-issue-id="'+issueId+'"]').count(),1);
+
+  await click(forge.locator('#issue-filter-reset'));
+
+  assert.equal(await filterCount.textContent(),'Showing 2 of 2 issues');
+  assert.equal(await searchIssues.inputValue(),'');
+  assert.equal(await statusFilter.inputValue(),'');
+  assert.equal(await priorityFilter.inputValue(),'');
+  assert.equal(await assigneeFilter.inputValue(),'');
+
+  console.log('Forge shared issue filters PASS at '+width+'x'+height);
+
+  const forgeColors = await forge.locator('#issue-save').evaluate(el => ({
+    theme: el.ownerDocument.documentElement.dataset.theme,
+    background: getComputedStyle(el).backgroundColor,
+    foreground: getComputedStyle(el).color
+  }));
+
+  assert.equal(forgeColors.background,forgeColors.theme === 'dark' ? 'rgb(229, 215, 255)' : 'rgb(73, 66, 133)');
+  assert.equal(forgeColors.foreground,forgeColors.theme === 'dark' ? 'rgb(45, 31, 66)' : 'rgb(255, 255, 255)');
+
+  assert.equal(await forge.locator('.issue-editor').isVisible(),true);
+  assert.equal(await forge.locator('.issue-overview').isVisible(),true);
+
+  for (const view of [boardView,listView]) {
+   await click(view);
+   assert.equal(await forge.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth + 1),true);
+  }
+
+  await click(forge.locator('#issue-editor-close'));
+  assert.equal(await forge.locator('#issue-editor').isVisible(),false);
+  assert.equal(await forge.locator('#new-issue').evaluate(el=>el===el.ownerDocument.activeElement),true);
+  await click(forge.locator('[data-issue-status="in_progress"]'));
+  assert.equal(await statusFilter.inputValue(),'in_progress');
+  assert.equal(await forge.locator('[data-issue-status="in_progress"]').getAttribute('aria-pressed'),'true');
+  await click(forge.locator('[data-issue-status=""]'));
+  assert.equal(await statusFilter.inputValue(),'');
+  console.log('Forge repository navigation and issue status PASS at '+width+'x'+height);
+  console.log('Forge repository-first workspace PASS at '+width+'x'+height);
+  console.log('Forge design system PASS at '+width+'x'+height);
   await click(forge.locator('#back-repos'));
   assert.ok(await notes.evaluate(el=>el===el.ownerDocument.activeElement));
   await click(forge.getByRole('button',{name:'Sample empty repository',exact:true}));
   assert.match(await forge.locator('#repo-files').textContent(),/no files/i);
+  await click(issuesView);
+  assert.equal(await issueList.locator('li[data-issue-id]').count(),0);
+  assert.match(await issueList.textContent(),/No issues/);
   await click(forge.locator('#back-repos'));
   await click(forge.getByRole('button',{name:'Sample pending repository',exact:true}));
   assert.equal(await forge.locator('#revision-controls').isVisible(),false);
   assert.match(await forge.locator('#repo-context').textContent(),/creation is pending/i);
+  assert.equal(await issuesView.isDisabled(),true);
+  assert.equal(await filesView.getAttribute('aria-pressed'),'true');
   await back();
   await menu('Account & security');
   await page.locator('#account-screen').waitFor();
