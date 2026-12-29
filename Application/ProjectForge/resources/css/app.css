@@ -896,6 +896,15 @@ body {
     white-space: pre-wrap;
 }
 
+.pf-explorer-document :is(h2, h3, h4, h5, h6) {
+    margin-block: 1em .5em;
+    font-weight: 650;
+    line-height: 1.35;
+}
+.pf-explorer-document h2 { font-size: 1.4rem; }
+.pf-explorer-document h3 { font-size: 1.2rem; }
+.pf-explorer-document p { margin-block: .75rem; }
+
 .pf-issues input,
 .pf-issues select,
 .pf-issues textarea {

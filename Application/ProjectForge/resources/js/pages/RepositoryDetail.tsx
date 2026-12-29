@@ -130,10 +130,8 @@ export default function RepositoryDetail({
     }, [issueNavigation]);
 
     useEffect(() => {
-        if (issueNavigation === 'clean') {
-            setNavigationNotice('');
-            return;
-        }
+        if (issueNavigation !== 'pending') setNavigationNotice('');
+        if (issueNavigation === 'clean') return;
         const unload = (event: BeforeUnloadEvent) => {
             if (signedOut.current) return;
             event.preventDefault();

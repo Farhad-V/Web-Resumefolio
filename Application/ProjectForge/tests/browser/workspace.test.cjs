@@ -31,7 +31,7 @@ const issue = (number, state, priority, assigneeId = null) => ({
             page.setDefaultTimeout(5000);
             const errors = [];
             page.on('pageerror', error => errors.push(error.message));
-            let records = [issue(1, 'todo', 'normal'), issue(2, 'done', 'high', 'actor-2')];
+            let records = [issue(1, 'todo', 'normal'), issue(2, 'done', 'high', '22222222-2222-4222-8222-222222222222')];
             const requests = [];
             let loseNextWrite = false;
             let staleNextWrite = false;
@@ -55,6 +55,9 @@ const issue = (number, state, priority, assigneeId = null) => ({
                         }],
                     }, nextCursor: null });
                 }
+                if (url.pathname.endsWith('/content/history')) return json({ data: {
+                    repositoryId, revision, commits: [{ id: revision, parentIds: [], subject: 'Initial workspace', authoredAt: '2026-12-29T12:00:00Z' }],
+                }, nextCursor: null });
                 if (url.pathname.endsWith('/issue-assignees')) return json({ data: [], nextCursor: null });
                 if (request.method() === 'GET') return denyReads
                     ? json({ error: { code: 'forbidden' } }, 403)
@@ -153,6 +156,14 @@ const issue = (number, state, priority, assigneeId = null) => ({
             assert.equal(await page.evaluate(() => window.injected), undefined);
             await page.getByRole('button', { name: 'Source', exact: true }).click();
             assert.match(await page.locator('.pf-explorer-code').textContent(), /<script>/);
+            await page.getByRole('navigation', { name: 'Repository navigation' })
+                .getByRole('button', { name: 'Commits', exact: true }).click();
+            await page.getByText('Initial workspace', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Code', exact: true }).click();
+            await page.getByRole('heading', { name: 'Workspace', exact: true }).waitFor();
+            assert.equal(await page.getByLabel('Git revision', { exact: true }).inputValue(), revision);
+            assert.equal(await page.getByRole('navigation', { name: 'File path' })
+                .getByRole('button', { name: 'README.md', exact: true }).count(), 1);
             await page.getByLabel('Account and appearance', { exact: true }).click();
             for (const mode of ['Dark', 'Light']) {
                 await page.getByRole('button', { name: mode, exact: true }).click();
