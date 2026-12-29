@@ -1,10 +1,11 @@
 #requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidateSet('Up','Start','Candidate','Rollback','Status','Seed','Load','Snapshot','Down')][string]$Action = 'Status',
+    [ValidateSet('Up','Start','Candidate','Rollback','Status','Seed','Load','Integrity','Snapshot','Restore','Down')][string]$Action = 'Status',
     [ValidatePattern('^[a-f0-9]{32}$')][string]$Run,
     [ValidateRange(1,120)][int]$WarmupSeconds = 120,
-    [ValidateRange(1,900)][int]$MeasureSeconds = 900
+    [ValidateRange(1,900)][int]$MeasureSeconds = 900,
+    [ValidatePattern('^[a-z][a-z0-9-]{0,40}$')][string]$Label='current'
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -97,10 +98,10 @@ if ($state.run -cne $Run -or $state.project -cne $project) { throw 'Quality run 
 if ($Action -in @('Start','Candidate','Rollback','Seed')) {
     $definition = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
     $definition.networks.web = @{}
-    if (!$state.PSObject.Properties['baselineImages']) { $state | Add-Member baselineImages ($state.images | ConvertTo-Json | ConvertFrom-Json) }
+    if (!$state.PSObject.Properties['baselineImages']) { $state | Add-Member -NotePropertyName baselineImages -NotePropertyValue ($state.images | ConvertTo-Json | ConvertFrom-Json) }
     if ($Action -eq 'Candidate') {
-        $state.images.core = (docker image inspect "${project}-core-candidate:latest" --format '{{.Id}}').Trim()
-        if (!$state.PSObject.Properties['candidateRevision']) { $state | Add-Member candidateRevision '' }
+        foreach($app in @('core','forge')) { $state.images.$app = (docker image inspect "${project}-${app}-candidate:latest" --format '{{.Id}}').Trim() }
+        if (!$state.PSObject.Properties['candidateRevision']) { $state | Add-Member -NotePropertyName candidateRevision -NotePropertyValue '' }
         $state.candidateRevision = (git -C $repository rev-parse HEAD).Trim()
     }
     if ($Action -eq 'Rollback') { $state.images = $state.baselineImages | ConvertTo-Json | ConvertFrom-Json }
@@ -134,6 +135,15 @@ switch ($Action) {
     'Load' {
         & node (Join-Path $PSScriptRoot 'browser-qa/quality-load.cjs') --state $statePath --warmup $WarmupSeconds --duration $MeasureSeconds
     }
+    'Integrity' {
+        foreach($app in @('core','forge')) {
+            $output=Compose exec -T $app app-entrypoint php /quality/integrity.php $app
+            $record=($output -join "`n") | ConvertFrom-Json
+            if($record.run -cne $Run){throw 'Integrity run mismatch.'}
+            $record | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath (Join-Path $root "integrity-$Label-$app.json")
+            Write-Output "Integrity $Label ${app}: $($record.fileCount) files; $($record.bytesValid) correct bytes; $($record.available) available."
+        }
+    }
     'Snapshot' {
         $snapshot = Join-Path $root 'snapshot'
         Private-Directory $snapshot
@@ -150,6 +160,50 @@ switch ($Action) {
             Get-ChildItem -LiteralPath $snapshot -Recurse -File | ForEach-Object { @{path=[IO.Path]::GetRelativePath($snapshot,$_.FullName);sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash;bytes=$_.Length} } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'snapshot-manifest.json')
             Write-Output 'Quiesced paired SQL/private-file snapshot captured; source data retained.'
         } finally { Compose start core forge }
+    }
+    'Restore' {
+        $snapshot=Join-Path $root 'snapshot'
+        $manifest=Get-Content -LiteralPath (Join-Path $root 'snapshot-manifest.json') -Raw | ConvertFrom-Json
+        foreach($item in $manifest) {
+            $path=[IO.Path]::GetFullPath((Join-Path $snapshot $item.path))
+            if(!$path.StartsWith([IO.Path]::GetFullPath($snapshot)+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Invalid snapshot path.'}
+            if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $item.sha256){throw 'Snapshot digest mismatch.'}
+        }
+        $restoreProject="$project-restore"; $restoreConfig=Join-Path $root 'restore-compose.json'
+        $definition=Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
+        foreach($app in @('core','forge')) {
+            $definition.services[$app].environment.QUALITY_RESTORED='true'
+            $definition.services[$app].environment.SESSION_COOKIE="quality_${app}_${Run}_restored"
+        }
+        $definition | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $restoreConfig
+        $restoreArgs=@('compose','--project-name',$restoreProject,'--file',$restoreConfig)
+        $existing=docker ps -aq --filter "label=com.docker.compose.project=$restoreProject"
+        if($existing){throw 'A restored stack already exists; refusing to overwrite it.'}
+        & docker @restoreArgs up -d --wait core-db forge-db
+        & docker @restoreArgs create core forge
+        foreach($app in @('core','forge')) {
+            $database=if($app -eq 'core'){'resumefolio_core_test'}else{'projectforge_test'}
+            $databaseId=(& docker @restoreArgs ps -q "$app-db").Trim()
+            docker cp (Join-Path $snapshot "$app.sql") "${databaseId}:/tmp/quality.sql"
+            & docker @restoreArgs exec -T "$app-db" sh -c "export MYSQL_PWD=`$(cat /run/secrets/root_password); mysql -uroot $database < /tmp/quality.sql"
+            $id=(& docker @restoreArgs ps -aq $app).Trim()
+            docker cp ((Join-Path $snapshot "$app-storage")+[IO.Path]::DirectorySeparatorChar+'.') "${id}:/app/storage/app/"
+            # Only the newly allocated restored volume is affected; no source/live volume.
+            $volume="${restoreProject}_${app}_storage"
+            docker run --rm --network none --user 0 --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --mount "type=volume,source=$volume,target=/storage" --entrypoint chown $state.images.$app -R 33:33 /storage/app
+            $fence=& docker @restoreArgs run --rm --no-deps $app app-entrypoint php /quality/fence-restored.php $app
+            $fence | Set-Content -LiteralPath (Join-Path $root "restored-fence-$app.json")
+        }
+        & docker @restoreArgs up -d core forge
+        $restored=$state | ConvertTo-Json -Depth 12 | ConvertFrom-Json
+        $restored.project=$restoreProject
+        foreach($app in @('core','forge')){$restored.urls.$app='http://'+(& docker @restoreArgs port $app 8000).Trim()}
+        $restored | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $root 'restored-state.json')
+        foreach($app in @('core','forge')) {
+            $record=& docker @restoreArgs exec -T $app app-entrypoint php /quality/integrity.php $app
+            $record | Set-Content -LiteralPath (Join-Path $root "integrity-restored-$app.json")
+        }
+        Write-Output 'Independent restored stack created; SQL/file and availability observations recorded. Source retained.'
     }
     'Down' { Compose down; Write-Output 'Only the named quality stack stopped; test volumes and evidence retained.' }
 }

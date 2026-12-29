@@ -50,6 +50,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Resume Editor unit tests failed." }
       - name: Verify static design preview
         run: python3 Application/tools/build-design-preview.py --output .local/design-preview-ci
+      - name: Verify quality transport guards and Inertia compatibility
+        run: node --test Application/tools/browser-qa/quality-http.test.cjs
       - name: Verify design preview regressions
         run: python3 -m unittest discover -s Application/tools/tests -p 'test_design_preview.py'
       - name: Verify host storage and recovery contracts

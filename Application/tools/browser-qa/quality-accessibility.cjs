@@ -27,11 +27,13 @@ const { qualityState, Client } = require('./quality-http.cjs');
                     const analysis=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
                     const reflow=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
                     const row={engine,version:browser.version(),width,theme,page:name,violations:details(analysis.violations),incomplete:details(analysis.incomplete),reflow,errors:[...errors]};
-                    if(width===1280 && name==='workspace') {
+                    if(width===1280 && ['workspace','forge-entry'].includes(name)) {
                         let skip=false;
                         for(let i=0;i<20;i++) {await page.keyboard.press('Tab');if(await page.getByRole('link',{name:'Skip to content',exact:true}).evaluate(el=>el===document.activeElement)){skip=true;break;}}
                         if(skip)await page.keyboard.press('Enter');
-                        row.skipLink=skip&&await page.locator('#workspace-main').evaluate(el=>el===document.activeElement);
+                        const target=name==='workspace'?'#workspace-main':'#forge-main';
+                        if(skip)await page.waitForFunction(target=>document.querySelector(target)===document.activeElement,target,{timeout:2000}).catch(()=>{});
+                        row.skipLink=skip&&await page.locator(target).evaluate(el=>el===document.activeElement);
                     }
                     if(width===1280) {
                         // Desktop browser zoom halves its CSS viewport. CSS zoom on

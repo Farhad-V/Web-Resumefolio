@@ -7,7 +7,7 @@ function qualityState(file) {
     const state = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
     assert.match(state.run, /^[a-f0-9]{32}$/);
     assert.equal(path.basename(root), `quality-${state.run}`);
-    assert.equal(state.project, `rf-local-quality-${state.run}`);
+    assert.ok([`rf-local-quality-${state.run}`,`rf-local-quality-${state.run}-restore`].includes(state.project));
     for (const url of Object.values(state.urls)) assert.match(url, /^http:\/\/127\.0\.0\.1:[0-9]+$/);
     const fixture = JSON.parse(fs.readFileSync(path.join(root, 'core-fixture.json'), 'utf8').replace(/^\uFEFF/, ''));
     assert.equal(fixture.run, state.run);
