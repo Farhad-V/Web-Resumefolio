@@ -71,6 +71,15 @@ Do not restore production data automatically or infer permission from this draft
 
 ## Step 6 — Record Outcome and Handoff
 
+The [2026-12-29 isolated rehearsal](05-Quality-And-Recovery-Evidence.md)
+provides executable fixture commands and observed results. Compatible image
+rollback preserved live test volumes and passed. Independent copy restore
+preserved SQL/file bytes but changed protected payload inode identities; all
+100 file-serving checks failed closed with HTTP 409. Do not treat byte equality
+as restored availability, bypass identity verification, or use device-only
+rebinding to authorize changed inodes. Resolve and verify that recovery path
+before relying on copied snapshots for operational recovery.
+
 Record trigger, actual revision/configuration/environment, commands/results, smoke observations, failure/containment, recovery decision and verified outcome. Keep unresolved issues/gates visible and link the owning work item/RTM. Exclude secrets and unnecessary private data.
 
 Use the [release/deployment gate view](01-Deployment-Plan.md#release-and-deployment-decision-flow) and [Release Notes](03-Release-Notes.md) for the separate product/publication record. Carry verified procedures and remaining operating issues into Maintenance. No rollout, rollback, restore or release publication has been performed by writing this runbook.

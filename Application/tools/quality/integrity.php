@@ -22,7 +22,7 @@ foreach($tables as $table)if(Schema::hasTable($table))$domain[$table]=digestRows
 if($owner==='core')$domain['users']=digestRows(DB::table('users')->select('id','state','is_admin','session_generation','password_hash','projectforge_entitlement')->get());
 $files=[];$available=0;$bytesValid=0;
 if($owner==='core')foreach(Artifact::query()->get() as $artifact){
-    $path=Storage::disk('local')->path($artifact->storage_key);$stat=lstat($path);
+    $path=Storage::disk('local')->path($artifact->storage_key);$stat=@lstat($path)?:['dev'=>null,'ino'=>null];
     $hash=is_file($path)&&!is_link($path)?hash_file('sha256',$path):null;
     $valid=$hash===bin2hex($artifact->sha256)&&filesize($path)===(int)$artifact->size_bytes;
     if($valid)$bytesValid++;

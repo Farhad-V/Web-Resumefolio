@@ -73,6 +73,14 @@ the sole durable evidence; commands, scopes and results are summarized here.
 
 ## Concrete release blockers and existing owners
 
+The subsequent [2026-12-29 quality/recovery rehearsal](05-Quality-And-Recovery-Evidence.md)
+records successful post-merge CI, the full selected local HTTP workload,
+three-engine automated accessibility retest and compatible code rollback.
+Independent copied-snapshot restore retained domain records and raw bytes but
+failed protected-file serving (100 HTTP 409 responses). This finding remains
+open; the local results do not close production capacity, full accessibility or
+host-specific deployment/recovery gates below.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |

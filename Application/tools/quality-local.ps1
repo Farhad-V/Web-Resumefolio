@@ -34,6 +34,28 @@ function Private-Directory($path) {
         Set-Acl -LiteralPath $path -AclObject $acl
     } else { chmod 700 $path }
 }
+function Cidr-Range([string]$cidr) {
+    $parts=$cidr.Split('/');$bytes=[Net.IPAddress]::Parse($parts[0]).GetAddressBytes()
+    if($bytes.Length -ne 4){return $null}
+    $value=[int64]0;foreach($byte in $bytes){$value=$value*256+$byte}
+    $size=[int64][Math]::Pow(2,32-[int]$parts[1]);$first=[int64]([Math]::Floor($value/$size)*$size)
+    return @{first=$first;last=$first+$size-1}
+}
+function Quality-Networks {
+    $used=@(foreach($id in (docker network ls -q)) {
+        $entries=(docker network inspect $id --format '{{json .IPAM.Config}}') | ConvertFrom-Json
+        foreach($entry in $entries){if($entry.Subnet){$range=Cidr-Range $entry.Subnet;if($range){$range}}}
+    })
+    # Allocate only small fixture bridges; never prune networks or alter engine pools.
+    $start=[Convert]::ToInt32($Run.Substring(0,4),16)%2048
+    for($i=0;$i -lt 2048;$i++){
+        $index=($start+$i)%2048;$third=[int][Math]::Floor($index/8);$fourth=($index%8)*32
+        $block=Cidr-Range "10.253.$third.$fourth/27"
+        if(@($used | Where-Object {$_.first -le $block.last -and $_.last -ge $block.first}).Count){continue}
+        return @{quality=@{internal=$true;ipam=@{config=@(@{subnet="10.253.$third.$fourth/28"})}};web=@{ipam=@{config=@(@{subnet="10.253.$third.$($fourth+16)/28"})}}}
+    }
+    throw 'No unused quality fixture subnet is available.'
+}
 if ($Action -eq 'Up') {
     if (Test-Path -LiteralPath $root) { throw 'Refusing to overwrite an existing quality run.' }
     git -C $repository check-ignore --quiet ".local/quality-$Run/state.json"
@@ -74,7 +96,7 @@ if ($Action -eq 'Up') {
             command=@('sh','-c','php /app/docker-target-guard.php test && export APP_ENV=local && cd /app/public && exec php -S 0.0.0.0:8000 /app/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')
         }
     }
-    @{services=$services;networks=@{quality=@{internal=$true};web=@{}};volumes=$volumes;secrets=$secrets} | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $config
+    @{services=$services;networks=(Quality-Networks);volumes=$volumes;secrets=$secrets} | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $config
     Compose config --quiet
     Compose up -d --wait core-db forge-db
     foreach ($app in @('core','forge')) {
@@ -97,14 +119,19 @@ $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
 if ($state.run -cne $Run -or $state.project -cne $project) { throw 'Quality run ownership mismatch.' }
 if ($Action -in @('Start','Candidate','Rollback','Seed')) {
     $definition = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
-    $definition.networks.web = @{}
+    if(!$definition.networks.ContainsKey('web')){$definition.networks.web = @{}}
     if (!$state.PSObject.Properties['baselineImages']) { $state | Add-Member -NotePropertyName baselineImages -NotePropertyValue ($state.images | ConvertTo-Json | ConvertFrom-Json) }
+    if (!$state.PSObject.Properties['activeRevision']) { $state | Add-Member -NotePropertyName activeRevision -NotePropertyValue $state.revision }
     if ($Action -eq 'Candidate') {
-        foreach($app in @('core','forge')) { $state.images.$app = (docker image inspect "${project}-${app}-candidate:latest" --format '{{.Id}}').Trim() }
+        $nextImages=@{}
+        foreach($app in @('core','forge')) { $nextImages[$app] = (docker image inspect "${project}-${app}-candidate:latest" --format '{{.Id}}').Trim() }
         if (!$state.PSObject.Properties['candidateRevision']) { $state | Add-Member -NotePropertyName candidateRevision -NotePropertyValue '' }
-        $state.candidateRevision = (git -C $repository rev-parse HEAD).Trim()
+        if (!$state.candidateRevision -or ($state.PSObject.Properties['candidateImages'] -and ($state.candidateImages.core -cne $nextImages.core -or $state.candidateImages.forge -cne $nextImages.forge))) { $state.candidateRevision = (git -C $repository rev-parse HEAD).Trim() }
+        if (!$state.PSObject.Properties['candidateImages']) { $state | Add-Member -NotePropertyName candidateImages -NotePropertyValue $nextImages } else { $state.candidateImages=$nextImages }
+        $state.images=$nextImages
+        $state.activeRevision=$state.candidateRevision
     }
-    if ($Action -eq 'Rollback') { $state.images = $state.baselineImages | ConvertTo-Json | ConvertFrom-Json }
+    if ($Action -eq 'Rollback') { $state.images = $state.baselineImages | ConvertTo-Json | ConvertFrom-Json; $state.activeRevision=$state.revision }
     foreach ($app in @('core','forge')) {
         if ($definition.services[$app].environment.QUALITY_RUN -cne $Run) { throw 'Fixture service scope mismatch.' }
         $definition.services[$app].networks = @('quality','web')
@@ -145,7 +172,7 @@ switch ($Action) {
         }
     }
     'Snapshot' {
-        $snapshot = Join-Path $root 'snapshot'
+        $snapshot = Join-Path $root "snapshot-$Label"
         Private-Directory $snapshot
         Compose stop core forge
         try {
@@ -157,13 +184,16 @@ switch ($Action) {
                 $id = (Compose ps -aq $app).Trim()
                 docker cp "${id}:/app/storage/app" (Join-Path $snapshot "$app-storage")
             }
-            Get-ChildItem -LiteralPath $snapshot -Recurse -File | ForEach-Object { @{path=[IO.Path]::GetRelativePath($snapshot,$_.FullName);sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash;bytes=$_.Length} } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'snapshot-manifest.json')
+            Get-ChildItem -LiteralPath $snapshot -Recurse -File | ForEach-Object { @{path=[IO.Path]::GetRelativePath($snapshot,$_.FullName);sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash;bytes=$_.Length} } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root "snapshot-manifest-$Label.json")
+            @{run=$Run;images=$state.images;revision=$state.activeRevision;capturedAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $root "snapshot-metadata-$Label.json")
             Write-Output 'Quiesced paired SQL/private-file snapshot captured; source data retained.'
         } finally { Compose start core forge }
     }
     'Restore' {
-        $snapshot=Join-Path $root 'snapshot'
-        $manifest=Get-Content -LiteralPath (Join-Path $root 'snapshot-manifest.json') -Raw | ConvertFrom-Json
+        $snapshot=Join-Path $root "snapshot-$Label"
+        $manifest=Get-Content -LiteralPath (Join-Path $root "snapshot-manifest-$Label.json") -Raw | ConvertFrom-Json
+        $metadata=Get-Content -LiteralPath (Join-Path $root "snapshot-metadata-$Label.json") -Raw | ConvertFrom-Json
+        if($metadata.run -cne $Run){throw 'Snapshot owner mismatch.'}
         foreach($item in $manifest) {
             $path=[IO.Path]::GetFullPath((Join-Path $snapshot $item.path))
             if(!$path.StartsWith([IO.Path]::GetFullPath($snapshot)+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Invalid snapshot path.'}
@@ -171,7 +201,10 @@ switch ($Action) {
         }
         $restoreProject="$project-restore"; $restoreConfig=Join-Path $root 'restore-compose.json'
         $definition=Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
+        $definition.networks=Quality-Networks
         foreach($app in @('core','forge')) {
+            if($metadata.images.$app -notmatch '^sha256:[a-f0-9]{64}$'){throw 'Invalid captured image identity.'}
+            $definition.services[$app].image=$metadata.images.$app
             $definition.services[$app].environment.QUALITY_RESTORED='true'
             $definition.services[$app].environment.SESSION_COOKIE="quality_${app}_${Run}_restored"
         }
@@ -190,13 +223,15 @@ switch ($Action) {
             docker cp ((Join-Path $snapshot "$app-storage")+[IO.Path]::DirectorySeparatorChar+'.') "${id}:/app/storage/app/"
             # Only the newly allocated restored volume is affected; no source/live volume.
             $volume="${restoreProject}_${app}_storage"
-            docker run --rm --network none --user 0 --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --mount "type=volume,source=$volume,target=/storage" --entrypoint chown $state.images.$app -R 33:33 /storage/app
+            docker run --rm --network none --user 0 --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --mount "type=volume,source=$volume,target=/storage" --entrypoint chown $metadata.images.$app -R 33:33 /storage/app
             $fence=& docker @restoreArgs run --rm --no-deps $app app-entrypoint php /quality/fence-restored.php $app
             $fence | Set-Content -LiteralPath (Join-Path $root "restored-fence-$app.json")
         }
         & docker @restoreArgs up -d core forge
         $restored=$state | ConvertTo-Json -Depth 12 | ConvertFrom-Json
         $restored.project=$restoreProject
+        $restored.images=$metadata.images
+        $restored.activeRevision=$metadata.revision
         foreach($app in @('core','forge')){$restored.urls.$app='http://'+(& docker @restoreArgs port $app 8000).Trim()}
         $restored | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $root 'restored-state.json')
         foreach($app in @('core','forge')) {
@@ -205,5 +240,10 @@ switch ($Action) {
         }
         Write-Output 'Independent restored stack created; SQL/file and availability observations recorded. Source retained.'
     }
-    'Down' { Compose down; Write-Output 'Only the named quality stack stopped; test volumes and evidence retained.' }
+    'Down' {
+        $restoreConfig=Join-Path $root 'restore-compose.json'
+        if(Test-Path -LiteralPath $restoreConfig) { docker compose --project-name "$project-restore" --file $restoreConfig down }
+        Compose down
+        Write-Output 'Only the named quality stacks stopped; test volumes and evidence retained.'
+    }
 }

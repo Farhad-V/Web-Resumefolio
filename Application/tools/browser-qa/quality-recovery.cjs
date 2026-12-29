@@ -38,7 +38,7 @@ const {qualityState,Client,pageProps}=require('./quality-http.cjs');
         const other=fixture.users[(i+1)%10];
         assert.equal((await client.request(`/resumes/${other.resumes[0].id}/drafts/en`)).status,404);denials++;
     }
-    const result={run:state.run,label,revision:state.candidateRevision||state.revision,domainDigestsUnchanged:true,exactFiles:100,drafts,publications,servableFiles:files,blockedFiles,denials,passed:blockedFiles===0};
+    const result={run:state.run,label,revision:state.activeRevision||(label==='rollback'?state.revision:state.candidateRevision||state.revision),images:state.images,domainDigestsUnchanged:true,exactFiles:100,drafts,publications,servableFiles:files,blockedFiles,denials,passed:blockedFiles===0};
     fs.writeFileSync(path.join(root,`recovery-${label}-result.json`),JSON.stringify(result,null,2));
     console.log(JSON.stringify(result,null,2));
     if(!result.passed)process.exitCode=1;
