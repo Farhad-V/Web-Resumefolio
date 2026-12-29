@@ -1,7 +1,8 @@
-import { Head } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import ForgeShell from '../components/ForgeShell';
 import RepositoryIssues from '../components/RepositoryIssues';
+import RepositoryDocument from '../components/RepositoryDocument';
 
 type RepositoryTab = 'files' | 'history' | 'issues' | 'kanban';
 
@@ -71,6 +72,52 @@ export default function RepositoryDetail({
     const [error, setError] = useState('');
     const [requestId, setRequestId] = useState(0);
     const [pageCursor, setPageCursor] = useState<string | null>(null);
+    const [issueNavigation, setIssueNavigation] = useState<'clean' | 'dirty' | 'pending'>('clean');
+    const [navigationNotice, setNavigationNotice] = useState('');
+    const [fileFilter, setFileFilter] = useState('');
+    const signedOut = useRef(false);
+
+    const confirmLeave = useCallback(() => {
+        if (signedOut.current) return true;
+        if (issueNavigation === 'pending') {
+            setNavigationNotice('Resolve the pending issue request before leaving. Retry the same request if its outcome is unknown.');
+            return false;
+        }
+        return issueNavigation !== 'dirty' || window.confirm('Discard unsaved issue changes?');
+    }, [issueNavigation]);
+
+    useEffect(() => {
+        if (issueNavigation === 'clean') {
+            setNavigationNotice('');
+            return;
+        }
+        const unload = (event: BeforeUnloadEvent) => {
+            if (signedOut.current) return;
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('beforeunload', unload);
+        const linkClick = (event: MouseEvent) => {
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            // Same-page skip links and opening a separate tab do not discard this editor.
+            if (issueNavigation !== 'pending' || !link || event.ctrlKey || event.metaKey
+                || event.shiftKey || event.altKey || link.getAttribute('target') === '_blank'
+                || link.getAttribute('href')?.startsWith('#')) return;
+            if (!confirmLeave()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        };
+        document.addEventListener('click', linkClick, true);
+        const unsubscribe = router.on('before', event => {
+            if (!confirmLeave()) event.preventDefault();
+        });
+        return () => {
+            window.removeEventListener('beforeunload', unload);
+            document.removeEventListener('click', linkClick, true);
+            unsubscribe();
+        };
+    }, [issueNavigation, confirmLeave]);
 
 
     useEffect(() => {
@@ -310,20 +357,24 @@ export default function RepositoryDetail({
 
     function navigate(nextPath: string) {
         resetPage();
+        setFileFilter('');
         setPath(nextPath);
         setRequestId(previous => previous + 1);
     }
 
     function selectTab(nextTab: RepositoryTab) {
         if (tab === nextTab) return;
+        const leavingIssues = (tab === 'issues' || tab === 'kanban')
+            && nextTab !== 'issues' && nextTab !== 'kanban';
+        if (leavingIssues && !confirmLeave()) return;
+        if (leavingIssues) setIssueNavigation('clean');
 
         resetPage();
         setTab(nextTab);
-        setPath('');
     }
 
     return (
-        <ForgeShell appName={appName} coreUrl={coreUrl} signedIn>
+        <ForgeShell appName={appName} coreUrl={coreUrl} signedIn beforeLeave={confirmLeave} onSignedOut={() => { signedOut.current = true; }}>
             <Head title={repository.displayName} />
 
             <div className="pf-explorer">
@@ -366,6 +417,7 @@ export default function RepositoryDetail({
                         Kanban
                     </button>
                 </nav>
+                {navigationNotice && <p role="alert" className="forge-error">{navigationNotice}</p>}
 
                 {tab === 'issues' || tab === 'kanban' ? (
                     <RepositoryIssues
@@ -373,6 +425,7 @@ export default function RepositoryDetail({
                         repositoryId={repository.id}
                         canWrite={repository.role !== 'reader'}
                         view={tab}
+                        onNavigationStateChange={setIssueNavigation}
                     />
                 ) : !repositoryReadEnabled ? (
                     <div className="pf-explorer-empty">
@@ -508,6 +561,12 @@ export default function RepositoryDetail({
 
                                 {tab === 'files' && data?.kind === 'directory' && (
                                     <div className="pf-explorer-files">
+                                        <div className="pf-explorer-toolbar">
+                                            <label htmlFor="pf-file-filter">Filter loaded files</label>
+                                            <input id="pf-file-filter" type="search" value={fileFilter}
+                                                onChange={event => setFileFilter(event.target.value)} />
+                                            {fileFilter && <button className="forge-secondary" type="button" onClick={() => setFileFilter('')}>Clear file filter</button>}
+                                        </div>
                                         {path && (
                                             <button
                                                 className="pf-explorer-row"
@@ -517,7 +576,7 @@ export default function RepositoryDetail({
                                             </button>
                                         )}
 
-                                        {(data.entries ?? []).map(entry => (
+                                        {(data.entries ?? []).filter(entry => entry.path.toLowerCase().includes(fileFilter.trim().toLowerCase())).map(entry => (
                                             <div className="pf-explorer-row" key={entry.path}>
                                                 <span aria-hidden="true">
                                                     {entry.kind === 'directory' ? '▸' : '▪'}
@@ -536,6 +595,10 @@ export default function RepositoryDetail({
                                         {!data.entries?.length && (
                                             <p className="pf-explorer-empty">No entries.</p>
                                         )}
+                                        {Boolean(data.entries?.length) && !data.entries?.some(entry => entry.path.toLowerCase().includes(fileFilter.trim().toLowerCase())) && (
+                                            <p className="pf-explorer-empty" role="status">No loaded files match your filter.</p>
+                                        )}
+                                        {cursor && <p className="pf-explorer-empty">Additional entries are available. Load more to include them in the filter.</p>}
                                     </div>
                                 )}
 
@@ -547,7 +610,7 @@ export default function RepositoryDetail({
                                                 <small>{entry.sizeBytes ?? 0} bytes</small>
                                             </div>
                                             {entry.contentState === 'inline' && typeof entry.text === 'string' ? (
-                                                <pre className="pf-explorer-code"><code>{entry.text}</code></pre>
+                                                <RepositoryDocument key={`${revision}:${entry.path}`} name={entry.name} text={entry.text} />
                                             ) : (
                                                 <p className="pf-explorer-empty">
                                                     Inline preview unavailable: {entry.contentState ?? 'unsupported content'}.

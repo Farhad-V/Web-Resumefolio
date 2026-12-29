@@ -21,6 +21,7 @@ type Props = {
     repositoryId: string;
     canWrite: boolean;
     view: 'issues' | 'kanban';
+    onNavigationStateChange?: (state: 'clean' | 'dirty' | 'pending') => void;
 };
 
 type Draft = {
@@ -30,6 +31,8 @@ type Draft = {
     body: string;
     priority: Priority;
     state: State;
+    dueDate: string;
+    dueTimezone: string;
 };
 
 type Attempt = {
@@ -56,6 +59,8 @@ const emptyDraft: Draft = {
     body: '',
     priority: 'normal',
     state: 'todo',
+    dueDate: '',
+    dueTimezone: '',
 };
 
 function csrfToken(): string {
@@ -106,6 +111,7 @@ export default function RepositoryIssues({
     repositoryId,
     canWrite,
     view,
+    onNavigationStateChange,
 }: Props) {
     const endpoint = `/workspace/repositories/${encodeURIComponent(repositoryId)}/issues`;
 
@@ -113,11 +119,14 @@ export default function RepositoryIssues({
     const [cursor, setCursor] = useState<string | null>(null);
     const [filter, setFilter] = useState<'all' | 'open' | State>('all');
     const [search, setSearch] = useState('');
+    const [priorityFilter, setPriorityFilter] = useState('all');
+    const [assigneeFilter, setAssigneeFilter] = useState('all');
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
     const [draft, setDraft] = useState<Draft | null>(null);
+    const [initialDraft, setInitialDraft] = useState<Draft | null>(null);
     const [attempt, setAttempt] = useState<Attempt | null>(null);
     const [selected, setSelected] = useState<Issue | null>(null);
     const [denied, setDenied] = useState(false);
@@ -125,6 +134,11 @@ export default function RepositoryIssues({
     const readController = useRef<AbortController | null>(null);
     const writeController = useRef<AbortController | null>(null);
     const writeLock = useRef(false);
+    const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+
+    useEffect(() => {
+        onNavigationStateChange?.(saving || attempt ? 'pending' : dirty ? 'dirty' : 'clean');
+    }, [saving, attempt, dirty, onNavigationStateChange]);
 
     async function load(nextCursor: string | null = null) {
         readController.current?.abort();
@@ -309,6 +323,8 @@ export default function RepositoryIssues({
             title,
             body: draft.body,
             priority: draft.priority,
+            dueDate: draft.dueDate || null,
+            dueTimezone: draft.dueTimezone || null,
             ...(draft.id ? {
                 expectedVersion: draft.version,
                 state: draft.state,
@@ -337,14 +353,18 @@ export default function RepositoryIssues({
     }
 
     function edit(issue: Issue) {
-        setDraft({
+        const values: Draft = {
             id: issue.id,
             version: issue.version,
             title: issue.title,
             body: issue.body,
             priority: issue.priority,
             state: issue.state,
-        });
+            dueDate: issue.dueDate ?? '',
+            dueTimezone: issue.dueTimezone ?? '',
+        };
+        setInitialDraft(values);
+        setDraft(values);
     }
 
     const busy = saving || attempt !== null;
@@ -356,9 +376,14 @@ export default function RepositoryIssues({
 
         const query = search.trim().toLowerCase();
 
-        return matchesState && (!query
+        return matchesState
+            && (priorityFilter === 'all' || issue.priority === priorityFilter)
+            && (assigneeFilter === 'all' || (assigneeFilter === 'unassigned'
+                ? issue.assigneeId === null : issue.assigneeId === assigneeFilter))
+            && (!query
             || `${issue.title} ${issue.body} #${issue.number}`.toLowerCase().includes(query));
     });
+    const assignees = [...new Set(issues.flatMap(issue => issue.assigneeId ? [issue.assigneeId] : []))];
 
     function issueCard(issue: Issue) {
         return (
@@ -381,7 +406,7 @@ export default function RepositoryIssues({
                         <span className={`pf-priority pf-priority-${issue.priority}`}>
                             {issue.priority}
                         </span>
-                        {issue.dueDate && <span>Due {issue.dueDate}</span>}
+                        {issue.dueDate && <span>Due {issue.dueDate} ({issue.dueTimezone})</span>}
                     </div>
                     {view === 'kanban' && writable && (
                         <label className="pf-issue-move">
@@ -427,6 +452,7 @@ export default function RepositoryIssues({
                         disabled={busy || loading || draft !== null}
                         onClick={() => {
                             setSelected(null);
+                            setInitialDraft({ ...emptyDraft });
                             setDraft({ ...emptyDraft });
                         }}
                     >
@@ -496,6 +522,34 @@ export default function RepositoryIssues({
                                 </select>
                             </label>
                         )}
+                        <label>
+                            Due date
+                            <input
+                                type="date"
+                                min="1000-01-01"
+                                max="9999-12-31"
+                                value={draft.dueDate}
+                                required={Boolean(draft.dueTimezone)}
+                                onChange={event => setDraft({ ...draft, dueDate: event.target.value })}
+                                aria-describedby="pf-due-help"
+                            />
+                        </label>
+                        <label>
+                            Due timezone
+                            <input
+                                value={draft.dueTimezone}
+                                maxLength={64}
+                                required={Boolean(draft.dueDate)}
+                                placeholder="Europe/Berlin"
+                                list="pf-due-zones"
+                                onChange={event => setDraft({ ...draft, dueTimezone: event.target.value })}
+                                aria-describedby="pf-due-help"
+                            />
+                        </label>
+                        <datalist id="pf-due-zones">
+                            {['UTC', 'Europe/Berlin', 'Europe/London', 'America/New_York', 'Asia/Tehran'].map(zone => <option key={zone} value={zone} />)}
+                        </datalist>
+                        <p id="pf-due-help">Set both a date and an IANA timezone, or clear both to remove the due date.</p>
                         <div className="pf-issue-actions">
                             <button type="submit" className="forge-primary">
                                 {draft.id ? 'Save changes' : 'Create issue'}
@@ -503,7 +557,9 @@ export default function RepositoryIssues({
                             <button
                                 type="button"
                                 className="forge-secondary"
-                                onClick={() => setDraft(null)}
+                                onClick={() => {
+                                    if (!dirty || window.confirm('Discard unsaved issue changes?')) setDraft(null);
+                                }}
                             >
                                 Cancel
                             </button>
@@ -555,7 +611,6 @@ export default function RepositoryIssues({
                             value={search}
                             onChange={event => setSearch(event.target.value)}
                         />
-                        {view === 'issues' && (
                             <select
                                 aria-label="Filter loaded issues by status"
                                 value={filter}
@@ -567,11 +622,30 @@ export default function RepositoryIssues({
                                 <option value="in_progress">In progress</option>
                                 <option value="done">Closed issues</option>
                             </select>
-                        )}
+                        <select
+                            aria-label="Filter loaded issues by priority"
+                            value={priorityFilter}
+                            onChange={event => setPriorityFilter(event.target.value)}
+                        >
+                            <option value="all">All priorities</option>
+                            {priorities.map(priority => <option key={priority} value={priority}>{priority}</option>)}
+                        </select>
+                        <select
+                            aria-label="Filter loaded issues by assignee"
+                            value={assigneeFilter}
+                            onChange={event => setAssigneeFilter(event.target.value)}
+                        >
+                            <option value="all">All assignees</option>
+                            <option value="unassigned">Unassigned</option>
+                            {assignees.map(id => <option key={id} value={id}>{id}</option>)}
+                        </select>
+                        <button className="forge-secondary" type="button" onClick={() => {
+                            setSearch(''); setFilter('all'); setPriorityFilter('all'); setAssigneeFilter('all');
+                        }}>Clear filters</button>
                     </div>
 
-                    <p className="pf-issue-meta">
-                        {issues.length} loaded issues
+                    <p className="pf-issue-meta" role="status">
+                        Showing {visible.length} of {issues.length} loaded issues
                         {cursor ? ' — additional issues available' : ''}
                     </p>
 
@@ -590,12 +664,7 @@ export default function RepositoryIssues({
                     ) : (
                         <div className="pf-kanban">
                             {states.map(state => {
-                                const cards = issues.filter(issue =>
-                                    issue.state === state &&
-                                    (!search.trim() ||
-                                        `${issue.title} ${issue.body} #${issue.number}`
-                                            .toLowerCase().includes(search.trim().toLowerCase()))
-                                );
+                                const cards = visible.filter(issue => issue.state === state);
 
                                 return (
                                     <section className="pf-kanban-column" key={state}>
