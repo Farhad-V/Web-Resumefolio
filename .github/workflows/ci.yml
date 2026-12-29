@@ -207,6 +207,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core resume library regression failed." }
           node Application/tools/browser-qa/core-resume-source.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core source comparison regression failed." }
+          node Application/tools/browser-qa/core-account-security.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core account security regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare

@@ -5,7 +5,8 @@ param(
     [ValidatePattern('^[a-f0-9]{32}$')][string]$Run,
     [ValidateRange(1,120)][int]$WarmupSeconds = 120,
     [ValidateRange(1,900)][int]$MeasureSeconds = 900,
-    [ValidatePattern('^[a-z][a-z0-9-]{0,40}$')][string]$Label='current'
+    [ValidatePattern('^[a-z][a-z0-9-]{0,40}$')][string]$Label='current',
+    [ValidateSet('load','journey')][string]$Fixture='load'
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -152,7 +153,8 @@ switch ($Action) {
     'Status' { Compose ps }
     'Seed' {
         foreach ($app in @('core','forge')) {
-            $output = Compose exec -T $app app-entrypoint php /quality/seed.php $app
+            $seed = if($Fixture -eq 'journey'){'/quality/journey-seed.php'}else{'/quality/seed.php'}
+            $output = Compose exec -T $app app-entrypoint php $seed $app
             $manifest = ($output -join "`n") | ConvertFrom-Json
             if ($manifest.run -cne $Run) { throw 'Fixture run mismatch.' }
             $manifest | ConvertTo-Json -Depth 18 | Set-Content -LiteralPath (Join-Path $root "$app-fixture.json")
