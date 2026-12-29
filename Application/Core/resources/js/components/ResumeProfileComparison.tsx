@@ -18,7 +18,7 @@ export default function ResumeProfileComparison({ path, version, entries, select
     useEffect(() => () => request.current?.abort(), []);
     const change = comparison?.changes.find(change => change.id === selectedId)
         ?? (!selectedId ? comparison?.changes.find(change => change.sourceText !== change.draftText) : undefined);
-    const current = entries.find(entry => entry.id === change?.id)?.text ?? null;
+    const current = entries.find(entry => entry.id === (change?.id ?? selectedId))?.text ?? null;
     const stale = comparison !== null && comparison.draft.version !== version;
     const protectedText = change?.protectedOverride || current !== change?.draftText;
     const applicable = !!change && !protectedText && !stale && current !== change.sourceText;
@@ -26,7 +26,7 @@ export default function ResumeProfileComparison({ path, version, entries, select
     async function refresh() {
         request.current?.abort();
         const controller = new AbortController(); request.current = controller;
-        setLoading(true); setStatus('Loading current profile comparison…');
+        setComparison(null); setLoading(true); setStatus('Loading current profile comparison…');
         try {
             const response = await fetch(`${path}/source`, {
                 credentials: 'same-origin', signal: controller.signal,
@@ -51,7 +51,7 @@ export default function ResumeProfileComparison({ path, version, entries, select
         <div className="source-review">
             <div className="source-review-columns">
                 <section aria-labelledby="source-current-heading"><h3 id="source-current-heading">Current draft wording</h3><p id="source-current">{current ?? 'Not in this draft'}</p></section>
-                <section aria-labelledby="source-proposed-heading"><h3 id="source-proposed-heading">Proposed profile wording</h3><p id="source-revision" className="helper-text">{comparison ? `Profile revision ${comparison.sourceVersion}` : 'Not loaded'}</p><p id="source-proposed">{change ? change.sourceText ?? 'Removed from profile' : 'No profile change for this section.'}</p></section>
+                <section aria-labelledby="source-proposed-heading"><h3 id="source-proposed-heading">Proposed profile wording</h3><p id="source-revision" className="helper-text">{comparison ? `Profile revision ${comparison.sourceVersion}` : 'Not loaded'}</p><p id="source-proposed">{change ? change.sourceText ?? 'Removed from profile' : comparison ? 'No profile change for this section.' : 'Profile wording has not been loaded.'}</p></section>
             </div>
             <p id="source-review-status" className="helper-text" role="status" tabIndex={-1}>{stale ? 'The saved draft changed. Reload your draft before applying profile changes.' : change && protectedText ? 'Independent draft wording is protected. Edit it directly in the editor.' : status}</p>
             <div className="section-actions">
