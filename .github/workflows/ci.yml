@@ -50,6 +50,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Resume Editor unit tests failed." }
       - name: Verify Resume Library discovery semantics
         run: node --test Application/Core/resources/js/tests/resumeLibrary.test.mjs
+      - name: Verify source comparison selection and capacity
+        run: node --test Application/Core/resources/js/tests/sourceComparison.test.mjs
       - name: Verify static design preview
         run: python3 Application/tools/build-design-preview.py --output .local/design-preview-ci
       - name: Verify quality transport guards and Inertia compatibility
@@ -203,6 +205,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core private profile regression failed." }
           node Application/tools/browser-qa/core-resume-library.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core resume library regression failed." }
+          node Application/tools/browser-qa/core-resume-source.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core source comparison regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
