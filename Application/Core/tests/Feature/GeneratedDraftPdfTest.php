@@ -9,6 +9,7 @@ use App\Models\ResumeDraft;
 use App\Models\User;
 use App\Services\DraftPdfRenderer;
 use App\Services\StorageCapacity;
+use App\Services\StorageReservations;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -92,6 +93,25 @@ class GeneratedDraftPdfTest extends TestCase
         } finally {
             fclose($input);
         }
+    }
+
+    public function test_trash_waits_for_unfinished_generation_and_preserves_receipt(): void
+    {
+        [$owner, $path] = $this->draft();
+        $id = explode('/', $path)[2];
+        $context = $this->contextFor($owner);
+        $reservations = app(StorageReservations::class);
+        $receipt = $reservations->beginDraftPdf($owner, $context, $id, 'en', 2, (string) Uuid::uuid7());
+        $this->get($path)->assertInertia(fn (Assert $p) => $p->where('canTrash', false));
+        $command = ['expectedVersion' => 2, 'trashed' => true, 'confirmed' => true];
+        $this->patchJson($path.'/trash', $command)->assertConflict();
+        $this->assertDatabaseHas('generated_draft_pdfs', ['owner_id' => $owner->id, 'state' => 'processing']);
+        $reservations->finishDraftPdf($owner, null, $receipt, null);
+        $reservations->release($owner, $context, $receipt['reservationId']);
+        $this->patchJson($path.'/trash', $command)->assertOk()->assertJsonPath('draft.version', 3);
+        $this->assertDatabaseHas('generated_draft_pdfs', ['owner_id' => $owner->id, 'state' => 'failed']);
+        $this->patchJson($path.'/trash', [...$command, 'expectedVersion' => 3, 'trashed' => false])->assertOk();
+        $this->get($path)->assertInertia(fn (Assert $p) => $p->where('draft.version', 4)->where('renditions.0.state', 'failed'));
     }
 
     public function test_replay_does_not_render_or_charge_again_and_old_version_bytes_do_not_change(): void

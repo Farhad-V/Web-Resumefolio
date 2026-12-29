@@ -7,6 +7,7 @@ use App\Identity\BrowserIdentity;
 use App\Identity\CoreIdentity;
 use App\Models\IdentityActor;
 use App\Repositories\VisibleRepositories;
+use App\Services\IssueAssignees;
 use App\Services\IssueCreate;
 use App\Services\IssueList;
 use App\Services\IssueUpdate;
@@ -65,6 +66,13 @@ class BrowserIssueController
         $actor = $this->actor($request, $core, $repository);
 
         return app(IssueList::class)->read($request, $actor, $repository);
+    }
+
+    public function assignees(Request $request, CoreIdentity $core, string $repository)
+    {
+        $actor = $this->actor($request, $core, $repository);
+
+        return app(IssueAssignees::class)->read($request, $actor, $repository);
     }
 
     public function store(Request $request, CoreIdentity $core, string $repository)

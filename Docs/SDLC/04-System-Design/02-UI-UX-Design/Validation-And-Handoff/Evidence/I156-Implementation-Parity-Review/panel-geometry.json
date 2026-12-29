@@ -1,0 +1,74 @@
+[
+  {
+    "viewport": 1440,
+    "panel": "sections-panel",
+    "display": "block",
+    "dx": 0,
+    "dy": 0.0,
+    "dw": 0.0
+  },
+  {
+    "viewport": 1440,
+    "panel": "editor-panel",
+    "display": "block",
+    "dx": 0.0,
+    "dy": 0.0,
+    "dw": 0.0
+  },
+  {
+    "viewport": 1440,
+    "panel": "preview-panel",
+    "display": "block",
+    "dx": 0.0,
+    "dy": 0.0,
+    "dw": 0.0
+  },
+  {
+    "viewport": 1024,
+    "panel": "sections-panel",
+    "display": "block",
+    "dx": 0,
+    "dy": 0.0,
+    "dw": 0.0
+  },
+  {
+    "viewport": 1024,
+    "panel": "editor-panel",
+    "display": "block",
+    "dx": 0.0,
+    "dy": 0.0,
+    "dw": 0.0
+  },
+  {
+    "viewport": 1024,
+    "panel": "preview-panel",
+    "display": "block",
+    "dx": 0,
+    "dy": 0.0,
+    "dw": 0
+  },
+  {
+    "viewport": 390,
+    "panel": "sections-panel",
+    "display": "block",
+    "dx": 0,
+    "dy": 0.0,
+    "dw": 0
+  },
+  {
+    "viewport": 390,
+    "panel": "editor-panel",
+    "display": "none",
+    "dx": 0,
+    "dy": 0,
+    "dw": 0
+  },
+  {
+    "viewport": 390,
+    "panel": "preview-panel",
+    "display": "none",
+    "dx": 0,
+    "dy": 0,
+    "dw": 0
+  }
+]

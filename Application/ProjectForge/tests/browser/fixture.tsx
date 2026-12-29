@@ -1,7 +1,6 @@
 // Local test entry only. No application route or authentication bypass is installed.
 import { createInertiaApp } from '@inertiajs/react';
 import RepositoryDetail from '../../resources/js/pages/RepositoryDetail';
-import ThemeSwitch from '../../resources/js/components/ThemeSwitch';
 import '../../resources/css/app.css';
 
 const reader = new URLSearchParams(location.search).has('reader');
@@ -20,5 +19,4 @@ createInertiaApp({
         clearHistory: false, encryptHistory: false,
     },
     resolve: () => RepositoryDetail,
-    withApp: app => <><ThemeSwitch />{app}</>,
 });

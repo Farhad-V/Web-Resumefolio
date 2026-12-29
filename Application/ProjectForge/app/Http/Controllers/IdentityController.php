@@ -142,6 +142,7 @@ class IdentityController extends Controller
                         'displayName' => $row->display_name, 'state' => $row->state])->all() : [];
 
                 return $this->workspacePage($request, 'Workspace', ['coreUrl' => config('identity.issuer'),
+                    'actorId' => (string) Uuid::fromBytes($actor->id),
                     'canCreateRepository' => $canCreate, 'pendingRepositories' => $pending, 'filters' => ['q' => $filter],
                     'repositories' => ['data' => $page->getCollection()->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id), 'displayName' => $row->display_name, 'role' => $row->role])->all(),
                         'total' => $page->total(), 'currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(),

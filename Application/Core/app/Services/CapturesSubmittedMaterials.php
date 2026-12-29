@@ -44,7 +44,7 @@ trait CapturesSubmittedMaterials
             $extra = Artifact::query()->where('owner_id', $user->id)->where('state', 'usable')->whereIn('id', array_map(fn ($value) => DomainUuid::bytes($value), $selected))->get();
 
             return ['id' => $id, 'resumeId' => $resume, 'company' => $app->company, 'opportunityTitle' => $app->opportunity_title, 'version' => (int) $app->version,
-                'status' => $app->status, 'canCapture' => $app->archived_at === null, 'preparation' => $preparation,
+                'status' => $app->status, 'canCapture' => $app->archived_at === null, 'canTrash' => $this->canTrashApplication($app), 'preparation' => $preparation,
                 'opportunityUrl' => $app->opportunity_url, 'coverLetter' => $app->cover_letter, 'nextAction' => $app->next_action,
                 'followUpDate' => $app->follow_up_date, 'followUpTimezone' => $app->follow_up_timezone,
                 'events' => collect($events->items())->map(fn ($event) => ['id' => (string) Uuid::fromBytes($event->id), 'eventNo' => (int) $event->event_no, 'submittedAt' => $event->submitted_at])->all(),
@@ -98,7 +98,7 @@ trait CapturesSubmittedMaterials
             $hash = hash('sha256', json_encode([$resume, $data['company'], $data['opportunityTitle']], JSON_THROW_ON_ERROR), true);
             $app = DB::table('applications')->where('owner_id', $user->id)->where('operation_id', DomainUuid::bytes($data['operationId']))->first();
             if ($app) {
-                abort_unless(hash_equals($app->command_sha256, $hash), 409);
+                abort_unless($app->deleted_at === null && hash_equals($app->command_sha256, $hash), 409);
             } else {
                 $id = Uuid::uuid7()->getBytes();
                 DB::table('applications')->insert(['id' => $id, 'owner_id' => $user->id, 'resume_id' => $resume === null ? null : DomainUuid::bytes($resume),

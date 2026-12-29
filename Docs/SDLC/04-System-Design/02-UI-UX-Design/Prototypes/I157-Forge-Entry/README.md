@@ -8,14 +8,15 @@ It does not connect to Git, persist issues, or establish production authorizatio
 
 - Discover granted repositories and distinguish ready, empty and pending states.
 - Browse files at an exact revision, search file paths and inspect history.
-- Switch Markdown files between source and a plain-text rendered view. Rendering
-  supports headings and paragraphs; HTML, links and embedded media are not executed.
 - Navigate between repository files, issues and Git access review.
 - Create and edit issues, with field validation and confirmation before discarding
   unsaved changes when leaving an issue or repository view.
 - Switch between an issue list and fixed Kanban columns while preserving issue
   identity, saved metadata and the active editor.
-- Apply shared search, status, priority and assignee filters to both issue views.
+
+The application has additional verified repository navigation and issue-filter
+work. Its source is under `Application/ProjectForge`; application behavior is
+verified separately from this synthetic prototype.
 
 ## Verification
 
@@ -41,7 +42,9 @@ synchronization, filters, theme colors and horizontal overflow at 1280×800,
 390×844 and 320×568. It also checks the connected Core preview journeys and
 rejects browser errors and external requests.
 
-On 2026-12-29, all 15 model tests, all 5 preview-builder tests and the complete
-integration suite at all three viewport sizes passed against the local working
-tree. This verifies the design preview; application implementation and UX/release
-acceptance remain separate.
+The earlier local continuation at commit `8040765` passed 15 model tests, 5
+builder tests and the integrated browser suite. The current tree incorporates
+the newer prototype from `33da319`; those earlier counts are historical, not a
+verification claim for this combined candidate. Candidate-specific results are
+recorded with the application continuation evidence. UX/release acceptance
+remains separate.

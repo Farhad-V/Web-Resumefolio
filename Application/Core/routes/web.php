@@ -69,6 +69,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
     Route::middleware(['auth', CurrentAccountSession::class, RequireSecondFactor::class, ShareWorkspace::class])->group(function () {
         Route::get('/workspace', [WorkspaceController::class, 'index'])->name('workspace');
         Route::get('/workspace/resumes', [ResumeDraftController::class, 'index'])->name('resumes.index');
+        Route::get('/workspace/resumes/trash', [ResumeDraftController::class, 'trash']);
         Route::get('/workspace/media', [MediaLibraryController::class, 'index'])->name('media.index');
         Route::post('/media/text', [MediaLibraryController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/media/images', [MediaLibraryController::class, 'image'])->middleware('throttle:20,1');
@@ -114,13 +115,17 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::put('/resumes/{id}/drafts/{locale}/pdf-downloads', [PdfDownloadSettingsController::class, 'update'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}/pdf-downloads/{variant}/{artifactId}', [PrivateMediaController::class, 'pdfContent']);
         Route::patch('/resumes/{id}/drafts/{locale}', [ResumeDraftController::class, 'update']);
+        Route::patch('/resumes/{id}/drafts/{locale}/trash', [ResumeDraftController::class, 'changeTrash'])->middleware('throttle:20,1');
         Route::get('/resumes/{id}/drafts/{locale}/source', [ResumeDraftController::class, 'preview']);
         Route::post('/resumes/{id}/drafts/{locale}/apply', [ResumeDraftController::class, 'apply']);
         Route::get('/workspace/applications', [ApplicationController::class, 'index']);
+        Route::get('/workspace/applications/trash', [ApplicationController::class, 'trash']);
         Route::post('/applications', [ApplicationController::class, 'store'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}', [ApplicationController::class, 'show']);
         Route::get('/applications/{applicationId}/details', [ApplicationController::class, 'details']);
         Route::patch('/applications/{applicationId}/details', [SubmittedMaterialController::class, 'updateCanonicalDetails'])->middleware('throttle:20,1');
+        Route::patch('/applications/{applicationId}/archive', [ApplicationController::class, 'archive'])->middleware('throttle:20,1');
+        Route::patch('/applications/{applicationId}/trash', [ApplicationController::class, 'changeTrash'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}/progress', [ApplicationController::class, 'progress']);
         Route::post('/applications/{applicationId}/progress', [ApplicationController::class, 'recordProgress'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}/resume', [ApplicationController::class, 'resume']);

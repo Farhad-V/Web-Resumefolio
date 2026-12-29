@@ -49,3 +49,19 @@ Cancellation, failed receiving and applied reconciliation commit an `uncertain` 
 `storage_references` is an internal consumer seam for draft/publication/submission/rendition, with a composite owner/reservation foreign key. Attachment and cleanup serialize on the same ledger lock. Mutable draft/rendition detach is idempotent and never deletes content; publication/submission detach is denied pending a historical retention policy. Existing `protected` rows are backfilled with sticky `legacy_protected`; `protect()` remains sticky. Actual consumers are not created by this slice. Future native producers must retain their reference until every child has terminated, and must not write through an unfenced parallel path.
 
 Local operators may preview one ticket with `app-entrypoint php artisan storage:reconcile OWNER_UUID RESERVATION_UUID --environment=local --database=resumefolio_core_dev --review=I41-T03-REVIEW`, then apply with `--apply --expected-version=N`. The command permits only exact local/testing Core Docker database/host/user targets, checks the connected database, requires a bounded review reference, records operator review separately and returns metadata only. It also permits cleanup for a disabled owner without granting a user session. There is no production target procedure, blanket counter reset, unknown-file adoption, recursive deletion, scheduler or broad historical retention policy. See [I41-T03 evidence](../../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I41-T03.md).
+
+### Expired private trash: reviewed local reclamation
+
+Application and language-draft trash remains recoverable for 30 days. After that boundary, the owner-scoped operator command can list candidates, preview one record, and clear eligible mutable content in a transaction. It is not a permanent-account-erasure or physical media deletion facility.
+
+Run inside the Core container with the local environment and its verified development database. Replace the illustrative UUIDs with the reviewed owner's ID and the candidate ID returned by the first command:
+
+```sh
+app-entrypoint php artisan trash:reclaim OWNER_UUID application --environment=local --database=resumefolio_core_dev --review=GH-24
+app-entrypoint php artisan trash:reclaim OWNER_UUID application RESOURCE_UUID --environment=local --database=resumefolio_core_dev --review=GH-24
+app-entrypoint php artisan trash:reclaim OWNER_UUID application RESOURCE_UUID --environment=local --database=resumefolio_core_dev --review=GH-24 --apply --expected-version=N
+```
+
+Use `draft` instead of `application` for one language draft (the resource is the candidate's draft ID, not its parent resume ID). The default inventory limit is 20 and the maximum is 100; it contains expired, not-yet-reclaimed records, including held records. Only apply after a preview reports `eligible`; a stale version, non-expired record, retained history, or inconsistent storage projection refuses the operation. A reclaimed record returns the same outcome on replay without another audit event.
+
+Application progress, submission and capture receipts, linked applications, publication revisions and all draft PDF receipts prevent the respective reclamation. A reclaimable language draft detaches only its own mutable file/YouTube selections and download settings. Independent library content, other languages, profiles, reservations and quota counters are preserved. Minimal tombstones prevent old requests from recreating expired records; a fresh resume uses a new identity. Existing backup copies and physical database pages may still contain the original content. Production scheduling, complete account erasure, backup expiry and restored-system deletion replay require separate implementation and review.

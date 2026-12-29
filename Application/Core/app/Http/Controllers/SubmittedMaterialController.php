@@ -38,7 +38,7 @@ class SubmittedMaterialController extends Controller
     public function details(Request $request, StorageReservations $storage, string $id, string $applicationId)
     {
         $application = $storage->submissionWorkspace($request->user(), SessionContext::fromRequest($request), $id, $applicationId);
-        $application = array_intersect_key($application, array_flip(['id', 'resumeId', 'company', 'opportunityTitle', 'version', 'status', 'canCapture', 'opportunityUrl', 'coverLetter', 'nextAction', 'followUpDate', 'followUpTimezone']));
+        $application = array_intersect_key($application, array_flip(['id', 'resumeId', 'company', 'opportunityTitle', 'version', 'status', 'canCapture', 'canTrash', 'opportunityUrl', 'coverLetter', 'nextAction', 'followUpDate', 'followUpTimezone']));
 
         return $request->expectsJson() ? response()->json(['application' => $application]) : Inertia::render('ApplicationDetails', ['application' => $application]);
     }

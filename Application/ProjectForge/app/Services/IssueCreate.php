@@ -51,10 +51,8 @@ class IssueCreate
             $values = $input['values'];
             $assigneeBytes = $values['assigneeId'] === null ? null : Uuid::fromString($values['assigneeId'])->getBytes();
             if ($assigneeBytes !== null) {
-                $eligible = DB::table('repository_grants as g')->join('identity_actors as a', 'a.id', '=', 'g.user_id')
-                    ->where('g.repository_id', $repositoryBytes)->where('g.user_id', $assigneeBytes)
-                    ->whereIn('g.role', ['reader', 'writer', 'owner'])->where('a.active', true)
-                    ->where('a.issuer', $actor->issuer)->lockForUpdate()->exists();
+                $eligible = app(IssueAssignees::class)->eligible($actor, $repositoryBytes)
+                    ->where('g.user_id', $assigneeBytes)->lockForUpdate()->exists();
                 abort_unless($eligible, 422);
             }
             abort_if($repo->next_issue_no >= 9007199254740991, 409);

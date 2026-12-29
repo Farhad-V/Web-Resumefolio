@@ -76,6 +76,15 @@ function revisionHistory(repository) {
     return repository?.readiness === "ready" ? (repository.revisions ?? []).map(({id, note}) => ({id, note})) : [];
 }
 
+function revisionHistoryPage(repository, page = 1) {
+    const history = repository?.readiness === "ready" ? repository.revisions ?? [] : [];
+    const pageSize = 25;
+    const pages = Math.max(1, Math.ceil(history.length / pageSize));
+    const current = Math.min(pages, Math.max(1, Number.isInteger(page) ? page : 1));
+    const start = (current - 1) * pageSize;
+    return { items: history.slice(start, start + pageSize).map(({id, note}) => ({id, note})), total: history.length, pages, page: current, start };
+}
+
 function readRevision(repository, revisionId) {
     if (repository?.readiness !== "ready") return null;
     return repository.revisions?.find(revision => revision.id === revisionId) ?? null;
@@ -154,38 +163,8 @@ function changeIssue(issues, repository, scenario, action) {
     return { issue, issues: previous ? issues.map(item => item === previous ? issue : item) : [...issues, issue] };
 }
 
-function filterRepositoryIssues(issues, repositoryId, filters = {}) {
-    if (!repositoryId) return [];
-    const query = (filters.query || "").trim().toLowerCase();
-
-    return issues.filter(issue =>
-        issue.repositoryId === repositoryId &&
-        (!query || [issue.title, issue.body, "#" + issue.id].some(value =>
-            String(value || "").toLowerCase().includes(query))) &&
-        (!filters.status || issue.status === filters.status) &&
-        (!filters.priority || issue.priority === filters.priority) &&
-        (!filters.assignee || (filters.assignee === "unassigned" ? !issue.assignee : issue.assignee === filters.assignee))
-    );
-}
-
-function filterRevisionFiles(revision, query = "") {
-    const term = String(query).trim().toLowerCase();
-    return (revision?.files ?? []).filter(file => file.path.toLowerCase().includes(term));
-}
-
-// This deliberately supports a small, plain-text Markdown subset. Raw HTML,
-// links and embedded media are never interpreted.
-function documentBlocks(text) {
-    return String(text).split(/\r?\n/).flatMap(line => {
-        if (!line.trim()) return [];
-        const heading = /^(#{1,6})\s+(.+)$/.exec(line);
-        return heading ? [{tag: "h" + Math.min(6, heading[1].length + 1), text: heading[2]}]
-            : [{tag: "p", text: line}];
-    });
-}
-
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { filterRevisionFiles, documentBlocks, filterRepositoryIssues, issueFieldErrors, issueHasUnsavedChanges, revisionHistory, discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
+    module.exports = { issueFieldErrors, issueHasUnsavedChanges, revisionHistory, revisionHistoryPage, discoverRepositories, readRevision, changeIssue, creationStep, previewRepository, reviewGitAccess };
 }
 
 if (typeof document !== "undefined") {
@@ -195,11 +174,11 @@ if (typeof document !== "undefined") {
     const listing = byId("repositories");
     let activeScenario = null;
     let activeRepository = null;
-    const revisionSelect = byId("repository-revision");
+    let selectedRevision = "";
+    let historyPage = 1;
     const fileSelect = byId("repository-file");
     const historyList = byId("revision-history");
     let requestedPath = "";
-    let readerMode = "rendered";
 
     let creation = null;
     const creationForm = byId("creation-form");
@@ -213,6 +192,7 @@ if (typeof document !== "undefined") {
 
     function renderCreation() {
         byId("repository-creation").hidden = activeScenario !== "allowed";
+        byId("workspace-new").hidden = activeScenario !== "allowed" || Boolean(creation);
         creationForm.hidden = Boolean(creation);
         byId("creation-check").hidden = !["unknown", "pending"].includes(creation?.state);
         byId("creation-retry").hidden = creation?.state !== "not-accepted";
@@ -246,6 +226,7 @@ if (typeof document !== "undefined") {
         else creationStatus.focus();
     }
 
+    byId("workspace-new").addEventListener("click", () => { byId("repository-creation").scrollIntoView({ block: "nearest" }); byId("creation-name").focus(); });
     byId("creation-name").addEventListener("input", () => { byId("creation-name").removeAttribute("aria-invalid"); byId("creation-name-error").hidden = true; });
     creationForm.addEventListener("submit", event => {
         event.preventDefault();
@@ -328,124 +309,165 @@ if (typeof document !== "undefined") {
         return issues.find(item => item.repositoryId === activeRepository?.id && item.id === selectedIssue?.id);
     }
 
-    function selectIssueView(view) {
-        const board = view === "board";
-        byId("issues-list-view").setAttribute("aria-pressed", String(!board));
-        byId("issues-board-view").setAttribute("aria-pressed", String(board));
-        byId("issue-list-panel").hidden = board;
-        byId("issue-board-panel").hidden = !board;
-    }
-
-    byId("issues-list-view").addEventListener("click", () => selectIssueView("list"));
-    byId("issues-board-view").addEventListener("click", () => selectIssueView("board"));
-
-    function issueRow(issue, includeStatus) {
-        const row = document.createElement("li");
-        row.dataset.issueId = String(issue.id);
-        row.dataset.status = issue.status;
-
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = `#${issue.id} ${issue.title}`;
-        button.addEventListener("click", () => guardIssueNavigation(() => loadIssue(issue, true)));
-
-        const metadata = document.createElement("span");
-        metadata.className = "issue-metadata";
-        const parts = [
-            ...(includeStatus ? [[columns[issue.status], "status-chip"]] : []),
-            [issue.priority + " priority", "priority-chip"],
-            [issue.assignee || "Unassigned", "assignee-chip"],
-            ...(issue.due ? [[issue.due + " (" + issue.zone + ")", "due-chip"]] : [])
-        ];
-        for (const [label, className] of parts) {
-            const chip = document.createElement("span");
-            chip.className = className;
-            chip.textContent = label;
-            metadata.append(chip);
-        }
-
-        row.append(button, metadata);
-        return row;
-    }
-
-    function fillIssueList(list, items, includeStatus) {
-        const rows = items.map(issue => issueRow(issue, includeStatus));
-
-        if (!rows.length) {
-            const empty = document.createElement("li");
-            empty.textContent = "No issues";
-            rows.push(empty);
-        }
-
-        list.replaceChildren(...rows);
-    }
-
-    const issueFilterFields = [
-        "issue-search",
-        "issue-filter-status",
-        "issue-filter-priority",
-        "issue-filter-assignee"
-    ];
-
-    function resetIssueFilters() {
-        issueFilterFields.forEach(id => {
-            byId(id).value = "";
+    let draggedIssue = null;
+    function clearBoardDrag() {
+        draggedIssue = null;
+        document.querySelectorAll(".board [data-drop-target], .board [data-dragging]").forEach(node => {
+            delete node.dataset.dropTarget;
+            delete node.dataset.dragging;
         });
     }
 
-    issueFilterFields.forEach(id => {
-        byId(id).addEventListener(
-            id === "issue-search" ? "input" : "change",
-            renderBoard
-        );
-    });
-
-    byId("issue-filter-reset").addEventListener("click", () => {
-        resetIssueFilters();
-        renderBoard();
-    });
-
-    document.querySelectorAll("[data-issue-status]").forEach(button => {
-        button.addEventListener("click", () => {
-            byId("issue-filter-status").value = button.dataset.issueStatus;
-            renderBoard();
+    for (const status of Object.keys(columns)) {
+        const lane = byId("board-" + status).parentElement;
+        lane.addEventListener("dragover", event => {
+            if (!draggedIssue || issueDirty() || draggedIssue.repositoryId !== activeRepository?.id || draggedIssue.status === status) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            lane.dataset.dropTarget = "true";
         });
-    });
+        lane.addEventListener("dragleave", event => {
+            if (!(event.relatedTarget instanceof Node) || !lane.contains(event.relatedTarget)) delete lane.dataset.dropTarget;
+        });
+        lane.addEventListener("drop", event => {
+            if (!draggedIssue) return;
+            event.preventDefault();
+            const issue = draggedIssue;
+            clearBoardDrag();
+            if (issueDirty() || issue.repositoryId !== activeRepository?.id || issue.status === status) return;
+            applyIssueAction({ type: "move", id: issue.id, revision: issue.revision, status });
+        });
+    }
 
     function renderBoard() {
-        const scoped = filterRepositoryIssues(issues, activeRepository?.id);
-
-        byId("repo-issue-count").textContent = String(scoped.length);
-        byId("repo-open-issues").textContent = String(scoped.filter(issue => issue.status !== "done").length) + " not done";
-        byId("status-all").textContent = String(scoped.length);
-        for (const status of Object.keys(columns)) byId("status-" + status).textContent = String(scoped.filter(issue => issue.status === status).length);
-        document.querySelectorAll("[data-issue-status]").forEach(button => {
-            button.setAttribute("aria-pressed", String(button.dataset.issueStatus === byId("issue-filter-status").value));
+        clearBoardDrag();
+        const repositoryIssues = issues.filter(issue => issue.repositoryId === activeRepository?.id);
+        const issueRows = repositoryIssues.map(issue => {
+            const row = document.createElement("li"), button = document.createElement("button"), meta = document.createElement("span");
+            button.type = "button"; button.textContent = "#" + issue.id + " " + issue.title;
+            button.onclick = () => guardIssueNavigation(() => openIssueDetail(issue));
+            meta.className = "muted"; meta.textContent = columns[issue.status] + " · " + issue.priority + " · " + (issue.assignee || "Unassigned");
+            row.append(button, meta); return row;
         });
-        const matching = filterRepositoryIssues(scoped, activeRepository?.id, {
-            query: byId("issue-search").value,
-            status: byId("issue-filter-status").value,
-            priority: byId("issue-filter-priority").value,
-            assignee: byId("issue-filter-assignee").value
-        });
-
-        byId("issue-filter-count").textContent = `Showing ${matching.length} of ${scoped.length} issues`;
-
-        fillIssueList(byId("issue-list"), matching, true);
-
+        if (!issueRows.length) { const empty = document.createElement("li"); empty.className = "empty-content"; empty.textContent = "No issues yet."; issueRows.push(empty); }
+        byId("issue-list").replaceChildren(...issueRows);
         for (const [status, column] of Object.entries(columns)) {
             const list = byId("board-" + status);
-
-            const items = matching.filter(issue => issue.status === status);
-            fillIssueList(list, items, false);
-            byId("count-" + status).textContent = String(items.length);
-
+            const items = issues.filter(issue => issue.repositoryId === activeRepository?.id && issue.status === status);
+            const rows = items.map(issue => {
+                const row = document.createElement("li");
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = `#${issue.id} ${issue.title}`;
+                button.addEventListener("click", () => guardIssueNavigation(() => openIssueDetail(issue)));
+                const handle = document.createElement("span");
+                handle.className = "board-drag-handle";
+                handle.textContent = "⠿";
+                handle.title = "Drag to change status";
+                handle.setAttribute("aria-hidden", "true");
+                handle.draggable = true;
+                handle.addEventListener("dragstart", event => {
+                    if (issueDirty()) {
+                        event.preventDefault();
+                        byId("issue-message").textContent = "Save your edits before moving an issue.";
+                        return;
+                    }
+                    draggedIssue = issue;
+                    row.dataset.dragging = "true";
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", String(issue.id));
+                });
+                handle.addEventListener("dragend", clearBoardDrag);
+                row.append(handle, button, document.createTextNode(` · ${issue.priority} · ${issue.assignee || "Unassigned"}${issue.due ? " · " + issue.due + " (" + issue.zone + ")" : ""}`));
+                return row;
+            });
+            if (!rows.length) {
+                const empty = document.createElement("li");
+                empty.textContent = "No issues";
+                rows.push(empty);
+            }
+            list.replaceChildren(...rows);
             list.setAttribute("aria-label", column + " issues");
         }
     }
 
     let pendingIssueNavigation = null;
+    let issueScreen = "list";
+    let issueOrigin = "issues";
+
+    function setIssueScreen(screen) {
+        issueScreen = screen;
+
+        byId("issue-list-toolbar").hidden = screen !== "list";
+        byId("issue-list-view").hidden =
+            screen !== "list" || issueOrigin !== "issues";
+        byId("board-view").hidden =
+            screen !== "list" || issueOrigin !== "projects";
+
+        byId("issue-detail-page").hidden = screen !== "detail";
+        byId("issue-compose-page").hidden = screen !== "compose";
+
+        const backLabel = issueOrigin === "projects"
+            ? "Back to project board"
+            : "Back to issues";
+
+        byId("issue-detail-back").textContent = backLabel;
+        byId("issue-compose-back").textContent = backLabel;
+    }
+
+    function returnToIssueList() {
+        loadIssue(null);
+        setIssueScreen("list");
+        byId("new-issue").focus();
+    }
+
+    function openIssueDetail(issue) {
+        if (!issue || issue.repositoryId !== activeRepository?.id) return;
+
+        loadIssue(issue);
+
+        byId("issue-detail-title").textContent =
+            issue.title + " #" + issue.id;
+
+        byId("issue-detail-status").textContent =
+            columns[issue.status];
+
+        byId("issue-detail-body").textContent =
+            issue.body || "No description provided.";
+
+        byId("issue-detail-priority").textContent =
+            issue.priority;
+
+        byId("issue-detail-assignee").textContent =
+            issue.assignee || "Unassigned";
+
+        byId("issue-detail-due").textContent =
+            issue.due ? issue.due + " (" + issue.zone + ")" : "Not scheduled";
+
+        byId("issue-detail-revision").textContent =
+            String(issue.revision);
+
+        byId("issue-detail-edit").hidden =
+            activeScenario !== "allowed" ||
+            !grants.includes(activeRepository.id);
+
+        setIssueScreen("detail");
+        byId("issue-detail-title").focus();
+    }
+
+    byId("issue-detail-back").addEventListener(
+        "click", returnToIssueList
+    );
+
+    byId("issue-compose-back").addEventListener(
+        "click", () => guardIssueNavigation(returnToIssueList)
+    );
+
+    byId("issue-detail-edit").addEventListener("click", () => {
+        if (selectedIssue) loadIssue(selectedIssue, true);
+    });
     function issueDirty() {
+        if (issueScreen !== "compose") return false;
         return issueHasUnsavedChanges(Object.fromEntries(fields.map(key => [key, issueForm.elements.namedItem(key).value])), selectedIssue);
     }
     function guardIssueNavigation(action) {
@@ -477,7 +499,7 @@ if (typeof document !== "undefined") {
             .filter(([status]) => status !== issue?.status)
             .map(([status, name]) => new Option(name, status)));
         if (focus) {
-            byId("issue-editor").hidden = false;
+            setIssueScreen("compose");
             issueForm.elements.namedItem("title").focus();
         }
     }
@@ -497,7 +519,11 @@ if (typeof document !== "undefined") {
         }
         issues = result.issues;
         renderBoard();
-        loadIssue(result.issue);
+        if (issueScreen === "list") {
+            loadIssue(result.issue);
+        } else {
+            openIssueDetail(result.issue);
+        }
         byId("issue-message").textContent = action.type === "move"
             ? `Issue #${result.issue.id} moved to ${columns[result.issue.status]}.`
             : `Issue #${result.issue.id} ${action.type === "create" ? "created" : "saved"}.`;
@@ -511,11 +537,6 @@ if (typeof document !== "undefined") {
         applyIssueAction({ type: selectedIssue ? "edit" : "create", id: selectedIssue?.id, revision: selectedIssue?.revision, input });
     });
     byId("new-issue").addEventListener("click", () => guardIssueNavigation(() => loadIssue(null, true)));
-    byId("issue-editor-close").addEventListener("click", () => guardIssueNavigation(() => {
-        loadIssue(null);
-        byId("issue-editor").hidden = true;
-        byId("new-issue").focus();
-    }));
     byId("issue-move").addEventListener("click", () => {
         if (selectedIssue && fields.some(key => issueForm.elements.namedItem(key).value !== selectedIssue[key])) {
             byId("issue-message").textContent = "Save your edits or reselect the issue before moving it.";
@@ -544,6 +565,7 @@ if (typeof document !== "undefined") {
         document.querySelectorAll("[data-screen]").forEach(panel => {
             panel.hidden = panel.id !== screen;
         });
+        byId("global-repos").hidden = !["workspace", "repository"].includes(screen);
         byId(screen).querySelector("h1").focus();
     }
 
@@ -618,18 +640,23 @@ if (typeof document !== "undefined") {
         renderCreation();
         creationStatus.textContent = "";
         activeRepository = null;
+        collaboration = null;
+        for (const id of ["branches-list", "pull-list", "release-list"]) byId(id).replaceChildren();
+        for (const id of ["branch-form", "commit-form", "pull-form", "release-form"]) byId(id).reset();
+        byId("collaboration-status").textContent = "";
+        for (const id of ["branch-base", "commit-branch", "pull-source", "pull-target", "release-branch"]) byId(id).replaceChildren();
         resetGitReview();
-        revisionSelect.replaceChildren();
+        selectedRevision = "";
+        historyPage = 1;
+        byId("repository-revision").textContent = "";
+        byId("history-link").textContent = "Commits";
+        byId("commit-range").textContent = "";
+        byId("commit-page").textContent = "";
         fileSelect.replaceChildren();
-        byId("repository-file-list").replaceChildren();
-        byId("file-count").textContent = "";
-        byId("file-search").value = "";
-        byId("rendered-file").replaceChildren();
-        byId("rendered-file").hidden = true;
-        byId("reader-modes").hidden = true;
-        byId("preview").hidden = true;
-        for (const id of ["revision-current", "history-count", "repo-kind", "repo-access", "repo-revision-count", "repo-open-issues", "repo-issue-count", "status-all", "status-todo", "status-in_progress", "status-done"]) byId(id).textContent = "";
         historyList.replaceChildren();
+        byId("file-list").replaceChildren();
+        byId("issue-list").replaceChildren();
+        for (const id of ["repo-role", "repo-description", "about-role", "about-branches", "about-revisions", "about-releases", "latest-release"]) byId(id).textContent = "";
         requestedPath = "";
         filter.value = "";
         listing.replaceChildren();
@@ -637,85 +664,203 @@ if (typeof document !== "undefined") {
             byId(id).textContent = "";
         }
         loadIssue(null);
-        byId("issue-editor").hidden = true;
-        resetIssueFilters();
-        byId("issue-filter-count").textContent = "";
-        byId("issue-list").replaceChildren();
         for (const status of Object.keys(columns)) byId("board-" + status).replaceChildren();
-        selectIssueView("list");
         show("core");
     }
 
-    const repositoryViewButtons = [...document.querySelectorAll("[data-repository-view]")];
-    const repositoryViewPanels = [...document.querySelectorAll("[data-repository-panel]")];
+    const collaborationByRepository = new Map();
+    let collaboration = null;
 
-    function selectRepositoryView(view, focus = false) {
-        const selected = repositoryViewButtons.find(button => button.dataset.repositoryView === view);
-        if (!selected || selected.disabled) return;
-        repositoryViewButtons.forEach(button => button.setAttribute("aria-pressed", String(button === selected)));
-        repositoryViewPanels.forEach(panel => { panel.hidden = panel.dataset.repositoryPanel !== view; });
-        if (focus) selected.focus();
+    function showPanel(panel) {
+        if (panel === "issues" || panel === "projects") {
+            issueOrigin = panel;
+            loadIssue(null);
+            setIssueScreen("list");
+        }
+        const mapped = panel === "projects" ? "issues" : panel;
+        for (const [name, id] of Object.entries({ code: "code-panel", commits: "commits-panel", collaboration: "collaboration-panel", pulls: "pull-panel", releases: "release-panel", issues: "issue-section", access: "access-panel" })) {
+            byId(id).hidden = name !== mapped;
+        }
+        if (panel === "commits") {
+            renderHistory();
+            byId("breadcrumb").textContent = activeRepository.name + " / Commits";
+        } else if (panel === "code") showFile();
+        byId("issue-list-view").hidden = panel !== "issues";
+        byId("board-view").hidden = panel !== "projects";
+        byId("issue-page-heading").textContent = panel === "projects" ? "Project board" : "Issues";
+        byId("collaboration-status").hidden = !["collaboration", "pulls", "releases"].includes(panel);
+        for (const button of byId("repo-tabs").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.panel === panel));
     }
-
-    repositoryViewButtons.forEach(button => {
-        button.addEventListener("click", () => {
-            if (button.getAttribute("aria-pressed") === "true") return;
-            guardIssueNavigation(() => {
-                if (button.dataset.repositoryView !== "issues") {
-                    loadIssue(null);
-                    byId("issue-editor").hidden = true;
-                }
-                selectRepositoryView(button.dataset.repositoryView, true);
-            });
+    function navigatePanel(panel) {
+        if (activeRepository?.readiness !== "ready" && panel !== "access") return;
+        guardIssueNavigation(() => {
+            showPanel(panel);
+            if (panel === "commits") byId("commits-heading").focus();
         });
+    }
+    byId("repo-tabs").addEventListener("click", event => {
+        const panel = event.target.closest("button")?.dataset.panel;
+        if (panel) navigatePanel(panel);
     });
+    document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => navigatePanel(button.dataset.go)));
+    byId("global-repos").addEventListener("click", () => guardIssueNavigation(() => show("workspace")));
+
+    function updateSelect(id, items) {
+        const select = byId(id), previous = select.value;
+        select.replaceChildren(...items.map(item => new Option(item, item)));
+        if (items.includes(previous)) select.value = previous;
+    }
+    function renderCollaboration() {
+        const writable = activeRepository.gitRole === "write" && activeRepository.readiness === "ready";
+        document.querySelectorAll("[data-write]").forEach(panel => panel.hidden = !writable);
+        const role = activeRepository.gitRole === "write" ? "Read and write" : activeRepository.gitRole === "read" ? "Read only" : "Not assigned";
+        byId("repo-role").textContent = role;
+        byId("about-role").textContent = role;
+        byId("repo-description").textContent = activeRepository.name + " · " + (activeRepository.readiness === "ready" ? "Ready repository" : "Setup pending");
+        byId("about-branches").textContent = activeRepository.readiness === "ready" ? collaboration.branches.length : "—";
+        byId("about-revisions").textContent = activeRepository.readiness === "ready" ? collaboration.revisions.length : "—";
+        byId("about-releases").textContent = collaboration.releases.length;
+        byId("latest-release").textContent = collaboration.releases.at(-1)?.title ?? "No releases published.";
+        const names = collaboration.branches.map(branch => branch.name);
+        for (const id of ["branch-base", "pull-target", "release-branch"]) updateSelect(id, names);
+        for (const id of ["commit-branch", "pull-source"]) updateSelect(id, names.filter(name => name !== "main"));
+        byId("branches-list").replaceChildren(...collaboration.branches.map(branch => {
+            const row = document.createElement("li");
+            if (branch.head) {
+                const button = document.createElement("button"); button.type = "button"; button.textContent = branch.name;
+                button.onclick = () => { selectedRevision = branch.head; requestedPath = ""; showRevision(); showPanel("code"); };
+                row.append(button, document.createTextNode(" · " + branch.head));
+            } else row.textContent = branch.name + " · No commits";
+            return row;
+        }));
+        const requests = collaboration.requests.map(pr => {
+            const card = document.createElement("article"); card.className = "pull-card";
+            const heading = document.createElement("h3"); heading.textContent = "#" + pr.id + " " + pr.title;
+            const status = document.createElement("p"); status.textContent = pr.source + " → " + pr.target + " · " + pr.state + " · Review: " + pr.review;
+            card.append(heading, status);
+            if (pr.state === "open") {
+                const changes = document.createElement("details"); const summary = document.createElement("summary"); summary.textContent = "Compare files"; changes.append(summary);
+                for (const entry of ForgeCollaboration.compare(collaboration, pr.source, pr.target)) {
+                    const path = document.createElement("h4"); path.textContent = entry.path;
+                    const diff = document.createElement("pre"); diff.textContent = "Before:\n" + (entry.before ?? "(new file)") + "\n\nAfter:\n" + (entry.after ?? "(deleted file)");
+                    changes.append(path, diff);
+                }
+                card.append(changes);
+                if (writable) {
+                    const actions = document.createElement("div"); actions.className = "actions";
+                    for (const [label, action] of [["Simulate approval", { type: "review", review: "approved" }], ["Request changes", { type: "review", review: "changes requested" }], ["Merge", { type: "merge" }], ["Close", { type: "close" }]]) {
+                        const button = document.createElement("button"); button.textContent = label; button.type = "button"; button.onclick = () => applyCollaboration({ ...action, id: pr.id }); actions.append(button);
+                    }
+                    card.append(actions);
+                }
+            }
+            return card;
+        });
+        if (!requests.length) { const empty = document.createElement("p"); empty.textContent = "No pull requests."; requests.push(empty); }
+        byId("pull-list").replaceChildren(...requests);
+        const releaseRows = collaboration.releases.map(release => {
+            const row = document.createElement("li"); row.textContent = release.tag + " · " + release.title + " · " + release.revision; return row;
+        });
+        if (!releaseRows.length) { const empty = document.createElement("li"); empty.className = "empty-content"; empty.textContent = "No releases published."; releaseRows.push(empty); }
+        byId("release-list").replaceChildren(...releaseRows);
+    }
+    function applyCollaboration(action) {
+        const admitted = visibleRepositories().some(repository => repository.id === activeRepository?.id);
+        const result = ForgeCollaboration.change(collaboration, activeRepository, admitted, action);
+        byId("collaboration-status").textContent = result.error ?? "Demo change saved.";
+        if (result.error) return;
+        collaboration = result.state;
+        collaborationByRepository.set(activeRepository.id, collaboration);
+        activeRepository = { ...activeRepository, revisions: collaboration.revisions };
+        refreshRevisions();
+        renderCollaboration();
+    }
+    for (const [id, action] of Object.entries({
+        "branch-form": () => ({ type: "branch", name: byId("branch-name").value, from: byId("branch-base").value }),
+        "commit-form": () => ({ type: "commit", branch: byId("commit-branch").value, path: byId("commit-path").value, text: byId("commit-text").value, message: byId("commit-message").value }),
+        "pull-form": () => ({ type: "request", source: byId("pull-source").value, target: byId("pull-target").value, title: byId("pull-title").value }),
+        "release-form": () => ({ type: "release", branch: byId("release-branch").value, tag: byId("release-tag").value, title: byId("release-title").value })
+    })) byId(id).addEventListener("submit", event => { event.preventDefault(); applyCollaboration(action()); });
 
     function showRepository(id) {
         const repository = visibleRepositories()
             .find(item => item.id === id);
         if (!repository) return;
 
-        activeRepository = repository;
+        collaboration = collaborationByRepository.get(id) ?? ForgeCollaboration.initialize(repository);
+        activeRepository = { ...repository, revisions: collaboration.revisions };
+        byId("collaboration-status").textContent = "";
+        for (const id of ["branch-form", "commit-form", "pull-form", "release-form"]) byId(id).reset();
+        renderCollaboration();
         renderGitAccess();
         byId("breadcrumb").textContent = repository.name;
         byId("repo-title").textContent = repository.name;
-        byId("repo-kind").textContent = repository.readiness === "ready" ? "Granted repository" : "Setup pending";
-        byId("repo-access").textContent = repository.readiness !== "ready" ? "Pending" : repository.gitRole === "write" ? "Read and write" : repository.gitRole === "read" ? "Read only" : "No Git grant";
-        const revisions = repository.readiness === "ready" ? repository.revisions ?? [] : [];
-        revisionSelect.replaceChildren(...revisions.map(revision => new Option(revision.id, revision.id)));
-        byId("history-count").textContent = String(revisions.length);
-        byId("repo-revision-count").textContent = String(revisions.length);
-        byId("revision-controls").hidden = revisions.length === 0;
-        byId("history-panel").open = false;
-        historyList.replaceChildren(...revisionHistory(repository).map(revision => {
-            const row = document.createElement("li");
-            const button = document.createElement("button");
-            button.type = "button";
-            button.dataset.revision = revision.id;
-            button.textContent = `${revision.id} · ${revision.note}`;
-            button.addEventListener("click", () => {
-                revisionSelect.value = revision.id;
-                showRevision();
-            });
-            row.append(button);
-            return row;
-        }));
-        requestedPath = "";
-        readerMode = "rendered";
-        showRevision();
-        repositoryViewButtons.find(button => button.dataset.repositoryView === "issues").disabled =
-            repository.readiness !== "ready" || !grants.includes(repository.id);
-        selectRepositoryView("files");
-        resetIssueFilters();
-        selectIssueView("list");
+        historyPage = 1;
+        refreshRevisions();
+        const ready = repository.readiness === "ready";
+        byId("repo-tabs").hidden = !ready;
+        for (const tab of ["issues","projects"]) byId("repo-tabs").querySelector('[data-panel="' + tab + '"]').hidden = !grants.includes(repository.id);
+        document.querySelectorAll(".code-toolbar [data-go], .repo-sidebar [data-go]").forEach(button => button.hidden = !ready && button.dataset.go !== "access");
         loadIssue(null);
-        byId("issue-editor").hidden = true;
         renderBoard();
+        showPanel("code");
+        if (!ready) byId("access-panel").hidden = false;
         show("repository");
     }
 
+    function refreshRevisions() {
+        const repository = activeRepository;
+        const revisions = repository.readiness === "ready" ? repository.revisions ?? [] : [];
+        const mainHead = collaboration?.branches.find(branch => branch.name === "main")?.head;
+        selectedRevision = mainHead ?? revisions[0]?.id ?? "";
+        byId("revision-controls").hidden = revisions.length === 0;
+        byId("history-link").hidden = repository.readiness !== "ready";
+        byId("history-link").textContent = revisions.length + (revisions.length === 1 ? " commit" : " commits");
+        renderHistory();
+        requestedPath = "";
+        showRevision();
+    }
+
+    function renderHistory() {
+        const result = revisionHistoryPage(activeRepository, historyPage);
+        historyPage = result.page;
+        byId("commit-range").textContent = result.total
+            ? `Showing ${result.start + 1}–${result.start + result.items.length} of ${result.total} commits`
+            : "No commits yet.";
+        historyList.replaceChildren(...result.items.map(revision => {
+            const row = document.createElement("li");
+            const detail = document.createElement("div");
+            const message = document.createElement("strong");
+            message.textContent = revision.note;
+            const hash = document.createElement("code");
+            hash.textContent = revision.id;
+            detail.append(message, hash);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.revision = revision.id;
+            button.textContent = "Browse files";
+            button.setAttribute("aria-label", `Browse files at ${revision.id}: ${revision.note}`);
+            button.setAttribute("aria-current", revision.id === selectedRevision ? "true" : "false");
+            button.addEventListener("click", () => {
+                selectedRevision = revision.id;
+                showRevision();
+                showPanel("code");
+                byId("history-link").focus();
+            });
+            row.append(detail, button);
+            return row;
+        }));
+        historyList.hidden = !result.total;
+        byId("commit-pagination").hidden = result.pages <= 1;
+        byId("commit-page").textContent = `Page ${result.page} of ${result.pages}`;
+        byId("commits-newer").disabled = result.page <= 1;
+        byId("commits-older").disabled = result.page >= result.pages;
+    }
+    byId("commits-newer").onclick = () => { historyPage--; renderHistory(); if (byId("commits-newer").disabled) byId("commits-older").focus(); };
+    byId("commits-older").onclick = () => { historyPage++; renderHistory(); if (byId("commits-older").disabled) byId("commits-newer").focus(); };
+
     function showRevision() {
-        const revision = readRevision(activeRepository, revisionSelect.value);
+        const revision = readRevision(activeRepository, selectedRevision);
         byId("repo-context").textContent = revision
             ? `Read-only file browser · Revision ${revision.id}`
             : activeRepository?.readiness === "pending"
@@ -723,77 +868,43 @@ if (typeof document !== "undefined") {
                 : creation && activeRepository?.id === creation.id
                     ? "Ready. No initial revision or files have been added to this fictional repository."
                     : "No revision to display.";
-        byId("revision-note").textContent = revision?.note ?? "";
-        byId("revision-current").textContent = revision?.note ?? "";
-        for (const button of historyList.querySelectorAll("button")) {
-            button.setAttribute("aria-pressed", String(button.dataset.revision === revision?.id));
-        }
+        byId("revision-note").textContent = revision?.note ?? "Repository content";
+        byId("repository-revision").textContent = revision?.id ?? "";
         const files = revision?.files ?? [];
         fileSelect.replaceChildren(new Option("Choose a file", ""), ...files.map(file => new Option(file.path, file.path)));
         if (!requestedPath && files.length) requestedPath = files[0].path;
         fileSelect.value = files.some(file => file.path === requestedPath) ? requestedPath : "";
         byId("file-controls").hidden = !files.length;
-        byId("file-search").value = "";
-        renderFileRows();
+        const rows = files.map(file => {
+            const row = document.createElement("li"); const button = document.createElement("button");
+            const icon = document.createElement("span"); icon.className = "nav-icon file-icon"; icon.setAttribute("aria-hidden", "true");
+            const name = document.createElement("span"); name.textContent = file.path;
+            const size = document.createElement("span"); size.className = "muted"; size.textContent = new TextEncoder().encode(file.text).length + " B";
+            button.type = "button"; button.dataset.file = file.path; button.append(icon, name);
+            button.onclick = () => { requestedPath = file.path; fileSelect.value = file.path; showFile(); };
+            row.append(button, size); return row;
+        });
+        if (!rows.length) { const empty = document.createElement("li"); empty.className = "empty-content"; empty.textContent = "No files in this revision."; rows.push(empty); }
+        byId("file-list").replaceChildren(...rows);
         showFile();
     }
 
-    function renderFileRows() {
-        const revision = readRevision(activeRepository, revisionSelect.value);
-        const files = filterRevisionFiles(revision, byId("file-search").value);
-        const total = revision?.files.length ?? 0;
-        byId("file-count").textContent = files.length + " of " + total + " files";
-        byId("file-empty").hidden = files.length !== 0 || total === 0;
-        byId("repository-file-list").replaceChildren(...files.map(file => {
-            const row = document.createElement("li");
-            const button = document.createElement("button");
-            button.type = "button";
-            button.dataset.path = file.path;
-            button.textContent = file.path;
-            button.setAttribute("aria-pressed", String(file.path === fileSelect.value));
-            button.addEventListener("click", () => {
-                requestedPath = file.path;
-                fileSelect.value = file.path;
-                showFile();
-            });
-            row.append(button);
-            return row;
-        }));
-    }
-
-    byId("file-search").addEventListener("input", renderFileRows);
-
     function showFile() {
-        const revision = readRevision(activeRepository, revisionSelect.value);
+        const revision = readRevision(activeRepository, selectedRevision);
         const file = revision?.files.find(item => item.path === fileSelect.value);
-        for (const button of byId("repository-file-list").querySelectorAll("button")) {
-            button.setAttribute("aria-pressed", String(button.dataset.path === file?.path));
-        }
         byId("repo-files").textContent = file
             ? `Path: / ${file.path}`
             : !revision ? "No files or revision to display."
                 : !revision.files.length ? "This revision contains no files."
-                    : requestedPath ? `Path / ${requestedPath} is not present in revision ${revision.id}. Choose an available file.`
+                    : requestedPath ? `Path ${requestedPath} is not present in revision ${revision.id}. Choose an available file.`
                         : "Choose a file to preview.";
         byId("breadcrumb").textContent = [activeRepository?.name, revision?.id, file?.path].filter(Boolean).join(" / ");
+        byId("file-empty").hidden = Boolean(file);
+        byId("file-list").querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.file === file?.path)));
         const preview = byId("preview");
         preview.textContent = file?.text ?? "";
-        const markdown = Boolean(file && /\.md$/i.test(file.path));
-        const rendered = byId("rendered-file");
-        rendered.replaceChildren(...(markdown ? documentBlocks(file.text).map(block => {
-            const element = document.createElement(block.tag);
-            element.textContent = block.text;
-            return element;
-        }) : []));
-        byId("reader-modes").hidden = !markdown;
-        byId("reader-rendered").setAttribute("aria-pressed", String(readerMode === "rendered"));
-        byId("reader-source").setAttribute("aria-pressed", String(readerMode === "source"));
-        rendered.hidden = !markdown || readerMode !== "rendered";
-        preview.hidden = !file || (markdown && readerMode === "rendered");
+        preview.hidden = !file;
     }
-
-    byId("reader-rendered").addEventListener("click", () => { readerMode = "rendered"; showFile(); });
-    byId("reader-source").addEventListener("click", () => { readerMode = "source"; showFile(); });
 
     function renderRepositories() {
         const visible = visibleRepositories(filter.value);
@@ -809,10 +920,11 @@ if (typeof document !== "undefined") {
             button.textContent = repository.name;
             button.dataset.repository = repository.id;
             button.addEventListener("click", () => showRepository(repository.id));
-            const state = document.createElement("span");
-            state.className = "repo-state";
-            state.textContent = repository.readiness === "ready" ? "Ready" : "Pending setup";
-            row.append(button, state);
+            const icon = document.createElement("span"); icon.className = "repo-symbol"; icon.setAttribute("aria-hidden", "true");
+            const meta = document.createElement("div"); meta.className = "repository-meta";
+            const role = document.createElement("span"); role.className = "role-label"; role.textContent = repository.gitRole === "write" ? "Read and write" : repository.gitRole === "read" ? "Read only" : "Private";
+            const state = document.createElement("span"); state.className = "repo-state " + repository.readiness; state.textContent = repository.readiness === "ready" ? "Ready" : "Pending";
+            meta.append(role, state); row.append(icon, button, meta);
             return row;
         }));
     }
@@ -841,7 +953,6 @@ if (typeof document !== "undefined") {
     byId("back-repos").addEventListener("click", () => guardIssueNavigation(() => { show("workspace"); const opener = Array.from(listing.querySelectorAll("button")).find(button => button.dataset.repository === activeRepository?.id); opener?.focus(); }));
     document.querySelectorAll("[data-core]").forEach(button => button.addEventListener("click", returnToCore));
     filter.addEventListener("input", renderRepositories);
-    revisionSelect.addEventListener("change", showRevision);
     fileSelect.addEventListener("change", () => {
         requestedPath = fileSelect.value;
         showFile();
@@ -854,4 +965,21 @@ if (typeof document !== "undefined") {
         event.currentTarget.setAttribute("aria-pressed", String(dark));
         (window.frameElement ? window.parent.resumeFolioPreview : null)?.themeChanged?.(dark ? 'dark' : 'light');
     });
+
+    // Public demonstrations open directly into a fictional repository.
+    // The admission simulation is reserved for explicit internal testing.
+    const accessTest = window.location.hash === "#access-test";
+
+    document.documentElement.dataset.entryMode =
+        accessTest ? "access-test" : "demo";
+
+    document.documentElement.dataset.theme = "light";
+    byId("theme").textContent = "Dark mode";
+    byId("theme").setAttribute("aria-pressed", "false");
+
+    if (!accessTest) {
+        outcome.value = "allowed";
+        byId("open-forge").click();
+        showRepository("sample-notes");
+    }
 }

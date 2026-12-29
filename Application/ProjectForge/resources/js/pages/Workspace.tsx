@@ -7,13 +7,14 @@ type Repository = { id: string; displayName: string; role: 'reader' | 'writer' |
 type Props = {
     appName: string;
     coreUrl: string;
+    actorId: string;
     filters: { q: string };
     canCreateRepository?: boolean;
     pendingRepositories?: PendingRepository[];
     repositories: { data: Repository[]; total: number; currentPage: number; lastPage: number; previousUrl: string | null; nextUrl: string | null };
 };
 
-export default function Workspace({ appName, coreUrl, filters, repositories, canCreateRepository = false, pendingRepositories = [] }: Props) {
+export default function Workspace({ appName, coreUrl, actorId, filters, repositories, canCreateRepository = false, pendingRepositories = [] }: Props) {
     const emptyPage = repositories.total > 0 && repositories.data.length === 0;
     return (
         <ForgeShell appName={appName} coreUrl={coreUrl} signedIn>
@@ -50,13 +51,14 @@ export default function Workspace({ appName, coreUrl, filters, repositories, can
     </span>
 </li>)}
                     </ul> : <div className="forge-empty"><h2>{emptyPage ? 'No results on this page' : filters.q ? 'No repositories match your filter' : 'No permitted repositories'}</h2><p>{emptyPage ? 'Return to the first page to browse the current results.' : filters.q ? 'Try another name or clear the filter to see all permitted repositories.' : 'Repositories appear here when you have an active repository grant. Ask the repository owner if you expected access.'}</p>{emptyPage && <Link className="forge-text-link" href={`/workspace?q=${encodeURIComponent(filters.q)}`}>First page</Link>}</div>}
+                    {!canCreateRepository && <p className="forge-session-note">Repository creation is not available in this installation. You can still work with repositories for which you have access.</p>}
                     {repositories.lastPage > 1 && !emptyPage && <nav aria-label="Repository pages" className="forge-pagination">
                         {repositories.previousUrl ? <Link className="forge-secondary" href={repositories.previousUrl}>Previous page</Link> : <span />}
                         <span>Page {repositories.currentPage} of {repositories.lastPage}</span>
                         {repositories.nextUrl ? <Link className="forge-secondary" href={repositories.nextUrl}>Next page</Link> : <span />}
                     </nav>}
                 </section>
-                <aside className="forge-context" aria-labelledby="forge-access-heading"><h2 id="forge-access-heading">Access context</h2><p>Your Core access was verified for this request. Each visit checks your current access again.</p><p>Repository roles apply to the listed projects. Git transfers use separate credentials and authorization.</p><a className="forge-text-link" href={coreUrl}>Return to Core</a><p className="forge-session-note">Signing out of ProjectForge keeps your Core session open.</p></aside>
+                <aside className="forge-context" aria-labelledby="forge-access-heading"><h2 id="forge-access-heading">Access context</h2><p>Your Core access was verified for this request. Each visit checks your current access again.</p><p>Your ProjectForge actor ID (share only with an intended repository owner):</p><code className="pf-own-actor-id">{actorId}</code><p>Repository roles apply to the listed projects. Git transfers use separate credentials and authorization.</p><a className="forge-text-link" href={coreUrl}>Return to Core</a><p className="forge-session-note">Signing out of ProjectForge keeps your Core session open.</p></aside>
             </div>
         </ForgeShell>
     );

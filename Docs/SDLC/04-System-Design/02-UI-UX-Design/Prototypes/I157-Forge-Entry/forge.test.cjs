@@ -1,24 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { discoverRepositories, filterRepositoryIssues } = require("./forge.js");
-
-test("issue filters combine within one repository without changing records", () => {
-    const issues = [
-        {repositoryId:"a",id:1,title:"Review docs",body:"German text",status:"todo",priority:"Normal",assignee:"Alex Morgan"},
-        {repositoryId:"a",id:2,title:"Review code",body:"Notes",status:"in_progress",priority:"High",assignee:""},
-        {repositoryId:"b",id:2,title:"Review code",body:"Notes",status:"in_progress",priority:"High",assignee:""}
-    ];
-
-    const snapshot = JSON.stringify(issues);
-
-    assert.deepEqual(filterRepositoryIssues(issues,"a"),issues.slice(0,2));
-    assert.deepEqual(filterRepositoryIssues(issues,"a",{query:"  GERMAN  "}),[issues[0]]);
-    assert.deepEqual(filterRepositoryIssues(issues,"a",{query:"#2",status:"in_progress",priority:"High",assignee:"unassigned"}),[issues[1]]);
-    assert.deepEqual(filterRepositoryIssues(issues,"a",{query:"review",assignee:"Alex Morgan"}),[issues[0]]);
-    assert.deepEqual(filterRepositoryIssues(issues,"a",{query:"code",status:"done"}),[]);
-    assert.deepEqual(filterRepositoryIssues(issues,null),[]);
-    assert.equal(JSON.stringify(issues),snapshot);
-});
+const { discoverRepositories } = require("./forge.js");
 
 const repos = [
     { id: "shared", name: "Sample guide", readiness: "ready" },
@@ -176,21 +158,24 @@ test("inline issue validation links missing title and incomplete due context to 
     assert.deepEqual(issueFieldErrors({...valid,due:"2026-12-18",zone:"Europe/Berlin"}),{});
 });
 
+// Include collaboration domain checks in the existing ProjectForge CI entry point.
+require("./collaboration.test.cjs");
 
-test("file search is case-insensitive, revision-scoped and does not change content", () => {
-    const {filterRevisionFiles} = require("./forge.js");
-    const revision = {files:[{path:"README.md",text:"A"},{path:"docs/review.md",text:"B"}]};
-    const snapshot = JSON.stringify(revision);
-    assert.deepEqual(filterRevisionFiles(revision," DOCS/ "),[revision.files[1]]);
-    assert.deepEqual(filterRevisionFiles(revision,"missing"),[]);
-    assert.deepEqual(filterRevisionFiles(null,""),[]);
-    assert.equal(JSON.stringify(revision),snapshot);
-});
 
-test("document rendering recognizes headings without interpreting HTML", () => {
-    const {documentBlocks} = require("./forge.js");
-    assert.deepEqual(documentBlocks("# Title\r\n\r\n<script>alert(1)</script>"),[
-        {tag:"h2",text:"Title"},{tag:"p",text:"<script>alert(1)</script>"}
-    ]);
-    assert.deepEqual(documentBlocks("###### Deep"),[{tag:"h6",text:"Deep"}]);
+test("commit history uses bounded newest-first pages even with thousands of commits", () => {
+    const { revisionHistoryPage } = require("./forge.js");
+    const repo = { readiness: "ready", revisions: Array.from({length: 1003}, (_, i) => ({id: "r" + (1003-i), note: "Commit " + (1003-i), files: []})) };
+    const first = revisionHistoryPage(repo);
+    const second = revisionHistoryPage(repo, 2);
+    const last = revisionHistoryPage(repo, 41);
+    assert.equal(first.total, 1003);
+    assert.equal(first.pages, 41);
+    assert.equal(first.items.length, 25);
+    assert.equal(first.items[0].id, "r1003");
+    assert.equal(first.items[24].id, "r979");
+    assert.equal(second.items[0].id, "r978");
+    assert.equal(last.items.length, 3);
+    assert.equal(last.items[2].id, "r1");
+    assert.deepEqual(revisionHistoryPage(repo, 999), last);
+    assert.deepEqual(revisionHistoryPage({...repo,readiness:"pending"}).items, []);
 });

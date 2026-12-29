@@ -1,7 +1,7 @@
-const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
+const { chromium } = require(path.resolve(__dirname, '../../../tools/browser-qa/node_modules/playwright'));
 
 const root = path.resolve(__dirname, '../..');
 const repositoryId = '11111111-1111-4111-8111-111111111111';
@@ -55,6 +55,7 @@ const issue = (number, state, priority, assigneeId = null) => ({
                         }],
                     }, nextCursor: null });
                 }
+                if (url.pathname.endsWith('/issue-assignees')) return json({ data: [], nextCursor: null });
                 if (request.method() === 'GET') return denyReads
                     ? json({ error: { code: 'forbidden' } }, 403)
                     : json({ data: records, nextCursor: null });
@@ -72,10 +73,11 @@ const issue = (number, state, priority, assigneeId = null) => ({
                 return json({ data: updated }, previous ? 200 : 201);
             });
             await page.goto(`${base}/tests/browser/fixture.html`);
-            await page.getByRole('button', { name: 'Issues', exact: true }).click();
+            await page.getByRole('button', { name: 'Issues', exact: true }).focus();
+            await page.getByRole('button', { name: 'Issues', exact: true }).press('Enter');
             await page.getByRole('button', { name: 'Review 1', exact: true }).waitFor();
             await page.getByLabel('Filter loaded issues by status').selectOption('done');
-            await page.getByRole('button', { name: 'Kanban', exact: true }).click();
+            await page.getByRole('button', { name: 'Projects', exact: true }).click();
             assert.equal(await page.getByRole('button', { name: 'Review 1', exact: true }).count(), 0,
                 'the board must honor the same status filter as the issue list');
             assert.equal(await page.getByLabel('Filter loaded issues by status').inputValue(), 'done');
@@ -86,7 +88,7 @@ const issue = (number, state, priority, assigneeId = null) => ({
             await page.getByLabel('Filter loaded issues by assignee').selectOption('unassigned');
             assert.equal(await page.locator('.pf-issue-card').count(), 1);
             await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
-            await page.getByRole('button', { name: 'New issue', exact: true }).click();
+            await page.getByRole('button', { name: '+ New issue', exact: true }).click();
             await page.getByLabel('Title', { exact: true }).fill('Unsaved workspace issue');
             await page.getByRole('button', { name: 'Issues', exact: true }).click();
             assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Unsaved workspace issue');
@@ -96,37 +98,41 @@ const issue = (number, state, priority, assigneeId = null) => ({
             page.once('dialog', dialog => dialog.dismiss());
             await page.getByRole('button', { name: 'Cancel', exact: true }).click();
             assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Unsaved workspace issue');
-            await page.getByLabel('Due date', { exact: true }).fill('2027-01-15');
+            await page.getByLabel('Due date (optional)', { exact: true }).fill('2027-01-15');
+            await page.getByLabel('Due timezone (IANA)', { exact: true }).fill('');
             await page.getByRole('button', { name: 'Create issue', exact: true }).click();
             assert.equal(requests.length, 0, 'an incomplete due pair must not be sent');
-            assert.equal(await page.getByLabel('Due timezone', { exact: true }).evaluate(el => el.validity.valueMissing), true);
-            await page.getByLabel('Due timezone', { exact: true }).fill('Europe/Berlin');
+            assert.equal(await page.getByLabel('Due timezone (IANA)', { exact: true }).evaluate(el => el.validity.valueMissing), true);
+            await page.getByLabel('Due timezone (IANA)', { exact: true }).fill('Europe/Berlin');
             loseNextWrite = true;
             await page.getByRole('button', { name: 'Create issue', exact: true }).click();
             await page.getByRole('button', { name: 'Retry same request', exact: true }).waitFor();
             await page.getByRole('button', { name: 'Code', exact: true }).click();
             assert.equal(await page.getByRole('button', { name: 'Retry same request', exact: true }).isVisible(), true);
             const editorUrl = page.url();
-            await page.getByRole('link', { name: 'Repositories', exact: true }).click();
+            await page.locator('.pf-repository-breadcrumb').getByRole('link', { name: 'Repositories', exact: true }).click();
             assert.equal(page.url(), editorUrl, 'pending writes must survive repository navigation attempts');
+            await page.getByLabel('Account and appearance', { exact: true }).click();
             await page.getByRole('button', { name: 'Sign out of ProjectForge', exact: true }).click();
+            await page.getByLabel('Account and appearance', { exact: true }).click();
             assert.equal(await page.getByRole('button', { name: 'Retry same request', exact: true }).isVisible(), true);
             await page.getByRole('button', { name: 'Retry same request', exact: true }).click();
             await page.getByRole('status').filter({ hasText: 'Issue #3 saved.' }).waitFor();
             assert.deepEqual(requests[0], requests[1], 'uncertain writes must retain the exact key and payload');
             assert.equal(requests[1].payload.dueDate, '2027-01-15');
             assert.equal(requests[1].payload.dueTimezone, 'Europe/Berlin');
-            await page.getByRole('button', { name: 'Kanban', exact: true }).click();
+            await page.getByRole('button', { name: 'Projects', exact: true }).click();
+            await page.getByRole('button', { name: 'Back to board', exact: true }).click();
             const created = page.locator('.pf-issue-card').filter({ hasText: 'Unsaved workspace issue' });
-            await created.getByLabel('Move to').selectOption('in_progress');
+            await created.getByLabel('Move to', { exact: false }).selectOption('in_progress');
             await page.locator('.pf-kanban-column').filter({ hasText: 'In progress' })
                 .getByRole('button', { name: 'Unsaved workspace issue', exact: true }).waitFor();
             await page.getByRole('button', { name: 'Issues', exact: true }).click();
             assert.equal(await page.getByRole('button', { name: 'Unsaved workspace issue', exact: true }).count(), 1);
+            await page.getByRole('button', { name: 'Unsaved workspace issue', exact: true }).click();
             await page.getByRole('button', { name: 'Edit issue', exact: true }).click();
-            assert.equal(await page.getByLabel('Due date', { exact: true }).inputValue(), '2027-01-15');
-            await page.getByLabel('Due date', { exact: true }).fill('');
-            await page.getByLabel('Due timezone', { exact: true }).fill('');
+            assert.equal(await page.getByLabel('Due date (optional)', { exact: true }).inputValue(), '2027-01-15');
+            await page.getByLabel('Due date (optional)', { exact: true }).fill('');
             await page.getByRole('button', { name: 'Save changes', exact: true }).click();
             await page.getByRole('button', { name: 'Edit issue', exact: true }).waitFor();
             assert.equal(requests.at(-1).payload.dueDate, null);
@@ -140,13 +146,14 @@ const issue = (number, state, priority, assigneeId = null) => ({
             assert.equal(await page.getByLabel('Title', { exact: true }).count(), 0);
             await page.getByRole('button', { name: 'Code', exact: true }).click();
             await page.getByLabel('Filter loaded files', { exact: true }).fill('absent-file');
-            await page.getByRole('status').filter({ hasText: 'No loaded files match' }).waitFor();
-            await page.getByRole('button', { name: 'Clear file filter', exact: true }).click();
+            await page.getByRole('status').filter({ hasText: 'No matching entries' }).waitFor();
+            await page.getByRole('button', { name: 'Clear', exact: true }).click();
             await page.getByRole('button', { name: 'README.md', exact: true }).last().click();
             await page.getByRole('heading', { name: 'Workspace', exact: true }).waitFor();
             assert.equal(await page.evaluate(() => window.injected), undefined);
             await page.getByRole('button', { name: 'Source', exact: true }).click();
             assert.match(await page.locator('.pf-explorer-code').textContent(), /<script>/);
+            await page.getByLabel('Account and appearance', { exact: true }).click();
             for (const mode of ['Dark', 'Light']) {
                 await page.getByRole('button', { name: mode, exact: true }).click();
                 const overflow = await page.evaluate(() => [...document.querySelectorAll('body *')]
@@ -155,20 +162,21 @@ const issue = (number, state, priority, assigneeId = null) => ({
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
                     `Horizontal overflow at ${width}: ${overflow.join(', ')}`);
             }
+            await page.getByLabel('Account and appearance', { exact: true }).click();
             await page.getByRole('button', { name: 'Issues', exact: true }).click();
             await page.getByRole('button', { name: 'Review 1', exact: true }).waitFor();
             denyReads = true;
             await page.getByRole('button', { name: 'Refresh', exact: true }).click();
             await page.getByRole('alert').filter({ hasText: 'permission' }).waitFor();
             assert.equal(await page.locator('.pf-issue-card').count(), 0);
-            assert.equal(await page.getByRole('button', { name: 'New issue', exact: true }).count(), 0);
+            assert.equal(await page.getByRole('button', { name: '+ New issue', exact: true }).count(), 0);
             assert.deepEqual(errors, []);
             denyReads = false;
             await page.goto(`${base}/tests/browser/fixture.html?reader`);
-            await page.getByRole('button', { name: 'Kanban', exact: true }).click();
+            await page.getByRole('button', { name: 'Projects', exact: true }).click();
             await page.getByRole('button', { name: 'Review 1', exact: true }).waitFor();
-            assert.equal(await page.getByRole('button', { name: 'New issue', exact: true }).count(), 0);
-            assert.equal(await page.getByLabel('Move to', { exact: true }).count(), 0);
+            assert.equal(await page.getByRole('button', { name: '+ New issue', exact: true }).count(), 0);
+            assert.equal(await page.getByLabel('Move to', { exact: false }).count(), 0);
             await page.getByRole('button', { name: 'Review 1', exact: true }).click();
             assert.equal(await page.getByRole('button', { name: 'Edit issue', exact: true }).count(), 0);
             await page.close();

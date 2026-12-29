@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Identity\ActorKeys;
 use App\Identity\Authority;
+use App\Identity\LocalIdentity;
 use App\Identity\OAuthToken;
 use App\Models\User;
 use App\Support\DomainUuid;
@@ -25,7 +26,7 @@ class IdentityController extends Controller
             $valid = is_string($url) && filter_var($url, FILTER_VALIDATE_URL) && ! parse_url($url, PHP_URL_USER) && ! parse_url($url, PHP_URL_QUERY) && ! parse_url($url, PHP_URL_FRAGMENT);
             $secure = parse_url($url, PHP_URL_SCHEME) === 'https';
             $fixture = app()->environment('testing') && in_array(parse_url($url, PHP_URL_HOST), ['identity-core', 'identity-forge'], true);
-            abort_unless($valid && ($secure || $fixture), 503);
+            abort_unless($valid && ($secure || $fixture || LocalIdentity::enabled()), 503);
         }
         abort_unless(Uuid::isValid(config('identity.client_id')) && strlen(config('identity.status_secret')) >= 32, 503);
     }

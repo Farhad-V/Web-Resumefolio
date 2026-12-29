@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type DragEvent } from 'react';
 
 type State = 'todo' | 'in_progress' | 'done';
 type Priority = 'low' | 'normal' | 'high';
+type Assignee = {
+    id: string;
+    role: 'reader' | 'writer' | 'owner';
+    isSelf: boolean;
+};
 
 type Issue = {
     id: string;
@@ -31,6 +36,7 @@ type Draft = {
     body: string;
     priority: Priority;
     state: State;
+    assigneeId: string;
     dueDate: string;
     dueTimezone: string;
 };
@@ -41,7 +47,18 @@ type Attempt = {
     body: string;
     key: string;
     issueId: string | null;
+    kind: 'save' | 'move';
 };
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function validAssignee(value: unknown): value is Assignee {
+    if (!value || typeof value !== 'object') return false;
+    const member = value as Assignee;
+    return typeof member.id === 'string' && uuid.test(member.id)
+        && ['reader', 'writer', 'owner'].includes(member.role)
+        && typeof member.isSelf === 'boolean';
+}
 
 const states: State[] = ['todo', 'in_progress', 'done'];
 const priorities: Priority[] = ['low', 'normal', 'high'];
@@ -59,6 +76,7 @@ const emptyDraft: Draft = {
     body: '',
     priority: 'normal',
     state: 'todo',
+    assigneeId: '',
     dueDate: '',
     dueTimezone: '',
 };
@@ -130,15 +148,33 @@ export default function RepositoryIssues({
     const [attempt, setAttempt] = useState<Attempt | null>(null);
     const [selected, setSelected] = useState<Issue | null>(null);
     const [denied, setDenied] = useState(false);
+    const [members, setMembers] = useState<Assignee[]>([]);
+    const [membersCursor, setMembersCursor] = useState<string | null>(null);
+    const [membersLoading, setMembersLoading] = useState(false);
+    const [membersError, setMembersError] = useState('');
+    const [draggedIssue, setDraggedIssue] = useState<string | null>(null);
+    const [dropTarget, setDropTarget] = useState<State | null>(null);
+    const dragId = useRef<string | null>(null);
+    const moveFocus = useRef<string | null>(null);
+    const issueSection = useRef<HTMLElement | null>(null);
+    const refreshButton = useRef<HTMLButtonElement | null>(null);
+    const retryButton = useRef<HTMLButtonElement | null>(null);
 
     const readController = useRef<AbortController | null>(null);
     const writeController = useRef<AbortController | null>(null);
     const writeLock = useRef(false);
+    const membersController = useRef<AbortController | null>(null);
     const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initialDraft);
 
     useEffect(() => {
         onNavigationStateChange?.(saving || attempt ? 'pending' : dirty ? 'dirty' : 'clean');
     }, [saving, attempt, dirty, onNavigationStateChange]);
+
+    function discardDraft() {
+        if (dirty && !window.confirm('Discard unsaved issue changes?')) return false;
+        setDraft(null);
+        return true;
+    }
 
     async function load(nextCursor: string | null = null) {
         readController.current?.abort();
@@ -222,6 +258,67 @@ export default function RepositoryIssues({
         };
     }, [repositoryId]);
 
+    async function loadMembers(nextCursor: string | null = null) {
+        membersController.current?.abort();
+        const controller = new AbortController();
+        membersController.current = controller;
+        setMembersLoading(true);
+        setMembersError('');
+        if (!nextCursor) {
+            setMembers([]);
+            setMembersCursor(null);
+        }
+        const params = new URLSearchParams({ limit: '100' });
+        if (nextCursor) params.set('cursor', nextCursor);
+
+        try {
+            const response = await fetch(
+                `/workspace/repositories/${encodeURIComponent(repositoryId)}/issue-assignees?${params}`, {
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    redirect: 'error',
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                }
+            );
+            if (controller.signal.aborted) return;
+            if (!response.ok) {
+                if ([401, 403, 404].includes(response.status)) {
+                    readController.current?.abort();
+                    setLoading(false);
+                    setMembers([]);
+                    setMembersCursor(null);
+                    setIssues([]);
+                    setCursor(null);
+                    setSelected(null);
+                    setDraft(null);
+                    setDenied(true);
+                    setError(message(response.status));
+                }
+                throw new Error(message(response.status));
+            }
+            const result = await response.json() as { data: unknown; nextCursor: unknown };
+            if (!Array.isArray(result.data) || !result.data.every(validAssignee)
+                || !(result.nextCursor === null || (typeof result.nextCursor === 'string' && uuid.test(result.nextCursor)))) {
+                throw new Error('Unexpected repository member response.');
+            }
+            if (controller.signal.aborted) return;
+            const items: Assignee[] = result.data;
+            setMembers(previous => {
+                const merged = new Map((nextCursor ? previous : []).map(member => [member.id, member]));
+                items.forEach(member => merged.set(member.id, member));
+                return [...merged.values()].sort((a, b) => Number(b.isSelf) - Number(a.isSelf) || a.id.localeCompare(b.id));
+            });
+            setMembersCursor(result.nextCursor);
+        } catch (failure) {
+            if (!controller.signal.aborted) {
+                setMembersError(failure instanceof Error ? failure.message : 'Repository member loading failed.');
+            }
+        } finally {
+            if (!controller.signal.aborted) setMembersLoading(false);
+        }
+    }
+
     async function submit(request: Attempt) {
         if (!canWrite || denied || writeLock.current) return;
 
@@ -272,7 +369,12 @@ export default function RepositoryIssues({
                         void load();
                     }
 
-                    setError(message(response.status));
+                    if (response.status === 422 && request.kind === 'save') {
+                        void loadMembers();
+                    }
+                    setError(response.status === 422
+                        ? 'Check the issue fields and current assignee eligibility. A removed member must be unassigned or replaced.'
+                        : message(response.status));
                     return;
                 }
 
@@ -293,7 +395,7 @@ export default function RepositoryIssues({
                 updated,
             ].sort((a, b) => a.number - b.number));
 
-            setSelected(updated);
+            setSelected(request.kind === 'move' ? null : updated);
             setDraft(null);
             setAttempt(null);
             setNotice(`Issue #${updated.number} saved.`);
@@ -319,12 +421,19 @@ export default function RepositoryIssues({
             return;
         }
 
+        const assignee = draft.assigneeId.trim();
+        const zone = draft.dueTimezone.trim();
+        if ((assignee && !uuid.test(assignee)) || (draft.dueDate && !zone)) {
+            setError('Select an assignee from the repository and enter a timezone for any due date.');
+            return;
+        }
         const body = {
             title,
+            assigneeId: assignee || null,
+            dueDate: draft.dueDate || null,
+            dueTimezone: draft.dueDate ? zone : null,
             body: draft.body,
             priority: draft.priority,
-            dueDate: draft.dueDate || null,
-            dueTimezone: draft.dueTimezone || null,
             ...(draft.id ? {
                 expectedVersion: draft.version,
                 state: draft.state,
@@ -337,18 +446,21 @@ export default function RepositoryIssues({
             body: JSON.stringify(body),
             key: crypto.randomUUID(),
             issueId: draft.id,
+            kind: 'save',
         });
     }
 
-    function move(issue: Issue, state: State) {
-        if (!canWrite || denied || attempt || draft || state === issue.state) return;
+    function move(issue: Issue, state: State, restoreFocus = false) {
+        if (!canWrite || denied || attempt || draft || loading || writeLock.current || state === issue.state) return;
 
+        moveFocus.current = restoreFocus ? issue.id : null;
         void submit({
             url: `${endpoint}/${encodeURIComponent(issue.id)}`,
             method: 'PATCH',
             body: JSON.stringify({ expectedVersion: issue.version, state }),
             key: crypto.randomUUID(),
             issueId: issue.id,
+            kind: 'move',
         });
     }
 
@@ -360,6 +472,7 @@ export default function RepositoryIssues({
             body: issue.body,
             priority: issue.priority,
             state: issue.state,
+            assigneeId: issue.assigneeId ?? '',
             dueDate: issue.dueDate ?? '',
             dueTimezone: issue.dueTimezone ?? '',
         };
@@ -367,8 +480,46 @@ export default function RepositoryIssues({
         setDraft(values);
     }
 
+    const issuePage = draft
+        ? (draft.id ? 'edit' : 'create')
+        : selected ? 'detail' : 'list';
+
     const busy = saving || attempt !== null;
     const writable = canWrite && !denied;
+    const editing = draft !== null;
+
+    // A card changing columns is remounted. Restore the keyboard location only
+    // after the server outcome (and any conflict refresh) has settled.
+    useEffect(() => {
+        if (!moveFocus.current || saving || loading) return;
+        if (view !== 'kanban' || issuePage !== 'list') {
+            moveFocus.current = null;
+            return;
+        }
+        if (attempt) {
+            retryButton.current?.focus();
+            return;
+        }
+
+        const target = issueSection.current?.querySelector<HTMLSelectElement>(
+            `select[data-move-issue="${moveFocus.current}"]`
+        );
+        moveFocus.current = null;
+        (target && !target.disabled ? target : refreshButton.current)?.focus();
+    }, [saving, loading, issuePage, view, attempt]);
+
+    useEffect(() => {
+        if (editing && writable) {
+            void loadMembers();
+        } else {
+            setMembers([]);
+            setMembersCursor(null);
+            setMembersLoading(false);
+            setMembersError('');
+        }
+
+        return () => membersController.current?.abort();
+    }, [repositoryId, editing, writable]);
 
     const visible = issues.filter(issue => {
         const matchesState = filter === 'all'
@@ -385,9 +536,42 @@ export default function RepositoryIssues({
     });
     const assignees = [...new Set(issues.flatMap(issue => issue.assigneeId ? [issue.assigneeId] : []))];
 
+    const canDrag = view === 'kanban' && writable && !busy && !draft && !loading;
+
+    function clearDrag() {
+        dragId.current = null;
+        setDraggedIssue(null);
+        setDropTarget(null);
+    }
+
+    function startDrag(event: DragEvent<HTMLElement>, issue: Issue) {
+        if (!canDrag) { event.preventDefault(); return; }
+        dragId.current = issue.id;
+        setDraggedIssue(issue.id);
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', issue.id);
+    }
+
+    function dragOver(event: DragEvent<HTMLElement>, state: State) {
+        const issue = issues.find(item => item.id === dragId.current);
+        if (!canDrag || !issue || issue.state === state) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        setDropTarget(state);
+    }
+
+    function dropIssue(event: DragEvent<HTMLElement>, state: State) {
+        if (!dragId.current) return;
+        event.preventDefault();
+        const issue = issues.find(item => item.id === dragId.current);
+        clearDrag();
+        if (canDrag && issue) move(issue, state);
+    }
+
     function issueCard(issue: Issue) {
         return (
-            <article className="pf-issue-card" key={issue.id}>
+            <article className="pf-issue-card" key={issue.id} data-dragging={draggedIssue === issue.id || undefined}>
+                {canDrag && <span className="pf-drag-handle" title="Drag to change status" aria-hidden="true" draggable onDragStart={event => startDrag(event, issue)} onDragEnd={clearDrag}>⠿</span>}
                 <span className={`pf-issue-state pf-issue-state-${issue.state}`} aria-hidden="true">
                     {issue.state === 'done' ? '✓' : '○'}
                 </span>
@@ -406,15 +590,18 @@ export default function RepositoryIssues({
                         <span className={`pf-priority pf-priority-${issue.priority}`}>
                             {issue.priority}
                         </span>
-                        {issue.dueDate && <span>Due {issue.dueDate} ({issue.dueTimezone})</span>}
+                        {issue.assigneeId && <span title={issue.assigneeId}>Assigned · {issue.assigneeId.slice(0, 8)}…</span>}
+                        {issue.dueDate && <span>Due {issue.dueDate}</span>}
                     </div>
                     {view === 'kanban' && writable && (
                         <label className="pf-issue-move">
                             Move to
                             <select
                                 value={issue.state}
+                                aria-label={`Move to · issue #${issue.number}`}
+                                data-move-issue={issue.id}
                                 disabled={busy || draft !== null || loading}
-                                onChange={event => move(issue, event.target.value as State)}
+                                onChange={event => move(issue, event.target.value as State, true)}
                             >
                                 {states.map(state => (
                                     <option key={state} value={state}>{labels[state]}</option>
@@ -428,11 +615,12 @@ export default function RepositoryIssues({
     }
 
     return (
-        <section className="pf-issues" aria-label="Repository issues" aria-busy={loading || saving}>
-            <div className="pf-issue-toolbar">
+        <section ref={issueSection} className="pf-issues" aria-label="Repository issues" aria-busy={loading || saving}>
+            <div className="pf-issue-toolbar" hidden={issuePage !== 'list'}>
                 <h2>{view === 'kanban' ? 'Project board' : 'Issues'}</h2>
 
                 <button
+                    ref={refreshButton}
                     className="forge-secondary"
                     type="button"
                     disabled={loading || busy || draft !== null}
@@ -456,7 +644,7 @@ export default function RepositoryIssues({
                             setDraft({ ...emptyDraft });
                         }}
                     >
-                        New issue
+                        + New issue
                     </button>
                 )}
             </div>
@@ -467,6 +655,7 @@ export default function RepositoryIssues({
             {attempt && !saving && (
                 <button
                     type="button"
+                    ref={retryButton}
                     className="forge-primary"
                     onClick={() => void submit(attempt)}
                 >
@@ -477,8 +666,19 @@ export default function RepositoryIssues({
             {!canWrite && <p className="pf-issue-meta">Read-only repository access.</p>}
 
             {draft && writable && (
-                <form className="pf-issue-editor" onSubmit={save}>
-                    <h3>{draft.id ? 'Edit issue' : 'New issue'}</h3>
+                <form className="pf-issue-editor pf-issue-compose-page" onSubmit={save}>
+                                        <div className="pf-issue-page-heading">
+                        <button
+                            type="button"
+                            className="forge-secondary"
+                            disabled={busy}
+                            onClick={() => { if (discardDraft()) setSelected(null); }}
+                        >
+                            Back to {view === 'kanban' ? 'board' : 'issues'}
+                        </button>
+                        <h2>{draft.id ? 'Edit issue' : 'Create a new issue'}</h2>
+                        <p>Provide a clear title and a detailed description.</p>
+                    </div>
                     <fieldset disabled={busy}>
                         <label>
                             Title
@@ -509,6 +709,41 @@ export default function RepositoryIssues({
                                 ))}
                             </select>
                         </label>
+                        <label>
+                            Assignee (optional)
+                            <select
+                                value={draft.assigneeId}
+                                onChange={event => setDraft({ ...draft, assigneeId: event.target.value })}
+                                aria-describedby="pf-assignee-help"
+                            >
+                                <option value="">Unassigned</option>
+                                {draft.assigneeId && !members.some(member => member.id === draft.assigneeId) && (
+                                    <option value={draft.assigneeId}>Current assignee (not in loaded members) · {draft.assigneeId}</option>
+                                )}
+                                {members.map(member => (
+                                    <option key={member.id} value={member.id}>
+                                        {member.isSelf ? `You (${member.role})` : `${member.role} · ${member.id}`}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <p id="pf-assignee-help" className="pf-issue-meta">
+                            Active repository members are identified by their Forge role and actor ID.
+                        </p>
+                        {membersLoading && <p role="status">Loading repository members…</p>}
+                        {membersError && <p role="alert" className="forge-error">{membersError}</p>}
+                        {(membersError || membersCursor) && <div className="pf-issue-actions">
+                            {membersError && <button type="button" className="forge-secondary" disabled={membersLoading} onClick={() => void loadMembers()}>Retry members</button>}
+                            {membersCursor && <button type="button" className="forge-secondary" disabled={membersLoading} onClick={() => void loadMembers(membersCursor)}>Load more members</button>}
+                        </div>}
+                        <label>
+                            Due date (optional)
+                            <input type="date" min="1000-01-01" max="9999-12-31" value={draft.dueDate} onChange={event => setDraft({ ...draft, dueDate: event.target.value, dueTimezone: event.target.value ? (draft.dueTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC') : '' })} />
+                        </label>
+                        {draft.dueDate && <label>
+                            Due timezone (IANA)
+                            <input required maxLength={64} value={draft.dueTimezone} placeholder="Europe/Berlin" onChange={event => setDraft({ ...draft, dueTimezone: event.target.value })} />
+                        </label>}
                         {draft.id && (
                             <label>
                                 Status
@@ -522,34 +757,6 @@ export default function RepositoryIssues({
                                 </select>
                             </label>
                         )}
-                        <label>
-                            Due date
-                            <input
-                                type="date"
-                                min="1000-01-01"
-                                max="9999-12-31"
-                                value={draft.dueDate}
-                                required={Boolean(draft.dueTimezone)}
-                                onChange={event => setDraft({ ...draft, dueDate: event.target.value })}
-                                aria-describedby="pf-due-help"
-                            />
-                        </label>
-                        <label>
-                            Due timezone
-                            <input
-                                value={draft.dueTimezone}
-                                maxLength={64}
-                                required={Boolean(draft.dueDate)}
-                                placeholder="Europe/Berlin"
-                                list="pf-due-zones"
-                                onChange={event => setDraft({ ...draft, dueTimezone: event.target.value })}
-                                aria-describedby="pf-due-help"
-                            />
-                        </label>
-                        <datalist id="pf-due-zones">
-                            {['UTC', 'Europe/Berlin', 'Europe/London', 'America/New_York', 'Asia/Tehran'].map(zone => <option key={zone} value={zone} />)}
-                        </datalist>
-                        <p id="pf-due-help">Set both a date and an IANA timezone, or clear both to remove the due date.</p>
                         <div className="pf-issue-actions">
                             <button type="submit" className="forge-primary">
                                 {draft.id ? 'Save changes' : 'Create issue'}
@@ -557,9 +764,7 @@ export default function RepositoryIssues({
                             <button
                                 type="button"
                                 className="forge-secondary"
-                                onClick={() => {
-                                    if (!dirty || window.confirm('Discard unsaved issue changes?')) setDraft(null);
-                                }}
+                                onClick={discardDraft}
                             >
                                 Cancel
                             </button>
@@ -569,14 +774,27 @@ export default function RepositoryIssues({
             )}
 
             {selected && !draft && !denied && (
-                <section className="pf-issue-editor" aria-label={`Issue ${selected.number}`}>
-                    <h3>{selected.title} <small>#{selected.number}</small></h3>
+                <section className="pf-issue-detail-page" aria-label={`Issue ${selected.number}`}>
+                    <div className="pf-issue-page-heading">
+                        <button
+                            type="button"
+                            className="forge-secondary"
+                            disabled={busy}
+                            onClick={() => setSelected(null)}
+                        >
+                            Back to {view === 'kanban' ? 'board' : 'issues'}
+                        </button>
+                        <h2>{selected.title} <small>#{selected.number}</small></h2>
+                    </div>
                     <p className="pf-issue-meta">
                         {labels[selected.state]} · {selected.priority} priority
                     </p>
-                    <div className="pf-issue-description">
-                        {selected.body || 'No description provided.'}
-                    </div>
+                    <article className="pf-issue-description pf-issue-reading-surface">
+                        <h3>Description</h3>
+                        <div className="pf-issue-document">
+                            {selected.body || 'No description provided.'}
+                        </div>
+                    </article>
                     {selected.assigneeId && <p>Assignee: {selected.assigneeId}</p>}
                     {selected.dueDate && <p>Due: {selected.dueDate} ({selected.dueTimezone})</p>}
                     <div className="pf-issue-actions">
@@ -595,13 +813,13 @@ export default function RepositoryIssues({
                             className="forge-secondary"
                             onClick={() => setSelected(null)}
                         >
-                            Close details
+                            Back to list
                         </button>
                     </div>
                 </section>
             )}
 
-            {!denied && (
+            {!denied && issuePage === 'list' && (
                 <>
                     <div className="pf-issue-filters">
                         <input
@@ -622,19 +840,13 @@ export default function RepositoryIssues({
                                 <option value="in_progress">In progress</option>
                                 <option value="done">Closed issues</option>
                             </select>
-                        <select
-                            aria-label="Filter loaded issues by priority"
-                            value={priorityFilter}
-                            onChange={event => setPriorityFilter(event.target.value)}
-                        >
+                        <select aria-label="Filter loaded issues by priority" value={priorityFilter}
+                            onChange={event => setPriorityFilter(event.target.value)}>
                             <option value="all">All priorities</option>
                             {priorities.map(priority => <option key={priority} value={priority}>{priority}</option>)}
                         </select>
-                        <select
-                            aria-label="Filter loaded issues by assignee"
-                            value={assigneeFilter}
-                            onChange={event => setAssigneeFilter(event.target.value)}
-                        >
+                        <select aria-label="Filter loaded issues by assignee" value={assigneeFilter}
+                            onChange={event => setAssigneeFilter(event.target.value)}>
                             <option value="all">All assignees</option>
                             <option value="unassigned">Unassigned</option>
                             {assignees.map(id => <option key={id} value={id}>{id}</option>)}
@@ -644,7 +856,7 @@ export default function RepositoryIssues({
                         }}>Clear filters</button>
                     </div>
 
-                    <p className="pf-issue-meta" role="status">
+                    <p className="pf-issue-meta">
                         Showing {visible.length} of {issues.length} loaded issues
                         {cursor ? ' — additional issues available' : ''}
                     </p>
@@ -662,12 +874,20 @@ export default function RepositoryIssues({
                             )}
                         </div>
                     ) : (
-                        <div className="pf-kanban">
+                        <div className="pf-kanban" aria-label="Issue status board">
                             {states.map(state => {
                                 const cards = visible.filter(issue => issue.state === state);
 
                                 return (
-                                    <section className="pf-kanban-column" key={state}>
+                                    <section className="pf-kanban-column" key={state}
+                                        data-drop-target={dropTarget === state || undefined}
+                                        onDragOver={event => dragOver(event, state)}
+                                        onDragLeave={event => {
+                                            if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+                                                setDropTarget(current => current === state ? null : current);
+                                            }
+                                        }}
+                                        onDrop={event => dropIssue(event, state)}>
                                         <h3>{labels[state]} <span>{cards.length}</span></h3>
                                         {cards.map(issueCard)}
                                         {!cards.length && <p className="pf-issue-meta">No issues</p>}

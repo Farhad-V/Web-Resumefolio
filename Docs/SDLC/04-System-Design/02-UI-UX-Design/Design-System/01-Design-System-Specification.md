@@ -17,7 +17,7 @@ The catalogue is a review candidate. Component examples require review before us
 
 ## Palette
 
-Current Core values are the prototype starting point. Forge uses its own implementation and preference keys.
+Floating Glass is the single visual system for Core, ProjectForge and connected prototypes. Light is the default color mode; dark is an accessibility/preference variant of the same layout, not an alternative design theme. Separate application deployments retain independent preference keys. Dense content and document output remain opaque.
 
 | Role | Light | Dark |
 | --- | --- | --- |

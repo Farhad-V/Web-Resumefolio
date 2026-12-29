@@ -958,7 +958,9 @@ body[data-layout=glass] #motion-control:disabled {
 .sample-review h2 { margin-top:0; }
 .sample-form :disabled { opacity:.65; }
 .sample-status { min-height:1.5em; overflow-wrap:anywhere; }
-.workspace-frame { display:block; width:100%; min-height:32rem; border:0; }
+.workspace-frame { display:block; width:100%; min-width:0; border:0; }
+.workspace-frame[hidden] { display:none !important; }
+#workspace-frames { min-width:0; }
 .workspace-return { margin-bottom:.75rem; }
 .dashboard-filters { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
 #core .section-title button { white-space:nowrap; flex-shrink:0; }
@@ -1032,8 +1034,8 @@ button.danger { color:var(--danger); border-color:currentColor; background:var(-
 <header class="review">
  <div class="review-top"><strong>UI/UX layout review · #144</strong><div class="switches"><button id="motion-control" type="button" aria-pressed="false">Pause motion</button><button id="theme" type="button">Switch to dark</button></div></div>
  <p>Design proposal with fictional sample content. Nothing here creates an account, changes saved work or connects to an application service.</p>
- <details class="preview-settings"><summary>Layout comparison settings</summary><div class="controls"><label>Layout <select id="layout"><option value="sidebar">A · Persistent sidebar</option><option value="top">B · Compact top navigation</option><option value="task">C · Task-first workspace</option><option value="glass" selected>D · Floating glass</option></select></label><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">Forge layout comparison</button></div></div>
- <p class="note" id="layout-note">D uses transparent floating surfaces inspired by the owner reference. Review readability as well as depth in both themes.</p></details>
+ <details class="preview-settings"><summary>Preview settings</summary><div class="controls"><span>Floating Glass</span><div class="switches" aria-label="Preview screen"><button data-screen="core" aria-pressed="true">Core dashboard</button><button data-screen="forge" aria-pressed="false">Forge layout reference</button></div></div>
+ <p class="note" id="layout-note">Floating Glass is the selected design system. Light and dark are color modes of the same layout.</p></details>
 </header>
 <header class="app-header"><div class="brand" id="brand">Resumefolio <span>Private workspace</span></div><div class="account">Sample account<br>Design preview</div></header>
 <div class="mobile-menu"><details><summary>Navigate · <span id="mobile-location">Overview</span></summary><nav id="mobile-nav" aria-label="Workspace"></nav></details></div>
@@ -1063,7 +1065,7 @@ button.danger { color:var(--danger); border-color:currentColor; background:var(-
    <div id="workspace-frames"></div>
   </section>
   <section id="forge" hidden>
-   <p class="explanation">Layout comparison only. Use ProjectForge from the Core dashboard to try repository creation, history, issues and Git-access journeys.</p>
+   <p class="explanation">Layout reference only. Open ProjectForge from the Core dashboard to use the interactive repository workflow.</p>
    <div class="heading"><div><h1>Repositories</h1><p>Your permitted projects, with setup requests kept separate.</p></div><button id="show-create" class="primary" aria-expanded="false" aria-controls="create-form">Create repository</button></div>
    <form class="create" id="create-form" hidden><h2>Create a private repository</h2><p>Only you have access initially. Git stays unavailable until setup is confirmed.</p><label>Repository name<input id="repo-name" maxlength="120" required autocomplete="off"></label><div class="actions"><button class="primary">Preview request</button><button type="button" id="cancel-create">Cancel</button></div><p>This demonstration does not save a request.</p></form>
    <form class="toolbar" id="filter-form"><label>Find a repository<input id="filter" type="search" placeholder="Filter by repository name"></label><button>Filter</button><button type="button" id="clear-filter">Clear</button></form>
@@ -1192,7 +1194,7 @@ button.danger { color:var(--danger); border-color:currentColor; background:var(-
   </section>
  </main>
 </div>
-<footer class="review-footer"><strong>What to compare:</strong> Can you find your next task quickly? Is navigation clear? Does the repository list get enough space? Resize the window to review mobile. A/B/C retain the existing palette. D explores owner-requested floating glass. D is the selected visual direction; complete journey approval remains pending. Live-data behavior is simulated.</footer>
+<footer class="review-footer">Floating Glass · Interactive prototype. All data and operations are fictional.</footer>
 <div id="feedback" class="feedback" role="status" hidden></div>
 <script src="./workspace-domain.js"></script>
 <script>
@@ -1209,7 +1211,7 @@ const sections = { 'Private profile':'profile-screen', 'My Files':'files-screen'
 const destinations = {
     Resumes: '../I156-Resume-Builder/index.html',
     Applications: '../I156-Application-Tracking/index.html',
-    ProjectForge: '../I157-Forge-Entry/index.html',
+    ProjectForge: '../I157-Forge-Entry/index.html#demo',
     Publication: '../I156-Publication-Sharing/index.html'
 };
 const shortcuts = {
@@ -1286,11 +1288,37 @@ function setWorkspaceTheme(theme) {
     $('theme').textContent = theme === 'dark' ? 'Switch to light' : 'Switch to dark';
     for (const frame of previewFrames.values()) setFrameTheme(frame,theme);
 }
+// Each child is measured by its natural content, not its viewport height.
+const frameSizing = new WeakMap();
+function sizePreviewFrame(frame) {
+    const doc = frame.contentDocument;
+    if (frame.hidden || !doc?.body || !doc.location.pathname.endsWith('/index.html')) return;
+    const naturalHeight = Math.ceil(doc.body.getBoundingClientRect().height);
+    // Flow-root contains collapsing margins. Two extra pixels cover rounding only.
+    const height = Math.max(1, naturalHeight + 2);
+    if (frame.style.height !== height + 'px') frame.style.height = height + 'px';
+}
 function frameReady(frame) {
     const doc = frame.contentDocument;
     if (!doc?.body || !doc.location.pathname.endsWith('/index.html')) return;
-    if (frame.dataset.ready !== 'true') {
-        frame.dataset.ready = 'true';
+    doc.documentElement.dataset.embeddedPreview = 'true';
+    // Defensive fallback when a browser/CDN briefly serves old child CSS.
+    doc.body.style.display = 'flow-root';
+    doc.body.style.minHeight = '0';
+    const forgeMain = doc.getElementById('forge-main');
+    if (forgeMain) forgeMain.style.minHeight = '0';
+    const previous = frameSizing.get(frame);
+    if (previous?.doc !== doc) {
+        previous?.resize.disconnect();
+        if (previous?.pending) cancelAnimationFrame(previous.pending);
+        const sizing = { doc, resize: null, pending: 0 };
+        const schedule = () => {
+            if (sizing.pending) return;
+            sizing.pending = requestAnimationFrame(() => {
+                sizing.pending = 0;
+                if (frame.contentDocument === doc) sizePreviewFrame(frame);
+            });
+        };
         doc.addEventListener('click', event => {
             const link = event.target.closest('a[href]');
             if (!link || link.origin !== location.origin || link.pathname === doc.location.pathname) return;
@@ -1298,15 +1326,13 @@ function frameReady(frame) {
                 event.preventDefault();
                 openDestination('Publication');
             } else if (link.pathname.includes('/journeys/')) {
-                // A reference sheet is not a workspace transition.
                 link.target = '_blank';
                 link.rel = 'noopener';
             }
         });
-        const resize = new ResizeObserver(() => {
-            if (!frame.hidden) frame.style.height = Math.max(512, doc.body.offsetHeight + 24) + 'px';
-        });
-        resize.observe(doc.body);
+        sizing.resize = new ResizeObserver(schedule);
+        sizing.resize.observe(doc.body);
+        frameSizing.set(frame, sizing);
     }
     setFrameTheme(frame, document.documentElement.dataset.theme || 'light');
     const heading = Array.from(doc.querySelectorAll('h1')).find(node => !node.closest('[hidden]'));
@@ -1316,6 +1342,7 @@ function frameReady(frame) {
     }
     frame.contentWindow.dispatchEvent(new CustomEvent('workspace-preview-shown', { detail: previewIntents.get(activePreview) ?? null }));
     previewIntents.delete(activePreview);
+    sizePreviewFrame(frame);
 }
 function ensurePreview(label) {
     let frame = previewFrames.get(label);
@@ -1348,7 +1375,6 @@ function openPreview(label, intent = null) {
     for (const [key, element] of previewFrames) element.hidden = key !== label;
     if (frame.contentDocument?.readyState === 'complete' && frame.contentDocument.location.pathname.endsWith('/index.html')) {
         frameReady(frame);
-        if (frame.contentDocument?.body) frame.style.height = Math.max(512, frame.contentDocument.body.offsetHeight + 24) + 'px';
     } else $('workspace-return').focus({preventScroll:true});
     renderNav();
     $('workspace-preview').scrollIntoView({block:'start'});
@@ -1457,7 +1483,10 @@ function renderDashboard() {
         const items = applicationSummaries.filter(item => !item.archived && (dashboardFilter === 'all' || item.followUp.action || item.followUp.date));
         // A date-only follow-up stays in its selected time zone; do not convert it to UTC.
         items.sort((a, b) => (a.followUp.date || '9999').localeCompare(b.followUp.date || '9999'));
-        applications.replaceChildren(...items.map(item => {
+        const dashboardApplicationLimit = 10;
+        const visibleItems = items.slice(0, dashboardApplicationLimit);
+
+        applications.replaceChildren(...visibleItems.map(item => {
             const row = document.createElement('div'); row.className = 'row dashboard-row';
             const body = document.createElement('div');
             const status = document.createElement('span'); status.className = 'badge'; status.textContent = item.status;
@@ -1476,6 +1505,24 @@ function renderDashboard() {
             button.setAttribute('aria-label', 'Review application: ' + item.title);
             row.append(body, button); return row;
         }));
+        if (items.length > dashboardApplicationLimit) {
+            const summary = document.createElement('p');
+            summary.className = 'dashboard-message';
+            summary.textContent =
+                `Showing ${visibleItems.length} of ${items.length} matching applications.`;
+
+            const actions = document.createElement('div');
+            actions.className = 'row dashboard-row';
+
+            const openAll = makeButton(
+                'View all applications',
+                () => openPreview('Applications', { list: true })
+            );
+
+            actions.append(openAll);
+            applications.append(summary, actions);
+        }
+
         if (!items.length) {
             const empty = document.createElement('p'); empty.className = 'dashboard-message';
             empty.textContent = dashboardFilter === 'all' ? 'No active applications. Create one when you are ready to track a role.' : 'No follow-up planned. Open an application to choose its next action and date.';
@@ -2028,7 +2075,7 @@ function showScreen(value, section = null) {
     renderNav()
 }
 function renderNav() {
-    const current = screen === 'forge' ? 'Forge layout comparison' : activePreview === 'Publication' ? 'Resumes / Publication & sharing' : activePreview || Object.keys(sections).find(key => sections[key] === activeSection) || 'Overview';
+    const current = screen === 'forge' ? 'Forge layout reference' : activePreview === 'Publication' ? 'Resumes / Publication & sharing' : activePreview || Object.keys(sections).find(key => sections[key] === activeSection) || 'Overview';
     $('location-current').textContent = current;
     $('location-root').hidden = current !== 'Overview';
     $('location-home').hidden = current === 'Overview';
@@ -2050,14 +2097,24 @@ function renderNav() {
 }
 document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>openDestination(b.dataset.screen==='core'?'Overview':'Forge layout'));
 $('open-forge-workspace').onclick=()=>openDestination('ProjectForge');
-document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>b.dataset.demo === 'Application creation' ? openPreview('Applications', { create:true }) : openDestination(shortcuts[b.dataset.demo]));
-$('layout').onchange=event=> {
-    document.body.dataset.layout=event.target.value;
-    $('layout-note').textContent= {
-        sidebar:'A keeps destinations visible while the main area focuses on current work.',top:'B gives the content more width, with destinations in a compact top navigation.',task:'C puts common tasks before saved work. Compare whether this helps or delays your usual journey.',glass:'D uses transparent floating surfaces inspired by the owner reference. Review readability as well as depth in both themes.'
-    }
-    [event.target.value]
-}
+document.querySelectorAll('[data-demo]').forEach(button => {
+    button.onclick = () => {
+        const action = button.dataset.demo;
+
+        if (action === 'Application creation') {
+            openPreview('Applications', { create: true });
+            return;
+        }
+
+        if (action === 'Application list') {
+            openPreview('Applications', { list: true });
+            return;
+        }
+
+        openDestination(shortcuts[action]);
+    };
+});
+
 ;
 $('theme').onclick=()=> {
     setWorkspaceTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');

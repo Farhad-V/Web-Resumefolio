@@ -12,7 +12,15 @@ class ApplicationController extends Controller
 {
     public function index(Request $request, StorageReservations $storage)
     {
-        $applications = $storage->applicationOverview($request->user(), SessionContext::fromRequest($request));
+        $input = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:all,preparing,ready,submitted,interview,offer,rejected,withdrawn'],
+            'scope' => ['nullable', 'in:all,active,archived'],
+            'view' => ['nullable', 'in:all,followups'],
+        ]);
+        $filters = ['q' => trim($input['q'] ?? ''), 'status' => $input['status'] ?? 'all',
+            'scope' => $input['scope'] ?? 'all', 'view' => $input['view'] ?? 'all'];
+        $applications = $storage->applicationOverview($request->user(), SessionContext::fromRequest($request), $filters);
 
         return $request->expectsJson() ? response()->json(['applications' => $applications]) : Inertia::render('ApplicationIndex', ['applications' => $applications]);
     }
@@ -38,6 +46,47 @@ class ApplicationController extends Controller
         $app = $storage->privateApplicationDetails($request->user(), SessionContext::fromRequest($request), $applicationId);
 
         return $request->expectsJson() ? response()->json(['application' => $app]) : Inertia::render('ApplicationDetails', ['application' => $app]);
+    }
+
+    public function archive(Request $request, StorageReservations $storage, string $applicationId)
+    {
+        abort_unless(array_diff(array_keys($request->except('_token')), ['expectedVersion', 'archived']) === [], 422);
+        $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'], 'archived' => ['required', 'boolean']]);
+        try {
+            $result = $storage->setApplicationArchived($request->user(), SessionContext::fromRequest($request), $applicationId, (int) $data['expectedVersion'], (bool) $data['archived']);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
+                throw $exception;
+            }
+
+            return back()->withErrors(['archive' => $exception->getMessage()]);
+        }
+
+        return $request->expectsJson() ? response()->json(['application' => $result]) : redirect('/applications/'.$applicationId.'/details')->with('status', $result['archived'] ? 'Application archived. Recorded history is preserved.' : 'Application restored.');
+    }
+
+    public function trash(Request $request, StorageReservations $storage)
+    {
+        $items = $storage->applicationTrash($request->user(), SessionContext::fromRequest($request));
+
+        return $request->expectsJson() ? response()->json(['trash' => $items]) : Inertia::render('ApplicationTrash', ['trash' => $items]);
+    }
+
+    public function changeTrash(Request $request, StorageReservations $storage, string $applicationId)
+    {
+        abort_unless(array_diff(array_keys($request->except('_token')), ['expectedVersion', 'trashed', 'confirmed']) === [], 422);
+        $data = $request->validate(['expectedVersion' => ['required', 'integer', 'min:1', 'max:9007199254740991'], 'trashed' => ['required', 'boolean'], 'confirmed' => ['required', 'accepted']]);
+        try {
+            $result = $storage->setApplicationTrashed($request->user(), SessionContext::fromRequest($request), $applicationId, (int) $data['expectedVersion'], (bool) $data['trashed']);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
+                throw $exception;
+            }
+
+            return back()->withErrors(['trash' => $exception->getMessage()]);
+        }
+
+        return $request->expectsJson() ? response()->json(['application' => $result]) : redirect('/workspace/applications/trash')->with('status', $result['trashed'] ? 'Application moved to trash. Recover it within 30 days.' : 'Application recovered. Its previous archive state is unchanged.');
     }
 
     public function progress(Request $request, StorageReservations $storage, string $applicationId)

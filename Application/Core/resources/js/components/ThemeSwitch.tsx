@@ -13,7 +13,7 @@ function apply(theme: Theme) {
 }
 function subscribe(notify: () => void) {
     const system = matchMedia('(prefers-color-scheme: dark)');
-    const refresh = () => { apply(savedTheme() ?? (system.matches ? 'dark' : 'light')); notify(); };
+    const refresh = () => { apply(savedTheme() ?? 'light'); notify(); };
     const storage = (event: StorageEvent) => { if (event.key === key || event.key === null) { memoryTheme = null; refresh(); } };
     window.addEventListener('appearancechange', notify);
     window.addEventListener('storage', storage);

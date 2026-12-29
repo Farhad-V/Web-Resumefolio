@@ -17,38 +17,38 @@
 }
 :root {
     color-scheme: light;
-    --surface-panel: #ffffff;
-    --workspace-page: #f7f9fa;
-    --text-primary: #172534;
-    --text-muted: #526170;
-    --border-line: #d7dfe5;
-    --border-interactive: #657587;
-    --focus-ring: #164e63;
-    --surface-hover: #e9eff3;
-    --surface-selected: #dfe9ef;
-    --action-background: #172534;
-    --action-foreground: #ffffff;
-    --action-hover: #304558;
-    --selection-background: #cce5ed;
+    --surface-panel: #faf8ff;
+    --workspace-page: #e5def1;
+    --text-primary: #20233e;
+    --text-muted: #474b69;
+    --border-line: #b7aecb;
+    --border-interactive: #4f486d;
+    --focus-ring: #3b428c;
+    --surface-hover: #e2d9f2;
+    --surface-selected: #d3c4ed;
+    --action-background: #494285;
+    --action-foreground: #fff;
+    --action-hover: #373265;
+    --selection-background: #cbb8eb;
     --error-border: #a93c35;
     --error-background: #fff4f2;
     --error-foreground: #862c25;
 }
 :root[data-theme=dark] {
     color-scheme: dark;
-    --surface-panel: #121f2c;
-    --workspace-page: #0c1620;
-    --text-primary: #edf3f8;
-    --text-muted: #b7c5d3;
-    --border-line: #35495b;
-    --border-interactive: #8599ad;
-    --focus-ring: #91d5ea;
-    --surface-hover: #213547;
-    --surface-selected: #2b4357;
-    --action-background: #dcecf4;
-    --action-foreground: #132635;
-    --action-hover: #b9dae8;
-    --selection-background: #345770;
+    --surface-panel: #211b30;
+    --workspace-page: #131122;
+    --text-primary: #faf7ff;
+    --text-muted: #e0d9ed;
+    --border-line: #766888;
+    --border-interactive: #b6a8ce;
+    --focus-ring: #e0c3ff;
+    --surface-hover: #413250;
+    --surface-selected: #4d3b64;
+    --action-background: #e5d7ff;
+    --action-foreground: #2d1f42;
+    --action-hover: #cdb5f1;
+    --selection-background: #59446f;
     --error-border: #df8d84;
     --error-background: #371e22;
     --error-foreground: #ffb4ab;
@@ -147,3 +147,7 @@ input, textarea, select { caret-color: var(--text-primary); }
     .workspace-profile > div { flex-basis: 100%; }
     .workspace-sections { margin-top: 2.5rem; }
 }
+
+/* Floating Glass is the only visual system; document/QR surfaces stay opaque. */
+body { background: radial-gradient(circle at 88% 16%, #b682e8 0, transparent 30%), radial-gradient(circle at 8% 82%, #f6a8be 0, transparent 26%), linear-gradient(130deg,#d9d3ef,#ede7f5 46%,#c9c3e8) fixed; }
+:root[data-theme=dark] body { background: radial-gradient(circle at 88% 16%, #472865 0, transparent 32%), radial-gradient(circle at 8% 82%, #512a49 0, transparent 28%), linear-gradient(130deg,#171124,#080b14 58%,#231734) fixed; }

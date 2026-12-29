@@ -4,55 +4,9 @@ namespace App\Api;
 
 use Illuminate\Http\Request;
 use Ramsey\Uuid\Uuid;
-use Throwable;
 
 class IssueInput
 {
-    private function object(Request $request): array
-    {
-        abort_unless($request->query() === [], 422);
-        abort_unless(strtolower(trim(explode(';', $request->header('Content-Type', ''))[0])) === 'application/json', 415);
-        $raw = $request->getContent();
-        abort_if(strlen($raw) > 1048576, 413);
-        try {
-            $object = json_decode($raw, false, 32, JSON_THROW_ON_ERROR);
-        } catch (Throwable) {
-            throw new ApiProblem(400, 'invalid_json');
-        }
-        abort_unless($object instanceof \stdClass, 422);
-        // Inspect top-level key tokens, including escaped spellings, before using
-        // json_decode's object projection, which otherwise discards duplicates.
-        $depth = 0;
-        $seen = [];
-        for ($i = 0, $length = strlen($raw); $i < $length; $i++) {
-            if ($raw[$i] === '"') {
-                $start = $i;
-                for ($i++; $i < $length; $i++) {
-                    if ($raw[$i] === '\\') {
-                        $i++;
-                    } elseif ($raw[$i] === '"') {
-                        break;
-                    }
-                }
-                $next = $i + 1;
-                while ($next < $length && str_contains(" \t\r\n", $raw[$next])) {
-                    $next++;
-                }
-                if ($depth === 1 && ($raw[$next] ?? '') === ':') {
-                    $key = json_decode(substr($raw, $start, $i - $start + 1), true, flags: JSON_THROW_ON_ERROR);
-                    abort_if(isset($seen[$key]), 422);
-                    $seen[$key] = true;
-                }
-            } elseif ($raw[$i] === '{' || $raw[$i] === '[') {
-                $depth++;
-            } elseif ($raw[$i] === '}' || $raw[$i] === ']') {
-                $depth--;
-            }
-        }
-
-        return get_object_vars($object);
-    }
-
     public function values(array $input): array
     {
         abort_unless(array_diff(array_keys($input), ['title', 'body', 'priority', 'assigneeId', 'dueDate', 'dueTimezone']) === []
@@ -80,7 +34,7 @@ class IssueInput
 
     public function create(Request $request): array
     {
-        $input = $this->object($request);
+        $input = StrictJsonObject::read($request, 1048576);
         $values = $this->values($input);
         $present = array_keys($input);
         sort($present, SORT_STRING);
@@ -92,7 +46,7 @@ class IssueInput
 
     public function update(Request $request): array
     {
-        $input = $this->object($request);
+        $input = StrictJsonObject::read($request, 1048576);
         abort_unless(array_diff(array_keys($input), ['expectedVersion', 'title', 'body', 'state', 'priority', 'assigneeId', 'dueDate', 'dueTimezone']) === []
             && isset($input['expectedVersion']) && is_int($input['expectedVersion'])
             && $input['expectedVersion'] >= 1 && $input['expectedVersion'] <= 9007199254740991
