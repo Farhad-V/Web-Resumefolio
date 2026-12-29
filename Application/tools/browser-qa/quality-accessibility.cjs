@@ -43,7 +43,7 @@ const { qualityState, Client } = require('./quality-http.cjs');
                         await page.setViewportSize({width,height:900});
                     }
                     results.push(row);
-                    fs.writeFileSync(path.join(root,'accessibility-result.json'),JSON.stringify({run:state.run,revision:state.candidateRevision||state.revision,scope:'actual local Core pages and Forge entry; axe plus keyboard/reflow; 200% zoom-equivalent CSS viewport, not a native browser zoom or screen-reader claim',results},null,2));
+                    fs.writeFileSync(path.join(root,'accessibility-result.json'),JSON.stringify({run:state.run,revision:state.activeRevision||state.candidateRevision||state.revision,images:state.images,scope:'actual local Core pages and Forge entry; axe plus keyboard/reflow; 200% zoom-equivalent CSS viewport, not a native browser zoom or screen-reader claim',results},null,2));
                     console.log(`${engine} ${width}px ${theme} ${name}: ${row.violations.length} violations; reflow ${reflow}`);
                 }
                 for(const [name,url] of routes)await scan(name,state.urls.core+url);

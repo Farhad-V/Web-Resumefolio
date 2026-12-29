@@ -128,7 +128,9 @@ Build the two candidate images with the repository Dockerfile before selecting
 All helper actions also require `-Run <id>`. Small unused explicit fixture
 subnets avoid exhausted default Docker pools without pruning unrelated networks
 or changing daemon configuration. Snapshot restore refuses existing target
-containers and validates manifest path confinement and hashes.
+containers or retained target volumes and validates manifest path confinement
+and hashes. A repeat restore after `Down` was directly tested: it exited 1 at
+the retained-volume guard before importing or writing target configuration.
 
 Raw load/browser/recovery results, private synthetic credentials, snapshots and
 expected content stay under ignored `.local/quality-<run>/`; never publish that

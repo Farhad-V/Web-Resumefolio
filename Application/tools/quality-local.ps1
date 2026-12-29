@@ -185,7 +185,7 @@ switch ($Action) {
                 docker cp "${id}:/app/storage/app" (Join-Path $snapshot "$app-storage")
             }
             Get-ChildItem -LiteralPath $snapshot -Recurse -File | ForEach-Object { @{path=[IO.Path]::GetRelativePath($snapshot,$_.FullName);sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash;bytes=$_.Length} } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root "snapshot-manifest-$Label.json")
-            @{run=$Run;images=$state.images;revision=$state.activeRevision;capturedAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $root "snapshot-metadata-$Label.json")
+            @{run=$Run;images=$state.images;revision=($state.activeRevision ?? $state.revision);capturedAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $root "snapshot-metadata-$Label.json")
             Write-Output 'Quiesced paired SQL/private-file snapshot captured; source data retained.'
         } finally { Compose start core forge }
     }
@@ -200,6 +200,9 @@ switch ($Action) {
             if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne $item.sha256){throw 'Snapshot digest mismatch.'}
         }
         $restoreProject="$project-restore"; $restoreConfig=Join-Path $root 'restore-compose.json'
+        $existing=docker ps -aq --filter "label=com.docker.compose.project=$restoreProject"
+        $existingVolumes=docker volume ls -q --filter "label=com.docker.compose.project=$restoreProject"
+        if($existing -or $existingVolumes){throw 'Restored containers or retained volumes already exist; refusing to overwrite them.'}
         $definition=Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
         $definition.networks=Quality-Networks
         foreach($app in @('core','forge')) {
@@ -210,8 +213,6 @@ switch ($Action) {
         }
         $definition | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $restoreConfig
         $restoreArgs=@('compose','--project-name',$restoreProject,'--file',$restoreConfig)
-        $existing=docker ps -aq --filter "label=com.docker.compose.project=$restoreProject"
-        if($existing){throw 'A restored stack already exists; refusing to overwrite it.'}
         & docker @restoreArgs up -d --wait core-db forge-db
         & docker @restoreArgs create core forge
         foreach($app in @('core','forge')) {
