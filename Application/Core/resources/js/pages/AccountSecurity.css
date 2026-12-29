@@ -1,0 +1,31 @@
+.account-security { min-width: 0; }
+.security-context { padding-block: .9rem; border-block: 1px solid var(--border-line); font-size: .9rem; color: var(--text-muted); }
+.security-section { margin-top: 2rem; }
+.security-section > h2, .security-confirmation h2 { font-size: 1.25rem; font-weight: 650; }
+.security-section > p, .security-confirmation > p { margin-top: .75rem; color: var(--text-muted); line-height: 1.7; max-width: 70ch; }
+.security-session-list { margin-top: 1.25rem; padding-inline: 1.25rem; border-radius: 1rem; background: var(--surface-panel); }
+.security-session-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; padding-block: 1.25rem; }
+.security-session-list li + li { border-top: 1px solid var(--border-line); }
+.security-session-list h3 { font-weight: 650; }
+.security-session-list p { font-size: .85rem; color: var(--text-muted); margin-top: .4rem; }
+.security-text-action, .security-footer a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: .25em; font-weight: 600; }
+.security-secondary { min-height: 44px; padding: .65rem 1rem; background: var(--surface-panel); border: 1px solid var(--border-interactive); border-radius: .7rem; font-weight: 600; }
+.security-secondary:hover { background: var(--surface-hover); }
+.security-confirmation { margin-block: 1.5rem; padding: 1.25rem; border: 1px solid var(--border-interactive); border-radius: 1rem; background: var(--surface-panel); }
+.security-confirmation label { display: flex; align-items: start; gap: .75rem; margin-block: 1rem; min-height: 44px; line-height: 1.6; }
+.security-confirmation input { margin-top: .25rem; width: 1.15rem; height: 1.15rem; flex-shrink: 0; accent-color: var(--action-background); }
+.security-actions, .security-footer { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.security-footer { margin-top: 2rem; border-top: 1px solid var(--border-line); padding-top: 1rem; font-size: .9rem; }
+.security-revoke-all { margin-top: 1.5rem; }
+.security-revoke-all p { margin-bottom: .75rem; color: var(--text-muted); }
+.security-error { margin-block: 1rem; padding: 1rem; background: var(--error-background); border: 1px solid var(--error-border); color: var(--error-foreground); border-radius: .75rem; }
+.security-error a { text-decoration: underline; text-underline-offset: .25em; }
+.security-feedback { margin-block: 1.5rem; }
+.account-security :is(button,input,a):focus-visible, .account-security :is(h1,h2,div)[tabindex="-1"]:focus { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.account-security button:disabled { opacity: .6; cursor: default; }
+.account-security .security-setup { max-width: 45rem; margin-top: 1.5rem; padding: 1.25rem; border-radius: 1rem; background: var(--surface-panel); }
+.account-security .authenticator-qr { background: white; color: black; width: fit-content; max-width: 100%; padding: 1rem; border-radius: .75rem; }
+.account-security .security-setup input[type=text] { background: var(--surface-panel); color: var(--text-primary); min-height: 46px; }
+.security-empty { padding-block: 1rem; }
+@media(max-width:30rem) { .security-actions > button { width: 100%; } .security-confirmation { padding: 1rem; } }
+@media(forced-colors:active) { .security-confirmation, .security-session-list, .account-security .security-setup { color: CanvasText; background: Canvas; border-color: CanvasText; } }

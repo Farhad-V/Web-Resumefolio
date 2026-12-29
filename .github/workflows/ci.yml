@@ -207,6 +207,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core resume library regression failed." }
           node Application/tools/browser-qa/core-resume-source.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core source comparison regression failed." }
+          node Application/tools/browser-qa/core-account-security.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core account security regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
@@ -225,6 +227,8 @@ jobs:
         run: ./Application/tools/docker-local.ps1 Check
       - name: Verify real local shared sign-in in Chromium
         run: ./Application/tools/check-local-shared-sign-in.ps1
+      - name: Verify real Core journeys and PDF authorization
+        run: ./Application/tools/check-live-journeys.ps1 -SourceRevision (git rev-parse HEAD)
       - name: Diagnose failed database startup
         if: failure() && hashFiles('.local/docker-secrets/*') != ''
         run: |

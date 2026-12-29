@@ -1,31 +1,53 @@
 import WorkspaceShell from '../components/WorkspaceShell';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import SensitiveActionReview from '../components/SensitiveActionReview';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import './AccountSecurity.css';
 
 type Session = { digest: string; current: boolean; lastSeen: number };
-
+type Target = { digest: string | null; current: boolean; label: string };
 export default function PrivateAccount({ account, sessions }: { account: { email: string; state: string }; sessions: Session[] }) {
     const { status } = usePage<{ status?: string }>().props;
     const form = useForm({});
+    const [target, setTarget] = useState<Target | null>(null);
+    const origin = useRef<HTMLButtonElement | null>(null), heading = useRef<HTMLHeadingElement>(null), error = useRef<HTMLDivElement>(null);
+    const missing = target?.digest !== null && target !== null && !sessions.some(session => session.digest === target.digest);
+    useEffect(() => {
+        const stop = router.on('before', event => { if (form.processing) event.preventDefault(); });
+        const unload = (event: BeforeUnloadEvent) => { if (form.processing) event.preventDefault(); };
+        window.addEventListener('beforeunload', unload);
+        return () => { stop(); window.removeEventListener('beforeunload', unload); };
+    }, [form.processing]);
+    function cancel() {
+        setTarget(null);
+        requestAnimationFrame(() => { if (origin.current?.isConnected) origin.current.focus(); else heading.current?.focus(); });
+    }
+    function revoke() {
+        if (!target || missing || form.processing) return;
+        const options = { preserveScroll: true, onSuccess: () => { setTarget(null); requestAnimationFrame(() => heading.current?.focus()); }, onError: () => requestAnimationFrame(() => error.current?.focus()) };
+        if (target.digest === null) form.delete('/account/sessions', options);
+        else form.post(`/account/sessions/${target.digest}/revoke`, options);
+    }
     return <>
         <Head title="Your account and sessions" />
-        <main className="min-h-screen bg-surface px-6 py-16 text-ink sm:px-8">
-            <div className="mx-auto max-w-xl">
-                <h1 className="text-3xl font-semibold">Your account and sessions</h1>
-                <p className="mt-4 break-words">{account.email}</p>
-                <p className="mt-2 text-muted">Account status: {account.state}</p>
-                {status && <p role="status" className="mt-6">{status}</p>}
-                <h2 className="mt-10 text-xl font-semibold">Signed-in sessions</h2>
-                <p className="mt-3 text-muted">Revoke a session to require sign-in again. Revoking all sessions includes this one and any pending sign-in. Password confirmation may be required.</p>
-                <ul className="mt-6 divide-y divide-line">{sessions.map(session => <li key={session.digest} className="flex flex-wrap items-center justify-between gap-4 py-5">
-                    <div><p className="font-medium">{session.current ? 'This session' : 'Another session'}</p><p className="mt-1 text-sm text-muted">Last active {new Date(session.lastSeen * 1000).toLocaleString()}</p></div>
-                    <button disabled={form.processing} onClick={() => form.post(`/account/sessions/${session.digest}/revoke`)} className="underline underline-offset-4 disabled:opacity-60">{session.current ? 'Revoke this session' : 'Revoke session'}</button>
-                </li>)}</ul>
-                {sessions.length === 0 && <p className="mt-6">No other sessions were found.</p>}
-                <button disabled={form.processing} onClick={() => form.delete('/account/sessions')} className="mt-8 rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover disabled:opacity-60">Revoke all my sessions</button>
-                <nav className="mt-8 flex flex-wrap gap-6" aria-label="Account navigation"><Link href="/security/two-factor" className="underline underline-offset-4">Two-factor authentication</Link><Link href="/workspace" className="underline underline-offset-4">Back to workspace</Link></nav>
-            </div>
+        <main className="workspace-library account-security">
+            <header className="workspace-page-heading"><div><h1>Your account and sessions</h1><p>{account.email}</p></div><Link href="/security/two-factor" className="security-text-action">Two-factor authentication</Link></header>
+            <p className="security-context">Account status: {account.state}</p>
+            {status && <p role="status" className="security-feedback">{status}</p>}
+            {Object.keys(form.errors).length > 0 && <div ref={error} tabIndex={-1} role="alert" className="security-error">{Object.entries(form.errors).map(([key, text]) => <p key={key}>{String(text)}</p>)}<Link href="/account">Reload saved account</Link></div>}
+            {target && <SensitiveActionReview key={target.digest ?? 'all'} title={target.digest === null ? 'Revoke all sessions?' : target.current ? 'Revoke this session?' : 'Revoke the selected session?'}
+                description={missing ? 'This session is no longer listed. Cancel and review the current list.' : target.digest === null ? 'This includes your current session and pending sign-in. You will need to sign in again. Password confirmation may be required.' : `${target.label}. ${target.current ? 'This ends your current sign-in. You will need to sign in again.' : 'This session will need to sign in again. Your current session stays signed in.'} Password confirmation may be required.`}
+                acknowledgment="I understand the selected sign-in access will be revoked." confirmLabel="Confirm revocation" busy={form.processing} disabled={missing} onConfirm={revoke} onCancel={cancel} />}
+            <section aria-labelledby="account-sessions-heading" className="security-section">
+                <h2 ref={heading} tabIndex={-1} id="account-sessions-heading">Signed-in sessions</h2><p>{sessions.length} {sessions.length === 1 ? 'session listed' : 'sessions listed'}. Times use this browser’s time zone.</p>
+                {sessions.length === 0 ? <p className="security-empty">No sessions are currently listed. Reload your account to check the saved state.</p> : <ul className="security-session-list">{sessions.map((session, index) => {
+                    const date = new Date(session.lastSeen * 1000), valid = Number.isFinite(date.getTime());
+                    return <li key={session.digest}><div><h3>{session.current ? 'This session' : `Session ${index + 1}`}</h3><p>Last active {valid ? <time dateTime={date.toISOString()}>{date.toLocaleString()}</time> : 'Unavailable'}</p></div><button type="button" disabled={form.processing || target !== null} onClick={event => { origin.current = event.currentTarget; setTarget({ digest: session.digest, current: session.current, label: `${session.current ? 'This session' : `Session ${index + 1}`} · Last active ${valid ? date.toLocaleString() : 'Unavailable'}` }); }} className="security-text-action">{session.current ? 'Revoke this session' : 'Revoke session'}</button></li>;
+                })}</ul>}
+                <div className="security-revoke-all"><p>Revoking all sessions includes this one and any pending sign-in.</p><button type="button" disabled={form.processing || target !== null || sessions.length === 0} onClick={event => { origin.current = event.currentTarget; setTarget({ digest: null, current: true, label: 'All sessions' }); }} className="security-secondary">Revoke all my sessions</button></div>
+            </section>
+            <nav aria-label="Account navigation" className="security-footer"><Link href="/workspace">Back to workspace</Link><Link href="/user/confirm-password">Confirm password for sensitive actions</Link></nav>
         </main>
     </>;
 }
-
 PrivateAccount.layout = WorkspaceShell;
