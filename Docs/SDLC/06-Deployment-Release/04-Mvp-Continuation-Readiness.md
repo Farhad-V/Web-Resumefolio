@@ -1,0 +1,80 @@
+# MVP continuation and release readiness
+
+## Candidate and authority
+
+Implementation candidate: `e16045a2917107b2798b0c29a2dc70ea45acd5b9`, based
+on main `33da319`. The owner instructed independent execution of the continuation
+on 2026-12-29. The [handoff amendment](../04-System-Design/02-UI-UX-Design/Validation-And-Handoff/13-Handoff-To-Development.md)
+records the permission to resume application integration. It does not substitute
+for observed user acceptance or verified release gates.
+
+The original checkout was behind main. The continuation preserved its work in
+commits, merged current main and retained the newer membership, assignee, board,
+local identity, Core dashboard and resume-editor implementations. Results from
+the older checkout are historical; the results below identify the combined work.
+
+## Execution against the requested continuation
+
+| Step | Executed outcome | Remaining boundary |
+| --- | --- | --- |
+| Finalize current Forge work | Saved the initial local work, integrated main and prepared the final application changes on `feat/forge-runtime-workspace-parity`. | PR/hosted results identify the review candidate. |
+| Reconcile preview/application gaps | Inspected actual controllers, routes, React pages, tests and open owning issues. Reused the existing implementation instead of replacing its services. | Open issue wording includes historical execution states; this record does not close those issues. |
+| Real repository workspace | Existing admitted workspace, repository discovery, exact-revision reader contracts and file/history UI retained. Added readable Markdown/source views and retained file path when switching Code/Commits. | Native reader/provisioning configuration and public transfer activation remain governed by #20/#39 and the intended host. |
+| Issues/fixed board | Fixed status filtering being ignored on the board; added shared priority/assignee filters and counts. Preserved main's eligible-assignee picker, dates, versioned/idempotent writes, drag movement and keyboard focus recovery. | Real database/authority evidence is separate from synthetic browser response tests. |
+| Core/Forge navigation | Added dirty-editor confirmation and pending-write exit protection, including sign-out and repository links. Reused main's independent shared-sign-in implementation. | The GitHub-hosted live-browser identity fixture is CI-only; it was not run locally by impersonating a CI environment. |
+| Remaining Core MVP surfaces | Reused current resume-editor parity, private media/PDF/sharing, manual application history, follow-ups, dashboard and trash/lifecycle work. Ran the full Core suite and connected preview regressions. | These checks contribute evidence; they do not accept every cross-product RTM clause. |
+| Integrated verification | Full PHP/MySQL checks, static analysis, guarded HTTP/mail/identity/native fixtures and Chromium UI regressions executed as described below. | Release-wide workload, independent browser/assistive coverage and target-specific operating checks remain open. |
+| Release preparation | Updated actual workspace guidance and assembled this candidate/verification/blocker inventory. | A stable release, host rollout and rehearsed recovery are not established by this record. |
+
+## Fresh verification
+
+Backend images were rebuilt from the combined source at `2b9ead4`; the subsequent
+changes through `e16045a` affect frontend navigation, styles, tests and guidance.
+No PHP, schema, native policy or server route changed after that rebuild.
+
+| Check | Observed result |
+| --- | --- |
+| Guarded local `Up` | Successful; reviewed Core trash-reclamation and Forge grant-event migrations applied through the helper. Core, Forge and the Core worker started. |
+| Core `app-entrypoint check` | 409 tests / 8,078 assertions; Pint 280 files; PHPStan no errors. |
+| Forge `app-entrypoint check` | 168 tests / 1,275 assertions; Pint 129 files; PHPStan no errors. |
+| Forge TypeScript, repository request tests and Vite build | Passed on the final frontend; 4 request/idempotency tests. |
+| `tests/browser/workspace.test.cjs` | Passed at 1280×800, 390×844 and 320×568: shared filters, editor preservation, cancelled discard, pending-write exit protection, exact request retry, due fields, version conflict, read-only/denied cleanup, plain-text rendering, large-document source fallback without truncation, file context, light/dark reflow and no page errors. |
+| Existing `forge-issue-workspace.test.cjs` | Passed at all three sizes: member paging, assignment, metadata-preserving moves/focus, stale conflicts, removed-assignee recovery and reader controls. |
+| Existing `forge-membership.test.cjs` | Passed at all three sizes: grants/pages, revoke confirmation, role changes, conflicts and denied-state cleanup. |
+| Preview builder tests | 6 passed on the combined tree. |
+| Forge preview and Core resume model tests | 22 passed in the combined invocation. These are model tests, not live application evidence. |
+| All 10 preview browser suites | Passed: dashboard, scale, navigation, details, lifecycle, documents, historical documents, folders, follow-ups and integrated preview. Uses fictional data; scale results are not production capacity measurements. |
+
+The full guarded `./Application/tools/docker-local.ps1 Check` completed with
+exit 0 on the combined backend candidate. It additionally exercises synthetic database and
+service isolation, HTTP entries, separate Mailpit captures, SMTP failure/unknown
+outcomes, connected Core/Forge identity, native Git fixtures and provisioning
+protocol checks. The final message confirmed both isolated suites, local HTTP,
+capture inboxes and SMTP retry checks passed. Provisioning protocol: 9 checks;
+its quota and authority are explicitly simulated. Hosted CI is recorded with
+the delivery PR.
+Native fixtures include real Git clients under their documented fixture policy;
+they do not enable application Git on a production host.
+
+An initial run on the older checkout failed because a retained local Forge
+storage volume had root-owned framework directories. Local volume ownership was
+repaired for the app user; the application/MySQL checks then passed. No volume
+or stored data was deleted. Raw local logs remain under ignored `.local/`:
+`autonomous-integrated-up.log`, `autonomous-integrated-check.log` and
+`autonomous-preview-browser.log`. These logs are not publication artifacts or
+the sole durable evidence; commands, scopes and results are summarized here.
+
+## Concrete release blockers and existing owners
+
+| Owner | Required remaining evidence/input | Exit condition |
+| --- | --- | --- |
+| #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
+| #25 / #158 / #159 | Criterion-linked complete journey disposition and actual owner/user observations. | Attribute demonstrated behavior and remaining findings to exact candidates. Automation and permission to continue are not observed user acceptance. |
+| #26 | Selected combined workload, latency/error/resource measurements and the full agreed browser/keyboard/zoom/assistive matrix on an identified candidate/environment. | Record actual measurements and findings. Chromium viewport checks and fictional 1,000-row scale tests do not establish full G5 or production capacity. |
+| #27 | Concrete rehearsal target, approved configuration, pending-work policy, migration compatibility and compatible code rollback/recovery execution. | Rehearse the [runbook](02-Runbook.md) and record actual results. This continuation changes no database schema relative to main, but that alone does not prove a complete deployment rollback. |
+| #28 / #29 | Consolidated user/admin/operator walkthrough, remaining license/privacy dispositions, exact release candidate and final operating decision. | Close applicable release gates and publish/deploy only the reviewed candidate with actual smoke/recovery evidence. |
+
+The next dependency is the intended release/rehearsal environment and its
+configuration/evidence, followed by the remaining criterion and quality reviews.
+No production target or credential was inferred from a local Docker stack.
+The first stable tag remains planned `v1.0.0`; no release or deployment is claimed.
