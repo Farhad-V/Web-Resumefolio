@@ -2,7 +2,7 @@
 
 ## Candidate and authority
 
-Implementation candidate: `e16045a2917107b2798b0c29a2dc70ea45acd5b9`, based
+Implementation candidate: `b68ed0f0fcf534d9c85b93707abf9717f9692f33`, based
 on main `33da319`. The owner instructed independent execution of the continuation
 on 2026-12-29. The [handoff amendment](../04-System-Design/02-UI-UX-Design/Validation-And-Handoff/13-Handoff-To-Development.md)
 records the permission to resume application integration. It does not substitute
@@ -29,7 +29,7 @@ the older checkout are historical; the results below identify the combined work.
 ## Fresh verification
 
 Backend images were rebuilt from the combined source at `2b9ead4`; the subsequent
-changes through `e16045a` affect frontend navigation, styles, tests and guidance.
+changes through `b68ed0f` affect frontend navigation, styles, tests and guidance.
 No PHP, schema, native policy or server route changed after that rebuild.
 
 | Check | Observed result |
@@ -41,6 +41,7 @@ No PHP, schema, native policy or server route changed after that rebuild.
 | `tests/browser/workspace.test.cjs` | Passed at 1280×800, 390×844 and 320×568: shared filters, editor preservation, cancelled discard, pending-write exit protection, exact request retry, due fields, version conflict, read-only/denied cleanup, plain-text rendering, large-document source fallback without truncation, file context, light/dark reflow and no page errors. |
 | Existing `forge-issue-workspace.test.cjs` | Passed at all three sizes: member paging, assignment, metadata-preserving moves/focus, stale conflicts, removed-assignee recovery and reader controls. |
 | Existing `forge-membership.test.cjs` | Passed at all three sizes: grants/pages, revoke confirmation, role changes, conflicts and denied-state cleanup. |
+| Actual Core archive/trash browser suites | `core-application-archive`, `core-application-trash` and `core-resume-trash` passed at all three sizes, including four-panel editor, inline throttling, confirmation, conflict and recovery checks. |
 | Preview builder tests | 6 passed on the combined tree. |
 | Forge preview and Core resume model tests | 22 passed in the combined invocation. These are model tests, not live application evidence. |
 | All 10 preview browser suites | Passed: dashboard, scale, navigation, details, lifecycle, documents, historical documents, folders, follow-ups and integrated preview. Uses fictional data; scale results are not production capacity measurements. |
@@ -55,6 +56,12 @@ its quota and authority are explicitly simulated. Hosted CI is recorded with
 the delivery PR.
 Native fixtures include real Git clients under their documented fixture policy;
 they do not enable application Git on a production host.
+
+The new browser regression first demonstrated the board ignoring the list's
+status filter. A final regression also demonstrated an assignee selector showing
+All while retaining a now-unlisted actor filter after reassignment. Both were
+corrected; the selected actor option remains visible even when no loaded issue
+matches it. The final workspace suite, TypeScript check and build passed again.
 
 An initial run on the older checkout failed because a retained local Forge
 storage volume had root-owned framework directories. Local volume ownership was
