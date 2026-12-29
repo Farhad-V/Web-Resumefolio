@@ -73,6 +73,13 @@ the sole durable evidence; commands, scopes and results are summarized here.
 
 ## Concrete release blockers and existing owners
 
+The [account/security and real-journey continuation](06-Account-And-Live-Journey-Evidence.md)
+adds real browser/Laravel/MySQL profile-to-resume conflict/apply, publication,
+sharing, PDF and session-revocation evidence, plus a bounded dependency-license
+metadata inventory. It records the current disposition of the eight remaining
+steps. Manual accessibility, copied-file restore, selected-host operating
+rehearsal and final owner/privacy/license decisions remain open.
+
 The subsequent [2026-12-29 quality/recovery rehearsal](05-Quality-And-Recovery-Evidence.md)
 records successful post-merge CI, the full selected local HTTP workload,
 three-engine automated accessibility retest and compatible code rollback.

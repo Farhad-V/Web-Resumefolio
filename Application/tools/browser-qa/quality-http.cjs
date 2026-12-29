@@ -29,7 +29,7 @@ class Client {
             this.cookies.set(pair.slice(0,separator), pair.slice(separator+1));
         }
         const text = await response.text();
-        return { status: response.status, text, location: response.headers.get('location'), json: () => JSON.parse(text), cookies: this.cookies };
+        return { status: response.status, text, location: response.headers.get('location'), retryAfter: response.headers.get('retry-after'), json: () => JSON.parse(text), cookies: this.cookies };
     }
     async login(user) {
         assert.equal((await this.request('/login')).status, 200);

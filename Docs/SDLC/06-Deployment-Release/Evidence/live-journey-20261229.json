@@ -1,0 +1,25 @@
+{
+  "run": "29a478dc638a4280899b8468c567f175",
+  "revision": "993568ad6e6bfe5512f503dec6aea43cc5569f71",
+  "images": {
+    "core": "sha256:b7654e6f1c6a842444f9a272ac870286d5d8d39045d763631a8c81bbe3020bd8",
+    "forge": "sha256:a827dc4bd1ab00a035bfc5dffb475e1950de4a101256a971dadedd97d16cfc8b"
+  },
+  "mockedRequests": false,
+  "realBrowserAndLaravelMySql": true,
+  "checks": [
+    "profile save",
+    "resume create with explicit source selection",
+    "independent override",
+    "separate German draft",
+    "publication/share",
+    "concurrent version refusal",
+    "reload and selected source apply",
+    "independent and other-language preservation",
+    "retained publication/view preservation",
+    "cross-owner denials",
+    "viewer denial after share disable",
+    "deliberate real session revocation"
+  ],
+  "passed": true
+}
