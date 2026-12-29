@@ -4,6 +4,7 @@
   "private": true,
   "description": "Browser regression dependencies for Resumefolio interactive prototypes",
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "playwright": "1.66.1"
   }
 }
