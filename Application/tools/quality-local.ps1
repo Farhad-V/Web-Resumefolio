@@ -6,7 +6,9 @@ param(
     [ValidateRange(1,120)][int]$WarmupSeconds = 120,
     [ValidateRange(1,900)][int]$MeasureSeconds = 900,
     [ValidatePattern('^[a-z][a-z0-9-]{0,40}$')][string]$Label='current',
-    [ValidateSet('load','journey')][string]$Fixture='load'
+    [ValidateSet('load','journey')][string]$Fixture='load',
+    [switch]$VerifiedCopies,
+    [ValidatePattern('^GH-[1-9][0-9]*(-[A-Za-z0-9]{1,32})?$')][string]$Review
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -178,6 +180,13 @@ switch ($Action) {
         Private-Directory $snapshot
         Compose stop core forge
         try {
+            $snapshotId=[guid]::NewGuid().ToString()
+            if($VerifiedCopies) {
+                $proof=Compose run -T --rm --no-deps core app-entrypoint php /quality/copy-proof.php export $snapshotId
+                $bundle=($proof -join "`n") | ConvertFrom-Json
+                if($bundle.run -cne $Run -or $bundle.snapshot -cne $snapshotId){throw 'Source proof scope mismatch.'}
+                [IO.File]::WriteAllText((Join-Path $snapshot 'copy-proof.json'),($proof -join "`n"))
+            }
             foreach ($app in @('core','forge')) {
                 $database = if ($app -eq 'core') { 'resumefolio_core_test' } else { 'projectforge_test' }
                 Compose exec -T "$app-db" sh -c "export MYSQL_PWD=`$(cat /run/secrets/root_password); mysqldump -uroot --single-transaction --hex-blob --routines --triggers --set-gtid-purged=OFF $database > /tmp/quality.sql"
@@ -187,7 +196,7 @@ switch ($Action) {
                 docker cp "${id}:/app/storage/app" (Join-Path $snapshot "$app-storage")
             }
             Get-ChildItem -LiteralPath $snapshot -Recurse -File | ForEach-Object { @{path=[IO.Path]::GetRelativePath($snapshot,$_.FullName);sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash;bytes=$_.Length} } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root "snapshot-manifest-$Label.json")
-            @{run=$Run;images=$state.images;revision=($state.activeRevision ?? $state.revision);capturedAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $root "snapshot-metadata-$Label.json")
+            @{run=$Run;snapshot=$snapshotId;verifiedCopies=[bool]$VerifiedCopies;images=$state.images;revision=($state.activeRevision ?? $state.revision);capturedAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $root "snapshot-metadata-$Label.json")
             Write-Output 'Quiesced paired SQL/private-file snapshot captured; source data retained.'
         } finally { Compose start core forge }
     }
@@ -196,6 +205,14 @@ switch ($Action) {
         $manifest=Get-Content -LiteralPath (Join-Path $root "snapshot-manifest-$Label.json") -Raw | ConvertFrom-Json
         $metadata=Get-Content -LiteralPath (Join-Path $root "snapshot-metadata-$Label.json") -Raw | ConvertFrom-Json
         if($metadata.run -cne $Run){throw 'Snapshot owner mismatch.'}
+        if($VerifiedCopies -and (!$metadata.verifiedCopies -or !$Review)){throw 'Verified restoration requires source proofs and an explicit review reference.'}
+        if($metadata.verifiedCopies -and !$VerifiedCopies){throw 'Explicitly opt into verified copy recovery for this snapshot.'}
+        if($VerifiedCopies) {
+            $proofPath=Join-Path $snapshot 'copy-proof.json'
+            if(@($manifest | Where-Object path -eq 'copy-proof.json').Count -ne 1){throw 'The copy proof must be covered by the snapshot manifest.'}
+            $bundle=Get-Content -LiteralPath $proofPath -Raw | ConvertFrom-Json
+            if($bundle.run -cne $Run -or $bundle.snapshot -cne $metadata.snapshot){throw 'Copy proof snapshot mismatch.'}
+        }
         foreach($item in $manifest) {
             $path=[IO.Path]::GetFullPath((Join-Path $snapshot $item.path))
             if(!$path.StartsWith([IO.Path]::GetFullPath($snapshot)+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Invalid snapshot path.'}
@@ -213,6 +230,11 @@ switch ($Action) {
             $definition.services[$app].environment.QUALITY_RESTORED='true'
             $definition.services[$app].environment.SESSION_COOKIE="quality_${app}_${Run}_restored"
         }
+        $target=[guid]::NewGuid().ToString()
+        if($VerifiedCopies) {
+            $definition.services.core.environment.STORAGE_COPY_RECOVERY_ENABLED='true'
+            $definition.services.core.environment.STORAGE_COPY_RECOVERY_TARGET=$target
+        }
         $definition | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $restoreConfig
         $restoreArgs=@('compose','--project-name',$restoreProject,'--file',$restoreConfig)
         & docker @restoreArgs up -d --wait core-db forge-db
@@ -229,6 +251,19 @@ switch ($Action) {
             docker run --rm --network none --user 0 --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --mount "type=volume,source=$volume,target=/storage" --entrypoint chown $metadata.images.$app -R 33:33 /storage/app
             $fence=& docker @restoreArgs run --rm --no-deps $app app-entrypoint php /quality/fence-restored.php $app
             $fence | Set-Content -LiteralPath (Join-Path $root "restored-fence-$app.json")
+        }
+        if($VerifiedCopies) {
+            & docker @restoreArgs run -T --rm --no-deps core app-entrypoint php artisan down --no-interaction
+            $receipt=Get-Content -LiteralPath $proofPath -Raw | & docker @restoreArgs run -T --rm --no-deps core app-entrypoint php /quality/copy-proof.php apply $target $Review
+            $receipt | Set-Content -LiteralPath (Join-Path $root 'restored-copy-receipts.json')
+            # Validate real protected reads before removing the maintenance fence or starting either HTTP app.
+            $observation=& docker @restoreArgs run -T --rm --no-deps core app-entrypoint php /quality/integrity.php core
+            $checked=($observation -join "`n") | ConvertFrom-Json
+            if($checked.available -ne @($bundle.records).Count -or $checked.bytesValid -ne $checked.available){throw 'Recovered protected reads did not match proof coverage; target remains offline.'}
+            $definition.services.core.environment.Remove('STORAGE_COPY_RECOVERY_ENABLED') | Out-Null
+            $definition.services.core.environment.Remove('STORAGE_COPY_RECOVERY_TARGET') | Out-Null
+            $definition | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $restoreConfig
+            & docker @restoreArgs run -T --rm --no-deps core app-entrypoint php artisan up --no-interaction
         }
         & docker @restoreArgs up -d core forge
         $restored=$state | ConvertTo-Json -Depth 12 | ConvertFrom-Json

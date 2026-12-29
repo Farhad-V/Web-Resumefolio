@@ -21,6 +21,24 @@ $domain=[];
 foreach($tables as $table)if(Schema::hasTable($table))$domain[$table]=digestRows(DB::table($table)->get());
 if($owner==='core')$domain['users']=digestRows(DB::table('users')->select('id','state','is_admin','session_generation','password_hash','projectforge_entitlement')->get());
 $files=[];$available=0;$bytesValid=0;
+$recovery=null;
+if($owner==='core') {
+    $normalized=[];
+    foreach(['artifacts','storage_reservations','storage_accounts','storage_references','image_admissions'] as $table) {
+        $rows=DB::table($table)->get()->map(function($row)use($table){
+            if(in_array($table,['artifacts','storage_reservations'],true)){unset($row->version,$row->updated_at);}
+            if($table==='storage_reservations')unset($row->payload_identity);
+            return $row;
+        });
+        $normalized[$table]=digestRows($rows);
+    }
+    $recovery=['stable'=>$normalized,'artifacts'=>[], 'reservations'=>[], 'auditCount'=>DB::table('audit_events')->where('event_type','storage.copy_recovered')->count()];
+    foreach(Artifact::query()->get() as $artifact)$recovery['artifacts'][]=['id'=>(string)Uuid::fromBytes($artifact->id),'version'=>(int)$artifact->version];
+    foreach(DB::table('storage_reservations')->get() as $row){
+        $consumers=DB::table('storage_references')->where('reservation_id',$row->id)->where('consumer_type','artifact')->pluck('consumer_id')->map(fn($id)=>(string)Uuid::fromBytes($id))->all();
+        $recovery['reservations'][]=['id'=>(string)Uuid::fromBytes($row->id),'version'=>(int)$row->version,'identity'=>bin2hex($row->payload_identity??''),'artifacts'=>$consumers];
+    }
+}
 if($owner==='core')foreach(Artifact::query()->get() as $artifact){
     $path=Storage::disk('local')->path($artifact->storage_key);$stat=@lstat($path)?:['dev'=>null,'ino'=>null];
     $hash=is_file($path)&&!is_link($path)?hash_file('sha256',$path):null;
@@ -30,4 +48,4 @@ if($owner==='core')foreach(Artifact::query()->get() as $artifact){
     try {DB::transaction(function()use($artifact){$file=app(ArtifactContent::class)->verified($artifact);fclose($file);});$servable=true;$available++;}catch(Throwable){}
     $files[]=['id'=>(string)Uuid::fromBytes($artifact->id),'sha256'=>$hash,'bytes'=>(int)$artifact->size_bytes,'bytesValid'=>$valid,'servable'=>$servable,'device'=>$stat['dev'],'inode'=>$stat['ino']];
 }
-echo json_encode(['run'=>$run,'owner'=>$owner,'domain'=>$domain,'files'=>$files,'fileCount'=>count($files),'bytesValid'=>$bytesValid,'available'=>$available,'sessions'=>DB::table($owner==='core'?'sessions':'identity_sessions')->count()],JSON_THROW_ON_ERROR);
+echo json_encode(['run'=>$run,'owner'=>$owner,'domain'=>$domain,'recovery'=>$recovery,'files'=>$files,'fileCount'=>count($files),'bytesValid'=>$bytesValid,'available'=>$available,'sessions'=>DB::table($owner==='core'?'sessions':'identity_sessions')->count()],JSON_THROW_ON_ERROR);
