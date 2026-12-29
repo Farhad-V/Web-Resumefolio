@@ -92,6 +92,18 @@ const issue = (number, state, priority, assigneeId = null) => ({
             await page.getByLabel('Filter loaded issues by assignee').selectOption('unassigned');
             assert.equal(await page.locator('.pf-issue-card').count(), 1);
             await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+            const previousAssignee = records[1].assigneeId;
+            await page.getByLabel('Filter loaded issues by assignee').selectOption(previousAssignee);
+            await page.getByRole('button', { name: 'Review 2', exact: true }).click();
+            await page.getByRole('button', { name: 'Edit issue', exact: true }).click();
+            await page.getByLabel('Assignee (optional)').selectOption('');
+            await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+            await page.getByRole('button', { name: 'Back to board', exact: true }).click();
+            assert.equal(await page.getByLabel('Filter loaded issues by assignee').inputValue(), previousAssignee,
+                'a selected assignee filter must remain visible after the last matching issue is reassigned');
+            assert.equal(await page.locator('.pf-issue-card').count(), 0);
+            await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+            requests.length = 0;
             await page.getByRole('button', { name: '+ New issue', exact: true }).click();
             await page.getByLabel('Title', { exact: true }).fill('Unsaved workspace issue');
             await page.getByRole('button', { name: 'Issues', exact: true }).click();

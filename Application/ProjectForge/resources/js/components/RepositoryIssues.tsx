@@ -534,7 +534,10 @@ export default function RepositoryIssues({
             && (!query
             || `${issue.title} ${issue.body} #${issue.number}`.toLowerCase().includes(query));
     });
-    const assignees = [...new Set(issues.flatMap(issue => issue.assigneeId ? [issue.assigneeId] : []))];
+    const assignees = [...new Set([
+        ...issues.flatMap(issue => issue.assigneeId ? [issue.assigneeId] : []),
+        ...(!['all', 'unassigned'].includes(assigneeFilter) ? [assigneeFilter] : []),
+    ])];
 
     const canDrag = view === 'kanban' && writable && !busy && !draft && !loading;
 
