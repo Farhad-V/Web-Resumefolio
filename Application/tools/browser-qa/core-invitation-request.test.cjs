@@ -32,7 +32,10 @@ const workspace={accountLabel:'Morgan Taylor',canAdmin:true,forge:{state:'not_en
                 await page.unroute('**/admin/invitations');await open();await page.route('**/admin/invitations',route=>{writes++;return route.abort('failed');});await email.fill('uncertain@example.test');await button.click();
                 await page.getByText('Could not confirm whether the invitation was queued.',{exact:true}).waitFor();await page.waitForFunction(()=>document.activeElement?.id==='invitation-errors');assert.ok(await email.isDisabled());assert.ok(await button.isDisabled());
                 await page.locator('form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));assert.equal(writes,3);assert.equal(await page.getByRole('link',{name:'Check saved accounts',exact:true}).getAttribute('href'),'/admin/accounts');assert.deepEqual(errors,[]);
-                console.log(`PASS invitation request ${engine} ${width}px ${theme}: exact payload, keyboard, pending duplicate lock, validation retry, queued focus/reset, unknown outcome lock and saved-account receiving link`);
+                await page.unroute('**/admin/invitations');await open();await page.route('**/admin/invitations',route=>{writes++;return route.fulfill({status:500,contentType:'text/html',body:'Synthetic unavailable response'});});
+                await email.fill('uncertain-http@example.test');await button.click();await page.getByText('Could not confirm whether the invitation was queued.',{exact:true}).waitFor();await page.waitForFunction(()=>document.activeElement?.id==='invitation-errors');assert.ok(await email.isDisabled());assert.ok(await button.isDisabled());
+                await page.locator('form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));assert.equal(writes,4);assert.deepEqual(errors,[]);
+                console.log(`PASS invitation request ${engine} ${width}px ${theme}: exact payload, keyboard, pending duplicate lock, validation retry, queued focus/reset, network/HTTP unknown outcome lock and saved-account receiving link`);
             }finally{await context.close();}
         }
     }finally{if(browser)await browser.close();await server.close();}
