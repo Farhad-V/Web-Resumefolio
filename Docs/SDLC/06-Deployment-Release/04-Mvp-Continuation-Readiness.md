@@ -112,6 +112,12 @@ It also corrects a delayed Inertia history write restoring reset fragments.
 This bounded capture evidence does not establish production mail delivery,
 complete invitation/activation acceptance or the final-host gates below.
 
+The [invitation activation rehearsal](11-Invitation-Activation-Rehearsal.md)
+extends that local capture evidence through deliberate activation retry, one-use
+consumption, ordinary-account receiving and reviewed disable before dispatch.
+It adds shared form feedback and eighteen rendered activation states. Production
+mail, full manual/assistive acceptance and final-host gates remain separate.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
