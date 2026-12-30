@@ -118,6 +118,12 @@ consumption, ordinary-account receiving and reviewed disable before dispatch.
 It adds shared form feedback and eighteen rendered activation states. Production
 mail, full manual/assistive acceptance and final-host gates remain separate.
 
+The [invitation request continuation](12-Invitation-Request-Feedback.md) adds
+pending/duplicate and unknown-outcome safeguards to the administrator's form,
+focuses errors/queued status and keeps feedback on its canonical page after
+another authenticated session read. Its local delivered-link journey verifies
+duplicate refusal without another message; production/manual gates stay open.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
