@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 'password.update' => '/reset-password',
                 'two-factor.verify' => '/two-factor-challenge',
                 'password.confirm.store' => '/user/confirm-password',
+                'activation.store' => '/activate',
                 default => null,
             };
             if ($request->isMethod('POST') && $target !== null) {

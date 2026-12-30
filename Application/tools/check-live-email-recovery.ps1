@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[a-f0-9]{40}$')][string]$SourceRevision,
     [ValidatePattern('^sha256:[a-f0-9]{64}$')][string]$CoreImage,
-    [ValidatePattern('^sha256:[a-f0-9]{64}$')][string]$ForgeImage
+    [ValidatePattern('^sha256:[a-f0-9]{64}$')][string]$ForgeImage,
+    [switch]$Invitation
 )
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
@@ -24,11 +25,13 @@ try {
     $state=Get-Content (Join-Path $root 'state.json') -Raw | ConvertFrom-Json
     $state.activeRevision=$SourceRevision;$state.candidateRevision=$SourceRevision
     $state | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $root 'state.json')
-    node (Join-Path $PSScriptRoot 'browser-qa/quality-live-email-recovery.cjs') (Join-Path $root 'state.json')
+    $script=if($Invitation){'quality-live-invitation.cjs'}else{'quality-live-email-recovery.cjs'}
+    $result=if($Invitation){'live-invitation-result.json'}else{'live-email-recovery-result.json'}
+    node (Join-Path $PSScriptRoot "browser-qa/$script") (Join-Path $root 'state.json')
     $destination=Join-Path $repository '.local/live-verification-results'
     New-Item -ItemType Directory -Force $destination | Out-Null
-    Copy-Item -LiteralPath (Join-Path $root 'live-email-recovery-result.json') -Destination (Join-Path $destination 'live-email-recovery-result.json')
-    Write-Output 'Real local SMTP/browser/password-recovery verification passed. Only redacted result JSON was copied.'
+    Copy-Item -LiteralPath (Join-Path $root $result) -Destination (Join-Path $destination $result)
+    Write-Output "Real local SMTP/browser verification passed ($script). Only redacted result JSON was copied."
 } finally {
     if(Test-Path (Join-Path $root 'state.json')){& $helper Down -Run $run}
     elseif(Test-Path (Join-Path $root 'compose.json')){docker compose --project-name "rf-local-quality-$run" --file (Join-Path $root 'compose.json') down}
