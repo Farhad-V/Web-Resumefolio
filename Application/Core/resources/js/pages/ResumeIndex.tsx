@@ -23,6 +23,8 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
     const form = useForm({ title: '', locale: 'en', expectedSourceVersion: source.version, selectedEntryIds: [] as string[] });
     const [view, setView] = useState<LibraryView>({ query: '', language: 'all', state: 'all', sort: 'original' });
     const [busy, setBusy] = useState(false);
+    const [uncertain, setUncertain] = useState(false);
+    const active = useRef(false), feedback = useRef<HTMLDivElement>(null);
     const search = useRef<HTMLInputElement>(null);
     const visible = findResumes(resumes, view);
     const changed = Boolean(view.query || view.language !== 'all' || view.state !== 'all' || view.sort !== 'original');
@@ -31,11 +33,27 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
         const finish = router.on('finish', () => setBusy(false));
         return () => { start(); finish(); };
     }, []);
+    useEffect(() => {
+        if (uncertain || Object.keys(form.errors).length > 0) feedback.current?.focus();
+    }, [form.errors, uncertain]);
+    useEffect(() => {
+        const unknown = (event: Event) => {
+            if (!active.current) return;
+            event.preventDefault(); setUncertain(true);
+        };
+        const network = router.on('networkError', unknown), http = router.on('httpException', unknown);
+        return () => { network(); http(); };
+    }, []);
     function clear() {
         setView({ query: '', language: 'all', state: 'all', sort: 'original' });
         search.current?.focus();
     }
-    function submit(event: FormEvent) { event.preventDefault(); form.post('/resumes'); }
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        if (active.current || form.processing || uncertain || resumes.length >= 100) return;
+        active.current = true; form.clearErrors();
+        form.post('/resumes', { onFinish: () => { active.current = false; } });
+    }
     return <>
         <Head title="Your resume drafts" />
         <main className="workspace-library workspace-resumes">
@@ -71,12 +89,16 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
             <section aria-labelledby="new-resume" className="workspace-library-section workspace-library-create">
                 <h2 id="new-resume" tabIndex={-1} className="text-xl font-semibold">Create a resume</h2>
                 <form onSubmit={submit} className="mt-6 space-y-6">
-                    <DraftErrors errors={form.errors} reload="/workspace/resumes" />
-                    <label className="block font-medium">Resume name<input required maxLength={120} value={form.data.title} onChange={event => form.setData('title', event.target.value)} className={textControl} autoComplete="off" /></label>
+                    {(uncertain || Object.keys(form.errors).length > 0) && <div ref={feedback} id="resume-create-errors" role="alert" tabIndex={-1} className="my-6 space-y-3 text-danger focus:outline-2 focus:outline-offset-4 focus:outline-focus">
+                        {uncertain ? <><p>Could not confirm whether your resume was created.</p><p>Check saved resumes before starting again. A new draft may already exist. Your name, language and entry choices are kept here until you leave this page.</p><a href="/workspace/resumes" className="inline-flex min-h-11 items-center underline underline-offset-4">Check saved resumes</a></> : <>{Object.entries(form.errors).map(([field, message]) => <p id={`resume-create-${field}-error`} key={field}>{String(message)}</p>)}<Link href="/workspace/resumes" className="underline underline-offset-4">Reload saved state</Link></>}
+                    </div>}
+                    <fieldset disabled={form.processing || uncertain} className="min-w-0 space-y-6 border-0 p-0"><legend className="workspace-sr-only">New resume details</legend>
+                    <label className="block font-medium">Resume name<input required maxLength={120} value={form.data.title} onChange={event => form.setData('title', event.target.value)} className={textControl} autoComplete="off" aria-invalid={Boolean(form.errors.title)} aria-describedby={!uncertain && form.errors.title ? 'resume-create-title-error' : undefined} /></label>
                     <label className="block font-medium">Content language<select value={form.data.locale} onChange={event => form.setData('locale', event.target.value)} className={textControl}><option value="en">English</option><option value="de">German</option></select></label>
                     <EntrySelection entries={source.entries} selected={form.data.selectedEntryIds} onChange={ids => form.setData('selectedEntryIds', ids)} />
                     <p className="text-sm text-muted">Copied entries keep their current wording. Review them for the selected language. Creating and saving drafts does not publish or share them. Up to 100 resumes.</p>
-                    <button className={primaryButton} disabled={form.processing || resumes.length >= 100}>{form.processing ? 'Creating…' : 'Create private draft'}</button>
+                    <button className={primaryButton} disabled={form.processing || uncertain || resumes.length >= 100}>{form.processing ? 'Creating…' : 'Create private draft'}</button>
+                    </fieldset>
                 </form>
             </section>
         </main>

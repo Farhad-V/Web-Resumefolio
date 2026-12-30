@@ -207,6 +207,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core profile save outcome regression failed." }
           node Application/tools/browser-qa/core-resume-library.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core resume library regression failed." }
+          node Application/tools/browser-qa/core-resume-create-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume creation outcome regression failed." }
           node Application/tools/browser-qa/core-resume-source.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core source comparison regression failed." }
           node Application/tools/browser-qa/core-account-security.test.cjs
