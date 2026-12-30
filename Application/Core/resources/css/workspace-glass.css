@@ -242,3 +242,12 @@
 .workspace-glass .tracking-history-list li+li { border-top:1px solid var(--workspace-line); }
 .workspace-glass .tracking-event-status { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
 @container application-tracker (max-width: 32rem) { .workspace-glass .tracking-fields { grid-template-columns:minmax(0,1fr); } }
+
+/* Focusable, protected actual-material workflow shares the tracker’s surface and rhythm. */
+.workspace-glass .tracking-capture-form { max-width:none; }
+.workspace-glass #confirm-capture { scroll-margin-block-start:1rem; }
+.workspace-glass .tracking-capture-nav,.workspace-glass .tracking-capture-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem 1rem; }
+.workspace-glass .tracking-secondary-button { border:1px solid var(--workspace-line); border-radius:.45rem; min-height:44px; padding:.55rem 1rem; font-weight:600; }
+.workspace-glass .tracking-secondary-button:hover:enabled { background:var(--surface-hover); }
+.workspace-glass .tracking-capture-actions button { min-height:44px; }
+@container application-tracker (max-width:25rem) { .workspace-glass .tracking-capture-actions button { width:100%; } }

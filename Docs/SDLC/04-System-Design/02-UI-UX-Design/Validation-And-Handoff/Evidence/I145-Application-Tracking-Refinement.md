@@ -30,3 +30,11 @@ These captures of the actual compiled Core component use fictional fixture data,
 ![Desktop tracking list, light](Application-Tracking-20261230/core-desktop-light.png)
 
 ![Mobile tracking list, dark](Application-Tracking-20261230/core-mobile-dark.png)
+
+## Actual-material workflow extension
+
+The same protected Core routes now organize resume/cover-letter, supporting files, reported submission context, exact review and preserved records as related tracking panels. Asynchronous review acceptance moves keyboard focus to the confirmation heading and scrolls the reviewed material into the upper half of the viewport, without animation. Editing any preparation field still clears the review and confirmation token; the capture request shape and explicit confirmation remain unchanged. Archived records explicitly disclose the unavailable preparation and retain history. Existing reconciliation actions, server paging, file access, and immutable history URLs remain unchanged. The preserved record retains the exact file names, purpose, size, hashes, download URLs and cover-letter disclosure.
+
+The new `core-application-materials.test.cjs` renders the actual React/Inertia pages against controlled synthetic responses. All three Chromium viewports (1280/390/320) passed: exact review request fields, CSRF header, focus following both reviews, confirmation gate and editing invalidation, archived notice and existing event/download links, light/dark overflow checks and no uncaught JS errors. No real capture or employer delivery occurred; Laravel persistence and protected download behavior remain separately tested by server-side CI and are not established by this synthetic test.
+
+![Exact-material review with focus and confirmation gate](Application-Tracking-20261230/core-material-review.png)
