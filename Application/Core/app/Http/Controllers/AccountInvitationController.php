@@ -30,6 +30,6 @@ class AccountInvitationController extends Controller
         ]);
         $invitations->invite($request->user(), $data['email'], SessionContext::fromRequest($request));
 
-        return back()->with('status', 'Invitation queued. Delivery has not yet been confirmed.');
+        return redirect('/admin/invitations')->with('status', 'Invitation queued. Delivery has not yet been confirmed.');
     }
 }

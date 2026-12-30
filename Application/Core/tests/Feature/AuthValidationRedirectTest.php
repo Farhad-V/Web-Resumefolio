@@ -59,4 +59,17 @@ class AuthValidationRedirectTest extends TestCase
         $this->postJson('/user/confirm-password', ['password' => 'incorrect-synthetic'])->assertUnprocessable()->assertJsonValidationErrors('password');
         $this->assertSame(1, (int) $user->fresh()->session_generation);
     }
+
+    public function test_invitation_feedback_uses_its_own_page_after_another_session_read(): void
+    {
+        $admin = User::factory()->administrator()->create();
+        $this->signedIn($admin, true)->withSession(['_previous.url' => '/admin/accounts']);
+        $this->post('/admin/invitations', ['email' => 'invalid'])->assertRedirect('/admin/invitations')->assertSessionHasErrors('email');
+        $this->withHeader('Referer', 'https://untrusted.invalid/elsewhere')->post('/admin/invitations', ['email' => 'invalid'])->assertRedirect('/admin/invitations');
+        $this->postJson('/admin/invitations', ['email' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->post('/admin/invitations', ['email' => 'invitation-feedback@example.test'])->assertRedirect('/admin/invitations')->assertSessionHas('status');
+        $this->post('/admin/invitations', ['email' => 'invitation-feedback@example.test'])->assertRedirect('/admin/invitations')->assertSessionHasErrors('email');
+        $this->assertDatabaseCount('invitations', 1);
+        $this->assertDatabaseCount('jobs', 1);
+    }
 }

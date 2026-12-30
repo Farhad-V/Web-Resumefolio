@@ -19,8 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trimStrings(except: ['actualCoverLetter', 'coverLetter']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Auth pages intentionally suppress Referrer, while Inertia visits may
-        // leave the session's previous full-page URL on another auth step.
+        // Auth pages intentionally suppress Referrer. Inertia visits or another
+        // session read may leave the previous full-page URL on a different form.
         $exceptions->render(function (ValidationException $exception, Request $request) {
             $target = match ($request->route()?->getName()) {
                 'login.store' => '/login',
@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 'two-factor.verify' => '/two-factor-challenge',
                 'password.confirm.store' => '/user/confirm-password',
                 'activation.store' => '/activate',
+                'invitations.store' => '/admin/invitations',
                 default => null,
             };
             if ($request->isMethod('POST') && $target !== null) {
