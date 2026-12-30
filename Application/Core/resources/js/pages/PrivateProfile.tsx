@@ -23,6 +23,9 @@ export default function PrivateProfile({ profile }: { profile: Profile }) {
         focusTarget.current = null;
     }, [form.data.entries]);
     useEffect(() => {
+        if (Object.keys(form.errors).length > 0) errorSummary.current?.focus();
+    }, [form.errors]);
+    useEffect(() => {
         const unload = (event: BeforeUnloadEvent) => { if (form.isDirty || form.processing) event.preventDefault(); };
         const stop = router.on('before', event => {
             if (form.processing) { event.preventDefault(); return; }
@@ -43,7 +46,6 @@ export default function PrivateProfile({ profile }: { profile: Profile }) {
                 const data = { expectedVersion: saved.version, entries: saved.entries };
                 form.setDefaults(data); form.setData(data); setAnnouncement('');
             },
-            onError: () => requestAnimationFrame(() => errorSummary.current?.focus()),
         });
     }
     function add() {

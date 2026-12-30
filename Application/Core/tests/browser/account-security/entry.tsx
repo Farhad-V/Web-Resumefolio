@@ -20,7 +20,7 @@ createInertiaApp({
                 { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', email: 'invited@example.test', state: 'invited', isAdmin: false, version: 1, self: false },
             ], page: 1, hasMore: false,
             sessions: [{ digest: 'a'.repeat(64), current: true, lastSeen: 1800000000 }, { digest: 'b'.repeat(64), current: false, lastSeen: 1799999000 }],
-            enabled: options.get('factor') !== 'pending', mandatory: options.has('mandatory'), secret: options.get('factor') === 'pending' ? 'SYNTHETICSETUPKEY' : null, qr: null,
+            enabled: options.get('factor') !== 'pending' && options.get('factor') !== 'off', mandatory: options.has('mandatory'), secret: options.get('factor') === 'pending' ? 'SYNTHETICSETUPKEY' : null, qr: null,
         }, rescuedProps: [], flash: {}, rememberedState: {}, },
     resolve: name => {
         const component = name === 'InviteAccount' ? InviteAccount : name === 'ActivateAccount' ? ActivateAccount : name === 'AuthForm' ? AuthForm : name === 'AccountAdministration' ? AccountAdministration : name === 'TwoFactorSetup' ? TwoFactorSetup : PrivateAccount;
