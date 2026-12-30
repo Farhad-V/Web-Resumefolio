@@ -153,6 +153,11 @@ outcomes to a resume/locale action and retains its lock across library filters.
 The real UI journey creates an empty German draft under the existing resume,
 preserving English wording and revision before separate German editing.
 
+The [reviewed trash-move continuation](18-Resume-Trash-Outcome.md) adds explicit
+client consent and synchronous pending/uncertain-outcome guards to each
+language draft's move. Filtering preserves an uncertain move's lock. Recovery
+controls, server reference/version checks and the retention window stay intact.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
