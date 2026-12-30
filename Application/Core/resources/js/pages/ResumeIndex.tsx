@@ -50,6 +50,8 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
     const [uncertain, setUncertain] = useState(false);
     const [uncertainLocales, setUncertainLocales] = useState<Set<string>>(() => new Set());
     const markLocaleUncertain = useCallback((key: string) => setUncertainLocales(current => current.has(key) ? current : new Set([...current, key])), []);
+    const [uncertainMoves, setUncertainMoves] = useState<Set<string>>(() => new Set());
+    const markMoveUncertain = useCallback((key: string) => setUncertainMoves(current => current.has(key) ? current : new Set([...current, key])), []);
     const active = useRef(false), feedback = useRef<HTMLDivElement>(null);
     const search = useRef<HTMLInputElement>(null);
     const visible = findResumes(resumes, view);
@@ -108,7 +110,7 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
                         {!!resume.retainedLocales?.length && <p className="text-sm text-muted">{resume.retainedLocales.map(locale => language[locale]).join(', ')} draft retained in trash. <Link className="underline" href="/workspace/resumes/trash">Check recovery availability</Link></p>}
                         {!!resume.reclaimedLocales?.length && <p className="text-sm text-muted">{resume.reclaimedLocales.map(locale => language[locale]).join(', ')} draft content was cleared after expiry. Create a new resume for a fresh version.</p>}
                         <OtherLanguage resume={resume} source={source} uncertainLocales={uncertainLocales} onUncertain={markLocaleUncertain} />
-                        {resume.drafts?.map(draft => <ResumeDraftTrash key={`${draft.locale}/${draft.version}`} resumeId={resume.id} {...draft} />)}
+                        {resume.drafts?.map(draft => <ResumeDraftTrash key={`${draft.locale}/${draft.version}`} resumeId={resume.id} {...draft} uncertainMoves={uncertainMoves} onUncertain={markMoveUncertain} />)}
                     </li>)}
                 </ul>
             </section>

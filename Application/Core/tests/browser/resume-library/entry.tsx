@@ -18,7 +18,7 @@ createInertiaApp({
         component: 'ResumeIndex', url: '/workspace/resumes', version: null,
         props: {
             errors: {}, workspace: { accountLabel: 'Morgan Taylor', canAdmin: false, forge: { state: 'not_entitled', url: null } },
-            resumes: options.has('empty') ? [] : options.has('limit') ? Array.from({ length: 100 }, (_, index) => ({ id: id(index + 1), title: `Resume ${index + 1}`, locales: ['en'] })) : examples,
+            resumes: options.has('empty') ? [] : options.has('limit') ? Array.from({ length: 100 }, (_, index) => ({ id: id(index + 1), title: `Resume ${index + 1}`, locales: ['en'] })) : examples.map(resume => options.has('trash') ? { ...resume, drafts: resume.locales.map(locale => ({ locale, version: 1, canTrash: resume.id !== id(2) })) } : resume),
             source: { version: 1, entries: options.has('create') ? [{ id: id(101), text: 'Synthetic profile entry to copy.' }] : [] },
         }, rescuedProps: [], flash: {}, rememberedState: {},
     },
