@@ -219,6 +219,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core invitation request regression failed." }
           node Application/tools/browser-qa/core-factor-response.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core factor response regression failed." }
+          node Application/tools/browser-qa/core-factor-mutations.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core factor mutation regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
