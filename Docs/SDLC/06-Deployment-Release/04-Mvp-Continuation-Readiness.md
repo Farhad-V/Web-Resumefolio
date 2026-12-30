@@ -105,6 +105,13 @@ returning to an earlier auth step when Referrer is intentionally suppressed.
 Its 90 automated form states and receiving evidence remain bounded; complete
 assistive/manual and selected-host acceptance still require their own results.
 
+The [delivered email recovery rehearsal](10-Delivered-Email-Recovery.md) now
+covers the ordinary queue/local SMTP/delivered-link/browser path, old-session
+and old-password refusal, one-use links and preserved second-factor receiving.
+It also corrects a delayed Inertia history write restoring reset fragments.
+This bounded capture evidence does not establish production mail delivery,
+complete invitation/activation acceptance or the final-host gates below.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
