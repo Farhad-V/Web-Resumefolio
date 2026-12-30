@@ -10,33 +10,39 @@ export default function TwoFactorSetup({ enabled, mandatory, secret, qr }: { ena
     const [codes, setCodes] = useState<string[] | null>(null);
     const [error, setError] = useState('');
     const [pending, setPending] = useState(false);
+    const [uncertain, setUncertain] = useState(false);
     const [review, setReview] = useState<'rotate' | 'disable' | null>(null);
-    const heading = useRef<HTMLHeadingElement>(null), origin = useRef<HTMLButtonElement | null>(null);
-    const busy = pending || form.processing;
+    const heading = useRef<HTMLHeadingElement>(null), origin = useRef<HTMLButtonElement | null>(null), feedback = useRef<HTMLDivElement>(null), active = useRef(false);
+    const working = pending || form.processing, busy = working || uncertain;
     useEffect(() => {
-        const stop = router.on('before', event => { if (busy) event.preventDefault(); });
-        const unload = (event: BeforeUnloadEvent) => { if (busy) event.preventDefault(); };
+        const stop = router.on('before', event => { if (working) event.preventDefault(); });
+        const unload = (event: BeforeUnloadEvent) => { if (working) event.preventDefault(); };
         window.addEventListener('beforeunload', unload);
         return () => { stop(); window.removeEventListener('beforeunload', unload); };
-    }, [busy]);
+    }, [working]);
     useEffect(() => { if (codes) heading.current?.focus(); }, [codes]);
+    useEffect(() => { if (error || Object.keys(form.errors).length > 0) feedback.current?.focus(); }, [error, form.errors]);
     function cancelReview() { setReview(null); requestAnimationFrame(() => origin.current?.focus()); }
 
     async function showCodes(path: string) {
-        if (busy) return;
+        if (active.current || busy) return;
+        active.current = true;
         setPending(true);
         setError('');
         try {
             const csrf = document.cookie.split('; ').find(item => item.startsWith('XSRF-TOKEN='))?.slice('XSRF-TOKEN='.length);
             const response = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': decodeURIComponent(csrf ?? '') }, body: JSON.stringify({ code }) });
-            if (response.status === 423) throw new Error('Confirm your password again before continuing.');
-            if (!response.ok) throw new Error('Could not verify this action. Check the code or sign in again.');
+            if ([401, 403, 419, 422, 423, 429].includes(response.status)) {
+                setError(response.status === 423 ? 'Confirm your password again before continuing.' : 'Could not verify this action. Check the code or sign in again.');
+                return;
+            }
+            if (!response.ok) throw new Error('Unconfirmed response');
             const data = await response.json();
             if (!Array.isArray(data.recovery_codes) || data.recovery_codes.length === 0 || data.recovery_codes.length > 32 || !data.recovery_codes.every((value: unknown) => typeof value === 'string' && value.length > 0 && value.length <= 128)) throw new Error('Could not confirm the response. Check your account before repeating this action.');
             setReview(null); setCodes(data.recovery_codes);
-        } catch (failure) {
-            setError(failure instanceof Error ? failure.message : 'Could not complete this action. Try again.');
-        } finally { setCode(''); setPending(false); }
+        } catch {
+            setUncertain(true); setError('Could not confirm whether your recovery codes changed.');
+        } finally { active.current = false; setCode(''); setPending(false); }
     }
 
     function confirm(event: FormEvent) { event.preventDefault(); void showCodes('/user/confirmed-two-factor-authentication'); }
@@ -51,8 +57,8 @@ export default function TwoFactorSetup({ enabled, mandatory, secret, qr }: { ena
                     <button className="mt-8 w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover" onClick={() => window.location.replace('/workspace')}>I saved my codes — continue</button>
                 </> : <>
                     <p className="mt-4 text-muted">{enabled ? 'Your authenticator is enabled. Keep your recovery codes in a safe place.' : mandatory ? 'Administrators must set up an authenticator before accessing the workspace or managing invitations.' : 'Add an authenticator for an extra layer of account protection.'}</p>
-                    {(error || Object.keys(form.errors).length > 0) && <div id="security-errors" role="alert" className="security-error">{error && <p>{error}</p>}{Object.entries(form.errors).map(([key, text]) => <p key={key}>{String(text)}</p>)}<Link href="/user/confirm-password" className="underline underline-offset-4">Confirm password</Link></div>}
-                    {!enabled && !secret && <button disabled={form.processing} className="mt-8 w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover disabled:opacity-60" onClick={() => form.post('/user/two-factor-authentication')}>{form.processing ? 'Preparing…' : 'Set up authenticator'}</button>}
+                    {(error || Object.keys(form.errors).length > 0) && <div ref={feedback} id="security-errors" role="alert" tabIndex={-1} className="security-error focus:outline-2 focus:outline-offset-4 focus:outline-focus">{error && <p>{error}</p>}{Object.entries(form.errors).map(([key, text]) => <p key={key}>{String(text)}</p>)}{uncertain ? <><p>Stay signed in and check your saved authenticator status before making another change. Codes from an unconfirmed response cannot be displayed here.</p><a href="/security/two-factor" className="inline-flex min-h-11 items-center underline underline-offset-4">Check authenticator status</a></> : <Link href="/user/confirm-password" className="underline underline-offset-4">Confirm password</Link>}</div>}
+                    {!enabled && !secret && <button disabled={busy} className="mt-8 w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover disabled:opacity-60" onClick={() => form.post('/user/two-factor-authentication')}>{form.processing ? 'Preparing…' : 'Set up authenticator'}</button>}
                     {!enabled && secret && <>
                         <p className="mt-6">Scan this QR code with your authenticator, or enter the setup key manually.</p>
                         {qr && <div className="authenticator-qr mt-6 [&_svg]:max-w-full" role="img" aria-label="Authenticator setup QR code" dangerouslySetInnerHTML={{ __html: qr }} />}
@@ -67,7 +73,7 @@ export default function TwoFactorSetup({ enabled, mandatory, secret, qr }: { ena
                         <p className="text-muted">Generating new recovery codes invalidates the previous set.</p>
                         <button disabled={busy || review !== null} className="w-full rounded-md bg-action px-4 py-3 font-semibold text-on-action hover:bg-action-hover disabled:opacity-60" onClick={event => { origin.current = event.currentTarget; setReview('rotate'); }}>Generate new recovery codes</button>
                         {!mandatory && <button disabled={busy || review !== null} className="security-text-action" onClick={event => { origin.current = event.currentTarget; setReview('disable'); }}>Disable two-factor authentication</button>}
-                        {review && <SensitiveActionReview key={review} title={review === 'rotate' ? 'Replace recovery codes?' : 'Disable your authenticator?'} description={review === 'rotate' ? 'Generating new codes invalidates the previous set. The new codes are shown once.' : 'Your sign-in will no longer require your authenticator. Password confirmation may be required.'} acknowledgment="I understand the effect of this security change." confirmLabel={review === 'rotate' ? 'Confirm new recovery codes' : 'Confirm disabling authenticator'} busy={busy} onCancel={cancelReview} onConfirm={() => { if (review === 'rotate') void showCodes('/user/two-factor-recovery-codes'); else form.delete('/user/two-factor-authentication', { onSuccess: () => setReview(null) }); }} />}
+                        {review && <SensitiveActionReview key={review} title={review === 'rotate' ? 'Replace recovery codes?' : 'Disable your authenticator?'} description={review === 'rotate' ? 'Generating new codes invalidates the previous set. The new codes are shown once.' : 'Your sign-in will no longer require your authenticator. Password confirmation may be required.'} acknowledgment="I understand the effect of this security change." confirmLabel={review === 'rotate' ? 'Confirm new recovery codes' : 'Confirm disabling authenticator'} busy={working} disabled={uncertain} onCancel={cancelReview} onConfirm={() => { if (review === 'rotate') void showCodes('/user/two-factor-recovery-codes'); else form.delete('/user/two-factor-authentication', { onSuccess: () => setReview(null) }); }} />}
                     </div>}
                     {(!mandatory || enabled) && <Link className="mt-8 inline-block underline underline-offset-4" href="/workspace">Back to workspace</Link>}
                     <button disabled={busy} className="mt-8 block underline underline-offset-4" onClick={() => router.post('/logout')}>Sign out</button>
