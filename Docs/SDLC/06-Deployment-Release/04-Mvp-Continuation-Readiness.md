@@ -124,6 +124,12 @@ focuses errors/queued status and keeps feedback on its canonical page after
 another authenticated session read. Its local delivered-link journey verifies
 duplicate refusal without another message; production/manual gates stay open.
 
+The [recovery-code response continuation](13-Recovery-Code-Response-Handling.md)
+locks uncertain confirmation/rotation responses, focuses actionable feedback and
+preserves deliberate correction after known refusal. A real reviewed rotation
+and one-use sign-in/replay journey extends local evidence without changing the
+server's factor or password gates. Complete manual/host acceptance remains open.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
