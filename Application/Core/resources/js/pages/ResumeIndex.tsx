@@ -1,21 +1,45 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import ResumeDraftTrash from '../components/ResumeDraftTrash';
-import { DraftErrors, EntrySelection, language, primaryButton, textControl, type Entry } from '../components/ResumeForms';
+import { EntrySelection, language, primaryButton, textControl, type Entry } from '../components/ResumeForms';
 import { findResumes, type LibraryResume as Resume, type LibraryView } from '../lib/resumeLibrary';
 import './ResumeIndex.css';
 
 type Source = { version: number; entries: Entry[] };
 
-function OtherLanguage({ resume, source }: { resume: Resume; source: Source }) {
+function OtherLanguage({ resume, source, uncertainLocales, onUncertain }: { resume: Resume; source: Source; uncertainLocales: ReadonlySet<string>; onUncertain: (key: string) => void }) {
     const existing = [...resume.locales, ...(resume.retainedLocales ?? []), ...(resume.reclaimedLocales ?? [])];
     const locale = existing.includes('en') ? 'de' : 'en';
     const form = useForm({ locale, expectedSourceVersion: source.version, selectedEntryIds: [] as string[] });
+    const operationKey = `${resume.id}/${locale}`;
+    const uncertain = uncertainLocales.has(operationKey);
+    const active = useRef(false), feedback = useRef<HTMLDivElement>(null);
+    const feedbackId = `locale-create-${resume.id}-${locale}`;
+    useEffect(() => {
+        if (uncertain || Object.keys(form.errors).length > 0) feedback.current?.focus();
+    }, [form.errors, uncertain]);
+    useEffect(() => {
+        if (existing.length === 2) return;
+        const unknown = (event: Event) => {
+            if (!active.current) return;
+            event.preventDefault(); onUncertain(operationKey);
+        };
+        const network = router.on('networkError', unknown), http = router.on('httpException', unknown);
+        return () => { network(); http(); };
+    }, [existing.length, onUncertain, operationKey]);
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        if (active.current || form.processing || uncertain) return;
+        active.current = true; form.clearErrors();
+        form.post(`/resumes/${resume.id}/drafts`, { onFinish: () => { active.current = false; } });
+    }
     if (existing.length === 2) return null;
-    return <form onSubmit={event => { event.preventDefault(); form.post(`/resumes/${resume.id}/drafts`); }}>
-        <DraftErrors errors={form.errors} reload="/workspace/resumes" />
-        <button disabled={form.processing} className="min-h-11 text-sm underline underline-offset-4 disabled:opacity-60">{form.processing ? 'Creating…' : `Start empty ${language[locale]} draft`}</button>
+    return <form onSubmit={submit} aria-busy={form.processing}>
+        {(uncertain || Object.keys(form.errors).length > 0) && <div ref={feedback} id={feedbackId} role="alert" tabIndex={-1} className="my-6 space-y-3 text-danger focus:outline-2 focus:outline-offset-4 focus:outline-focus">
+            {uncertain ? <><p>Could not confirm the {language[locale]} draft.</p><p>Check saved resumes before trying again. The draft may already exist. Nothing is retried automatically.</p><a href="/workspace/resumes" className="inline-flex min-h-11 items-center underline underline-offset-4">Check saved resumes</a></> : <>{Object.entries(form.errors).map(([field, message]) => <p key={field}>{String(message)}</p>)}<Link href="/workspace/resumes" className="underline underline-offset-4">Reload saved state</Link></>}
+        </div>}
+        <button disabled={form.processing || uncertain} className="min-h-11 text-sm underline underline-offset-4 disabled:opacity-60">{form.processing ? 'Creating…' : `Start empty ${language[locale]} draft`}</button>
     </form>;
 }
 
@@ -24,6 +48,8 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
     const [view, setView] = useState<LibraryView>({ query: '', language: 'all', state: 'all', sort: 'original' });
     const [busy, setBusy] = useState(false);
     const [uncertain, setUncertain] = useState(false);
+    const [uncertainLocales, setUncertainLocales] = useState<Set<string>>(() => new Set());
+    const markLocaleUncertain = useCallback((key: string) => setUncertainLocales(current => current.has(key) ? current : new Set([...current, key])), []);
     const active = useRef(false), feedback = useRef<HTMLDivElement>(null);
     const search = useRef<HTMLInputElement>(null);
     const visible = findResumes(resumes, view);
@@ -81,7 +107,7 @@ export default function ResumeIndex({ resumes, source }: { resumes: Resume[]; so
                         {!resume.locales.some(locale => view.language === 'all' || view.language === locale) && <p className="resume-library-unavailable">{view.language === 'all' ? 'No active draft is available to edit.' : `No ${language[view.language]} draft is available to edit.`}</p>}
                         {!!resume.retainedLocales?.length && <p className="text-sm text-muted">{resume.retainedLocales.map(locale => language[locale]).join(', ')} draft retained in trash. <Link className="underline" href="/workspace/resumes/trash">Check recovery availability</Link></p>}
                         {!!resume.reclaimedLocales?.length && <p className="text-sm text-muted">{resume.reclaimedLocales.map(locale => language[locale]).join(', ')} draft content was cleared after expiry. Create a new resume for a fresh version.</p>}
-                        <OtherLanguage resume={resume} source={source} />
+                        <OtherLanguage resume={resume} source={source} uncertainLocales={uncertainLocales} onUncertain={markLocaleUncertain} />
                         {resume.drafts?.map(draft => <ResumeDraftTrash key={`${draft.locale}/${draft.version}`} resumeId={resume.id} {...draft} />)}
                     </li>)}
                 </ul>
