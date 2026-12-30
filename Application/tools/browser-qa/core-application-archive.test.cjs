@@ -64,5 +64,81 @@ const details = `/applications/${id}/details`;
                 console.log(`PASS Core archive and restore ${viewport.width}x${viewport.height}`);
             } finally { await context.close(); }
         }
+        // An unknown mutation outcome must lock all three versioned application writes.
+        for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+            for (const kind of ['details', 'archive', 'trash']) {
+                for (const failure of kind === 'details' ? ['network', 'http', 'conflict'] : ['network', 'http']) {
+                    const context = await browser.newContext({ viewport });
+                    try {
+                        await context.addCookies([{ name: 'XSRF-TOKEN', value: 'synthetic', url: base }]);
+                        const page = await context.newPage();
+                        const errors = []; page.on('pageerror', e => errors.push(e.message));
+                        let writes = 0, reads = 0;
+                        await page.route('**/applications/**', route => {
+                            const req = route.request();
+                            if (req.method() === 'GET') {
+                                reads++;
+                                const pathname = new URL(req.url()).pathname;
+                                assert.equal(pathname, kind === 'trash' ? '/workspace/applications/trash' : `/applications/${id}`);
+                                assert.equal(req.headers()['x-inertia'], undefined);
+                                return route.fulfill({ status: 302, headers: { location: base + fixture + '?recovered=1' + (kind === 'archive' ? '&recoveredArchive=1' : '') }, body: '' });
+                            }
+                            assert.equal(req.method(), 'PATCH');
+                            const path = new URL(req.url()).pathname;
+                            assert.equal(path, `/applications/${id}/${kind}`);
+                            assert.equal(req.headers()['x-xsrf-token'], 'synthetic');
+                            const expected = kind === 'details' ? { expectedVersion: 1, company: 'Preserve local wording', opportunityTitle: 'Developer', opportunityUrl: '', coverLetter: 'Recorded preparation', nextAction: 'Follow up', followUpDate: '2030-01-02', followUpTimezone: 'Europe/Berlin' } : kind === 'archive' ? { expectedVersion: 1, archived: true } : { expectedVersion: 1, trashed: true, confirmed: true };
+                            assert.deepEqual(req.postDataJSON(), expected);
+                            writes++;
+                            if (failure === 'network') return route.abort('failed');
+                            if (failure === 'http') return route.fulfill({ status: 503, body: 'Unavailable' });
+                            return route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'x-inertia': 'true', 'vary': 'X-Inertia' }, body: JSON.stringify({ component: 'ApplicationDetails', props: { workspace: null, errors: { details: 'This application changed. Reload saved details.' }, application: { id, resumeId: null, company: 'Archive sample', opportunityTitle: 'Developer', status: 'interview', version: 1, canCapture: true, canTrash: true, opportunityUrl: null, coverLetter: 'Recorded preparation', nextAction: 'Follow up', followUpDate: '2030-01-02', followUpTimezone: 'Europe/Berlin' } }, url: details, version: null, rescuedProps: [], flash: {}, rememberedState: {} }) });
+                        });
+                        await page.route('**/workspace/applications/trash', route => {
+                            assert.equal(kind, 'trash');
+                            assert.equal(route.request().method(), 'GET');
+                            assert.equal(route.request().headers()['x-inertia'], undefined);
+                            reads++;
+                            return route.fulfill({ status: 302, headers: { location: base + fixture + '?recoveredTrash=1' }, body: '' });
+                        });
+                        await page.goto(base + fixture + '?trash=1');
+                        const company = page.getByLabel('Company', { exact: true });
+                        const save = page.getByRole('button', { name: 'Save application details', exact: true });
+                        const archive = page.getByRole('button', { name: 'Archive application', exact: true });
+                        const trash = page.getByRole('button', { name: 'Move to trash', exact: true });
+                        await save.waitFor();
+                        if (kind === 'details') { await company.fill('Preserve local wording'); await save.click(); }
+                        else if (kind === 'archive') await archive.click();
+                        else { await page.getByRole('checkbox', { name: 'I confirm moving this application to trash.' }).check(); await trash.click(); }
+                        const heading = page.getByRole('heading', { name: failure === 'conflict' ? 'Application details changed' : 'Application change could not be confirmed', exact: true });
+                        await heading.waitFor();
+                        await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'alert');
+                        assert.equal(await company.inputValue(), kind === 'details' ? 'Preserve local wording' : 'Archive sample');
+                        for (const button of [save, archive, trash]) assert.ok(await button.isDisabled());
+                        await page.locator('form').evaluateAll(forms => forms.forEach(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))));
+                        assert.equal(writes, 1);
+                        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+                        const reload = page.getByRole('link', { name: kind === 'trash' ? 'Check application trash' : 'Check saved application', exact: true });
+                        assert.equal(await reload.getAttribute('href'), kind === 'trash' ? '/workspace/applications/trash' : `/applications/${id}`);
+                        if (kind === 'trash') assert.equal(await page.getByRole('link', { name: 'Check saved applications', exact: true }).getAttribute('href'), '/workspace/applications');
+                        await reload.click();
+                        if (kind === 'trash') {
+                            await page.getByRole('heading', { name: 'Application trash', exact: true }).waitFor();
+                            await page.getByRole('heading', { name: 'Archive sample · Developer', exact: true }).waitFor();
+                        } else {
+                            await company.waitFor();
+                            assert.equal(await company.inputValue(), 'Saved by server');
+                            assert.equal(await save.isEnabled(), kind !== 'archive');
+                            if (kind === 'archive') await page.getByRole('button', { name: 'Restore application', exact: true }).waitFor();
+                        }
+                        assert.equal(await heading.count(), 0);
+                        assert.equal(reads, 1);
+                        assert.equal(writes, 1);
+                        assert.deepEqual(errors, []);
+                        console.log(`PASS Application ${kind} ${failure} outcome ${viewport.width}: exact payload, lock, deliberate fresh check`);
+                    } finally { await context.close(); }
+                }
+            }
+        }
     } finally { if (browser) await browser.close(); await server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
