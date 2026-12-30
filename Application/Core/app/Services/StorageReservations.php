@@ -25,6 +25,7 @@ class StorageReservations
     use RebindsArtifactDevice;
     use ReconcilesPublicationPdfs;
     use ReconcilesStorage;
+    use RecoversArtifactCopies;
     use RetiresArtifacts;
 
     public function __construct(private StorageCapacity $capacity) {}

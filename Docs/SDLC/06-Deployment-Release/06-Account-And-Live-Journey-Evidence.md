@@ -13,7 +13,7 @@ assistive-user, legal/owner or production operating evidence.
 | Account/security frontend | Implemented and locally verified: explicit session/recovery-code/disable confirmations, pending locks, useful focus, clear session identity/time and workspace styling. Delivery PR/CI identifies integration status. |
 | Publication/sharing/PDF review | Real retained publication, share/viewer revocation, exact private/publication PDF generation/download and denial cases passed. This is not complete visual/manual acceptance of every publication/error/expiry variant. |
 | Manual accessibility | Still open: real screen reader, native zoom, physical mobile and previous-major matrix; automated browser/axe evidence is partial. |
-| Copied-file recovery | Still open: the earlier copied-snapshot exercise preserved bytes but changed payload inode identities and returned 409. No identity bypass or unsafe general rebind was introduced. |
+| Copied-file recovery | [Local source-proof recovery now passes](07-Verified-Copy-Recovery.md): 100 exact served files, preserved quota/references and cross-owner denials. Original failure retained; old snapshots without proofs and production recovery remain outside this result. |
 | Production workload/deployment rehearsal | Still open on the selected final host/configuration. Local isolated success is not production capacity or a rollout. |
 | Final operating/privacy/license acceptance | Still open. Dependency-license metadata inventory prepared; it is not legal approval, complete third-party notices, OS/assets coverage or observed user acceptance. No stable release/deployment claimed. |
 

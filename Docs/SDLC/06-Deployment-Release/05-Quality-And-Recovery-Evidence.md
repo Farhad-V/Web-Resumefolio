@@ -106,6 +106,13 @@ payload hashes, version/authority and concurrent-change exclusion, then validate
 restored serving and denial behavior. Until that is proven, copy restore remains
 a concrete blocker. Code rollback does not require copied file identities.
 
+Follow-up: the [2026-12-30 source-proof recovery rehearsal](07-Verified-Copy-Recovery.md)
+now verifies the guarded local/test copy path: all 100 files serve, exact
+business/quota/reference invariants pass, and cross-owner denials remain intact.
+The failed observations above describe this original run and are retained.
+Old snapshots without authenticated source proofs still fail closed; this
+follow-up is not a production restore guarantee.
+
 The owner amendment in ADR-006 withdrew the former T08/Q-D26 mandatory storage
 restore policy. This requested rehearsal does not silently reinstate its old
 restic/RPO/RTO obligations or establish a production restore guarantee.

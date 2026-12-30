@@ -78,7 +78,10 @@ preserved SQL/file bytes but changed protected payload inode identities; all
 100 file-serving checks failed closed with HTTP 409. Do not treat byte equality
 as restored availability, bypass identity verification, or use device-only
 rebinding to authorize changed inodes. Resolve and verify that recovery path
-before relying on copied snapshots for operational recovery.
+before relying on copied snapshots for operational recovery. The guarded
+[verified-copy procedure](07-Verified-Copy-Recovery.md) defines source-proof
+creation, offline preview/apply, failure containment and its local/test limits;
+consult its execution record before treating that path as verified.
 
 Record trigger, actual revision/configuration/environment, commands/results, smoke observations, failure/containment, recovery decision and verified outcome. Keep unresolved issues/gates visible and link the owning work item/RTM. Exclude secrets and unnecessary private data.
 
