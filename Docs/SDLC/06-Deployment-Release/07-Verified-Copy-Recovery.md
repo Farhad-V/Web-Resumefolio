@@ -90,7 +90,33 @@ Do not print proof bodies or keys into shared evidence.
 
 ## Verification record
 
-The integration rehearsal and final check results will be recorded here after
-execution. The original failed restore remains retained as regression evidence;
-this document does not erase or reinterpret it. ADR-006's withdrawal of the
-former T08 mandatory storage/restic/RPO/RTO obligations still applies.
+The 2026-12-30 UTC [redacted result](Evidence/copy-recovery-20261230.json)
+records the completed independent rehearsal. Application images were built at
+`fed36cee705bfee52686c1e3094c7a27d208114b`; final HTTP verification tooling was
+committed at `46deae0`. Exact Core/Forge image IDs are in the result. Run
+`54d1406181894c0db9c6333539c74dac` used fresh keys, databases and volumes;
+original development services and earlier failed-restore volumes were untouched.
+
+| Check | Observed result |
+| --- | --- |
+| Source verification / proof export | 100 protected files readable with exact bytes before quiesced paired snapshot |
+| Offline copied-file apply | 100 receipts / 100 copies; all protected reads passed before HTTP startup |
+| Restored actual HTTP | 400 exact saved drafts, 20 retained publication views, 100 exact file responses; zero 409s |
+| Cross-owner HTTP denial | Ten resume and ten private-file requests returned 404 |
+| Metadata invariants | Business records, quota accounts, references and normalized artifact/reservation/image digests unchanged; only permitted identity/version/timestamp changes, with exactly 100 new recovery audits |
+| Recovery exit | Recovery configuration and maintenance both disabled after successful protected reads |
+| Source after restore | Core/Forge domain and recovery metadata digests, original identities/versions and all 100 file hashes/readability unchanged |
+| Helper negative cases | Missing review and missing explicit opt-in refused before allocation; repeat restore after `Down` refused retained target volumes before importing/overwriting |
+| Regression / code checks | 98 storage/artifact tests, 1,062 assertions passed, including 13 copy-recovery cases; full Core Pint (285 files) and PHPStan passed; PowerShell parse and Node syntax passed |
+
+The short load setup is not new T09 performance evidence. Image source and
+verification-tool revisions are distinguished; later evidence-only commits do
+not imply rebuilt images. Both owned test stacks were stopped; private proofs,
+SQL, credentials, snapshots and volumes remain retained under ignored `.local`.
+Hosted integration status belongs to [PR #231](https://github.com/Farhad-V/Web-Resumefolio/pull/231).
+
+The original failed restore remains retained as regression evidence; this
+document does not erase or reinterpret it. This demonstrates the guarded
+source-proof path in local/test environments, not retroactive recovery of old
+unproven snapshots or final-host production recovery. ADR-006's withdrawal of
+the former T08 mandatory storage/restic/RPO/RTO obligations still applies.

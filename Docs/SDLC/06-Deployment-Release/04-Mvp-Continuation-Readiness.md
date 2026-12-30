@@ -77,16 +77,19 @@ The [account/security and real-journey continuation](06-Account-And-Live-Journey
 adds real browser/Laravel/MySQL profile-to-resume conflict/apply, publication,
 sharing, PDF and session-revocation evidence, plus a bounded dependency-license
 metadata inventory. It records the current disposition of the eight remaining
-steps. Manual accessibility, copied-file restore, selected-host operating
+steps. Manual accessibility, selected-host operating
 rehearsal and final owner/privacy/license decisions remain open.
 
 The subsequent [2026-12-29 quality/recovery rehearsal](05-Quality-And-Recovery-Evidence.md)
 records successful post-merge CI, the full selected local HTTP workload,
 three-engine automated accessibility retest and compatible code rollback.
 Independent copied-snapshot restore retained domain records and raw bytes but
-failed protected-file serving (100 HTTP 409 responses). This finding remains
-open; the local results do not close production capacity, full accessibility or
-host-specific deployment/recovery gates below.
+failed protected-file serving (100 HTTP 409 responses). The subsequent
+[authenticated copy recovery](07-Verified-Copy-Recovery.md) resolves that local
+source-proof path with 100 exact served files and preserved authority/quota.
+Older snapshots without proofs remain unsupported. These local results do not
+close production capacity, full accessibility or host-specific deployment/recovery
+gates below.
 
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
