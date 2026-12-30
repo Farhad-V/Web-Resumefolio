@@ -13,7 +13,7 @@ let stage='initialize';
         const context=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
         page.on('pageerror',error=>errors.push(error.message));
         async function password(page,value){await page.getByLabel('Password',{exact:true}).fill(value);await page.getByRole('button',{name:'Sign in',exact:true}).click();}
-        async function refused(page,field){await page.getByRole('alert').waitFor();await page.waitForFunction(()=>document.activeElement?.id==='auth-errors');await page.getByRole('button',{name:'Please wait…',exact:true}).waitFor({state:'hidden'});assert.equal(await field.getAttribute('aria-invalid'),'true');assert.equal(await field.inputValue(),'');}
+        async function refused(page,field){await page.getByRole('alert').waitFor();await page.waitForFunction(()=>document.activeElement?.id==='auth-errors');await page.getByRole('button',{name:'Please wait…',exact:true}).waitFor({state:'hidden'});await field.waitFor({state:'attached'});assert.equal(await field.getAttribute('aria-invalid'),'true');assert.equal(await field.inputValue(),'');}
         stage='real invalid password';await page.goto(state.urls.core+'/login');await page.getByLabel('Email address',{exact:true}).fill(admin.email);await password(page,'Incorrect synthetic password.');
         await page.getByRole('alert').waitFor();await page.waitForFunction(()=>document.activeElement?.id==='auth-errors');
         await page.getByRole('button',{name:'Please wait…',exact:true}).waitFor({state:'hidden'});
