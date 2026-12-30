@@ -83,7 +83,17 @@ let stage = 'initialize';
         stage = 'share revocation';
         const disabled = await owner.request(publicationPath + '/shares/' + share.json().share.id, 'PATCH', { action: 'disable', expectedGeneration: share.json().share.generation }); assert.equal(disabled.status, 200);
         assert.notEqual((await viewer.request('/shared/view')).status, 200);
-        stage = 'real session revocation'; await page.goto(base + '/user/confirm-password'); await page.getByLabel('Password', { exact: true }).fill(user.password); await page.getByRole('button', { name: 'Confirm password', exact: true }).click(); await page.waitForURL('**/security/two-factor'); await page.goto(base + '/account');
+        stage = 'real session revocation';
+        const confirmPassword=async()=>{
+            await page.goto(base+'/user/confirm-password');await page.getByLabel('Password',{exact:true}).fill(user.password);
+            const [response]=await Promise.all([page.waitForResponse(response=>new URL(response.url()).pathname==='/user/confirm-password'&&response.request().method()==='POST'),page.getByRole('button',{name:'Confirm password',exact:true}).click()]);return response;
+        };
+        let confirmation=await confirmPassword();
+        if(confirmation.status()===429){
+            const wait=Number(confirmation.headers()['retry-after']);assert.ok(Number.isInteger(wait)&&wait>0&&wait<=120,'A bounded server Retry-After is required');
+            console.log(`Password confirmation refused with 429; honoring ${wait}-second Retry-After before a fresh deliberate confirmation.`);await new Promise(resolve=>setTimeout(resolve,(wait+1)*1000));confirmation=await confirmPassword();
+        }
+        assert.ok([302,303].includes(confirmation.status()),'Password confirmation must succeed through the ordinary guarded route');await page.waitForURL('**/security/two-factor');await page.goto(base+'/account');
         await page.getByRole('button', { name: 'Revoke session', exact: true }).click(); await page.getByRole('checkbox', { name: 'I understand the selected sign-in access will be revoked.', exact: true }).check(); await page.getByRole('button', { name: 'Confirm revocation', exact: true }).click(); await page.getByText('The selected session was revoked.', { exact: true }).waitFor();
         assert.ok([302, 401].includes((await owner.request('/account')).status)); assert.equal(new URL(page.url()).pathname, '/account'); assert.deepEqual(errors, []);
         const result = { run: state.run, revision: state.activeRevision || state.revision, images: state.images, mockedRequests: false, realBrowserAndLaravelMySql: true, checks: ['profile save', 'real profile version conflict preserves unsaved browser wording and saved server entries', 'deliberate profile reload receives latest saved version', 'one confirmed resume creation with exact title, language and explicitly copied entries', 'independent override', 'other-language UI creates an empty German draft under the same resume without changing English wording or revision', 'publication/share', 'concurrent version refusal', 'reload and selected source apply', 'independent and other-language preservation', 'retained publication/view preservation', 'cross-owner denials', 'viewer denial after share disable', 'deliberate real session revocation'], passed: true };
