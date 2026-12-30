@@ -17,6 +17,16 @@ The same request routes, optimistic-version checks, permission/archival guards, 
 | `python3 -m unittest discover -s Application/tools/tests -p test_design_preview.py` | 6 tests passed |
 | `python3 Application/tools/build-design-preview.py --output <isolated-directory>` | Passed |
 | Compiled React application with synthetic Inertia page fixtures on loopback | Passed at 1280, 390, and 320 px; list, active details/progress and archived details/progress (15 views); no horizontal overflow or page JS errors; archived editing and confirmation guard respected |
+| Compiled Core list accessibility tree | Status, Resume and Next action labels present at all three widths and both themes; no horizontal overflow in six combinations |
+| I156 prototype browser suites | All nine suites passed at three viewports (standalone/embedded where applicable) on initial candidate; final company-role hierarchy refinement further verified by 304 unit tests and focused browser checks |
 | Real Core CI browser regression | Added follow-up listing, search/reset, navigation, responsive checks and progress confirmation; execution pending in CI |
 
 The local cloud runner lacks PHP/Composer/Docker; real Laravel/MySQL writes, full backend tests, and hosted CI remain unverified. Synthetic fixtures contain no real personal or employer data. No production or native laptop checkout has been edited, deployed, or merged. Full accessibility conformance and user acceptance remain open. Keep existing issue acceptance criteria open until verified.
+
+## Review images
+
+These captures of the actual compiled Core component use fictional fixture data, not a real account or database.
+
+![Desktop tracking list, light](Application-Tracking-20261230/core-desktop-light.png)
+
+![Mobile tracking list, dark](Application-Tracking-20261230/core-mobile-dark.png)

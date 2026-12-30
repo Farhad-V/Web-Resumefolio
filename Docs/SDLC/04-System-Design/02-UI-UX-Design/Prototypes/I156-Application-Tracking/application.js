@@ -2156,8 +2156,14 @@ if (typeof document !== "undefined") {
 
             const open = document.createElement("button");
             open.type = "button";
-            open.textContent = record.title;
-            open.className = "application-open";
+            const identity = readApplicationDetails(record);
+            const employer = document.createElement("strong");
+            employer.textContent = identity.employer || record.title;
+            const role = document.createElement("span");
+            role.textContent = identity.role;
+            open.append(employer, role);
+            open.setAttribute("aria-label", record.title);
+            open.className = "application-open tracking-company";
             open.dataset.applicationId = record.id;
 
             open.addEventListener("click", () => {

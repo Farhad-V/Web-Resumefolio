@@ -64,6 +64,10 @@ let stage = 'synthetic account and browser startup';
         await record.getByText('Check application status', { exact: true }).waitFor();
         await record.getByText('2030-01-02', { exact: true }).waitFor();
         assert.equal(await page.getByRole('navigation', { name: 'Application views' }).getByRole('link', { name: 'Follow-ups' }).getAttribute('aria-current'), 'page');
+        const accessibleRow = await record.ariaSnapshot();
+        assert.match(accessibleRow, /Status/);
+        assert.match(accessibleRow, /Resume/);
+        assert.match(accessibleRow, /Next action & follow-up/);
         for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
             await page.setViewportSize(viewport);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
