@@ -12,6 +12,8 @@ export default function PrivateProfile({ profile }: { profile: Profile }) {
     const errors = form.errors as Record<string, string>;
     const conflict = Boolean(errors.expectedVersion);
     const [announcement, setAnnouncement] = useState('');
+    const [uncertain, setUncertain] = useState(false);
+    const active = useRef(false);
     const focusTarget = useRef<string | null>(null);
     const addButton = useRef<HTMLButtonElement>(null);
     const errorSummary = useRef<HTMLDivElement>(null);
@@ -23,22 +25,32 @@ export default function PrivateProfile({ profile }: { profile: Profile }) {
         focusTarget.current = null;
     }, [form.data.entries]);
     useEffect(() => {
-        if (Object.keys(form.errors).length > 0) errorSummary.current?.focus();
-    }, [form.errors]);
+        if (uncertain || Object.keys(form.errors).length > 0) errorSummary.current?.focus();
+    }, [form.errors, uncertain]);
+    useEffect(() => {
+        const unknown = (event: Event) => {
+            if (!active.current) return;
+            event.preventDefault(); setUncertain(true);
+        };
+        const network = router.on('networkError', unknown), http = router.on('httpException', unknown);
+        return () => { network(); http(); };
+    }, []);
     useEffect(() => {
         const unload = (event: BeforeUnloadEvent) => { if (form.isDirty || form.processing) event.preventDefault(); };
         const stop = router.on('before', event => {
             if (form.processing) { event.preventDefault(); return; }
+            const warning = uncertain ? 'Leave your private profile? The save status is unknown. Your local edits may be lost.' : 'Leave your private profile? Your changes have not been saved.';
             if ((event.detail.visit.method === 'get' || event.detail.visit.url.pathname === '/logout') && form.isDirty
-                && !window.confirm('Leave your private profile? Your changes have not been saved.')) event.preventDefault();
+                && !window.confirm(warning)) event.preventDefault();
         });
         window.addEventListener('beforeunload', unload);
         return () => { stop(); window.removeEventListener('beforeunload', unload); };
-    }, [form.isDirty, form.processing]);
+    }, [form.isDirty, form.processing, uncertain]);
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        if (form.processing || conflict) return;
+        if (active.current || form.processing || conflict || uncertain) return;
+        active.current = true; form.clearErrors();
         form.patch(`/profiles/${profile.id}`, {
             preserveScroll: true,
             onSuccess: page => {
@@ -46,6 +58,7 @@ export default function PrivateProfile({ profile }: { profile: Profile }) {
                 const data = { expectedVersion: saved.version, entries: saved.entries };
                 form.setDefaults(data); form.setData(data); setAnnouncement('');
             },
+            onFinish: () => { active.current = false; },
         });
     }
     function add() {
@@ -90,9 +103,9 @@ export default function PrivateProfile({ profile }: { profile: Profile }) {
             </header>
             <div className="profile-context"><p>{form.data.entries.length} of 100 professional entries</p><p>Saving does not publish or share your profile.</p></div>
             <form onSubmit={submit}>
-                {Object.keys(errors).length > 0 && <div ref={errorSummary} tabIndex={-1} role="alert" className="profile-errors">
-                    <h2>Profile was not saved</h2>
-                    <ul>{Object.entries(errors).map(([key, error]) => <li key={key}><a href={errorTarget(key)}>{error}</a></li>)}</ul>
+                {(uncertain || Object.keys(errors).length > 0) && <div ref={errorSummary} tabIndex={-1} role="alert" className="profile-errors">
+                    <h2>{uncertain ? 'Save could not be confirmed' : 'Profile was not saved'}</h2>
+                    {uncertain ? <p>Your entries are still here and can be edited locally. Reload the saved profile before saving again. Reloading replaces these unsaved entries with the saved version.</p> : <ul>{Object.entries(errors).map(([key, error]) => <li key={key}><a href={errorTarget(key)}>{error}</a></li>)}</ul>}
                     <Link href={`/profiles/${profile.id}`} className="profile-text-action">Reload saved profile</Link>
                 </div>}
                 <div className="profile-layout">
@@ -130,9 +143,9 @@ export default function PrivateProfile({ profile }: { profile: Profile }) {
                     </div>
                 </div>
                 <footer className="profile-savebar" id="profile-save" tabIndex={-1}>
-                    <div><p role="status" aria-live="polite" className="profile-save-state">{form.processing ? 'Saving…' : Object.keys(errors).length ? 'Changes were not saved' : form.isDirty ? 'Unsaved changes' : `Saved revision ${form.data.expectedVersion}`}</p>
-                        <p className="profile-save-help">{!form.isDirty && !Object.keys(errors).length && status ? status : 'Resume drafts keep their own wording.'}</p></div>
-                    <button disabled={form.processing || conflict || !form.isDirty} className="workspace-primary">Save private profile</button>
+                    <div><p role="status" aria-live="polite" className="profile-save-state">{form.processing ? 'Saving…' : uncertain ? 'Save status unknown' : Object.keys(errors).length ? 'Changes were not saved' : form.isDirty ? 'Unsaved changes' : `Saved revision ${form.data.expectedVersion}`}</p>
+                        <p className="profile-save-help">{!uncertain && !form.isDirty && !Object.keys(errors).length && status ? status : 'Resume drafts keep their own wording.'}</p></div>
+                    <button disabled={form.processing || conflict || uncertain || !form.isDirty} className="workspace-primary">Save private profile</button>
                 </footer>
                 <p className="workspace-sr-only" role="status">{announcement}</p>
             </form>
