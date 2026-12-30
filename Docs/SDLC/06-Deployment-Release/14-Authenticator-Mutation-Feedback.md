@@ -43,6 +43,15 @@ checks are in the [redacted live result](Evidence/live-factor-mutations-20261230
   pass. Selected automated axe rules report zero violations and no horizontal
   overflow in the tested uncertain-disable states. Desktop/narrow screenshots
   were inspected.
+- The first hosted run, [CI 52804699664](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/52804699664),
+  failed an existing private-profile validation-focus assertion before reaching
+  the new mutation fixture. PrivateProfile used a one-shot animation-frame
+  callback from `onError`, which could run before its summary was committed.
+  A focused effect now observes committed errors. The original assertion and
+  its two-second timeout remain unchanged; all eighteen private-profile
+  configurations pass across the three engines, and fresh Core types/build
+  pass. This later focus-only correction is verified separately and is not in
+  the images of the authenticator receiving record below.
 - Unmocked browser/Laravel/MySQL run `18a35159be28474fa9e670d1b0d4a5f6` retains
   the earlier password/factor and reviewed code-rotation checks. A direct
   administrator disable request is HTTP 403 and its factor remains enabled.
@@ -86,4 +95,5 @@ The new delivery PR requires its own CI result.
 [CI 52796988551](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/52796988551)
 and merged as `8217ce6d84d3b22e4b3dc26ea804f473214bea20`.
 Its separate post-merge integration run is
-[CI 52803321346](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/52803321346).
+[CI 52803321346](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/52803321346),
+which completed successfully.
