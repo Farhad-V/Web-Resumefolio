@@ -1,0 +1,27 @@
+{
+  "run": "e82bd49e87cc4ab99aa938b6e5964a51",
+  "revision": "4e3da6920dbe5092bb18b04af8b92599bb09f1c4",
+  "images": {
+    "core": "sha256:2435a58d64f1b7a974a03db6107eead93acbf764f9b83167948eb096bff2e8a5",
+    "forge": "sha256:e4677f6aa1baae1c1fbac5c0598306acfcdb4b580d65631bda059dc6503695e5"
+  },
+  "mockedRequests": false,
+  "realBrowserAndLaravelMySql": true,
+  "checks": [
+    "profile save",
+    "real profile version conflict preserves unsaved browser wording and saved server entries",
+    "deliberate profile reload receives latest saved version",
+    "one confirmed resume creation with exact title, language and explicitly copied entries",
+    "independent override",
+    "separate German draft",
+    "publication/share",
+    "concurrent version refusal",
+    "reload and selected source apply",
+    "independent and other-language preservation",
+    "retained publication/view preservation",
+    "cross-owner denials",
+    "viewer denial after share disable",
+    "deliberate real session revocation"
+  ],
+  "passed": true
+}
