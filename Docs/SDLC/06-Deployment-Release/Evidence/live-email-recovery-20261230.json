@@ -1,0 +1,27 @@
+{
+  "run": "dcc7d6e283974f969e8896afec962b56",
+  "revision": "eb4da287fa05053e342d5171733af2384449365a",
+  "images": {
+    "core": "sha256:f33aad3dc305a17851facf0f0e62699e6e174238adf34dac526d9f0307f397c9",
+    "forge": "sha256:0c5cb01130143b5955394bfded24a29b7f0f950c9cde1daec3d7ee0a66c6e0c2"
+  },
+  "mailImage": "axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e",
+  "mockedRequests": false,
+  "realBrowserLaravelMySqlAndSmtp": true,
+  "capturedRecoveryMessages": 2,
+  "checks": [
+    "ordinary encrypted queue delivers only to the scoped capture recipient",
+    "actual delivered link has the exact configured loopback origin",
+    "fragment removed before form interaction",
+    "password validation retains token for deliberate retry",
+    "successful browser reset",
+    "old session denied and new password admitted",
+    "old password denied",
+    "consumed delivered link refused",
+    "existing new-password session survives invalid replay",
+    "unknown recipient gets identical response and no email",
+    "factor-enabled account reset still requires second factor",
+    "original valid recovery code completes factor and admin receiving remains allowed"
+  ],
+  "passed": true
+}

@@ -237,6 +237,8 @@ jobs:
         run: ./Application/tools/check-live-administration.ps1 -SourceRevision (git rev-parse HEAD)
       - name: Verify real authentication errors and second-factor receiving
         run: ./Application/tools/check-live-administration.ps1 -Authentication -SourceRevision (git rev-parse HEAD)
+      - name: Verify browser password recovery from locally captured SMTP
+        run: ./Application/tools/check-live-email-recovery.ps1 -SourceRevision (git rev-parse HEAD)
       - name: Diagnose failed database startup
         if: failure() && hashFiles('.local/docker-secrets/*') != ''
         run: |

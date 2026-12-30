@@ -7,8 +7,10 @@ import AuthForm from '../../../resources/js/pages/AuthForm';
 import '../../../resources/css/app.css';
 const options = new URLSearchParams(location.search);
 const auth = options.get('auth') as 'login' | 'forgot' | 'reset' | 'challenge' | 'confirm' | null;
+const authUrl = auth === 'reset' ? location.pathname + location.search : auth ? ({login:'/login',forgot:'/forgot-password',reset:'/reset-password',challenge:'/two-factor-challenge',confirm:'/user/confirm-password'}[auth]) : null;
+let authResolves = 0;
 createInertiaApp({
-    page: { component: auth ? 'AuthForm' : options.has('admin') ? 'AccountAdministration' : options.has('factor') ? 'TwoFactorSetup' : 'PrivateAccount', url: auth ? ({login:'/login',forgot:'/forgot-password',reset:'/reset-password',challenge:'/two-factor-challenge',confirm:'/user/confirm-password'}[auth]) : options.has('admin') ? '/admin/accounts' : options.has('factor') ? '/security/two-factor' : '/account', version: null,
+    page: { component: auth ? 'AuthForm' : options.has('admin') ? 'AccountAdministration' : options.has('factor') ? 'TwoFactorSetup' : 'PrivateAccount', url: authUrl ?? (options.has('admin') ? '/admin/accounts' : options.has('factor') ? '/security/two-factor' : '/account'), version: null,
         props: { errors: {}, mode: auth, workspace: { accountLabel: 'Morgan Taylor', canAdmin: options.has('admin'), forge: { state: 'not_entitled', url: null } }, account: { email: 'morgan@example.test', state: 'active' },
             accounts: options.has('empty') ? [] : [
                 { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'morgan@example.test', state: 'active', isAdmin: true, version: 1, self: true },
@@ -18,6 +20,14 @@ createInertiaApp({
             sessions: [{ digest: 'a'.repeat(64), current: true, lastSeen: 1800000000 }, { digest: 'b'.repeat(64), current: false, lastSeen: 1799999000 }],
             enabled: options.get('factor') !== 'pending', mandatory: options.has('mandatory'), secret: options.get('factor') === 'pending' ? 'SYNTHETICSETUPKEY' : null, qr: null,
         }, rescuedProps: [], flash: {}, rememberedState: {}, },
-    resolve: name => name === 'AuthForm' ? AuthForm : name === 'AccountAdministration' ? AccountAdministration : name === 'TwoFactorSetup' ? TwoFactorSetup : PrivateAccount,
+    resolve: name => {
+        const component = name === 'AuthForm' ? AuthForm : name === 'AccountAdministration' ? AccountAdministration : name === 'TwoFactorSetup' ? TwoFactorSetup : PrivateAccount;
+        // Model a split production chunk completing after initial URL cleanup.
+        if (auth === 'reset' && name === 'AuthForm' && ++authResolves === 2) return new Promise<typeof component>(resolve => {
+            const finish = () => { if (location.hash) requestAnimationFrame(finish); else resolve(component); };
+            requestAnimationFrame(finish);
+        });
+        return component;
+    },
     setup({ el, App, props }) { if (el) createRoot(el).render(<App {...props} />); },
 });

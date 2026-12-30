@@ -35,11 +35,13 @@ const root=path.resolve(__dirname,'../../Core'),fixture='/tests/browser/account-
                     let writes=0,release,received;const pending=new Promise(resolve=>{release=resolve;}),reached=new Promise(resolve=>{received=resolve;});
                     await page.route('**'+action,async route=>{writes++;const data=route.request().postDataJSON();assert.deepEqual(data,mode==='forgot'?{email:'person@example.test'}:mode==='confirm'?{password:'Synthetic long passphrase!'}:mode==='login'?{email:'person@example.test',password:'Synthetic long passphrase!'}:{email:'person@example.test',token:'synthetic-reset-only',password:'Synthetic long passphrase!',password_confirmation:'Synthetic long passphrase!'});received();await pending;await route.fulfill(reply(mode,action,{[field]:message}));});
                     await open(mode);
+                    await page.waitForLoadState('networkidle');
                     if(['login','forgot','reset'].includes(mode))await page.getByLabel('Email address',{exact:true}).fill('person@example.test');
                     if(mode!=='forgot')await page.getByLabel(mode==='reset'?'New password':'Password',{exact:true}).fill('Synthetic long passphrase!');
                     if(mode==='reset'){
                         await page.getByLabel('Confirm new password',{exact:true}).fill('Synthetic long passphrase!');
                         assert.equal(new URL(page.url()).hash,'');assert.equal(new URL(page.url()).search,'');
+                        assert.ok(!await page.evaluate(()=>JSON.stringify(history.state).includes('synthetic-reset-only')));
                         assert.ok(!await page.locator('body').innerText().then(text=>text.includes('synthetic-reset-only')));
                     }
                     await page.locator('button[type=submit]').click();await page.getByRole('button',{name:'Please wait…',exact:true}).waitFor();

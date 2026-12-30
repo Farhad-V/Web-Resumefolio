@@ -21,6 +21,11 @@ input constraints remain. Reset fragments are consumed into component memory
 and removed from the URL; secrets are not added to browser storage. The existing
 `no-referrer` policy stays enabled.
 
+Follow-up: the [delivered-link rehearsal](10-Delivered-Email-Recovery.md)
+subsequently exposed a delayed production Inertia write restoring the fragment.
+It records the stronger URL/history fix and actual delivered-link evidence;
+the initial fragment assertions here were bounded by the synchronous fixture.
+
 ## Actual receiving-server finding
 
 The first real invalid-code journey returned to `/login` rather than the
