@@ -211,6 +211,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core account security regression failed." }
           node Application/tools/browser-qa/core-account-administration.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core account administration regression failed." }
+          node Application/tools/browser-qa/core-auth-forms.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core authentication form regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
@@ -233,6 +235,8 @@ jobs:
         run: ./Application/tools/check-live-journeys.ps1 -SourceRevision (git rev-parse HEAD)
       - name: Verify real account administration and session authority
         run: ./Application/tools/check-live-administration.ps1 -SourceRevision (git rev-parse HEAD)
+      - name: Verify real authentication errors and second-factor receiving
+        run: ./Application/tools/check-live-administration.ps1 -Authentication -SourceRevision (git rev-parse HEAD)
       - name: Diagnose failed database startup
         if: failure() && hashFiles('.local/docker-secrets/*') != ''
         run: |
