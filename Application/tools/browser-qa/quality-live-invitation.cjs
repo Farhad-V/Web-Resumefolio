@@ -16,7 +16,9 @@ let stage='initialize';
     const admin=fixture.users.find(user=>user.role==='admin');assert.ok(admin);
     const captured=[];
     async function mail(recipient){
-        const {stdout}=await promisify(execFile)('docker',['exec',`${state.project}-core-1`,'app-entrypoint','php','/quality/email-capture.php',recipient,'invitation'],{maxBuffer:1048576,timeout:60000});
+        const {stdout}=await promisify(execFile)('docker',['exec',`${state.project}-core-1`,'app-entrypoint','php','/quality/email-capture.php',recipient,'invitation'],{maxBuffer:1048576,timeout:60000}).catch(error=>{
+            fs.writeFileSync(path.join(root,'mail-failure-private.json'),JSON.stringify({code:error.code,stdout:error.stdout,stderr:error.stderr}));throw error;
+        });
         const result=JSON.parse(stdout);assert.equal(result.run,state.run);assert.equal(result.pendingJobs,0);assert.equal(result.failedJobs,0);
         captured.push(result);fs.writeFileSync(path.join(root,'received-invitations-private.json'),JSON.stringify(captured,null,2));return result;
     }
@@ -31,12 +33,12 @@ let stage='initialize';
         async function invite(email){
             await page.goto(state.urls.core+'/admin/invitations');await page.getByLabel('Email address',{exact:true}).fill(email);
             const response=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname==='/admin/invitations');await page.getByRole('button',{name:'Send invitation',exact:true}).click();await response;
-            await page.getByRole('button',{name:'Queuing invitation…',exact:true}).waitFor({state:'hidden'});await page.getByRole('status').waitFor();
+            await page.getByRole('button',{name:'Queuing invitation…',exact:true}).waitFor({state:'hidden'});await page.getByText('Invitation queued. Delivery has not yet been confirmed.',{exact:true}).waitFor();
         }
         async function saved(email){const response=await owner.request('/admin/accounts');assert.equal(response.status,200);const account=pageProps(response.text).accounts.find(account=>account.email===email);assert.ok(account);return account;}
         const email=`invite-${state.run}@example.test`;
         stage='real invitation and local SMTP delivery';await invite(email);assert.equal((await saved(email)).state,'invited');
-        const message=await mail(email);assert.equal(message.count,1);assert.equal(message.messages.length,1);assert.equal(message.messages[0].to,email);assert.equal(message.messages[0].subject,'Activate your Resumefolio account');
+        stage='bounded invitation queue dispatch';const message=await mail(email);assert.equal(message.count,1);assert.equal(message.messages.length,1);assert.equal(message.messages[0].to,email);assert.equal(message.messages[0].subject,'Activate your Resumefolio account');
         const match=/https?:\/\/[^\s]+\/activate#[a-f0-9]{64}/.exec(message.messages[0].text);assert.ok(match);const delivered=match[0],url=new URL(delivered);assert.equal(url.origin,state.urls.core);assert.equal(url.pathname,'/activate');assert.equal(url.search,'');
         async function open(){await recipient.goto(delivered);await recipient.getByLabel('Password',{exact:true}).waitFor();await recipient.waitForLoadState('networkidle');assert.equal(new URL(recipient.url()).hash,'');assert.ok(!await recipient.evaluate(token=>JSON.stringify([history.state,localStorage,sessionStorage]).includes(token),url.hash.slice(1)));}
         async function fill(password,confirmation=password){await recipient.getByLabel('Password',{exact:true}).fill(password);await recipient.getByLabel('Confirm password',{exact:true}).fill(confirmation);await recipient.getByRole('button',{name:'Activate account',exact:true}).click();}
