@@ -37,7 +37,7 @@ let stage = 'initialize';
         stage = 'independent wording'; await page.getByLabel('Content', { exact: true }).fill('Independently tailored source A.'); await page.getByRole('button', { name: 'Save private draft', exact: true }).click(); await page.getByText('Saved revision 2 · EN', { exact: true }).waitFor();
         const enBefore = pageProps((await owner.request(draftPath)).text).draft; assert.equal(enBefore.version, 2);
         stage = 'separate German draft';
-        assert.ok([302, 303].includes((await owner.request(`/resumes/${resumeId}/drafts`, 'POST', { locale: 'de', expectedSourceVersion: 2, selectedEntryIds: [] })).status));
+        assert.ok([302, 303].includes((await owner.request(`/resumes/${resumeId}/drafts`, 'POST', { locale: 'de', expectedSourceVersion: 3, selectedEntryIds: [] })).status));
         const german = [{ id: randomUUID(), text: 'Independent German wording stays unchanged.' }];
         assert.ok([302, 303].includes((await owner.request(dePath, 'PATCH', { expectedVersion: 1, entries: german })).status));
         stage = 'retained publication and viewer';
