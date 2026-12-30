@@ -38,3 +38,7 @@ The same protected Core routes now organize resume/cover-letter, supporting file
 The new `core-application-materials.test.cjs` renders the actual React/Inertia pages against controlled synthetic responses. All three Chromium viewports (1280/390/320) passed: exact review request fields, CSRF header, focus following both reviews, confirmation gate and editing invalidation, archived notice and existing event/download links, light/dark overflow checks and no uncaught JS errors. No real capture or employer delivery occurred; Laravel persistence and protected download behavior remain separately tested by server-side CI and are not established by this synthetic test.
 
 ![Exact-material review with focus and confirmation gate](Application-Tracking-20261230/core-material-review.png)
+
+### Fresh-review confirmation correction
+
+Reviewing unchanged preparation previously retained the checkbox from the earlier review even when the server issued a fresh review token. The regression reproduced this failure before the correction. Starting a new review now clears the earlier review and confirmation, including when inputs are unchanged; a failed review cannot silently reuse the earlier confirmation. The successful response retains the existing fresh operation UUID and token protocol. The controlled-response browser regression verifies unchanged-input review requires renewed consent and that the subsequent POST contains only a valid operation UUID, the newest review token, and `confirmedActual: true`, with the existing CSRF header. No real material is submitted.

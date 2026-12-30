@@ -23,15 +23,24 @@ const capturePath = `/resumes/${resumeId}/submission-contexts/${appId}`;
             try {
                 const page = await context.newPage();
                 const errors = []; page.on('pageerror', e => errors.push(e.message));
-                let reviews = 0;
+                let reviews = 0, captures = 0;
                 await page.route('**/submission-contexts/**', async route => {
                     const req = route.request();
                     assert.equal(req.method(), 'POST');
-                    assert.equal(new URL(req.url()).pathname, capturePath + '/review');
+                    const pathname = new URL(req.url()).pathname;
                     assert.equal(req.headers()['x-csrf-token'], 'synthetic');
+                    if (pathname === capturePath + '/captures') {
+                        const body = req.postDataJSON();
+                        const { operationId } = body;
+                        assert.match(operationId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+                        assert.deepEqual(body, { operationId, captureReview: 'synthetic-review-token-3', confirmedActual: true });
+                        captures++;
+                        return route.fulfill({ json: { capture: { eventId: null } } });
+                    }
+                    assert.equal(pathname, capturePath + '/review');
                     assert.deepEqual(req.postDataJSON(), { locale: 'en', resumeMode: 'uploaded', resumeArtifactId: fileId, coverLetterKind: 'none', supportingArtifactIds: [], submittedAt: '2026-12-30T13:00:00+01:00', submittedTimezone: 'Europe/Berlin', channel: reviews ? 'portal' : 'email', expectedVersion: 3 });
                     reviews++;
-                    await route.fulfill({ json: { review: { captureReview: 'synthetic-review-token', files: [{ id: fileId, name: 'Fictional resume.pdf', sha256: 'a'.repeat(64) }] } } });
+                    await route.fulfill({ json: { review: { captureReview: `synthetic-review-token-${reviews}`, files: [{ id: fileId, name: 'Fictional resume.pdf', sha256: 'a'.repeat(64) }] } } });
                 });
                 await page.goto(base + fixture);
                 await page.getByRole('heading', { name: 'Record actual material', exact: true }).waitFor();
@@ -62,6 +71,21 @@ const capturePath = `/resumes/${resumeId}/submission-contexts/${appId}`;
                     await page.getByRole('button', { name: mode, exact: true }).click();
                     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
                 }
+                await confirm.check();
+                assert.ok(await record.isEnabled());
+                const repeated = page.waitForResponse(response => new URL(response.url()).pathname === capturePath + '/review' && response.request().method() === 'POST');
+                await review.click(); // Same inputs, new server review token.
+                await repeated;
+                await heading.waitFor();
+                await page.waitForFunction(() => document.activeElement?.id === 'confirm-capture');
+                assert.equal(reviews, 3);
+                assert.ok(await record.isDisabled(), 'A fresh review requires another explicit confirmation');
+                assert.equal(await confirm.isChecked(), false);
+                assert.equal(captures, 0);
+                await confirm.check();
+                await record.click();
+                await page.getByText('Capture is incomplete. Your saved preparation remains private. Reload saved state to review it.').waitFor();
+                assert.equal(captures, 1);
                 await page.goto(base + fixture + '?archived=1');
                 await page.getByText('This application is archived. Preparation is read-only; preserved records remain available.').waitFor();
                 assert.equal(await review.count(), 0);
