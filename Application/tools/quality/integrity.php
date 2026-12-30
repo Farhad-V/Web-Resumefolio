@@ -48,4 +48,4 @@ if($owner==='core')foreach(Artifact::query()->get() as $artifact){
     try {DB::transaction(function()use($artifact){$file=app(ArtifactContent::class)->verified($artifact);fclose($file);});$servable=true;$available++;}catch(Throwable){}
     $files[]=['id'=>(string)Uuid::fromBytes($artifact->id),'sha256'=>$hash,'bytes'=>(int)$artifact->size_bytes,'bytesValid'=>$valid,'servable'=>$servable,'device'=>$stat['dev'],'inode'=>$stat['ino']];
 }
-echo json_encode(['run'=>$run,'owner'=>$owner,'domain'=>$domain,'recovery'=>$recovery,'files'=>$files,'fileCount'=>count($files),'bytesValid'=>$bytesValid,'available'=>$available,'sessions'=>DB::table($owner==='core'?'sessions':'identity_sessions')->count()],JSON_THROW_ON_ERROR);
+echo json_encode(['run'=>$run,'owner'=>$owner,'domain'=>$domain,'recovery'=>$recovery,'recoveryMode'=>$owner==='core'?['enabled'=>config('storage_admission.copy_recovery_enabled')===true,'maintenance'=>$app->isDownForMaintenance()]:null,'files'=>$files,'fileCount'=>count($files),'bytesValid'=>$bytesValid,'available'=>$available,'sessions'=>DB::table($owner==='core'?'sessions':'identity_sessions')->count()],JSON_THROW_ON_ERROR);
