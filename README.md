@@ -1,5 +1,7 @@
 # Web Resumefolio
 
+[![Core Application Tracking preview — synthetic records](Docs/SDLC/04-System-Design/02-UI-UX-Design/Validation-And-Handoff/Evidence/Application-Tracking-20261230/core-desktop-light.png)](https://farhad-v.github.io/Web-Resumefolio/)
+
 ## Design preview
 
 <table>
