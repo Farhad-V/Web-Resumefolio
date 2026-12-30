@@ -55,6 +55,33 @@ let stage = 'synthetic account and browser startup';
         await page.getByText('2030-01-02', { exact: true }).waitFor();
         const followupCount = page.locator('.workspace-application-summary').getByRole('link', { name: /Follow-ups/ });
         assert.equal(await followupCount.locator('strong').innerText(), '1');
+        stage = 'application follow-up tracking view';
+        await followupCount.click();
+        await page.waitForURL(/\/workspace\/applications\?.*view=followups/);
+        const record = page.getByRole('list', { name: 'Follow-ups on this page' }).getByRole('listitem');
+        await record.getByRole('link', { name: 'Synthetic dashboard company · Developer' }).waitFor();
+        await record.getByText('Preparing', { exact: true }).waitFor();
+        await record.getByText('Check application status', { exact: true }).waitFor();
+        await record.getByText('2030-01-02', { exact: true }).waitFor();
+        assert.equal(await page.getByRole('navigation', { name: 'Application views' }).getByRole('link', { name: 'Follow-ups' }).getAttribute('aria-current'), 'page');
+        const accessibleRow = await record.ariaSnapshot();
+        assert.match(accessibleRow, /Status/);
+        assert.match(accessibleRow, /Resume/);
+        assert.match(accessibleRow, /Next action & follow-up/);
+        for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+            await page.setViewportSize(viewport);
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        }
+        await page.getByRole('searchbox', { name: 'Search' }).fill('No such synthetic company');
+        await page.getByRole('button', { name: 'Apply filters' }).click();
+        await page.getByRole('heading', { name: 'No matching follow-ups.' }).waitFor();
+        await page.getByRole('link', { name: 'Reset filters', exact: true }).first().click();
+        await record.getByRole('link', { name: 'Synthetic dashboard company · Developer' }).waitFor();
+        await record.getByRole('link', { name: 'Progress and history' }).click();
+        await page.getByRole('heading', { name: 'Application progress', exact: true }).waitFor();
+        assert.ok(await page.getByRole('button', { name: 'Record progress event' }).isDisabled());
+        await page.goto(core + '/workspace');
+        await page.getByRole('heading', { name: 'Your workspace', exact: true }).waitFor();
         stage = 'responsive dashboard and saved detail link';
         for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
             await page.setViewportSize(viewport);

@@ -199,6 +199,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core application archive regression failed." }
           node Application/tools/browser-qa/core-application-trash.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core application trash regression failed." }
+          node Application/tools/browser-qa/core-application-materials.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core application actual-material regression failed." }
           node Application/tools/browser-qa/core-resume-trash.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core resume trash regression failed." }
           node Application/tools/browser-qa/core-private-profile.test.cjs
