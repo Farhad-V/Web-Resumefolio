@@ -136,6 +136,12 @@ local journey preserves mandatory administrator policy and verifies ordinary
 disable/password admission and saved pending preparation. Device confirmation,
 complete privacy/manual review and selected-host acceptance remain separate.
 
+The [profile save continuation](15-Profile-Save-Outcome.md) retains editable
+local wording after an uncertain save, locks another PATCH and requires
+deliberate saved-state reload. Its real profile version-conflict journey
+preserves browser wording and saved server content before explicit reload;
+resume/publication/other-language receiving remains separately verified.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
