@@ -91,6 +91,13 @@ Older snapshots without proofs remain unsupported. These local results do not
 close production capacity, full accessibility or host-specific deployment/recovery
 gates below.
 
+The [administration review continuation](08-Account-Administration-Review.md)
+adds deliberate account-authority confirmation, stale/unknown-outcome handling,
+18 automated rendered states and a real two-factor administration journey.
+It also corrects the post-effect destination for an administrator revoking their
+own sessions. Its exact source/image evidence and pending manual checks remain
+separate from complete user acceptance and the new delivery PR's CI gate.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
