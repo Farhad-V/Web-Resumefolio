@@ -6,7 +6,7 @@ param(
     [ValidateRange(1,120)][int]$WarmupSeconds = 120,
     [ValidateRange(1,900)][int]$MeasureSeconds = 900,
     [ValidatePattern('^[a-z][a-z0-9-]{0,40}$')][string]$Label='current',
-    [ValidateSet('load','journey')][string]$Fixture='load',
+    [ValidateSet('load','journey','administration')][string]$Fixture='load',
     [switch]$VerifiedCopies,
     [ValidatePattern('^GH-[1-9][0-9]*(-[A-Za-z0-9]{1,32})?$')][string]$Review
 )
@@ -155,7 +155,7 @@ switch ($Action) {
     'Status' { Compose ps }
     'Seed' {
         foreach ($app in @('core','forge')) {
-            $seed = if($Fixture -eq 'journey'){'/quality/journey-seed.php'}else{'/quality/seed.php'}
+            $seed = if($Fixture -eq 'journey'){'/quality/journey-seed.php'}elseif($Fixture -eq 'administration'){'/quality/admin-seed.php'}else{'/quality/seed.php'}
             $output = Compose exec -T $app app-entrypoint php $seed $app
             $manifest = ($output -join "`n") | ConvertFrom-Json
             if ($manifest.run -cne $Run) { throw 'Fixture run mismatch.' }
