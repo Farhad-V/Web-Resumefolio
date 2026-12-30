@@ -217,6 +217,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core activation form regression failed." }
           node Application/tools/browser-qa/core-invitation-request.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core invitation request regression failed." }
+          node Application/tools/browser-qa/core-factor-response.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core factor response regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
