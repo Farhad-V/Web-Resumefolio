@@ -213,6 +213,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core account administration regression failed." }
           node Application/tools/browser-qa/core-auth-forms.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core authentication form regression failed." }
+          node Application/tools/browser-qa/core-activation.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core activation form regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
@@ -239,6 +241,8 @@ jobs:
         run: ./Application/tools/check-live-administration.ps1 -Authentication -SourceRevision (git rev-parse HEAD)
       - name: Verify browser password recovery from locally captured SMTP
         run: ./Application/tools/check-live-email-recovery.ps1 -SourceRevision (git rev-parse HEAD)
+      - name: Verify browser invitation activation from locally captured SMTP
+        run: ./Application/tools/check-live-email-recovery.ps1 -Invitation -SourceRevision (git rev-parse HEAD)
       - name: Diagnose failed database startup
         if: failure() && hashFiles('.local/docker-secrets/*') != ''
         run: |

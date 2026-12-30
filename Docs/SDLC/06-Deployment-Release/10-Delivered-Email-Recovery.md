@@ -73,6 +73,10 @@ timing or the full invitation/activation lifecycle. Full assistive/physical
 accessibility, selected-host operations, owner acceptance and final operating,
 privacy/license/release decisions remain separate.
 
+The subsequent [invitation activation rehearsal](11-Invitation-Activation-Rehearsal.md)
+adds bounded local capture-to-activation evidence. It does not broaden this
+earlier run's scope or establish production-provider delivery.
+
 ## Reproduction and integration
 
 Build both application images from a committed source with the repository

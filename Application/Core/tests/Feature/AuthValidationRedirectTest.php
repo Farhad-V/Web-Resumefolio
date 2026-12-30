@@ -19,6 +19,7 @@ class AuthValidationRedirectTest extends TestCase
             ['/forgot-password', ['email' => 'invalid'], 'email'],
             ['/reset-password', ['email' => 'person@example.test', 'password' => 'A valid synthetic passphrase', 'password_confirmation' => 'A valid synthetic passphrase'], 'token'],
             ['/two-factor-challenge', ['recovery_code' => 'invalid-synthetic-code'], 'code'],
+            ['/activate', ['token' => 'invalid', 'password' => 'A valid synthetic passphrase', 'password_confirmation' => 'A valid synthetic passphrase'], 'token'],
         ];
     }
 
