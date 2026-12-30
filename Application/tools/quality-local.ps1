@@ -8,10 +8,12 @@ param(
     [ValidatePattern('^[a-z][a-z0-9-]{0,40}$')][string]$Label='current',
     [ValidateSet('load','journey','administration')][string]$Fixture='load',
     [switch]$VerifiedCopies,
+    [switch]$MailCapture,
     [ValidatePattern('^GH-[1-9][0-9]*(-[A-Za-z0-9]{1,32})?$')][string]$Review
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
+if($MailCapture -and $Action -ne 'Up'){throw 'MailCapture is selected only when creating a fresh quality run.'}
 $repository = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $application = Join-Path $repository 'Application'
 if ($env:DOCKER_HOST -or $env:DOCKER_CONTEXT) { throw 'Quality checks require the local Docker context.' }
@@ -99,9 +101,23 @@ if ($Action -eq 'Up') {
             command=@('sh','-c','php /app/docker-target-guard.php test && export APP_ENV=local && cd /app/public && exec php -S 0.0.0.0:8000 /app/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')
         }
     }
+    if($MailCapture) {
+        $services['core-mail']=@{
+            image='axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e'
+            user='1000:1000';networks=@('quality');read_only=$true;tmpfs=@('/tmp');cap_drop=@('ALL');security_opt=@('no-new-privileges:true')
+            environment=@{MP_LABEL='isolated quality capture only';MP_DISABLE_VERSION_CHECK='true';MP_SMTP_DISABLE_RDNS='true';MP_SMTP_RELAY_ALL='false';MP_BLOCK_REMOTE_CSS_AND_FONTS='true';MP_ALLOWED_HOSTS='localhost,127.0.0.1,core-mail'}
+        }
+        $services.core.environment.MAIL_MAILER='smtp'
+        $services.core.environment.MAIL_HOST='core-mail'
+        $services.core.environment.MAIL_PORT='1025'
+        $services.core.environment.MAIL_FROM_ADDRESS='core-no-reply@quality.invalid'
+        $services.core.environment.MAIL_FROM_NAME='Core synthetic quality capture'
+        $services.core.environment.QUALITY_MAIL_CAPTURE='true'
+    }
     @{services=$services;networks=(Quality-Networks);volumes=$volumes;secrets=$secrets} | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $config
     Compose config --quiet
     Compose up -d --wait core-db forge-db
+    if($MailCapture){Compose up -d core-mail}
     foreach ($app in @('core','forge')) {
         # All migrations remain inside this guarded local Docker helper.
         Compose run --rm --no-deps $app sh -c 'php /app/docker-target-guard.php test && php artisan migrate --force --no-interaction'
@@ -112,7 +128,19 @@ if ($Action -eq 'Up') {
         $address = (Compose port $app 8000).Trim()
         $ports[$app] = "http://$address"
     }
-    @{run=$Run;project=$project;revision=(git -C $repository rev-parse HEAD).Trim();images=$images;urls=$ports;createdAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $statePath
+    if($MailCapture) {
+        $address=$ports.core.Substring(7)
+        if($address -notmatch '^127\.0\.0\.1:[1-9][0-9]+$'){throw 'Mail capture requires an exact loopback Core URL.'}
+        $definition=Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
+        # Pin the already allocated loopback port before recreating Core so the
+        # real email URL remains exact; never rewrite a delivered link in tests.
+        $definition.services.core.ports=@("${address}:8000")
+        $definition.services.core.environment.APP_URL=$ports.core
+        $definition | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $config
+        Compose up -d core
+        if((Compose port core 8000).Trim() -cne $address){throw 'Mail capture Core URL changed.'}
+    }
+    @{run=$Run;project=$project;mailCapture=[bool]$MailCapture;mailImage=$(if($MailCapture){$services['core-mail'].image}else{$null});revision=(git -C $repository rev-parse HEAD).Trim();images=$images;urls=$ports;createdAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $statePath
     Write-Output "Quality run ready: $Run (independent test databases and storage)."
     Write-Output "State: $statePath"
     return
@@ -120,6 +148,7 @@ if ($Action -eq 'Up') {
 if (!(Test-Path -LiteralPath $statePath)) { throw 'Quality run state is missing.' }
 $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
 if ($state.run -cne $Run -or $state.project -cne $project) { throw 'Quality run ownership mismatch.' }
+if($state.PSObject.Properties['mailCapture'] -and $state.mailCapture -and $Action -in @('Snapshot','Restore')){throw 'Captured-mail recovery runs are not paired snapshot/restore fixtures.'}
 if ($Action -in @('Start','Candidate','Rollback','Seed')) {
     $definition = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json -AsHashtable
     if(!$definition.networks.ContainsKey('web')){$definition.networks.web = @{}}

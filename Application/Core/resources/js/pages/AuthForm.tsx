@@ -25,7 +25,11 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         if (mode === 'reset' && window.location.hash) {
             const fragment = new URLSearchParams(window.location.hash.slice(1));
             form.setData(data => ({ ...data, token: fragment.get('token') ?? '', email: fragment.get('email') ?? '' }));
-            window.history.replaceState(null, '', window.location.pathname);
+            const clean = window.location.pathname;
+            window.history.replaceState(window.history.state, '', clean);
+            // Keep Inertia's queued initial history write from restoring the
+            // consumed fragment; preserve the token only in this form's state.
+            router.replace({ url: clean, preserveState: true, preserveScroll: true });
         }
     }, [mode]);
 
