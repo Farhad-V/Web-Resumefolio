@@ -27,5 +27,15 @@
 .account-security .authenticator-qr { background: white; color: black; width: fit-content; max-width: 100%; padding: 1rem; border-radius: .75rem; }
 .account-security .security-setup input[type=text] { background: var(--surface-panel); color: var(--text-primary); min-height: 46px; }
 .security-empty { padding-block: 1rem; }
+.admin-account-help { margin-top: 1rem; color: var(--text-muted); line-height: 1.7; max-width: 70ch; }
+.admin-account-list { margin-top: 1rem; }
+.admin-account-list > li { padding-block: 1.5rem; border-bottom: 1px solid var(--border-line); }
+.admin-account-list h3 { font-weight: 650; font-size: 1.05rem; overflow-wrap: anywhere; }
+.admin-account-list > li > p { margin-block: .5rem; color: var(--text-muted); }
+.admin-account-actions { align-items: end; margin-block: 1rem .5rem; }
+.admin-account-actions label { display: block; font-size: .9rem; font-weight: 600; }
+.admin-account-actions select { display: block; margin-top: .5rem; min-height: 44px; padding: .6rem 2rem .6rem .75rem; border: 1px solid var(--border-interactive); border-radius: .6rem; color: var(--text-primary); background: var(--surface-panel); }
+.account-administration .security-confirmation > p, .account-administration .security-error { overflow-wrap: anywhere; }
+.account-administration select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 @media(max-width:30rem) { .security-actions > button { width: 100%; } .security-confirmation { padding: 1rem; } }
 @media(forced-colors:active) { .security-confirmation, .security-session-list, .account-security .security-setup { color: CanvasText; background: Canvas; border-color: CanvasText; } }
