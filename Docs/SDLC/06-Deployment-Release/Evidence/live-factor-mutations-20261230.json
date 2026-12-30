@@ -1,0 +1,33 @@
+{
+  "run": "18a35159be28474fa9e670d1b0d4a5f6",
+  "revision": "381542c6aa8efbe6a37c7f55d55efb57701c4596",
+  "images": {
+    "forge": "sha256:b0a34e9b614abafbf3ec349a87289231217f222487bfe5bd624488494c271f0a",
+    "core": "sha256:7c02d648e0859b5a2559625b5c2a2bb010abedd61e91e61fc727a30ae6dd431f"
+  },
+  "mockedRequests": false,
+  "realBrowserAndLaravelMySql": true,
+  "checks": [
+    "invalid password and focused field-linked error",
+    "sensitive field clearing",
+    "real password sign-in",
+    "invalid recovery-code refusal",
+    "method switch clears codes/errors and focuses selected field",
+    "valid one-use recovery code accepted by ordinary handler",
+    "actual administrative receiving access after factor",
+    "invalid and valid password confirmation",
+    "reviewed real recovery-code rotation and focused one-time display",
+    "newly displayed recovery code admits a fresh sign-in",
+    "consumed original and newly displayed recovery codes refused in a new pending sign-in",
+    "existing verified session remains admitted",
+    "new codes absent from history and local/session storage",
+    "mandatory administrator disable refused without changing its factor",
+    "reviewed removal of synthetic target administrator duty",
+    "ordinary target uses original password and factor before reviewed disable",
+    "disabled ordinary target admits password sign-in but still cannot administer",
+    "real preparation shows the saved pending key and still requires confirmation"
+  ],
+  "automatedAccessibilityViolations": 0,
+  "incompleteAccessibilityRules": [],
+  "passed": true
+}
