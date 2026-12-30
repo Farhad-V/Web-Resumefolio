@@ -98,6 +98,13 @@ It also corrects the post-effect destination for an administrator revoking their
 own sessions. Its exact source/image evidence and pending manual checks remain
 separate from complete user acceptance and the new delivery PR's CI gate.
 
+The [authentication form continuation](09-Authentication-Form-Recovery.md)
+adds field-linked errors, focus, pending/unknown-outcome handling and a real
+password/factor refusal-and-success journey. It also resolves validation errors
+returning to an earlier auth step when Referrer is intentionally suppressed.
+Its 90 automated form states and receiving evidence remain bounded; complete
+assistive/manual and selected-host acceptance still require their own results.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
