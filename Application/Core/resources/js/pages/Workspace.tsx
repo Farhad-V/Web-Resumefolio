@@ -3,10 +3,33 @@ import WorkspaceShell, { type WorkspaceContext } from '../components/WorkspaceSh
 
 type ProfileSummary = { state: 'empty' | 'ready' | 'unavailable'; entryCount: number | null };
 type Followup = { id: string; company: string; opportunityTitle: string; status: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null };
-type ApplicationSummary = { activeCount: number; archivedCount: number; followupCount: number; followups: Followup[] };
+type ApplicationOutcomes = { submitted: number; interview: number; offer: number; rejected: number; responseCount: number; eligibleCount: number; responseRate: number | null };
+type ApplicationSummary = { outcomes: ApplicationOutcomes; activeCount: number; archivedCount: number; followupCount: number; followups: Followup[] };
 const applications = '/workspace/applications';
 const followups = `${applications}?view=followups&scope=active`;
 const statusLabel = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+function OutcomeSummary({ outcomes }: { outcomes: ApplicationOutcomes }) {
+    const stages = [
+        { status: 'submitted', label: 'Submitted', count: outcomes.submitted },
+        { status: 'interview', label: 'Interview', count: outcomes.interview },
+        { status: 'offer', label: 'Offer', count: outcomes.offer },
+        { status: 'rejected', label: 'Rejected', count: outcomes.rejected },
+    ];
+    return <section className="workspace-dashboard-section workspace-outcomes" aria-labelledby="outcomes-heading">
+        <h2 id="outcomes-heading">Application outcomes</h2>
+        <p className="workspace-supporting">Current recorded stages, including archived applications. Trashed records are excluded.</p>
+        <dl className="workspace-outcome-list">{stages.map(stage => <div key={stage.status}>
+            <dt><Link href={`${applications}?status=${stage.status}&scope=all`}>{stage.label}</Link></dt>
+            <dd>{stage.count}</dd>
+        </div>)}</dl>
+        <div className="workspace-response-rate">
+            <div><h3>Recorded response rate</h3><p className="workspace-supporting">{outcomes.eligibleCount === 0 ? 'No submitted or response-stage applications yet.' : `${outcomes.responseCount} of ${outcomes.eligibleCount} applications are in a response stage.`}</p></div>
+            <strong aria-label={outcomes.responseRate === null ? 'Not available' : `${outcomes.responseRate} percent`}>{outcomes.responseRate === null ? '—' : `${outcomes.responseRate}%`}</strong>
+        </div>
+        <p className="workspace-dashboard-note">Interview, offer and rejected relative to submitted, interview, offer and rejected. Preparing, ready and withdrawn are excluded. This is a snapshot of manually recorded statuses, not employer email activity.</p>
+    </section>;
+}
 
 export default function Workspace({ profileSummary, applicationSummary }: { profileSummary: ProfileSummary; applicationSummary: ApplicationSummary }) {
     const { workspace } = usePage<{ workspace: WorkspaceContext | null }>().props;
@@ -48,6 +71,7 @@ export default function Workspace({ profileSummary, applicationSummary }: { prof
                     <p className="workspace-dashboard-note">Repository permissions and Git credentials are checked separately.</p>
                 </section>
             </div>
+            <OutcomeSummary outcomes={applicationSummary.outcomes} />
             <section className="workspace-sections" aria-labelledby="preparation-heading">
                 <h2 id="preparation-heading">Professional materials</h2>
                 <p className="workspace-supporting">Prepare private drafts and manage the files you want to use.</p>
