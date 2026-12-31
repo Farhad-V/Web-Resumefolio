@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
@@ -113,8 +114,8 @@ class ApplicationDetailsTest extends TestCase
 
     public function test_reminders_are_owner_scoped_active_and_classified_by_saved_timezone(): void
     {
-        $now = \Carbon\CarbonImmutable::parse('2027-03-28T00:30:00Z');
-        \Carbon\CarbonImmutable::setTestNow($now);
+        $now = CarbonImmutable::parse('2027-03-28T00:30:00Z');
+        CarbonImmutable::setTestNow($now);
         try {
             $f = $this->fixture();
             $fixtures = [
@@ -146,7 +147,7 @@ class ApplicationDetailsTest extends TestCase
             $this->getJson($query)->assertOk()->assertJsonCount(0, 'applications.items');
             $this->patchJson('/applications/'.array_key_first($expected).'/reminder', ['expectedVersion' => 2, 'confirmed' => true])->assertNotFound();
         } finally {
-            \Carbon\CarbonImmutable::setTestNow();
+            CarbonImmutable::setTestNow();
         }
     }
 
