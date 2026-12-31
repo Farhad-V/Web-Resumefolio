@@ -11,7 +11,7 @@ function RecoverDraft({ item }: { item: Item }) {
     const [uncertain, setUncertain] = useState(false);
     const active = useRef(false), feedback = useRef<HTMLDivElement>(null);
     const conflict = Object.hasOwn(form.errors, 'draft');
-    const feedbackId = `draft-recover-${item.resumeId}-${item.locale}-${item.version}`;
+    const feedbackId = `draft-recover-${item.resumeId}-${item.locale}-${form.data.expectedVersion}`;
     useEffect(() => {
         if (uncertain || Object.keys(form.errors).length > 0) feedback.current?.focus();
     }, [form.errors, uncertain]);
@@ -59,7 +59,7 @@ export default function ResumeTrash({ trash, status }: { trash: Trash; status?: 
         <nav className="workspace-section-nav" aria-label="Resume views"><Link href="/workspace/resumes">All resume drafts</Link><span aria-current="page" className="font-semibold">Draft trash</span></nav>
         <header className="workspace-page-heading"><div><h1>Resume draft trash</h1><p>Recover private language drafts within 30 days. Expired drafts cannot be recovered here; their stored data is not necessarily erased.</p></div></header>
         {status && <div ref={feedback} id="resume-recovery-status" role="status" tabIndex={-1} className="space-y-3 focus:outline-2 focus:outline-offset-4 focus:outline-focus"><p>{status}</p><Link href="/workspace/resumes" className="inline-flex min-h-11 items-center underline underline-offset-4">Open saved resumes</Link></div>}
-        {trash.items.length ? <ul className="workspace-library-list divide-y divide-control">{trash.items.map(item => <RecoverDraft key={`${item.resumeId}/${item.locale}/${item.version}`} item={item} />)}</ul> : <p role="status">No recoverable drafts in trash.</p>}
+        {trash.items.length ? <ul className="workspace-library-list divide-y divide-control">{trash.items.map(item => <RecoverDraft key={`${item.resumeId}/${item.locale}`} item={item} />)}</ul> : <p role="status">No recoverable drafts in trash.</p>}
         <nav aria-label="Trash pages" className="flex flex-wrap gap-6">{trash.previous && <Link className="inline-flex min-h-11 items-center underline" href={trash.previous}>Previous drafts</Link>}{trash.next && <Link className="inline-flex min-h-11 items-center underline" href={trash.next}>More drafts</Link>}</nav>
     </main></>;
 }
