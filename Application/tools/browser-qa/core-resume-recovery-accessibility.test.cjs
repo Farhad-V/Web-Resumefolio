@@ -21,7 +21,7 @@ async function visibleFocus(locator){
             return visible&&state.frames>=3;
         },{el:await locator.elementHandle(),state:observation},{timeout:5000,polling:'raf'});
     }catch(error){
-        const geometry=await locator.evaluate(el=>({tag:el.tagName,text:el.textContent,focused:el===document.activeElement,rect:el.getBoundingClientRect().toJSON(),innerWidth,innerHeight,scrollY,devicePixelRatio,visualTop:visualViewport.offsetTop}));
+        const geometry=await locator.evaluate(el=>({tag:el.tagName,text:el.textContent,focused:el===document.activeElement,rect:el.getBoundingClientRect().toJSON(),innerWidth,innerHeight,scrollY,devicePixelRatio,visualTop:visualViewport.offsetTop,documentFocus:document.hasFocus(),visibility:document.visibilityState,clientHeight:document.documentElement.clientHeight,scrollHeight:document.scrollingElement.scrollHeight,trace:globalThis.__recoveryKeyboardTrace}));
         throw new Error(`Keyboard focus did not become visible: ${JSON.stringify(geometry)}`,{cause:error});
     }finally{await observation.dispose();}
     // Firefox reports 1.8px for the authored 2px feedback outline in this matrix.
@@ -42,6 +42,13 @@ async function visibleFocus(locator){
    const zoomed=native?await recoveryZoomContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}):null;
    const context=zoomed?zoomed.context:await browser.newContext({viewport:{width:size,height:900},reducedMotion:'reduce'});
    try{
+    if(native&&size===4)await context.addInitScript(()=>{
+        globalThis.__recoveryKeyboardTrace=[];
+        const record=(kind,el)=>globalThis.__recoveryKeyboardTrace.push({kind,text:el.textContent?.slice(0,100),focused:el===document.activeElement,focusVisible:el.matches(':focus-visible'),rect:el.getBoundingClientRect().toJSON(),scrollY,clientHeight:document.documentElement.clientHeight,scrollHeight:document.scrollingElement.scrollHeight,hasFocus:document.hasFocus(),visibility:document.visibilityState});
+        document.addEventListener('focusin',event=>record('focus',event.target),true);
+        const original=Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView=function(...args){record('scroll-before',this);const result=original.apply(this,args);record('scroll-after',this);return result;};
+    });
     await context.addInitScript(theme=>{const apply=()=>{if(document.documentElement)document.documentElement.dataset.theme=theme;};apply();document.addEventListener('DOMContentLoaded',apply,{once:true});},theme);
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+fixture+'?recover=1&paged=1');
