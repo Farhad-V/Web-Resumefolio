@@ -2,7 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import WorkspaceShell, { type WorkspaceContext } from '../components/WorkspaceShell';
 
 type ProfileSummary = { state: 'empty' | 'ready' | 'unavailable'; entryCount: number | null };
-type Followup = { id: string; company: string; opportunityTitle: string; status: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null };
+type Followup = { id: string; company: string; opportunityTitle: string; status: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null; reminderCompleted: boolean };
 type ApplicationOutcomes = { submitted: number; interview: number; offer: number; rejected: number; responseCount: number; eligibleCount: number; responseRate: number | null };
 type ApplicationSummary = { outcomes: ApplicationOutcomes; activeCount: number; archivedCount: number; followupCount: number; followups: Followup[] };
 const applications = '/workspace/applications';
@@ -49,17 +49,19 @@ export default function Workspace({ profileSummary, applicationSummary }: { prof
                         <Link href={followups}><strong>{applicationSummary.followupCount}</strong><span>Follow-ups</span></Link>
                         <Link href={`${applications}?scope=archived`}><strong>{applicationSummary.archivedCount}</strong><span>Archived</span></Link>
                     </div>
-                    <h3 className="workspace-followup-heading">Next actions</h3>
+                    <h3 className="workspace-followup-heading">Recorded next actions</h3>
+                    <p className="workspace-supporting">Follow-up totals include saved actions even when their dated reminder is complete. Pending reminders are listed separately.</p>
                     {applicationSummary.followups.length === 0
                         ? <p className="workspace-supporting">{applicationSummary.activeCount === 0 ? 'No active applications yet. Track an opportunity to get started.' : 'No follow-ups scheduled. Add a next action or follow-up date to an existing application.'}</p>
                         : <ul className="workspace-followup-list" aria-label="Next actions">{applicationSummary.followups.map(item => <li key={item.id}>
                             <Link href={`/applications/${item.id}`}><strong>{item.company} · {item.opportunityTitle}</strong></Link>
                             <span className="workspace-followup-status">{statusLabel(item.status)}</span>
+                            {item.reminderCompleted && <p className="workspace-supporting font-semibold">Follow-up completed</p>}
                             {item.nextAction && <p>{item.nextAction}</p>}
                             <p className="workspace-supporting">{item.followUpDate ? <><time dateTime={item.followUpDate}>{item.followUpDate}</time> · {item.followUpTimezone}</> : 'No due date'}</p>
                         </li>)}</ul>}
                     {applicationSummary.followupCount > applicationSummary.followups.length && <p className="workspace-dashboard-note">Showing {applicationSummary.followups.length} of {applicationSummary.followupCount} follow-ups.</p>}
-                    <div className="workspace-dashboard-actions"><Link className="workspace-dashboard-link" href={followups}>Open all follow-ups</Link><Link className="workspace-dashboard-link" href={applications}>Open applications</Link></div>
+                    <div className="workspace-dashboard-actions"><Link className="workspace-dashboard-link" href={followups}>Open all follow-ups</Link><Link className="workspace-dashboard-link" href={`${applications}?view=reminders&scope=active`}>Open pending reminders</Link><Link className="workspace-dashboard-link" href={applications}>Open applications</Link></div>
                     <p className="workspace-dashboard-note">Recording an application does not send anything to an employer.</p>
                 </section>
                 <section className="workspace-dashboard-section" aria-labelledby="forge-heading">

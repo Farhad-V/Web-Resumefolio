@@ -120,6 +120,34 @@ class WorkspaceTest extends TestCase
             ->where('applicationSummary.activeCount', 6)->where('applicationSummary.archivedCount', 1));
     }
 
+    public function test_completed_reminder_remains_a_recorded_action_without_changing_outcome_totals(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $owner = User::factory()->create();
+        $foreignOwner = User::factory()->create();
+        $this->signedIn($owner);
+        $id = $this->createDashboardApplication('Own reminder', '2030-01-02');
+        $this->postJson('/applications/'.$id.'/progress', ['operationId' => (string) Uuid::uuid7(),
+            'expectedVersion' => 2, 'status' => 'interview', 'confirmed' => true])->assertCreated();
+        $this->get('/workspace')->assertInertia(fn (Assert $page) => $page
+            ->where('applicationSummary.followups.0.reminderCompleted', false)->where('applicationSummary.outcomes.interview', 1));
+        $this->signedIn($foreignOwner);
+        $foreign = $this->createDashboardApplication('Foreign reminder', '2029-01-02');
+        $this->patchJson('/applications/'.$foreign.'/reminder', ['expectedVersion' => 2, 'confirmed' => true])->assertOk();
+        $this->patchJson('/applications/'.$id.'/reminder', ['expectedVersion' => 3, 'confirmed' => true])->assertNotFound();
+        $this->signedIn($owner);
+        $this->patchJson('/applications/'.$id.'/reminder', ['expectedVersion' => 3, 'confirmed' => true])->assertOk();
+        $this->patchJson('/applications/'.$id.'/reminder', ['expectedVersion' => 3, 'confirmed' => true])->assertConflict();
+        $this->getJson('/workspace/applications?view=reminders')->assertOk()->assertJsonCount(0, 'applications.items');
+        $response = $this->get('/workspace?ownerId='.$foreignOwner->getAuthIdentifier());
+        $response->assertInertia(fn (Assert $page) => $page->where('applicationSummary.followupCount', 1)
+            ->has('applicationSummary.followups', 1)->where('applicationSummary.followups.0.id', $id)
+            ->where('applicationSummary.followups.0.reminderCompleted', true)->where('applicationSummary.followups.0.nextAction', 'Check status')
+            ->where('applicationSummary.outcomes.interview', 1)->where('applicationSummary.outcomes.eligibleCount', 1)
+            ->where('applicationSummary.outcomes.responseRate', 100));
+        $response->assertDontSee('Foreign reminder');
+    }
+
     private function createDashboardApplication(string $company, ?string $date, ?string $action = 'Check status'): string
     {
         $id = $this->postJson('/applications', ['operationId' => (string) Uuid::uuid7(), 'company' => $company, 'opportunityTitle' => 'Developer'])
