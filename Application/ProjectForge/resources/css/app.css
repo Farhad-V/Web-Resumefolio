@@ -1855,6 +1855,15 @@ body, .forge-shell { background: var(--pf-scene) fixed; }
     outline-offset: 2px;
 }
 
+.pf-file-filter-status {
+    margin: 0;
+    padding: 8px 16px;
+    color: var(--pf-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--pf-border);
+}
+
 .pf-file-table-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 100px;

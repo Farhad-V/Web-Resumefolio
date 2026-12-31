@@ -47,6 +47,10 @@ const issue = (number, state, priority, assigneeId = null) => ({
                 }, nextCursor: null });
                 if (url.pathname.endsWith('/content/files')) {
                     const filePath = url.searchParams.get('path');
+                    if (url.searchParams.get('cursor') === 'synthetic-next-page') return json({ data: {
+                        repositoryId, revision, path: '', kind: 'directory',
+                        entries: [{ path: 'later.md', name: 'later.md', kind: 'file', objectId: 'd'.repeat(40) }],
+                    }, nextCursor: null });
                     const file = filePath === 'README.md' || filePath === 'large.md';
                     return json({ data: {
                         repositoryId, revision, path: file ? filePath : '',
@@ -54,7 +58,7 @@ const issue = (number, state, priority, assigneeId = null) => ({
                             path: file ? filePath : 'README.md', name: file ? filePath : 'README.md', kind: 'file', objectId: 'b'.repeat(40),
                             ...(file ? { sizeBytes: 80, contentState: 'inline', text: filePath === 'large.md' ? '# line\n'.repeat(2001) : '# Workspace\n<script>window.injected=true</script>\nReadable notes.' } : {}),
                         }, ...(!file ? [{ path: 'large.md', name: 'large.md', kind: 'file', objectId: 'c'.repeat(40) }] : [])],
-                    }, nextCursor: null });
+                    }, nextCursor: file ? null : 'synthetic-next-page' });
                 }
                 if (url.pathname.endsWith('/content/history')) return json({ data: {
                     repositoryId, revision, commits: [{ id: revision, parentIds: [], subject: 'Initial workspace', authoredAt: '2026-12-29T12:00:00Z' }],
@@ -161,9 +165,21 @@ const issue = (number, state, priority, assigneeId = null) => ({
             assert.equal(await page.getByRole('button', { name: 'Retry same request', exact: true }).count(), 0);
             assert.equal(await page.getByLabel('Title', { exact: true }).count(), 0);
             await page.getByRole('button', { name: 'Code', exact: true }).click();
-            await page.getByLabel('Filter loaded files', { exact: true }).fill('absent-file');
-            await page.getByRole('status').filter({ hasText: 'No matching entries' }).waitFor();
+            const filter = page.getByLabel('Filter loaded files', { exact: true });
+            await filter.fill('later');
+            const status = page.locator('.pf-file-filter-status');
+            await status.filter({ hasText: '0 of 2 loaded entries match' }).waitFor();
+            assert.match(await status.textContent(), /More entries are available/);
+            await page.getByRole('button', { name: 'Load more', exact: true }).click();
+            await status.filter({ hasText: '1 of 3 loaded entries match' }).waitFor();
+            assert.equal(await page.getByRole('button', { name: 'later.md', exact: true }).count(), 1);
+            assert.doesNotMatch(await status.textContent(), /More entries are available/);
+            await filter.fill('absent-file');
+            await status.filter({ hasText: '0 of 3 loaded entries match' }).waitFor();
             await page.getByRole('button', { name: 'Clear', exact: true }).click();
+            assert.equal(await filter.inputValue(), '');
+            assert.equal(await filter.evaluate(el => el === document.activeElement), true);
+            await status.filter({ hasText: '3 loaded entries' }).waitFor();
             await page.getByRole('button', { name: 'README.md', exact: true }).last().click();
             await page.getByRole('heading', { name: 'Workspace', exact: true }).waitFor();
             assert.equal(await page.evaluate(() => window.injected), undefined);
