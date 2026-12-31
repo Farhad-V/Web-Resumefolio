@@ -126,6 +126,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::patch('/applications/{applicationId}/details', [SubmittedMaterialController::class, 'updateCanonicalDetails'])->middleware('throttle:20,1');
         Route::patch('/applications/{applicationId}/archive', [ApplicationController::class, 'archive'])->middleware('throttle:20,1');
         Route::patch('/applications/{applicationId}/trash', [ApplicationController::class, 'changeTrash'])->middleware('throttle:20,1');
+        Route::patch('/applications/{applicationId}/reminder', [ApplicationController::class, 'completeReminder'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}/progress', [ApplicationController::class, 'progress']);
         Route::post('/applications/{applicationId}/progress', [ApplicationController::class, 'recordProgress'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}/resume', [ApplicationController::class, 'resume']);

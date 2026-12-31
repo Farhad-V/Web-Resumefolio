@@ -160,6 +160,41 @@ class ApplicationOverviewTest extends TestCase
         $this->postJson($f['new'].'/review', [...$input, 'expectedVersion' => 3])->assertUnprocessable();
     }
 
+    public function test_reminder_completion_preserves_exact_actual_submission_and_blocks_during_capture(): void
+    {
+        $f = $this->fixture();
+        $this->patchJson($f['old'].'/details', [
+            'expectedVersion' => 1, 'company' => 'Original company', 'opportunityTitle' => 'Original role',
+            'opportunityUrl' => null, 'coverLetter' => null, 'nextAction' => 'Check portal',
+            'followUpDate' => '2027-03-28', 'followUpTimezone' => 'Europe/Berlin',
+        ])->assertOk();
+        $pdf = $this->postJson($f['path'].'/pdfs', ['operationId' => (string) Uuid::uuid7()])->assertCreated()->json('rendition.artifactId');
+        $input = ['expectedVersion' => 2, 'locale' => 'en', 'resumeMode' => 'generated', 'resumeArtifactId' => $pdf, 'coverLetterKind' => 'none',
+            'supportingArtifactIds' => [], 'submittedAt' => '2026-12-05T12:00:00Z', 'submittedTimezone' => 'Europe/Berlin', 'channel' => 'manual'];
+        $review = $this->postJson($f['old'].'/review', $input)->assertOk()->json('review.captureReview');
+        $path = '/applications/'.$f['id'].'/reminder';
+        $probe = function () use ($path) {
+            $this->patchJson($path, ['expectedVersion' => 2, 'confirmed' => true])->assertConflict();
+        };
+        app()->instance(SubmittedMaterialVerifier::class, new class($probe) extends SubmittedMaterialVerifier
+        {
+            public function __construct(private \Closure $probe) {}
+
+            public function verify(string $owner, array $files): void
+            {
+                ($this->probe)();
+                parent::verify($owner, $files);
+            }
+        });
+        $capture = $this->postJson($f['old'].'/captures', ['operationId' => (string) Uuid::uuid7(), 'captureReview' => $review, 'confirmedActual' => true])->assertCreated()->json('capture');
+        $event = $this->getJson($f['old'].'/events/'.$capture['eventId'])->assertOk()->json('event');
+        $bytes = $this->get($f['old'].'/events/'.$capture['eventId'].'/files/'.$pdf)->assertOk()->getContent();
+        $this->patchJson($path, ['expectedVersion' => 3, 'confirmed' => true])->assertOk()->assertJsonPath('application.version', 4);
+        $this->assertSame($event, $this->getJson($f['old'].'/events/'.$capture['eventId'])->assertOk()->json('event'));
+        $this->get($f['old'].'/events/'.$capture['eventId'].'/files/'.$pdf)->assertOk()->assertContent($bytes);
+        $this->postJson($f['old'].'/captures/'.$capture['id'].'/reconcile')->assertOk()->assertJsonPath('capture.state', 'complete');
+    }
+
     public function test_processing_capture_blocks_reassociation_at_actual_verifier_boundary(): void
     {
         $f = $this->fixture();

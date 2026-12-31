@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
@@ -109,6 +110,71 @@ class ApplicationDetailsTest extends TestCase
             $audit = DB::table('audit_events')->where('actor_id', $f['owner']->id)->where('event_type', $type)->sole();
             $this->assertSame(['application_id' => $id], json_decode($audit->metadata_json, true));
         }
+    }
+
+    public function test_reminders_are_owner_scoped_active_and_classified_by_saved_timezone(): void
+    {
+        $now = CarbonImmutable::parse('2027-03-28T00:30:00Z');
+        CarbonImmutable::setTestNow($now);
+        try {
+            $f = $this->fixture();
+            $fixtures = [
+                ['Europe/Berlin', '2027-03-27', 'preparing', null, false, 'overdue'],
+                ['Europe/Berlin', '2027-03-28', 'preparing', null, false, 'today'],
+                ['America/New_York', '2027-03-28', 'interview', null, false, 'upcoming'],
+                ['Europe/Berlin', '2027-03-28', 'rejected', null, false, null],
+                ['Europe/Berlin', '2027-03-28', 'withdrawn', null, false, null],
+                ['Europe/Berlin', '2027-03-28', 'offer', 'accepted', false, null],
+                ['Europe/Berlin', '2027-03-28', 'offer', 'declined', false, null],
+                ['Europe/Berlin', '2027-03-28', 'interview', null, true, null],
+            ];
+            $expected = [];
+            foreach ($fixtures as [$zone, $date, $status, $outcome, $archived, $state]) {
+                $id = $this->postJson($f['base'], [...$f['command'], 'operationId' => (string) Uuid::uuid7()])->assertCreated()->json('application.id');
+                $this->patchJson('/applications/'.$id.'/details', [...$this->details(), 'followUpDate' => $date, 'followUpTimezone' => $zone])->assertOk();
+                DB::table('applications')->where('id', Uuid::fromString($id)->getBytes())->update(['status' => $status, 'offer_outcome' => $outcome, 'archived_at' => $archived ? $now : null]);
+                if ($state === null) {
+                    $this->patchJson('/applications/'.$id.'/reminder', ['expectedVersion' => 2, 'confirmed' => true])->assertConflict();
+                } else {
+                    $expected[$id] = $state;
+                }
+            }
+            $query = '/workspace/applications?view=reminders&scope=archived';
+            $rows = $this->getJson($query)->assertOk()->assertJsonCount(3, 'applications.items')->assertJsonPath('applications.filters.scope', 'active')->json('applications.items');
+            $this->assertEquals($expected, array_column($rows, 'reminderState', 'id'));
+            $this->get('/workspace/applications?view=reminders')->assertInertia(fn ($page) => $page->component('ApplicationIndex')->where('applications.filters.view', 'reminders')->has('applications.items', 3));
+            $this->signedIn(User::factory()->create());
+            $this->getJson($query)->assertOk()->assertJsonCount(0, 'applications.items');
+            $this->patchJson('/applications/'.array_key_first($expected).'/reminder', ['expectedVersion' => 2, 'confirmed' => true])->assertNotFound();
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_reminder_completion_preserves_details_and_progress_fences_and_reopens_only_for_new_schedule(): void
+    {
+        $f = $this->fixture();
+        $path = '/applications/'.$f['id'];
+        $this->getJson($path.'/details')->assertOk()->assertJsonPath('application.reminderState', null);
+        $this->patchJson($path.'/reminder', ['expectedVersion' => 1, 'confirmed' => true])->assertConflict();
+        $this->patchJson($f['path'].'/details', $this->details())->assertOk();
+        $event = $this->postJson($path.'/progress', ['operationId' => (string) Uuid::uuid7(), 'expectedVersion' => 2, 'status' => 'interview', 'confirmed' => true])->assertCreated()->json('event');
+        $this->patchJson($path.'/reminder', ['expectedVersion' => 3, 'confirmed' => false])->assertUnprocessable();
+        $this->patchJson($path.'/reminder', ['expectedVersion' => 2, 'confirmed' => true])->assertConflict();
+        $this->patchJson($path.'/reminder', ['expectedVersion' => 3, 'confirmed' => true])->assertOk()->assertJsonPath('application.reminderState', 'completed')->assertJsonPath('application.version', 4);
+        foreach ([3, 4] as $version) {
+            $this->patchJson($path.'/reminder', ['expectedVersion' => $version, 'confirmed' => true])->assertConflict();
+        }
+        $this->getJson($path.'/details')->assertOk()->assertJsonPath('application.status', 'interview')->assertJsonPath('application.nextAction', $this->details()['nextAction'])->assertJsonPath('application.followUpDate', '2027-03-28');
+        $this->getJson($f['path'].'/details')->assertOk()->assertJsonPath('application.reminderState', 'completed');
+        $this->getJson($path.'/progress')->assertOk()->assertJsonPath('application.history.items.0', $event);
+        $this->getJson('/workspace/applications?view=reminders')->assertOk()->assertJsonCount(0, 'applications.items');
+        $this->getJson('/workspace/applications')->assertOk()->assertJsonPath('applications.items.0.reminderState', 'completed');
+        $this->patchJson($path.'/details', [...$this->details(4), 'company' => 'Renamed company'])->assertOk();
+        $this->getJson($path.'/details')->assertOk()->assertJsonPath('application.reminderState', 'completed');
+        $this->patchJson($f['path'].'/details', [...$this->details(5), 'followUpDate' => '2027-04-01'])->assertOk();
+        $this->getJson('/workspace/applications?view=reminders')->assertOk()->assertJsonCount(1, 'applications.items');
+        $this->assertSame(1, DB::table('audit_events')->where('actor_id', $f['owner']->id)->where('event_type', 'application.reminder_completed')->count());
     }
 
     public function test_private_application_trash_recovers_saved_details_and_previous_archive_state(): void
