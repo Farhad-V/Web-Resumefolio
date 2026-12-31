@@ -84,7 +84,7 @@ const trash = '/workspace/resumes/trash';
                 await page.getByRole('heading', { name: 'Resume draft trash', exact: true, level: 1 }).waitFor();
                 await page.getByRole('heading', { name: 'Private resume · English' }).waitFor();
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-                await page.getByRole('button', { name: 'Recover draft', exact: true }).click();
+                await page.getByRole('button', { name: /^Recover draft /, exact: true }).click();
                 await page.getByText('No recoverable drafts in trash.').waitFor();
                 assert.equal(attempts, 3);
                 assert.deepEqual(errors, []);

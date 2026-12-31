@@ -24,12 +24,13 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     const { paused, systemReduced, toggleMotion } = useWorkspaceMotion();
     const path = page.url.split('?')[0];
     const [busy, setBusy] = useState(false);
+    const [navigating, setNavigating] = useState(false);
     const [failed, setFailed] = useState(false);
     const content = useRef<HTMLDivElement>(null);
     const lastUrl = useRef(page.url);
     useEffect(() => {
-        const start = router.on('start', () => { setBusy(true); setFailed(false); });
-        const finish = router.on('finish', () => setBusy(false));
+        const start = router.on('start', event => { setBusy(true); setNavigating(event.detail.visit.method === 'get'); setFailed(false); });
+        const finish = router.on('finish', () => { setBusy(false); setNavigating(false); });
         const network = router.on('networkError', event => { event.preventDefault(); setFailed(true); });
         const http = router.on('httpException', event => { event.preventDefault(); setFailed(true); });
         return () => { start(); finish(); network(); http(); };
@@ -77,7 +78,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
             <details className="workspace-mobile"><summary>Workspace menu</summary>{links()}</details>
             <div className="workspace-region">
                 <p className="workspace-visit-status" role="status">{busy ? 'Loading the requested page…' : ''}</p>
-                <div ref={content} id="workspace-main" tabIndex={-1} className="workspace-content" aria-busy={busy}>
+                <div ref={content} id="workspace-main" tabIndex={-1} className="workspace-content" aria-busy={navigating}>
                     {failed && <div className="workspace-error" role="alert"><h2>Could not confirm the response</h2><p>Check the saved state before repeating an action. You can reload this page to check your current access.</p><button onClick={() => router.reload()}>Reload page</button></div>}
                     {children}
                 </div>
