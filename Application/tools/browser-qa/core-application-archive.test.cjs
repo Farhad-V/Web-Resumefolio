@@ -140,5 +140,45 @@ const details = `/applications/${id}/details`;
                 }
             }
         }
+        // The dated reminder shares the existing versioned mutation lock and requires consent.
+        for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+            for (const uncertain of [false, true]) {
+                const context = await browser.newContext({ viewport });
+                try {
+                    await context.addCookies([{ name: 'XSRF-TOKEN', value: 'synthetic', url: base }]);
+                    const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+                    let writes = 0;
+                    await page.route('**/applications/**', route => {
+                        const req = route.request();
+                        if (req.method() === 'GET') return route.fulfill({ status: 302, headers: { location: base + fixture + '?recovered=1&completedReminder=1' }, body: '' });
+                        assert.equal(req.method(), 'PATCH');
+                        assert.equal(new URL(req.url()).pathname, `/applications/${id}/reminder`);
+                        assert.deepEqual(req.postDataJSON(), { expectedVersion: 1, confirmed: true });
+                        writes++;
+                        if (uncertain) return route.abort('failed');
+                        return route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'x-inertia': 'true', 'vary': 'X-Inertia' }, body: JSON.stringify({ component: 'ApplicationDetails', props: { workspace: null, errors: {}, application: { id, resumeId: null, company: 'Archive sample', opportunityTitle: 'Developer', status: 'interview', version: 2, canCapture: true, opportunityUrl: null, coverLetter: 'Recorded preparation', nextAction: 'Follow up', followUpDate: '2030-01-02', followUpTimezone: 'Europe/Berlin', reminderState: 'completed' } }, url: details, version: null, rescuedProps: [], flash: {}, rememberedState: {} }) });
+                    });
+                    await page.goto(base + fixture + '?reminder=1');
+                    const complete = page.getByRole('button', { name: 'Mark follow-up complete', exact: true });
+                    await complete.waitFor(); assert.ok(await complete.isDisabled());
+                    await page.getByLabel('I confirm completing this follow-up.').check();
+                    const company = page.getByLabel('Company', { exact: true });
+                    await company.fill('Unsaved edit'); assert.ok(await complete.isDisabled());
+                    await company.fill('Archive sample'); await complete.click();
+                    if (uncertain) {
+                        await page.getByRole('heading', { name: 'Application change could not be confirmed' }).waitFor();
+                        assert.ok(await complete.isDisabled()); assert.ok(await page.getByRole('button', { name: 'Save application details' }).isDisabled());
+                        await complete.locator('xpath=ancestor::form').evaluate(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+                        assert.equal(writes, 1);
+                        await page.getByRole('link', { name: 'Check saved application', exact: true }).click();
+                    }
+                    await page.getByText('Follow-up completed · 2030-01-02 · Europe/Berlin', { exact: true }).waitFor();
+                    assert.equal(await complete.count(), 0);
+                    assert.equal(await page.getByLabel('Follow-up date (optional)').inputValue(), '2030-01-02');
+                    assert.equal(writes, 1); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); assert.deepEqual(errors, []);
+                    console.log(`PASS Completion ${uncertain ? 'uncertain/reload' : 'confirmed'} ${viewport.width}: consent, version, preserved detail`);
+                } finally { await context.close(); }
+            }
+        }
     } finally { if (browser) await browser.close(); await server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -10,27 +10,32 @@ type Filters = { q: string; status: string; scope: string; view: string; dueBy: 
 const statuses = ['preparing', 'ready', 'submitted', 'interview', 'offer', 'rejected', 'withdrawn'];
 const indexPath = '/workspace/applications';
 const followupsPath = `${indexPath}?view=followups&scope=active`;
-type Item = { id: string; company: string; opportunityTitle: string; resumeTitle: string | null; status: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null; archived: boolean };
+const remindersPath = `${indexPath}?view=reminders&scope=active`;
+const reminderLabels = { overdue: 'Overdue', today: 'Due today', upcoming: 'Upcoming', completed: 'Completed' };
+type Item = { id: string; company: string; opportunityTitle: string; resumeTitle: string | null; status: string; nextAction: string | null; followUpDate: string | null; followUpTimezone: string | null; archived: boolean; reminderState?: keyof typeof reminderLabels | null };
 
 export default function ApplicationIndex({ applications: apps }: { applications: Pages & { items: Item[]; filters: Filters; resumes: Pages & { items: Resume[] } } }) {
     const form = useForm({ operationId: crypto.randomUUID(), company: '', opportunityTitle: '', resumeId: null });
     const creation = useApplicationCreationOutcome(form.processing, form.errors);
     const isFollowups = apps.filters.view === 'followups';
-    const activeFilters = Boolean(apps.filters.q || apps.filters.dueBy || apps.filters.status !== 'all' || apps.filters.scope !== (isFollowups ? 'active' : 'all'));
+    const isReminders = apps.filters.view === 'reminders';
+    const resetPath = isReminders ? remindersPath : isFollowups ? followupsPath : indexPath;
+    const activeFilters = Boolean(apps.filters.q || apps.filters.dueBy || apps.filters.status !== 'all' || apps.filters.scope !== (isFollowups || isReminders ? 'active' : 'all'));
     return <><Head title="Applications" /><main className="workspace-library workspace-applications application-tracking space-y-6">
         <header className="workspace-page-heading tracking-heading">
             <div><h1>Applications</h1><p>Track opportunities, plan your next action and review application history.</p></div>
             <a className="workspace-primary" href="#add-application">Add an opportunity</a>
         </header>
         <nav className="workspace-section-nav tracking-nav" aria-label="Application views">
-            <Link preserveState href={indexPath} aria-current={!isFollowups ? 'page' : undefined}>All applications</Link>
+            <Link preserveState href={indexPath} aria-current={!isFollowups && !isReminders ? 'page' : undefined}>All applications</Link>
             <Link preserveState href={followupsPath} aria-current={isFollowups ? 'page' : undefined}>Follow-ups</Link>
+            <Link preserveState href={remindersPath} aria-current={isReminders ? 'page' : undefined}>Reminders</Link>
             <Link href="/workspace/applications/trash">Trash</Link>
         </nav>
         <section aria-labelledby="your-applications" className="tracking-panel">
             <div className="tracking-section-heading"><div>
-                <h2 id="your-applications" tabIndex={-1}>{isFollowups ? 'Follow-ups' : 'Your opportunities'}</h2>
-                <p>{isFollowups ? 'Dated follow-ups appear first, earliest date first. Undated next actions appear afterwards.' : 'Find an application by company, role, resume or next action.'}</p>
+                <h2 id="your-applications" tabIndex={-1}>{isReminders ? 'Follow-up reminders' : isFollowups ? 'Follow-ups' : 'Your opportunities'}</h2>
+                <p>{isReminders ? 'Pending dated follow-ups, earliest date first; overdue and due-today labels use each saved timezone. Open details to mark a follow-up complete. No external notifications are sent.' : isFollowups ? 'Dated follow-ups appear first, earliest date first. Undated next actions appear afterwards.' : 'Find an application by company, role, resume or next action.'}</p>
             </div></div>
             <form key={JSON.stringify(apps.filters)} action={indexPath} method="get" className="tracking-filters" onSubmit={event => {
                 event.preventDefault();
@@ -40,25 +45,26 @@ export default function ApplicationIndex({ applications: apps }: { applications:
                 <input type="hidden" name="view" value={apps.filters.view} />
                 <label className="tracking-search">Search<input name="q" type="search" className={textControl} maxLength={255} defaultValue={apps.filters.q} placeholder="Company, role, resume or action" /></label>
                 <label>Status<select name="status" className={textControl} defaultValue={apps.filters.status}><option value="all">All statuses</option>{statuses.map(value => <option key={value} value={value}>{applicationStatusLabel(value)}</option>)}</select></label>
-                <label>Scope<select name="scope" className={textControl} defaultValue={apps.filters.scope}><option value="all">All records</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
+                <label>Scope<select name="scope" disabled={isReminders} className={textControl} defaultValue={apps.filters.scope}><option value="all">All records</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
                 <div><label>Follow-up due by<input name="dueBy" type="date" className={textControl} min="1000-01-01" max="9999-12-31" defaultValue={apps.filters.dueBy} aria-describedby="followup-date-help" /></label><small id="followup-date-help">Includes this date; excludes undated records.</small></div>
                 <div className="tracking-filter-actions">
                     <button className={primaryButton} type="submit">Apply filters</button>
-                    <Link preserveState className="tracking-text-link" href={isFollowups ? followupsPath : indexPath}>Reset filters</Link>
+                    <Link preserveState className="tracking-text-link" href={resetPath}>Reset filters</Link>
                 </div>
             </form>
             <div className="tracking-results" role="status">
                 <strong>{apps.items.length} {apps.items.length === 1 ? 'record' : 'records'} on this page</strong>
                 {apps.next && <span>More records available</span>}
                 {activeFilters && <span>Filters applied</span>}
+                {isReminders && (['overdue', 'today', 'upcoming'] as const).map(state => <span key={state}>{apps.items.filter(item => item.reminderState === state).length} {reminderLabels[state].toLowerCase()}</span>)}
             </div>
             {apps.items.length === 0 ? <div className="tracking-empty">
-                <h3>No matching {isFollowups ? 'follow-ups' : 'applications'}.</h3>
-                <p>{activeFilters ? 'Try another search or reset the filters.' : isFollowups ? 'Add a next action or follow-up date to an existing application. This is manual tracking, not a calendar reminder.' : 'Start tracking an opportunity when you find a role you want to pursue.'}</p>
-                {activeFilters ? <Link preserveState className="tracking-text-link" href={isFollowups ? followupsPath : indexPath}>Reset filters</Link> : isFollowups ? <Link preserveState className="tracking-text-link" href={indexPath}>Open all applications</Link> : <a className="tracking-text-link" href="#add-application">Add an opportunity</a>}
+                <h3>No matching {isReminders ? 'reminders' : isFollowups ? 'follow-ups' : 'applications'}.</h3>
+                <p>{activeFilters ? 'Try another search or reset the filters.' : isReminders ? 'Add a follow-up date to an active application to see its reminder here.' : isFollowups ? 'Add a next action or follow-up date to an existing application. This is manual tracking, not a calendar reminder.' : 'Start tracking an opportunity when you find a role you want to pursue.'}</p>
+                {activeFilters ? <Link preserveState className="tracking-text-link" href={resetPath}>Reset filters</Link> : isFollowups || isReminders ? <Link preserveState className="tracking-text-link" href={indexPath}>Open all applications</Link> : <a className="tracking-text-link" href="#add-application">Add an opportunity</a>}
             </div> : <div className="tracking-table">
                 <div className="tracking-row tracking-columns" aria-hidden="true"><span>Company / Role</span><span>Status</span><span>Resume</span><span>Next action &amp; follow-up</span></div>
-                <ul role="list" aria-label={isFollowups ? 'Follow-ups on this page' : 'Applications on this page'}>
+                <ul role="list" aria-label={isReminders ? 'Reminders on this page' : isFollowups ? 'Follow-ups on this page' : 'Applications on this page'}>
                     {apps.items.map(item => <li key={item.id} className="tracking-row tracking-record">
                         <div className="tracking-opportunity">
                             <Link className="tracking-company" href={`/applications/${item.id}`} aria-label={`${item.company} · ${item.opportunityTitle}`}><strong>{item.company}</strong><span>{item.opportunityTitle}</span></Link>
@@ -70,6 +76,7 @@ export default function ApplicationIndex({ applications: apps }: { applications:
                         <div className="tracking-state"><span className="tracking-mobile-label">Status</span><ApplicationStatusBadge status={item.status} archived={item.archived} /></div>
                         <div className="tracking-resume"><span className="tracking-mobile-label">Resume</span>{item.resumeTitle ?? 'No associated resume'}</div>
                         <div className="tracking-next"><span className="tracking-mobile-label">Next action &amp; follow-up</span>
+                            {item.reminderState && <strong className={item.reminderState === 'overdue' ? 'text-danger' : 'text-ink'}>{reminderLabels[item.reminderState]}</strong>}
                             <p>{item.nextAction || 'No next action recorded'}</p>
                             {item.followUpDate ? <p className="tracking-date"><time dateTime={item.followUpDate}>{item.followUpDate}</time>{item.followUpTimezone ? ` · ${item.followUpTimezone}` : ''}</p> : <p className="tracking-date">No due date</p>}
                         </div>
