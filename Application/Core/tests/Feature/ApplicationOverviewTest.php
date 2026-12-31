@@ -81,6 +81,37 @@ class ApplicationOverviewTest extends TestCase
         $this->getJson('/workspace/applications?q%5B%5D=north')->assertUnprocessable();
     }
 
+    public function test_followup_cutoff_is_inclusive_excludes_undated_and_persists_across_pages(): void
+    {
+        $f = $this->fixture();
+        $setDate = function (string $id, ?string $date): void {
+            DB::table('applications')->where('id', Uuid::fromString($id)->getBytes())->update([
+                'follow_up_date' => $date, 'follow_up_timezone' => $date === null ? null : 'Europe/Berlin',
+                'next_action' => 'Check portal',
+            ]);
+        };
+        $setDate($f['id'], '2027-01-15');
+        for ($i = 0; $i < 20; $i++) {
+            $id = $this->postJson($f['base'], [...$f['command'], 'operationId' => (string) Uuid::uuid7()])->assertCreated()->json('application.id');
+            $setDate($id, '2027-01-14');
+        }
+        foreach (['2027-01-16', null] as $date) {
+            $id = $this->postJson($f['base'], [...$f['command'], 'operationId' => (string) Uuid::uuid7()])->assertCreated()->json('application.id');
+            $setDate($id, $date);
+        }
+        $path = '/workspace/applications?view=followups&scope=active&status=preparing&dueBy=2027-01-15';
+        $first = $this->getJson($path)->assertOk()->assertJsonCount(20, 'applications.items')->json('applications');
+        $this->assertNotNull($first['next']);
+        $this->getJson($first['next'])->assertOk()->assertJsonCount(1, 'applications.items')
+            ->assertJsonPath('applications.items.0.id', $f['id'])->assertJsonPath('applications.filters.dueBy', '2027-01-15');
+        $this->get('/workspace/applications?view=followups&dueBy=2027-01-15')->assertInertia(fn ($page) => $page
+            ->component('ApplicationIndex')->where('applications.filters.dueBy', '2027-01-15'));
+        $this->getJson('/workspace/applications?dueBy=2027-02-30')->assertUnprocessable();
+        $this->getJson('/workspace/applications?dueBy%5B%5D=2027-01-15')->assertUnprocessable();
+        $this->signedIn(User::factory()->create());
+        $this->getJson($path)->assertOk()->assertJsonCount(0, 'applications.items');
+    }
+
     public function test_explicit_reassociation_keeps_identity_details_and_original_create_replay(): void
     {
         $f = $this->fixture();

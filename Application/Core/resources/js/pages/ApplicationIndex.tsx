@@ -6,7 +6,7 @@ import useApplicationCreationOutcome from '../components/useApplicationCreationO
 
 type Resume = { id: string; title: string };
 type Pages = { previous: string | null; next: string | null };
-type Filters = { q: string; status: string; scope: string; view: string };
+type Filters = { q: string; status: string; scope: string; view: string; dueBy: string };
 const statuses = ['preparing', 'ready', 'submitted', 'interview', 'offer', 'rejected', 'withdrawn'];
 const indexPath = '/workspace/applications';
 const followupsPath = `${indexPath}?view=followups&scope=active`;
@@ -16,7 +16,7 @@ export default function ApplicationIndex({ applications: apps }: { applications:
     const form = useForm({ operationId: crypto.randomUUID(), company: '', opportunityTitle: '', resumeId: null });
     const creation = useApplicationCreationOutcome(form.processing, form.errors);
     const isFollowups = apps.filters.view === 'followups';
-    const activeFilters = Boolean(apps.filters.q || apps.filters.status !== 'all' || apps.filters.scope !== (isFollowups ? 'active' : 'all'));
+    const activeFilters = Boolean(apps.filters.q || apps.filters.dueBy || apps.filters.status !== 'all' || apps.filters.scope !== (isFollowups ? 'active' : 'all'));
     return <><Head title="Applications" /><main className="workspace-library workspace-applications application-tracking space-y-6">
         <header className="workspace-page-heading tracking-heading">
             <div><h1>Applications</h1><p>Track opportunities, plan your next action and review application history.</p></div>
@@ -35,12 +35,13 @@ export default function ApplicationIndex({ applications: apps }: { applications:
             <form key={JSON.stringify(apps.filters)} action={indexPath} method="get" className="tracking-filters" onSubmit={event => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
-                router.get(indexPath, { q: String(data.get('q') ?? '').trim(), status: String(data.get('status') ?? 'all'), scope: String(data.get('scope') ?? 'all'), view: apps.filters.view }, { preserveState: true });
+                router.get(indexPath, { q: String(data.get('q') ?? '').trim(), status: String(data.get('status') ?? 'all'), scope: String(data.get('scope') ?? 'all'), view: apps.filters.view, dueBy: String(data.get('dueBy') ?? '') }, { preserveState: true });
             }}>
                 <input type="hidden" name="view" value={apps.filters.view} />
                 <label className="tracking-search">Search<input name="q" type="search" className={textControl} maxLength={255} defaultValue={apps.filters.q} placeholder="Company, role, resume or action" /></label>
                 <label>Status<select name="status" className={textControl} defaultValue={apps.filters.status}><option value="all">All statuses</option>{statuses.map(value => <option key={value} value={value}>{applicationStatusLabel(value)}</option>)}</select></label>
                 <label>Scope<select name="scope" className={textControl} defaultValue={apps.filters.scope}><option value="all">All records</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
+                <div><label>Follow-up due by<input name="dueBy" type="date" className={textControl} min="1000-01-01" max="9999-12-31" defaultValue={apps.filters.dueBy} aria-describedby="followup-date-help" /></label><small id="followup-date-help">Includes this date; excludes undated records.</small></div>
                 <div className="tracking-filter-actions">
                     <button className={primaryButton} type="submit">Apply filters</button>
                     <Link preserveState className="tracking-text-link" href={isFollowups ? followupsPath : indexPath}>Reset filters</Link>

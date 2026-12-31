@@ -17,9 +17,10 @@ class ApplicationController extends Controller
             'status' => ['nullable', 'in:all,preparing,ready,submitted,interview,offer,rejected,withdrawn'],
             'scope' => ['nullable', 'in:all,active,archived'],
             'view' => ['nullable', 'in:all,followups'],
+            'dueBy' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9999-12-31'],
         ]);
         $filters = ['q' => trim($input['q'] ?? ''), 'status' => $input['status'] ?? 'all',
-            'scope' => $input['scope'] ?? 'all', 'view' => $input['view'] ?? 'all'];
+            'scope' => $input['scope'] ?? 'all', 'view' => $input['view'] ?? 'all', 'dueBy' => $input['dueBy'] ?? ''];
         $applications = $storage->applicationOverview($request->user(), SessionContext::fromRequest($request), $filters);
 
         return $request->expectsJson() ? response()->json(['applications' => $applications]) : Inertia::render('ApplicationIndex', ['applications' => $applications]);

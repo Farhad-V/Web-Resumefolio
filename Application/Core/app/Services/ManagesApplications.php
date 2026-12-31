@@ -177,6 +177,9 @@ trait ManagesApplications
             } elseif ($filters['scope'] === 'archived') {
                 $query->whereNotNull('a.archived_at');
             }
+            if ($filters['dueBy'] !== '') {
+                $query->where('a.follow_up_date', '<=', $filters['dueBy']);
+            }
             if ($filters['view'] === 'followups') {
                 $query->where(fn ($followup) => $followup->whereNotNull('a.follow_up_date')->orWhereNotNull('a.next_action'))
                     ->orderByRaw('CASE WHEN a.follow_up_date IS NULL THEN 1 ELSE 0 END')->orderBy('a.follow_up_date');
