@@ -22,9 +22,29 @@ class ApplicationDashboard
 
             $rows = (clone $followups)->orderByRaw('CASE WHEN follow_up_date IS NULL THEN 1 ELSE 0 END')
                 ->orderBy('follow_up_date')->orderByDesc('id')->limit(5)
-                ->get(['id', 'company', 'opportunity_title', 'status', 'next_action', 'follow_up_date', 'follow_up_timezone']);
+                ->get(['id', 'company', 'opportunity_title', 'status', 'next_action', 'follow_up_date', 'follow_up_timezone', 'follow_up_completed_at']);
+
+            // Count current recorded stages, including archived history but never trash.
+            // A manual status is not evidence that an external employer was contacted.
+            $stages = (clone $visible)->select('status')->selectRaw('COUNT(*) AS total')
+                ->groupBy('status')->pluck('total', 'status');
+            $submitted = (int) ($stages['submitted'] ?? 0);
+            $interview = (int) ($stages['interview'] ?? 0);
+            $offer = (int) ($stages['offer'] ?? 0);
+            $rejected = (int) ($stages['rejected'] ?? 0);
+            $responses = $interview + $offer + $rejected;
+            $eligible = $submitted + $responses;
 
             return [
+                'outcomes' => [
+                    'submitted' => $submitted,
+                    'interview' => $interview,
+                    'offer' => $offer,
+                    'rejected' => $rejected,
+                    'responseCount' => $responses,
+                    'eligibleCount' => $eligible,
+                    'responseRate' => $eligible === 0 ? null : (int) round(100 * $responses / $eligible),
+                ],
                 'activeCount' => $active->count(),
                 'archivedCount' => (clone $visible)->whereNotNull('archived_at')->count(),
                 'followupCount' => $followups->count(),
@@ -36,6 +56,7 @@ class ApplicationDashboard
                     'nextAction' => $row->next_action,
                     'followUpDate' => $row->follow_up_date,
                     'followUpTimezone' => $row->follow_up_timezone,
+                    'reminderCompleted' => $row->follow_up_completed_at !== null,
                 ])->all(),
             ];
         });

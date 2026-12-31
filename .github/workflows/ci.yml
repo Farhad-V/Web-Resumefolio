@@ -199,6 +199,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core application archive regression failed." }
           node Application/tools/browser-qa/core-application-trash.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core application trash regression failed." }
+          node Application/tools/browser-qa/core-application-materials.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core application actual-material regression failed." }
+          node Application/tools/browser-qa/core-application-progress-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core application progress outcome regression failed." }
           node Application/tools/browser-qa/core-resume-trash.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core resume trash regression failed." }
           node Application/tools/browser-qa/core-resume-trash-outcome.test.cjs
@@ -215,6 +219,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core other-language creation regression failed." }
           node Application/tools/browser-qa/core-resume-source.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core source comparison regression failed." }
+          node Application/tools/browser-qa/core-application-create-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core application creation outcome regression failed." }
           node Application/tools/browser-qa/core-account-security.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core account security regression failed." }
           node Application/tools/browser-qa/core-account-administration.test.cjs

@@ -36,6 +36,8 @@ class WorkspaceTest extends TestCase
             ->component('Workspace')->where('profileSummary.state', 'empty')->where('profileSummary.entryCount', 0)
             ->where('applicationSummary.activeCount', 0)->where('applicationSummary.archivedCount', 0)
             ->where('applicationSummary.followupCount', 0)->has('applicationSummary.followups', 0)
+            ->where('applicationSummary.outcomes', ['submitted' => 0, 'interview' => 0, 'offer' => 0, 'rejected' => 0,
+                'responseCount' => 0, 'eligibleCount' => 0, 'responseRate' => null])
             ->where('workspace.accountLabel', $owner->email_normalized)->where('workspace.canAdmin', false)
             ->where('workspace.forge.state', 'not_entitled')->where('workspace.forge.url', null)
             ->missing('user')->missing('profile')->missing('sessions'));
@@ -87,6 +89,63 @@ class WorkspaceTest extends TestCase
             ->where('applicationSummary.followups.0.nextAction', 'Check status')->missing('applicationSummary.followups.0.coverLetter'));
         $response->assertDontSee('Foreign private application')->assertDontSee('Archived private application')
             ->assertDontSee('Trashed private application')->assertDontSee('Private authored letter');
+    }
+
+    public function test_dashboard_outcomes_use_current_owner_stages_and_exclude_trash(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $owner = User::factory()->create();
+        $other = User::factory()->administrator()->create();
+        $this->signedIn($owner);
+        foreach (['submitted', 'submitted', 'interview', 'offer', 'rejected', 'withdrawn', 'ready'] as $index => $status) {
+            $id = $this->createDashboardApplication('Application '.$index, null, null);
+            $this->postJson('/applications/'.$id.'/progress', ['operationId' => (string) Uuid::uuid7(),
+                'expectedVersion' => 2, 'status' => $status, 'offerOutcome' => null, 'reason' => null, 'effectiveAt' => null, 'confirmed' => true])->assertCreated();
+            if ($status === 'rejected') {
+                $this->patchJson('/applications/'.$id.'/archive', ['expectedVersion' => 3, 'archived' => true])->assertOk();
+            }
+        }
+        // Inject a historical trashed stage to exercise the exclusion independently of the current trash guard.
+        $trash = $this->createDashboardApplication('Trashed record', null, null);
+        $this->patchJson('/applications/'.$trash.'/trash', ['expectedVersion' => 2, 'trashed' => true, 'confirmed' => true])->assertOk();
+        DB::table('applications')->where('id', Uuid::fromString($trash)->getBytes())->update(['status' => 'submitted']);
+        $this->signedIn($other, true);
+        $foreign = $this->createDashboardApplication('Foreign application', null, null);
+        $this->postJson('/applications/'.$foreign.'/progress', ['operationId' => (string) Uuid::uuid7(),
+            'expectedVersion' => 2, 'status' => 'interview', 'offerOutcome' => null, 'reason' => null, 'effectiveAt' => null, 'confirmed' => true])->assertCreated();
+        $this->signedIn($owner);
+        $this->get('/workspace?ownerId='.$other->getAuthIdentifier())->assertInertia(fn (Assert $page) => $page
+            ->where('applicationSummary.outcomes', ['submitted' => 2, 'interview' => 1, 'offer' => 1, 'rejected' => 1,
+                'responseCount' => 3, 'eligibleCount' => 5, 'responseRate' => 60])
+            ->where('applicationSummary.activeCount', 6)->where('applicationSummary.archivedCount', 1));
+    }
+
+    public function test_completed_reminder_remains_a_recorded_action_without_changing_outcome_totals(): void
+    {
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $owner = User::factory()->create();
+        $foreignOwner = User::factory()->create();
+        $this->signedIn($owner);
+        $id = $this->createDashboardApplication('Own reminder', '2030-01-02');
+        $this->postJson('/applications/'.$id.'/progress', ['operationId' => (string) Uuid::uuid7(),
+            'expectedVersion' => 2, 'status' => 'interview', 'confirmed' => true])->assertCreated();
+        $this->get('/workspace')->assertInertia(fn (Assert $page) => $page
+            ->where('applicationSummary.followups.0.reminderCompleted', false)->where('applicationSummary.outcomes.interview', 1));
+        $this->signedIn($foreignOwner);
+        $foreign = $this->createDashboardApplication('Foreign reminder', '2029-01-02');
+        $this->patchJson('/applications/'.$foreign.'/reminder', ['expectedVersion' => 2, 'confirmed' => true])->assertOk();
+        $this->patchJson('/applications/'.$id.'/reminder', ['expectedVersion' => 3, 'confirmed' => true])->assertNotFound();
+        $this->signedIn($owner);
+        $this->patchJson('/applications/'.$id.'/reminder', ['expectedVersion' => 3, 'confirmed' => true])->assertOk();
+        $this->patchJson('/applications/'.$id.'/reminder', ['expectedVersion' => 3, 'confirmed' => true])->assertConflict();
+        $this->getJson('/workspace/applications?view=reminders')->assertOk()->assertJsonCount(0, 'applications.items');
+        $response = $this->get('/workspace?ownerId='.$foreignOwner->getAuthIdentifier());
+        $response->assertInertia(fn (Assert $page) => $page->where('applicationSummary.followupCount', 1)
+            ->has('applicationSummary.followups', 1)->where('applicationSummary.followups.0.id', $id)
+            ->where('applicationSummary.followups.0.reminderCompleted', true)->where('applicationSummary.followups.0.nextAction', 'Check status')
+            ->where('applicationSummary.outcomes.interview', 1)->where('applicationSummary.outcomes.eligibleCount', 1)
+            ->where('applicationSummary.outcomes.responseRate', 100));
+        $response->assertDontSee('Foreign reminder');
     }
 
     private function createDashboardApplication(string $company, ?string $date, ?string $action = 'Check status'): string
