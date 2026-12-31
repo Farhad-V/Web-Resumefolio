@@ -168,6 +168,11 @@ corrects paged receiving focus and WebKit task-link tabbing. It verifies the
 keyboard path across three engines and native Chromium zoom through 400%, with
 clear limits separating that evidence from full assistive/user acceptance.
 
+The [screen-reader continuation](21-Recovery-Screen-Reader.md) records observed
+Windows Narrator speech recap on synthetic recovery paths, contextual control
+and feedback names, and mutation/navigation announcement contracts. Human
+listening, uninterrupted pending timing and the complete AT matrix remain open.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
