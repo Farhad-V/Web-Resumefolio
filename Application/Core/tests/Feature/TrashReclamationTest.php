@@ -47,44 +47,45 @@ class TrashReclamationTest extends TestCase
         $this->patchJson($path.'/details', ['expectedVersion' => 1, 'company' => 'Private employer', 'opportunityTitle' => 'Private opportunity',
             'opportunityUrl' => 'https://example.invalid/job', 'coverLetter' => 'Confidential draft text', 'nextAction' => 'Private reminder',
             'followUpDate' => '2027-03-28', 'followUpTimezone' => 'Europe/Berlin'])->assertOk();
-        $this->patchJson($path.'/trash', ['expectedVersion' => 2, 'trashed' => true, 'confirmed' => true])->assertOk();
+        $this->patchJson($path.'/reminder', ['expectedVersion' => 2, 'confirmed' => true])->assertOk();
+        $this->patchJson($path.'/trash', ['expectedVersion' => 3, 'trashed' => true, 'confirmed' => true])->assertOk();
         $this->freezeTime();
         $this->expire('applications', $bytes, 1);
-        $this->assertSame('held_not_due', $this->inspect($owner, 'application', $id, true, 3));
+        $this->assertSame('held_not_due', $this->inspect($owner, 'application', $id, true, 4));
         $this->expire('applications', $bytes);
         $arguments = ['owner' => (string) Uuid::fromBytes($owner->id), 'kind' => 'application', 'resource' => $id,
             '--environment' => 'testing', '--database' => 'resumefolio_core_test', '--review' => 'GH-24-test'];
         $this->artisan('trash:reclaim', [...$arguments, '--database' => 'production'])->assertFailed();
         $this->artisan('trash:reclaim', [...$arguments, '--apply' => true])->assertFailed();
-        $this->artisan('trash:reclaim', [...$arguments, 'resource' => null, '--apply' => true, '--expected-version' => '3'])->assertFailed();
+        $this->artisan('trash:reclaim', [...$arguments, 'resource' => null, '--apply' => true, '--expected-version' => '4'])->assertFailed();
         $this->artisan('trash:reclaim', $arguments)->assertSuccessful();
         $this->assertSame('eligible', $this->inspect($owner, 'application', $id));
-        $this->assertSame([['id' => $id, 'version' => 3]], app(TrashReclamation::class)->candidates($owner, 'application', 20));
+        $this->assertSame([['id' => $id, 'version' => 4]], app(TrashReclamation::class)->candidates($owner, 'application', 20));
         $other = User::factory()->administrator()->create();
         $this->assertSame([], app(TrashReclamation::class)->candidates($other, 'application', 20));
-        $this->artisan('trash:reclaim', [...$arguments, 'owner' => (string) Uuid::fromBytes($other->id), '--apply' => true, '--expected-version' => '3'])->assertFailed();
-        $this->assertSame('stale', $this->inspect($owner, 'application', $id, true, 2));
+        $this->artisan('trash:reclaim', [...$arguments, 'owner' => (string) Uuid::fromBytes($other->id), '--apply' => true, '--expected-version' => '4'])->assertFailed();
+        $this->assertSame('stale', $this->inspect($owner, 'application', $id, true, 3));
         $this->assertDatabaseHas('applications', ['id' => $bytes, 'cover_letter' => 'Confidential draft text', 'trash_reclaimed_at' => null]);
-        $this->artisan('trash:reclaim', [...$arguments, '--apply' => true, '--expected-version' => '3'])->assertSuccessful();
+        $this->artisan('trash:reclaim', [...$arguments, '--apply' => true, '--expected-version' => '4'])->assertSuccessful();
         $row = DB::table('applications')->where('id', $bytes)->sole();
         $this->assertNotNull($row->trash_reclaimed_at);
         $this->assertNotNull($row->deleted_at);
-        $this->assertSame(3, (int) $row->version);
+        $this->assertSame(4, (int) $row->version);
         $this->assertSame(Uuid::fromString($command['operationId'])->getBytes(), $row->operation_id);
         foreach (['company', 'opportunity_title', 'cover_letter'] as $column) {
             $this->assertSame('', $row->$column);
         }
-        foreach (['resume_id', 'opportunity_url', 'next_action', 'follow_up_date', 'follow_up_timezone', 'material_preparation_json'] as $column) {
+        foreach (['resume_id', 'opportunity_url', 'next_action', 'follow_up_date', 'follow_up_timezone', 'follow_up_completed_at', 'material_preparation_json'] as $column) {
             $this->assertNull($row->$column);
         }
         $this->assertSame(str_repeat("\0", 32), $row->command_sha256);
-        $this->assertSame('reclaimed', $this->inspect($owner, 'application', $id, true, 3));
+        $this->assertSame('reclaimed', $this->inspect($owner, 'application', $id, true, 4));
         $audit = DB::table('audit_events')->where('resource_id', $bytes)->where('event_type', 'trash.content_reclaimed')->sole();
         $this->assertNull($audit->actor_id);
-        $this->assertEquals(['review' => 'GH-24-test', 'kind' => 'application', 'version' => 3], json_decode($audit->metadata_json, true));
+        $this->assertEquals(['review' => 'GH-24-test', 'kind' => 'application', 'version' => 4], json_decode($audit->metadata_json, true));
         $this->assertSame([], app(TrashReclamation::class)->candidates($owner, 'application', 20));
         $this->signedIn($owner)->getJson($path.'/details')->assertNotFound();
-        $this->patchJson($path.'/trash', ['expectedVersion' => 3, 'trashed' => false, 'confirmed' => true])->assertNotFound();
+        $this->patchJson($path.'/trash', ['expectedVersion' => 4, 'trashed' => false, 'confirmed' => true])->assertNotFound();
         $this->postJson('/applications', $command)->assertConflict();
     }
 

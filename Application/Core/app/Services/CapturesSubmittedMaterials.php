@@ -46,7 +46,7 @@ trait CapturesSubmittedMaterials
             return ['id' => $id, 'resumeId' => $resume, 'company' => $app->company, 'opportunityTitle' => $app->opportunity_title, 'version' => (int) $app->version,
                 'status' => $app->status, 'canCapture' => $app->archived_at === null, 'canTrash' => $this->canTrashApplication($app), 'preparation' => $preparation,
                 'opportunityUrl' => $app->opportunity_url, 'coverLetter' => $app->cover_letter, 'nextAction' => $app->next_action,
-                'followUpDate' => $app->follow_up_date, 'followUpTimezone' => $app->follow_up_timezone,
+                'followUpDate' => $app->follow_up_date, 'followUpTimezone' => $app->follow_up_timezone, 'reminderState' => ApplicationReminder::state($app, CarbonImmutable::now('UTC')),
                 'events' => collect($events->items())->map(fn ($event) => ['id' => (string) Uuid::fromBytes($event->id), 'eventNo' => (int) $event->event_no, 'submittedAt' => $event->submitted_at])->all(),
                 'eventPrevious' => $events->previousPageUrl(), 'eventNext' => $events->nextPageUrl(),
                 'files' => $library->getCollection()->merge($extra)->unique('id')->map->publicData()->values()->all(),
@@ -71,9 +71,11 @@ trait CapturesSubmittedMaterials
             $app = $resume === null ? $this->applicationRow($user, $id) : $this->submissionApplication($user, $resume, $id, true);
             abort_if($app->archived_at !== null, 409);
             abort_unless((int) $app->version === $data['expectedVersion'] && $app->version < 9007199254740991, 409, 'This application changed. Reload saved details before editing.');
+            $sameReminder = $app->next_action === ($data['nextAction'] ?? null) && $app->follow_up_date === ($data['followUpDate'] ?? null) && $app->follow_up_timezone === ($data['followUpTimezone'] ?? null);
             DB::table('applications')->where('id', $app->id)->update(['company' => $data['company'], 'opportunity_title' => $data['opportunityTitle'],
                 'opportunity_url' => $data['opportunityUrl'] ?? null, 'cover_letter' => $data['coverLetter'] ?? '', 'next_action' => $data['nextAction'] ?? null,
                 'follow_up_date' => $data['followUpDate'] ?? null, 'follow_up_timezone' => $data['followUpTimezone'] ?? null,
+                'follow_up_completed_at' => $sameReminder ? $app->follow_up_completed_at : null,
                 'version' => (int) $app->version + 1, 'updated_at' => now()]);
             IdentityAudit::record('application.details_saved', $user, null, ['application_id' => $id]);
         });

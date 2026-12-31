@@ -64,7 +64,7 @@ class TrashReclamation
                     'company' => '', 'opportunity_title' => '', 'cover_letter' => '',
                     'resume_id' => null, 'opportunity_url' => null, 'status' => 'preparing',
                     'offer_outcome' => null, 'next_action' => null, 'follow_up_date' => null,
-                    'follow_up_timezone' => null, 'material_preparation_json' => null, 'archived_at' => null,
+                    'follow_up_timezone' => null, 'follow_up_completed_at' => null, 'material_preparation_json' => null, 'archived_at' => null,
                     'command_sha256' => str_repeat("\0", 32),
                 ];
             } else {

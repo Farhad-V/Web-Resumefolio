@@ -61,6 +61,22 @@ trait ManagesApplications
         });
     }
 
+    public function completeApplicationReminder(User $actor, SessionContext $context, string $id, int $version): array
+    {
+        return $this->locked($actor, $context, function ($global, $account, $user) use ($id, $version) {
+            $app = $this->applicationRow($user, $id);
+            $now = CarbonImmutable::now('UTC');
+            $state = ApplicationReminder::state($app, $now);
+            abort_unless((int) $app->version === $version && $version < 9007199254740991 && in_array($state, ['overdue', 'today', 'upcoming'], true), 409, 'This reminder changed or is no longer active. Check saved application details.');
+            abort_if(DB::table('submission_captures')->where('application_id', $app->id)->where('state', 'processing')->exists(), 409, 'Resolve the unfinished material capture before completing the follow-up.');
+            $stamp = $now->format('Y-m-d H:i:s.u');
+            DB::table('applications')->where('id', $app->id)->update(['follow_up_completed_at' => $stamp, 'version' => $version + 1, 'updated_at' => $now]);
+            IdentityAudit::record('application.reminder_completed', $user, null, ['application_id' => $id, 'version' => $version + 1]);
+
+            return ['id' => $id, 'version' => $version + 1, 'reminderState' => 'completed'];
+        });
+    }
+
     public function privateApplicationDetails(User $actor, SessionContext $context, string $id): array
     {
         return $this->locked($actor, $context, function ($global, $account, $user) use ($id) {
@@ -68,7 +84,7 @@ trait ManagesApplications
 
             return ['id' => $id, 'resumeId' => $app->resume_id === null ? null : (string) Uuid::fromBytes($app->resume_id), 'company' => $app->company, 'opportunityTitle' => $app->opportunity_title,
                 'version' => (int) $app->version, 'status' => $app->status, 'canCapture' => $app->archived_at === null, 'canTrash' => $this->canTrashApplication($app), 'opportunityUrl' => $app->opportunity_url, 'coverLetter' => $app->cover_letter,
-                'nextAction' => $app->next_action, 'followUpDate' => $app->follow_up_date, 'followUpTimezone' => $app->follow_up_timezone];
+                'nextAction' => $app->next_action, 'followUpDate' => $app->follow_up_date, 'followUpTimezone' => $app->follow_up_timezone, 'reminderState' => ApplicationReminder::state($app, CarbonImmutable::now('UTC'))];
         });
     }
 
@@ -180,17 +196,21 @@ trait ManagesApplications
             if ($filters['dueBy'] !== '') {
                 $query->where('a.follow_up_date', '<=', $filters['dueBy']);
             }
-            if ($filters['view'] === 'followups') {
+            if ($filters['view'] === 'reminders') {
+                ApplicationReminder::pending($query)->orderBy('a.follow_up_date');
+            } elseif ($filters['view'] === 'followups') {
                 $query->where(fn ($followup) => $followup->whereNotNull('a.follow_up_date')->orWhereNotNull('a.next_action'))
                     ->orderByRaw('CASE WHEN a.follow_up_date IS NULL THEN 1 ELSE 0 END')->orderBy('a.follow_up_date');
             }
             $page = $query->orderByDesc('a.id')->simplePaginate(20,
-                ['a.id', 'a.company', 'a.opportunity_title', 'a.resume_id', 'a.status', 'a.next_action', 'a.follow_up_date', 'a.follow_up_timezone', 'a.archived_at', 'r.title as resume_title'])
+                ['a.id', 'a.company', 'a.opportunity_title', 'a.resume_id', 'a.status', 'a.next_action', 'a.follow_up_date', 'a.follow_up_timezone', 'a.follow_up_completed_at', 'a.offer_outcome', 'a.archived_at', 'r.title as resume_title'])
                 ->appends([...$filters, 'resumesPage' => Paginator::resolveCurrentPage('resumesPage')]);
+
+            $now = CarbonImmutable::now('UTC');
 
             return ['items' => collect($page->items())->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id), 'company' => $row->company, 'opportunityTitle' => $row->opportunity_title,
                 'resumeId' => $row->resume_id === null ? null : (string) Uuid::fromBytes($row->resume_id), 'resumeTitle' => $row->resume_title, 'status' => $row->status, 'nextAction' => $row->next_action,
-                'followUpDate' => $row->follow_up_date, 'followUpTimezone' => $row->follow_up_timezone, 'archived' => $row->archived_at !== null])->all(),
+                'followUpDate' => $row->follow_up_date, 'followUpTimezone' => $row->follow_up_timezone, 'reminderState' => ApplicationReminder::state($row, $now), 'archived' => $row->archived_at !== null])->all(),
                 'filters' => $filters, 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl(),
                 'resumes' => $this->resumeChoices($user, [...$filters, 'page' => $page->currentPage()])];
         });
