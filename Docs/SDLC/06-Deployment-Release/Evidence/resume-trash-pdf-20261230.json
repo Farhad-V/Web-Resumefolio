@@ -1,0 +1,24 @@
+{
+  "run": "dc157dd57b774ef8a7aa0400557be090",
+  "revision": "29cf492ab099a0363b8b0e715ac4eab751bdb344",
+  "images": {
+    "core": "sha256:b779ac9494688798664d566ea871f6d8cee774440bb5777a4091b0a23d85eec1",
+    "forge": "sha256:fb7f923bedf81881d1cfdf65b4b9f42a7694f9b729336980e8a3dbbd87f9ea5d"
+  },
+  "mockedRequests": false,
+  "draftVersion": 4,
+  "locale": "en",
+  "privatePdf": {
+    "bytes": 16242,
+    "sha256": "e672cfc06f17f64b70c0d29c0d3baa7f53891e6ca9bc458a74bb715833b345c8"
+  },
+  "publicationPdf": {
+    "bytes": 17764,
+    "sha256": "c553b1513b7c38ede90e94de2d65a013b7573a0b1e0135dc8b51c0a16643ddbf"
+  },
+  "qpdfAndExtractedTextVerified": true,
+  "exactLanguageAndOwnerDenials": true,
+  "idempotentReplay": true,
+  "viewerRevocationDenied": true,
+  "passed": true
+}

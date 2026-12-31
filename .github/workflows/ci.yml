@@ -205,6 +205,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core application progress outcome regression failed." }
           node Application/tools/browser-qa/core-resume-trash.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core resume trash regression failed." }
+          node Application/tools/browser-qa/core-resume-trash-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume trash outcome regression failed." }
           node Application/tools/browser-qa/core-private-profile.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core private profile regression failed." }
           node Application/tools/browser-qa/core-profile-save-outcome.test.cjs

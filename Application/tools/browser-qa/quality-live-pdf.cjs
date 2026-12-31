@@ -42,7 +42,16 @@ let stage = 'initialize';
     const publication = (await owner.request(draftPath + '/publications', 'POST', { operationId: randomUUID(), reviewToken: candidate.reviewToken, confirmed: true, displayName: 'Synthetic PDF Owner', contactMethod: 'pdf@example.test' })).json().publication;
     const publicationPath = `/resumes/${id}/publications/${publication.id}`;
     const publicationPdf = await owner.request(publicationPath + '/pdfs', 'POST', { operationId: randomUUID() }); assert.equal(publicationPdf.status, 201); const ready = publicationPdf.json().rendition; assert.equal(ready.state, 'available');
-    stage = 'viewer PDF and revocation'; const share = (await owner.request(publicationPath + '/shares', 'POST', { operationId: randomUUID(), password: user.password, password_confirmation: user.password, includeFiles: true, includeYoutube: false })).json().share;
+    stage = 'viewer PDF and revocation';
+    const shareInput = { operationId: randomUUID(), password: user.password, password_confirmation: user.password, includeFiles: true, includeYoutube: false };
+    let shared = await owner.request(publicationPath + '/shares', 'POST', shareInput);
+    if (shared.status === 429) {
+        const seconds = Number(shared.retryAfter); assert.ok(Number.isInteger(seconds) && seconds >= 1 && seconds <= 60, 'A bounded share Retry-After is required');
+        console.log(`Share request refused with 429; honoring Retry-After ${seconds}s with the same operation identity.`);
+        await new Promise(resolve => setTimeout(resolve, (seconds + 1) * 1000));
+        shared = await owner.request(publicationPath + '/shares', 'POST', shareInput);
+    }
+    assert.equal(shared.status, 201); const share = shared.json().share;
     const viewer = new Client(state.urls.core); await viewer.viewer(user, new URL(share.url, state.urls.core).hash.slice(1));
     const publicUrl = '/shared/pdfs/generated/' + ready.artifactId, publicEvidence = await inspect(await bytes(viewer, publicUrl), 'publication');
     assert.notEqual((await new Client(state.urls.core).request(publicUrl)).status, 200);
