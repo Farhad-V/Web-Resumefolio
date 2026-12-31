@@ -1,0 +1,562 @@
+{
+  "date": "2026-12-31",
+  "applicationSource": "5484a8536f5e2feeb6e3e09aa735134dbc16adfb",
+  "harnessSource": "4d759a7a30cb4ea411b0a4b75750b0da5b76a329",
+  "scope": "automated keyboard and native Chromium zoom; controlled actual React fixture; not human screen-reader acceptance",
+  "keyboard": [
+    {
+      "passed": true,
+      "engine": "chromium",
+      "size": 1280,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium",
+      "size": 1280,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium",
+      "size": 640,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 640,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium",
+      "size": 640,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 640,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium",
+      "size": 320,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 320,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium",
+      "size": 320,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 320,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "firefox",
+      "size": 1280,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "firefox",
+      "size": 1280,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "firefox",
+      "size": 640,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 640,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "firefox",
+      "size": 640,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 640,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "firefox",
+      "size": 320,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 320,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "firefox",
+      "size": 320,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 320,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "webkit",
+      "size": 1280,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "webkit",
+      "size": 1280,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "webkit",
+      "size": 640,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 640,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "webkit",
+      "size": 640,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 640,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "webkit",
+      "size": 320,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 320,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "webkit",
+      "size": 320,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 320,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    }
+  ],
+  "nativeZoom": [
+    {
+      "passed": true,
+      "engine": "chromium-native-zoom",
+      "size": 1,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium-native-zoom",
+      "size": 1,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 1280,
+        "innerHeight": 900,
+        "devicePixelRatio": 1,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium-native-zoom",
+      "size": 2,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 640,
+        "innerHeight": 450,
+        "devicePixelRatio": 2,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium-native-zoom",
+      "size": 2,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 640,
+        "innerHeight": 450,
+        "devicePixelRatio": 2,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium-native-zoom",
+      "size": 4,
+      "theme": "light",
+      "metrics": {
+        "innerWidth": 320,
+        "innerHeight": 225,
+        "devicePixelRatio": 4,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    },
+    {
+      "passed": true,
+      "engine": "chromium-native-zoom",
+      "size": 4,
+      "theme": "dark",
+      "metrics": {
+        "innerWidth": 320,
+        "innerHeight": 225,
+        "devicePixelRatio": 4,
+        "visualScale": 1
+      },
+      "checks": [
+        "Tab/Shift-Tab reachability",
+        "skip link",
+        "Enter/Space recovery",
+        "pending duplicate",
+        "paged validation/conflict/uncertain focus",
+        "paged success focus",
+        "saved-link focus and receiving",
+        "reflow",
+        "axe"
+      ]
+    }
+  ]
+}

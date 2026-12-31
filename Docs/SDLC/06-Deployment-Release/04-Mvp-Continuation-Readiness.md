@@ -163,6 +163,11 @@ restore action focused validation/conflict/uncertain-outcome feedback and a
 synchronous duplicate guard. Successful recovery focuses server status and
 links to the saved drafts; existing server recovery/expiry rules remain intact.
 
+The [recovery keyboard/zoom continuation](20-Recovery-Keyboard-And-Zoom.md)
+corrects paged receiving focus and WebKit task-link tabbing. It verifies the
+keyboard path across three engines and native Chromium zoom through 400%, with
+clear limits separating that evidence from full assistive/user acceptance.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
