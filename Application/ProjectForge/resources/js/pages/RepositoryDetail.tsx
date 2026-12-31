@@ -102,6 +102,7 @@ export default function RepositoryDetail({
     const [tab, setTab] = useState<RepositoryTab>('files');
     const [input, setInput] = useState('');
     const [fileQuery, setFileQuery] = useState('');
+    const fileFilter = useRef<HTMLInputElement>(null);
     const [references, setReferences] = useState<References | null>(null);
     const [referencesLoading, setReferencesLoading] = useState(false);
     const [referencesError, setReferencesError] = useState('');
@@ -416,6 +417,12 @@ export default function RepositoryDetail({
         setTab(nextTab);
     }
 
+    const loadedEntries = data?.kind === 'directory' ? (data.entries ?? []) : [];
+    const normalizedFileQuery = fileQuery.trim().toLowerCase();
+    const matchingEntries = loadedEntries.filter(entry =>
+        entry.name.toLowerCase().includes(normalizedFileQuery)
+    );
+
     const repositoryNavigation = (
         <section
             className="pf-repository-navigation"
@@ -720,6 +727,8 @@ export default function RepositoryDetail({
                                             <input
                                                 type="search"
                                                 aria-label="Filter loaded files"
+                                                aria-describedby="pf-file-filter-status"
+                                                ref={fileFilter}
                                                 placeholder="Filter loaded files..."
                                                 value={fileQuery}
                                                 onChange={event => setFileQuery(event.target.value)}
@@ -731,12 +740,22 @@ export default function RepositoryDetail({
                                                 <button
                                                     type="button"
                                                     className="forge-secondary"
-                                                    onClick={() => setFileQuery('')}
+                                                    onClick={() => {
+                                                        setFileQuery('');
+                                                        fileFilter.current?.focus();
+                                                    }}
                                                 >
                                                     Clear
                                                 </button>
                                             )}
                                         </div>
+
+                                        <p id="pf-file-filter-status" className="pf-file-filter-status" role="status">
+                                            {normalizedFileQuery
+                                                ? `${matchingEntries.length} of ${loadedEntries.length} loaded entries match.`
+                                                : `${loadedEntries.length} loaded ${loadedEntries.length === 1 ? 'entry' : 'entries'}.`}
+                                            {cursor && ' More entries are available. Load more to include them.'}
+                                        </p>
 
                                         <div className="pf-file-table-heading">
                                             <span>Name</span>
@@ -745,19 +764,14 @@ export default function RepositoryDetail({
                                         {path && (
                                             <button
                                                 className="pf-explorer-row"
+                                                aria-label="Parent directory"
                                                 onClick={() => navigate(path.split('/').slice(0, -1).join('/'))}
                                             >
                                                 ../
                                             </button>
                                         )}
 
-                                        {(data.entries ?? [])
-                                            .filter(entry =>
-                                                entry.name.toLowerCase().includes(
-                                                    fileQuery.trim().toLowerCase()
-                                                )
-                                            )
-                                            .map(entry => (
+                                        {matchingEntries.map(entry => (
                                             <div className="pf-explorer-row" key={entry.path}>
                                                 <RepositoryEntryIcon kind={entry.kind} />
                                                 {entry.kind === 'directory' || entry.kind === 'file' ? (
@@ -771,17 +785,11 @@ export default function RepositoryDetail({
                                             </div>
                                         ))}
 
-                                        {fileQuery.trim() &&
-                                            !!data.entries?.length &&
-                                            !data.entries.some(entry =>
-                                                entry.name.toLowerCase().includes(
-                                                    fileQuery.trim().toLowerCase()
-                                                )
-                                            ) && (
-                                                <p className="pf-explorer-empty" role="status">
-                                                    No matching entries among loaded files.
-                                                </p>
-                                            )}
+                                        {normalizedFileQuery && loadedEntries.length > 0 && matchingEntries.length === 0 && (
+                                            <p className="pf-explorer-empty">
+                                                No matching entries among loaded files.
+                                            </p>
+                                        )}
 
                                         {!data.entries?.length && (
                                             <p className="pf-explorer-empty">No entries.</p>
