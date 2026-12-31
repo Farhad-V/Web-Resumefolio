@@ -26,10 +26,15 @@ then developing this change on the synchronized branch.
 ## Regression evidence
 
 Implementation and receiving-assertion source:
-`aeafd5b0d144f73b7bfdcbcc06ccd2ad09f78b42`.
+`a4568a3f9aaa7ed14a2eca4d121bd2467f611158`.
 
 - The pre-fix controlled browser test fails because an uncertain recovery
   enables another PATCH. The original failure log remains under ignored .local.
+- A second baseline returns a newer saved revision with a conflict. The old
+  version-based React key remounts the row and loses its error, so the test fails
+  waiting for that feedback. The row now keeps its resume/language identity and
+  the submitted version until deliberate reload; the test verifies the error,
+  original request identity and disabled retry survive the newer received props.
 - Eighteen configurations pass across Chromium, Firefox and WebKit,
   1280/390/320 px, light/dark, with the actual workspace shell. Cases cover
   English/German recovery bodies, pending duplicates, network/HTTP uncertainty,
