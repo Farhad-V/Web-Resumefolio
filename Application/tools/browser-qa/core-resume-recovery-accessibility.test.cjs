@@ -49,9 +49,16 @@ async function visibleFocus(locator){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Recovery must reflow without horizontal scrolling');const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();assert.deepEqual(axe.violations.map(v=>v.id),[]);assert.deepEqual(errors,[]);
     if(process.env.RF_LIBRARY_SHOTS){
         fs.mkdirSync(process.env.RF_LIBRARY_SHOTS,{recursive:true});
-        // Native zoom changes CSS coordinates; capture its actual browser viewport.
-        const shot=await page.screenshot({path:path.join(process.env.RF_LIBRARY_SHOTS,`recovery-keyboard-${native?'native':engine}-${size}-${theme}.png`),fullPage:!native});
-        if(native){assert.equal(shot.readUInt32BE(16),1280);assert.equal(shot.readUInt32BE(20),900);}
+        const file=path.join(process.env.RF_LIBRARY_SHOTS,`recovery-keyboard-${native?'native':engine}-${size}-${theme}.png`);
+        if(native){
+            // Avoid Playwright's CSS-coordinate clip at native browser zoom.
+            const client=await context.newCDPSession(page);
+            try {
+                await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+                const {data}=await client.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});
+                const shot=Buffer.from(data,'base64');assert.equal(shot.readUInt32BE(16),1280);assert.equal(shot.readUInt32BE(20),900);fs.writeFileSync(file,shot);
+            }finally{await client.detach();}
+        }else await page.screenshot({path:file,fullPage:true});
     }
     await page.route('**/workspace/resumes',route=>route.fulfill({status:200,headers:{'content-type':'application/json','x-inertia':'true'},body:JSON.stringify({component:'ResumeIndex',props:{errors:{},resumes:[],source:{version:1,entries:[]},workspace},url:'/workspace/resumes',version:null})}));await page.keyboard.press('Enter');await page.getByRole('heading',{name:'Your resume drafts',exact:true}).waitFor();await page.waitForFunction(()=>document.activeElement?.id==='workspace-main');
     console.log(JSON.stringify({passed:true,engine:native?'chromium-native-zoom':engine,size,theme,metrics,checks:['Tab/Shift-Tab reachability','skip link','Enter/Space recovery','pending duplicate','paged validation/conflict/uncertain focus','paged success focus','saved-link focus and receiving','reflow','axe']}));
