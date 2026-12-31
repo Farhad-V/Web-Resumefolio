@@ -36,7 +36,13 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     }, []);
     useEffect(() => {
         if (lastUrl.current !== page.url) {
-            content.current?.focus();
+            // A page may opt its newly received feedback into destination focus.
+            // Otherwise retain the usual workspace navigation focus.
+            const region = content.current;
+            const target = region?.querySelector<HTMLElement>('[data-workspace-feedback][role="alert"]')
+                ?? region?.querySelector<HTMLElement>('[data-workspace-feedback][role="status"]')
+                ?? region;
+            target?.focus();
             lastUrl.current = page.url;
         }
     }, [page.url]);

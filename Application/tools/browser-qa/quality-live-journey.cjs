@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { qualityState, Client, pageProps } = require('./quality-http.cjs');
+const { recoveryZoomContext, tabTo } = require('./recovery-native-zoom.cjs');
 let stage = 'initialize';
 (async () => {
     const { state, root, fixture } = qualityState(process.argv[2]);
@@ -53,10 +54,18 @@ let stage = 'initialize';
         await trashRow.getByRole('checkbox',{name:'I confirm moving this German draft to trash.',exact:true}).check();await moveGerman.click();await page.waitForURL(base+'/workspace/resumes/trash');
         const retained=(await owner.request('/workspace/resumes/trash')).json().trash.items.filter(item=>item.resumeId===resumeId&&item.locale==='de');assert.equal(retained.length,1);assert.equal(retained[0].version,3);assert.ok(Date.parse(retained[0].restoreUntil)>Date.now());
         assert.equal((await owner.request(dePath)).status,404);assert.equal((await other.request(dePath+'/trash','PATCH',{expectedVersion:3,trashed:false,confirmed:true})).status,404);
-        const retainedRow=page.getByRole('listitem').filter({has:page.getByRole('heading',{name:'Live journey resume · German',exact:true})});await retainedRow.getByRole('button',{name:'Recover draft',exact:true}).click();await retainedRow.waitFor({state:'hidden'});
-        await page.getByText('Private draft recovered.',{exact:true}).waitFor();await page.waitForFunction(()=>document.activeElement?.id==='resume-recovery-status');
-        await page.getByRole('link',{name:'Open saved resumes',exact:true}).click();await page.waitForURL(base+'/workspace/resumes');
-        await page.getByRole('link',{name:'Open German draft: Live journey resume',exact:true}).click();await page.waitForURL(base+dePath);
+        const zoomed=await recoveryZoomContext({viewport:{width:1280,height:900},reducedMotion:'reduce'});
+        try {
+            // Reuse only this journey's already authenticated browser session.
+            await zoomed.context.addCookies(await context.cookies());
+            const recoveryPage=await zoomed.context.newPage();recoveryPage.on('pageerror',error=>errors.push(error.message));
+            await recoveryPage.goto(base+'/workspace/resumes/trash');const metrics=await zoomed.zoom(recoveryPage,4);assert.ok(Math.abs(metrics.innerWidth-320)<=1);assert.ok(await recoveryPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+            const retainedRow=recoveryPage.getByRole('listitem').filter({has:recoveryPage.getByRole('heading',{name:'Live journey resume · German',exact:true})});await tabTo(recoveryPage,retainedRow.getByRole('button',{name:'Recover draft',exact:true}));await recoveryPage.keyboard.press('Space');await retainedRow.waitFor({state:'hidden'});
+            await recoveryPage.getByText('Private draft recovered.',{exact:true}).waitFor();await recoveryPage.waitForFunction(()=>document.activeElement?.id==='resume-recovery-status');
+            await recoveryPage.keyboard.press('Tab');assert.ok(await recoveryPage.getByRole('link',{name:'Open saved resumes',exact:true}).evaluate(el=>el===document.activeElement));await recoveryPage.keyboard.press('Enter');await recoveryPage.waitForURL(base+'/workspace/resumes');
+            await tabTo(recoveryPage,recoveryPage.getByRole('link',{name:'Open German draft: Live journey resume',exact:true}));await recoveryPage.keyboard.press('Enter');await recoveryPage.waitForURL(base+dePath);
+            console.log(JSON.stringify({check:'actual recovery keyboard receiving at native 400% zoom',metrics,passed:true}));
+        } finally {await zoomed.context.close();}
         const recoveredGerman=pageProps((await owner.request(dePath)).text).draft;assert.equal(recoveredGerman.version,4);assert.deepEqual(recoveredGerman.entries,german);
         const englishAfterTrash=pageProps((await owner.request(draftPath)).text).draft;assert.equal(englishAfterTrash.version,enBefore.version);assert.deepEqual(englishAfterTrash.entries,enBefore.entries);
         assert.equal((await owner.request('/workspace/resumes/trash')).json().trash.items.filter(item=>item.resumeId===resumeId).length,0);
@@ -101,6 +110,7 @@ let stage = 'initialize';
         assert.ok([302, 401].includes((await owner.request('/account')).status)); assert.equal(new URL(page.url()).pathname, '/account'); assert.deepEqual(errors, []);
         const result = { run: state.run, revision: state.activeRevision || state.revision, images: state.images, mockedRequests: false, realBrowserAndLaravelMySql: true, checks: ['profile save', 'real profile version conflict preserves unsaved browser wording and saved server entries', 'deliberate profile reload receives latest saved version', 'one confirmed resume creation with exact title, language and explicitly copied entries', 'independent override', 'other-language UI creates an empty German draft under the same resume without changing English wording or revision', 'publication/share', 'concurrent version refusal', 'reload and selected source apply', 'independent and other-language preservation', 'retained publication/view preservation', 'cross-owner denials', 'viewer denial after share disable', 'deliberate real session revocation'], passed: true };
         result.checks.push('explicit real UI trash confirmation and recovery preserve German wording, English revision and owner-only authority');
+        result.checks.push('native Chromium 400% zoom, keyboard recovery, focused success and keyboard receiving of the recovered draft');
         fs.writeFileSync(path.join(root, 'live-journey-result.json'), JSON.stringify(result, null, 2)); console.log(JSON.stringify(result, null, 2));
     } finally { await browser.close(); }
 })().catch(error => { console.error(`Live journey failed at ${stage}: ${error.name}: ${String(error.message).slice(0, 250)}`); process.exitCode = 1; });

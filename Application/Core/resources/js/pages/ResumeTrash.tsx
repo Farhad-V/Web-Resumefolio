@@ -36,15 +36,15 @@ function RecoverDraft({ item }: { item: Item }) {
     return <li className="space-y-2 py-4">
         <h2 className="break-words text-lg font-semibold">{item.title} · {language[item.locale]}</h2>
         <p>Recover before <time dateTime={item.restoreUntil}>{item.restoreUntil.slice(0, 10)} {item.restoreUntil.slice(11, 19)} UTC</time>.</p>
-        {(uncertain || Object.keys(form.errors).length > 0) && <div ref={feedback} id={feedbackId} role="alert" tabIndex={-1} className="my-6 space-y-3 text-danger focus:outline-2 focus:outline-offset-4 focus:outline-focus">
+        {(uncertain || Object.keys(form.errors).length > 0) && <div ref={feedback} id={feedbackId} data-workspace-feedback role="alert" tabIndex={-1} className="my-6 space-y-3 text-danger focus:outline-2 focus:outline-offset-4 focus:outline-focus">
             {uncertain ? <>
                 <p>Could not confirm recovery of the {language[item.locale]} draft.</p>
                 <p>Check saved resumes and draft trash before trying again. The draft may already be recovered. Nothing is retried automatically.</p>
                 <div className="flex flex-wrap gap-4">
-                    <a href="/workspace/resumes" className="inline-flex min-h-11 items-center underline underline-offset-4">Check saved resumes</a>
-                    <a href="/workspace/resumes/trash" className="inline-flex min-h-11 items-center underline underline-offset-4">Check draft trash</a>
+                    <a href="/workspace/resumes" tabIndex={0} className="inline-flex min-h-11 items-center underline underline-offset-4">Check saved resumes</a>
+                    <a href="/workspace/resumes/trash" tabIndex={0} className="inline-flex min-h-11 items-center underline underline-offset-4">Check draft trash</a>
                 </div>
-            </> : <>{Object.entries(form.errors).map(([field, message]) => <p key={field}>{String(message)}</p>)}{conflict && <p>Reload the current trash list before recovering again. The draft may have changed or become unavailable.</p>}<Link href="/workspace/resumes/trash" className="inline-flex min-h-11 items-center underline underline-offset-4">Reload saved state</Link></>}
+            </> : <>{Object.entries(form.errors).map(([field, message]) => <p key={field}>{String(message)}</p>)}{conflict && <p>Reload the current trash list before recovering again. The draft may have changed or become unavailable.</p>}<Link href="/workspace/resumes/trash" tabIndex={0} className="inline-flex min-h-11 items-center underline underline-offset-4">Reload saved state</Link></>}
         </div>}
         <form onSubmit={submit} aria-busy={form.processing}>
             <button type="submit" className={primaryButton} disabled={form.processing || uncertain || conflict}>{form.processing ? 'Recovering…' : 'Recover draft'}</button>
@@ -56,11 +56,11 @@ export default function ResumeTrash({ trash, status }: { trash: Trash; status?: 
     const feedback = useRef<HTMLDivElement>(null);
     useEffect(() => { if (status) feedback.current?.focus(); }, [status, trash.items]);
     return <><Head title="Resume draft trash" /><main className="workspace-library workspace-resumes space-y-6">
-        <nav className="workspace-section-nav" aria-label="Resume views"><Link href="/workspace/resumes">All resume drafts</Link><span aria-current="page" className="font-semibold">Draft trash</span></nav>
+        <nav className="workspace-section-nav" aria-label="Resume views"><Link href="/workspace/resumes" tabIndex={0}>All resume drafts</Link><span aria-current="page" className="font-semibold">Draft trash</span></nav>
         <header className="workspace-page-heading"><div><h1>Resume draft trash</h1><p>Recover private language drafts within 30 days. Expired drafts cannot be recovered here; their stored data is not necessarily erased.</p></div></header>
-        {status && <div ref={feedback} id="resume-recovery-status" role="status" tabIndex={-1} className="space-y-3 focus:outline-2 focus:outline-offset-4 focus:outline-focus"><p>{status}</p><Link href="/workspace/resumes" className="inline-flex min-h-11 items-center underline underline-offset-4">Open saved resumes</Link></div>}
+        {status && <div ref={feedback} id="resume-recovery-status" data-workspace-feedback role="status" tabIndex={-1} className="space-y-3 focus:outline-2 focus:outline-offset-4 focus:outline-focus"><p>{status}</p><Link href="/workspace/resumes" tabIndex={0} className="inline-flex min-h-11 items-center underline underline-offset-4">Open saved resumes</Link></div>}
         {trash.items.length ? <ul className="workspace-library-list divide-y divide-control">{trash.items.map(item => <RecoverDraft key={`${item.resumeId}/${item.locale}`} item={item} />)}</ul> : <p role="status">No recoverable drafts in trash.</p>}
-        <nav aria-label="Trash pages" className="flex flex-wrap gap-6">{trash.previous && <Link className="inline-flex min-h-11 items-center underline" href={trash.previous}>Previous drafts</Link>}{trash.next && <Link className="inline-flex min-h-11 items-center underline" href={trash.next}>More drafts</Link>}</nav>
+        <nav aria-label="Trash pages" className="flex flex-wrap gap-6">{trash.previous && <Link tabIndex={0} className="inline-flex min-h-11 items-center underline" href={trash.previous}>Previous drafts</Link>}{trash.next && <Link tabIndex={0} className="inline-flex min-h-11 items-center underline" href={trash.next}>More drafts</Link>}</nav>
     </main></>;
 }
 ResumeTrash.layout = WorkspaceShell;
