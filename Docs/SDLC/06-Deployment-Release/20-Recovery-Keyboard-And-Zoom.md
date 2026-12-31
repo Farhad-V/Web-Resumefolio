@@ -15,16 +15,16 @@ Three bounded keyboard findings were reproduced on the actual React recovery pag
   Recovery navigation, saved-state/error links and pagination now explicitly
   participate with tabIndex=0, preserving document order and native key behavior.
   No positive tab order, custom key trap or stylesheet redesign was introduced.
-- Native zoom could leave a focused control outside the visible viewport. The
-  first hosted CI failed that strict check at 400%; a local bounded geometry
-  probe also reproduced an offscreen pagination link. Recovery now reveals an
-  offscreen keyboard-focused task control with nearest, instant scrolling after
-  the focus frame. It never changes focus, retries an operation or traps later
-  user scrolling. The regression waits for stable in-view geometry across frames
-  without scrolling/focusing the control from test code.
+- Native 400% exposed delayed hash scrolling after Skip to content. The router
+  scrolled the workspace region again after Tab had already focused recovery,
+  leaving that button offscreen. A diagnostic trace identified the region as
+  the later scroll target, not the button. The skip link now owns focus and its
+  one immediate in-page scroll; its href fallback and modified clicks remain.
+  The temporary per-control scrolling compensation was removed. The test waits
+  for stable in-view geometry without scrolling/focusing the control itself.
 
 Production change and final regression source:
-`5ce64022b106c1f03b01a45bf1a97a4211c8defb`.
+`3c9a2455e8ba98880a7359bc51184ffb1db6db3a`.
 Request bodies, source/version checks, ownership, retention, storage and server
 policies remain unchanged.
 
@@ -45,6 +45,9 @@ policies remain unchanged.
   same keyboard cases pass without horizontal scrolling. Native factors are
   read back from chrome.tabs.getZoom; no CSS zoom, pinch scaling or viewport-size
   substitution is used in this matrix.
+- The six native configurations also pass in isolated Ubuntu/Playwright Docker
+  QA with read-only application/test mounts, no network and no database. The old
+  version fails in that same environment; the owned skip-link correction passes.
 - The adjacent recovery-outcome and trash/editor/conflict/recovery tests pass.
   Core type checking and production build pass. Selected axe WCAG-tagged checks
   report zero violations in the tested receiving state.
@@ -68,8 +71,13 @@ captures, not resized or cropped images.
 
 The original paged-focus and WebKit-link failures remain in private local logs.
 Initial [CI 52984568459](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/52984568459)
-passed the regular keyboard matrix but failed native 400% control visibility;
-it was not merged. The corrective head requires its own new CI result.
+passed regular keyboard checks but failed native 400% visibility. The bounded
+wait/per-control compensation in [CI 52986748822](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/52986748822)
+did not resolve it. [Diagnostic CI 52988149473](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/52988149473)
+showed recovery focused near y=88, then a later scroll of the workspace region
+moving it to y=466 outside a 225px-high viewport. The old version reproduces in
+Linux locally; the actual skip-link fix passes. No failed head was merged and
+the final head requires a new successful CI result.
 Firefox reported a solid 1.8px outline for the authored 2px feedback rule; the
 visibility assertion allows that rounding without changing production styling.
 Chrome reports 400% as 3.9999999999999996; the readback assertion uses bounded
