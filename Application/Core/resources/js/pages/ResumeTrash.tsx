@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import { language, primaryButton } from '../components/ResumeForms';
 
@@ -55,18 +55,7 @@ function RecoverDraft({ item }: { item: Item }) {
 export default function ResumeTrash({ trash, status }: { trash: Trash; status?: string }) {
     const feedback = useRef<HTMLDivElement>(null);
     useEffect(() => { if (status) feedback.current?.focus(); }, [status, trash.items]);
-    function revealKeyboardControl(event: FocusEvent<HTMLElement>) {
-        const target = event.target;
-        if (!(target instanceof HTMLElement) || !target.matches('a,button') || !target.matches(':focus-visible')) return;
-        requestAnimationFrame(() => {
-            if (document.activeElement !== target) return;
-            const rect = target.getBoundingClientRect();
-            if (rect.top < 0 || rect.bottom > innerHeight || rect.left < 0 || rect.right > innerWidth) {
-                target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-            }
-        });
-    }
-    return <><Head title="Resume draft trash" /><main className="workspace-library workspace-resumes space-y-6" onFocusCapture={revealKeyboardControl}>
+    return <><Head title="Resume draft trash" /><main className="workspace-library workspace-resumes space-y-6">
         <nav className="workspace-section-nav" aria-label="Resume views"><Link href="/workspace/resumes" tabIndex={0}>All resume drafts</Link><span aria-current="page" className="font-semibold">Draft trash</span></nav>
         <header className="workspace-page-heading"><div><h1>Resume draft trash</h1><p>Recover private language drafts within 30 days. Expired drafts cannot be recovered here; their stored data is not necessarily erased.</p></div></header>
         {status && <div ref={feedback} id="resume-recovery-status" data-workspace-feedback role="status" tabIndex={-1} className="space-y-3 focus:outline-2 focus:outline-offset-4 focus:outline-focus"><p>{status}</p><Link href="/workspace/resumes" tabIndex={0} className="inline-flex min-h-11 items-center underline underline-offset-4">Open saved resumes</Link></div>}

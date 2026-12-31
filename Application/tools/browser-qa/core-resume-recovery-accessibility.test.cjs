@@ -21,7 +21,7 @@ async function visibleFocus(locator){
             return visible&&state.frames>=3;
         },{el:await locator.elementHandle(),state:observation},{timeout:5000,polling:'raf'});
     }catch(error){
-        const geometry=await locator.evaluate(el=>({tag:el.tagName,text:el.textContent,focused:el===document.activeElement,rect:el.getBoundingClientRect().toJSON(),innerWidth,innerHeight,scrollY,devicePixelRatio,visualTop:visualViewport.offsetTop,documentFocus:document.hasFocus(),visibility:document.visibilityState,clientHeight:document.documentElement.clientHeight,scrollHeight:document.scrollingElement.scrollHeight,trace:globalThis.__recoveryKeyboardTrace}));
+        const geometry=await locator.evaluate(el=>({tag:el.tagName,text:el.textContent,focused:el===document.activeElement,rect:el.getBoundingClientRect().toJSON(),innerWidth,innerHeight,scrollY,devicePixelRatio,visualTop:visualViewport.offsetTop,documentFocus:document.hasFocus(),visibility:document.visibilityState,clientHeight:document.documentElement.clientHeight,scrollHeight:document.scrollingElement.scrollHeight}));
         throw new Error(`Keyboard focus did not become visible: ${JSON.stringify(geometry)}`,{cause:error});
     }finally{await observation.dispose();}
     // Firefox reports 1.8px for the authored 2px feedback outline in this matrix.
@@ -42,19 +42,12 @@ async function visibleFocus(locator){
    const zoomed=native?await recoveryZoomContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}):null;
    const context=zoomed?zoomed.context:await browser.newContext({viewport:{width:size,height:900},reducedMotion:'reduce'});
    try{
-    if(native&&size===4)await context.addInitScript(()=>{
-        globalThis.__recoveryKeyboardTrace=[];
-        const record=(kind,el)=>globalThis.__recoveryKeyboardTrace.push({kind,text:el.textContent?.slice(0,100),focused:el===document.activeElement,focusVisible:el.matches(':focus-visible'),rect:el.getBoundingClientRect().toJSON(),scrollY,clientHeight:document.documentElement.clientHeight,scrollHeight:document.scrollingElement.scrollHeight,hasFocus:document.hasFocus(),visibility:document.visibilityState});
-        document.addEventListener('focusin',event=>record('focus',event.target),true);
-        const original=Element.prototype.scrollIntoView;
-        Element.prototype.scrollIntoView=function(...args){record('scroll-before',this);const result=original.apply(this,args);record('scroll-after',this);return result;};
-    });
     await context.addInitScript(theme=>{const apply=()=>{if(document.documentElement)document.documentElement.dataset.theme=theme;};apply();document.addEventListener('DOMContentLoaded',apply,{once:true});},theme);
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+fixture+'?recover=1&paged=1');
     const metrics=zoomed?await zoomed.zoom(page,size):await page.evaluate(()=>({innerWidth,innerHeight,devicePixelRatio,visualScale:visualViewport.scale}));
     if(native)assert.ok(Math.abs(metrics.innerWidth-1280/size)<=1,'Native zoom must change the CSS viewport');
-    const skip=page.getByRole('link',{name:'Skip to content',exact:true});await tabTo(page,skip);await visibleFocus(skip);await page.keyboard.press('Enter');await page.waitForFunction(()=>document.activeElement?.id==='workspace-main');
+    const skip=page.getByRole('link',{name:'Skip to content',exact:true});await tabTo(page,skip);await visibleFocus(skip);const beforeSkip=page.url();await page.keyboard.press('Enter');await page.waitForFunction(()=>document.activeElement?.id==='workspace-main');assert.equal(page.url(),beforeSkip,'Skip focus must not enqueue router hash navigation');
     const button=owned(page).getByRole('button',{name:'Recover draft',exact:true});await tabTo(page,button);await visibleFocus(button);
     await page.keyboard.press('Shift+Tab');const back=page.getByRole('link',{name:'All resume drafts',exact:true});assert.ok(await back.evaluate(el=>el===document.activeElement),await page.evaluate(()=>document.activeElement?.outerHTML));await visibleFocus(back);await page.keyboard.press('Tab');assert.ok(await button.evaluate(el=>el===document.activeElement));
     const previous=page.getByRole('link',{name:'Previous drafts',exact:true}),more=page.getByRole('link',{name:'More drafts',exact:true});await tabTo(page,previous);await visibleFocus(previous);await page.keyboard.press('Tab');assert.ok(await more.evaluate(el=>el===document.activeElement));await visibleFocus(more);await page.keyboard.press('Shift+Tab');assert.ok(await previous.evaluate(el=>el===document.activeElement));await page.keyboard.press('Shift+Tab');await page.keyboard.press('Shift+Tab');assert.ok(await button.evaluate(el=>el===document.activeElement));
