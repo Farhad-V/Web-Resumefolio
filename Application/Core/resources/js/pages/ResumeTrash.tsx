@@ -37,7 +37,14 @@ function RecoverDraft({ item }: { item: Item }) {
         <h2 className="break-words text-lg font-semibold">{item.title} · {language[item.locale]}</h2>
         <p>Recover before <time dateTime={item.restoreUntil}>{item.restoreUntil.slice(0, 10)} {item.restoreUntil.slice(11, 19)} UTC</time>.</p>
         {(uncertain || Object.keys(form.errors).length > 0) && <div ref={feedback} id={feedbackId} role="alert" tabIndex={-1} className="my-6 space-y-3 text-danger focus:outline-2 focus:outline-offset-4 focus:outline-focus">
-            {uncertain ? <><p>Could not confirm recovery of the {language[item.locale]} draft.</p><p>Check saved resumes and draft trash before trying again. The draft may already be recovered. Nothing is retried automatically.</p><a href="/workspace/resumes" className="inline-flex min-h-11 items-center underline underline-offset-4">Check saved resumes</a><a href="/workspace/resumes/trash" className="inline-flex min-h-11 items-center underline underline-offset-4">Check draft trash</a></> : <>{Object.entries(form.errors).map(([field, message]) => <p key={field}>{String(message)}</p>)}{conflict && <p>Reload the current trash list before recovering again. The draft may have changed or become unavailable.</p>}<Link href="/workspace/resumes/trash" className="inline-flex min-h-11 items-center underline underline-offset-4">Reload saved state</Link></>}
+            {uncertain ? <>
+                <p>Could not confirm recovery of the {language[item.locale]} draft.</p>
+                <p>Check saved resumes and draft trash before trying again. The draft may already be recovered. Nothing is retried automatically.</p>
+                <div className="flex flex-wrap gap-4">
+                    <a href="/workspace/resumes" className="inline-flex min-h-11 items-center underline underline-offset-4">Check saved resumes</a>
+                    <a href="/workspace/resumes/trash" className="inline-flex min-h-11 items-center underline underline-offset-4">Check draft trash</a>
+                </div>
+            </> : <>{Object.entries(form.errors).map(([field, message]) => <p key={field}>{String(message)}</p>)}{conflict && <p>Reload the current trash list before recovering again. The draft may have changed or become unavailable.</p>}<Link href="/workspace/resumes/trash" className="inline-flex min-h-11 items-center underline underline-offset-4">Reload saved state</Link></>}
         </div>}
         <form onSubmit={submit} aria-busy={form.processing}>
             <button type="submit" className={primaryButton} disabled={form.processing || uncertain || conflict}>{form.processing ? 'Recovering…' : 'Recover draft'}</button>
