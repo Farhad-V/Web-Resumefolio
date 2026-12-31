@@ -1,6 +1,10 @@
 # Web Resumefolio
 
-[![Core Application Tracking preview — synthetic records](Docs/SDLC/04-System-Design/02-UI-UX-Design/Validation-And-Handoff/Evidence/Application-Tracking-20261230/core-desktop-light.png)](https://farhad-v.github.io/Web-Resumefolio/)
+[![Core Application Tracking preview — synthetic records](Docs/SDLC/04-System-Design/02-UI-UX-Design/Validation-And-Handoff/Evidence/Application-Tracking-20261230/core-desktop-light.png)](Docs/SDLC/04-System-Design/02-UI-UX-Design/Validation-And-Handoff/Evidence/Application-Tracking-Showcase.md)
+
+A private workspace for tailored resumes, portfolios, cover letters and manual job applications, with an independent Git and Kanban companion.
+
+**Application Tracking:** organize applications and follow-ups, record progress, and preserve the exact materials associated with a submission. [Explore the engineering case study](Docs/SDLC/04-System-Design/02-UI-UX-Design/Validation-And-Handoff/Evidence/Application-Tracking-Showcase.md) for a 60-second walkthrough, actual-interface captures, design decisions and verification evidence. The preview above uses fictional records.
 
 ## Design preview
 
@@ -30,8 +34,6 @@
     </td>
   </tr>
 </table>
-
-A private workspace for tailored resumes, portfolios, cover letters and manual job applications, with an independent Git and Kanban companion.
 
 **Status:** MVP in development. On 2026-12-14 the owner authorised page-by-page design and implementation from the existing demo, starting with resumes. Full new prototypes are no longer a prerequisite; [UX/UI acceptance](https://github.com/Farhad-V/Web-Resumefolio/issues/159) and release approval remain separate. [Current change](Docs/SDLC/02-Requirements-Engineering/01-Software-Requirements-Specification/07-Change-And-Baseline/Changes/CR-RESUME-001.md).
 
