@@ -32,6 +32,9 @@ let stage = 'synthetic account and browser startup';
         assert.equal(await openForge.getAttribute('href'), forge);
         assert.equal(await openForge.getAttribute('target'), '_blank');
         await page.getByText('No active applications yet. Track an opportunity to get started.').waitFor();
+        const outcomes = page.getByRole('region', { name: 'Application outcomes' });
+        await outcomes.getByText('No submitted or response-stage applications yet.').waitFor();
+        await outcomes.getByText('—', { exact: true }).waitFor();
         stage = 'create application and save follow-up';
         await page.getByRole('link', { name: 'Track an application', exact: true }).click();
         await page.getByRole('heading', { name: 'Applications', exact: true }).waitFor();
@@ -92,6 +95,25 @@ let stage = 'synthetic account and browser startup';
         await page.getByLabel('Next action (optional)').waitFor();
         assert.equal(await page.getByLabel('Next action (optional)').inputValue(), 'Check application status');
         console.log('PASS: real Core application creation, follow-up save, dashboard summary, responsive layouts and return to saved details');
+        stage = 'current stage outcome dashboard';
+        const progressUrl = detailUrl.replace(/\/details$/, '/progress');
+        for (const [status, responseRate] of [['submitted', '0%'], ['interview', '100%']]) {
+            await page.goto(progressUrl);
+            await page.getByLabel('New status').selectOption(status);
+            await page.getByRole('checkbox', { name: /I confirm this manual progress event/ }).check();
+            await page.getByRole('button', { name: 'Record progress event' }).click();
+            await page.getByText('Current status:', { exact: false }).getByText(status[0].toUpperCase() + status.slice(1), { exact: true }).waitFor();
+            await page.goto(core + '/workspace');
+            await outcomes.getByText(responseRate, { exact: true }).waitFor();
+            const link = outcomes.getByRole('link', { name: status[0].toUpperCase() + status.slice(1), exact: true });
+            assert.equal(await link.getAttribute('href'), '/workspace/applications?status=' + status + '&scope=all');
+            assert.equal(await link.locator('xpath=../../dd').innerText(), '1');
+            for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+                await page.setViewportSize(viewport);
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            }
+        }
+        console.log('PASS: real Core stage change, current outcome counts, response rate, drill-down links and responsive dashboard');
         stage = 'anonymous Forge denial';
         await context.close();
         const anonymous = await browser.newContext();
