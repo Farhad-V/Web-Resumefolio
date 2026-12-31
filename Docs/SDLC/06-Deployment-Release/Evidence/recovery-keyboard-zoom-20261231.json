@@ -1,8 +1,8 @@
 {
   "date": "2026-12-31",
-  "applicationSource": "5484a8536f5e2feeb6e3e09aa735134dbc16adfb",
-  "harnessSource": "4d759a7a30cb4ea411b0a4b75750b0da5b76a329",
-  "scope": "automated keyboard and native Chromium zoom; controlled actual React fixture; not human screen-reader acceptance",
+  "applicationSource": "5ce64022b106c1f03b01a45bf1a97a4211c8defb",
+  "harnessSource": "5ce64022b106c1f03b01a45bf1a97a4211c8defb",
+  "scope": "automated keyboard and native Chromium zoom; controlled actual React fixture; stable focused-control visibility; not human screen-reader acceptance",
   "keyboard": [
     {
       "passed": true,

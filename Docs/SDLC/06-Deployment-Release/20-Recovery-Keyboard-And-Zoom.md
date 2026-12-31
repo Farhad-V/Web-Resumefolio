@@ -2,7 +2,7 @@
 
 ## Findings and correction
 
-Two bounded keyboard findings were reproduced on the actual React recovery page:
+Three bounded keyboard findings were reproduced on the actual React recovery page:
 
 - Recovering from a paginated trash URL changes the receiving URL. Workspace
   navigation focus overwrote the newly received success focus. Recovery feedback
@@ -15,9 +15,16 @@ Two bounded keyboard findings were reproduced on the actual React recovery page:
   Recovery navigation, saved-state/error links and pagination now explicitly
   participate with tabIndex=0, preserving document order and native key behavior.
   No positive tab order, custom key trap or stylesheet redesign was introduced.
+- Native zoom could leave a focused control outside the visible viewport. The
+  first hosted CI failed that strict check at 400%; a local bounded geometry
+  probe also reproduced an offscreen pagination link. Recovery now reveals an
+  offscreen keyboard-focused task control with nearest, instant scrolling after
+  the focus frame. It never changes focus, retries an operation or traps later
+  user scrolling. The regression waits for stable in-view geometry across frames
+  without scrolling/focusing the control from test code.
 
-Production change source: `5484a8536f5e2feeb6e3e09aa735134dbc16adfb`.
-Final native-window/capture harness: `4d759a7a30cb4ea411b0a4b75750b0da5b76a329`.
+Production change and final regression source:
+`5ce64022b106c1f03b01a45bf1a97a4211c8defb`.
 Request bodies, source/version checks, ownership, retention, storage and server
 policies remain unchanged.
 
@@ -60,6 +67,9 @@ captures, not resized or cropped images.
 ## Evidence boundaries and harness findings
 
 The original paged-focus and WebKit-link failures remain in private local logs.
+Initial [CI 52984568459](https://github.com/Farhad-V/Web-Resumefolio/actions/runs/52984568459)
+passed the regular keyboard matrix but failed native 400% control visibility;
+it was not merged. The corrective head requires its own new CI result.
 Firefox reported a solid 1.8px outline for the authored 2px feedback rule; the
 visibility assertion allows that rounding without changing production styling.
 Chrome reports 400% as 3.9999999999999996; the readback assertion uses bounded
