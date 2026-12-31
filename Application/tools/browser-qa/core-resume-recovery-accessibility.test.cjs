@@ -10,6 +10,16 @@ const items=['en','de'].map(locale=>({resumeId:id,title:'Private resume',locale,
 const owned=page=>page.getByRole('listitem').filter({has:page.getByRole('heading',{name:'Private resume · English',exact:true})});
 const reply=(route,errors={},saved=items,status)=>route.fulfill({status:200,headers:{'content-type':'application/json','x-inertia':'true'},body:JSON.stringify({component:'ResumeTrash',props:{errors,trash:{items:saved,previous:null,next:null},status,workspace},url:'/workspace/resumes/trash',version:null})});
 async function visibleFocus(locator){
+    // Let keyboard-initiated native scrolling finish; do not scroll or focus for it.
+    try {
+        await locator.page().waitForFunction(el=>{
+            const r=el.getBoundingClientRect(),control=el.matches('a,button,input,summary');
+            return el===document.activeElement&&r.left>=-1&&r.right<=innerWidth+1&&(control?r.top>=-1&&r.bottom<=innerHeight+1:r.bottom>0&&r.top<innerHeight);
+        },await locator.elementHandle(),{timeout:5000});
+    }catch(error){
+        const geometry=await locator.evaluate(el=>({tag:el.tagName,text:el.textContent,rect:el.getBoundingClientRect().toJSON(),innerWidth,innerHeight,scrollY,devicePixelRatio}));
+        throw new Error(`Keyboard focus did not become visible: ${JSON.stringify(geometry)}`,{cause:error});
+    }
     // Firefox reports 1.8px for the authored 2px feedback outline in this matrix.
     const result=await locator.evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el),control=el.matches('a,button,input,summary');return{id:el.id,tag:el.tagName,focused:el===document.activeElement,visible:r.left>=-1&&r.right<=innerWidth+1&&(control?r.top>=-1&&r.bottom<=innerHeight+1:r.bottom>0&&r.top<innerHeight),outline:s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=1.5,outlineStyle:s.outlineStyle,outlineWidth:s.outlineWidth,focusVisible:el.matches(':focus-visible')};});
     assert.ok(result.focused&&result.visible&&result.outline,JSON.stringify(result));
