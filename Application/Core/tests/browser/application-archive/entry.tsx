@@ -14,6 +14,7 @@ createInertiaApp({
             company: recovered ? 'Saved by server' : 'Archive sample', opportunityTitle: 'Developer', status: 'interview', version: recovered ? 2 : 1,
             canCapture: !flags.has('recoveredArchive'), canTrash: new URLSearchParams(location.search).has('trash'), opportunityUrl: null, coverLetter: 'Recorded preparation',
             nextAction: 'Follow up', followUpDate: '2030-01-02', followUpTimezone: 'Europe/Berlin',
+            reminderState: flags.has('completedReminder') ? 'completed' : flags.has('reminder') ? 'upcoming' : null,
         } }, rescuedProps: [], flash: {}, rememberedState: {},
     },
     resolve: name => name === 'ApplicationTrash' ? ApplicationTrash : ApplicationDetails,

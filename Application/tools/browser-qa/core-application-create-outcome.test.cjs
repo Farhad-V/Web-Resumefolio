@@ -101,5 +101,26 @@ const workspace = { accountLabel: 'Fictional QA account', canAdmin: false, forge
                 } finally { await context.close(); }
             }
         }
+        for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+            const context = await browser.newContext({ viewport });
+            try {
+                const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+                const items = ['overdue', 'today', 'upcoming'].map((state, index) => ({ id: `${id.slice(0, -1)}${index + 2}`, company: `Fictional employer ${index}`, opportunityTitle: 'Developer', status: 'interview', resumeTitle: null, nextAction: 'Follow up', followUpDate: `2030-01-0${index + 1}`, followUpTimezone: 'Europe/Berlin', archived: false, reminderState: state }));
+                await page.route('**/workspace/applications?**', route => {
+                    const url = new URL(route.request().url());
+                    assert.equal(url.searchParams.get('view'), 'reminders'); assert.equal(url.searchParams.get('scope'), 'active');
+                    return route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'x-inertia': 'true', 'vary': 'X-Inertia' }, body: JSON.stringify({ component: 'ApplicationIndex', props: { workspace, errors: {}, applications: { items, previous: null, next: null, filters: { q: '', status: 'all', scope: 'active', view: 'reminders', dueBy: '' }, resumes: { items: [], next: null, previous: null } } }, url: url.pathname + url.search, version: null, rescuedProps: [], flash: {}, rememberedState: {} }) });
+                });
+                await page.goto(base + fixture);
+                await page.getByRole('link', { name: 'Reminders', exact: true }).click();
+                await page.getByRole('heading', { name: 'Follow-up reminders', exact: true }).waitFor();
+                const rows = page.getByRole('list', { name: 'Reminders on this page' });
+                for (const label of ['Overdue', 'Due today', 'Upcoming']) await rows.getByText(label, { exact: true }).waitFor();
+                assert.equal(await rows.getByRole('link', { name: 'Edit details and follow-up' }).count(), 3);
+                assert.ok(await page.locator('select[name=scope]').isDisabled());
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); assert.deepEqual(errors, []);
+                console.log(`PASS Reminders view and date categories ${viewport.width}`);
+            } finally { await context.close(); }
+        }
     } finally { if (browser) await browser.close(); await server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
