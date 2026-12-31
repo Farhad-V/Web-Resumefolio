@@ -158,6 +158,11 @@ client consent and synchronous pending/uncertain-outcome guards to each
 language draft's move. Filtering preserves an uncertain move's lock. Recovery
 controls, server reference/version checks and the retention window stay intact.
 
+The [resume recovery continuation](19-Resume-Recovery-Feedback.md) gives each
+restore action focused validation/conflict/uncertain-outcome feedback and a
+synchronous duplicate guard. Successful recovery focuses server status and
+links to the saved drafts; existing server recovery/expiry rules remain intact.
+
 | Owner | Required remaining evidence/input | Exit condition |
 | --- | --- | --- |
 | #20 / #39 | Final intended native reader/provisioner/transport and identity configuration, with the selected host's storage/quota/process/ingress boundaries. Default `REPOSITORY_READ_ENABLED`, `REPOSITORY_PROVISIONING_ENABLED` and `GIT_AUTHORITY_ENABLED` remain false. | Verify actual configured application entry points, allowed/denied transfers, current authority and host-specific failure/recovery cases before activation. Preserve the established component/host evidence in Sprint 04; do not relabel it absent. |
