@@ -47,7 +47,12 @@ async function visibleFocus(locator){
     await page.goto(base+fixture+'?recover=1&paged=1');if(zoomed)await zoomed.zoom(page,size);
     await page.route(`**/resumes/${id}/drafts/en/trash`,route=>reply(route,{},[items[1]],'Private draft recovered.'));await tabTo(page,owned(page).getByRole('button',{name:'Recover draft',exact:true}));await page.keyboard.press('Enter');await page.getByText('Private draft recovered.',{exact:true}).waitFor();await page.waitForFunction(()=>document.activeElement?.id==='resume-recovery-status');await visibleFocus(page.locator('#resume-recovery-status'));await page.keyboard.press('Tab');const saved=page.getByRole('link',{name:'Open saved resumes',exact:true});assert.ok(await saved.evaluate(el=>el===document.activeElement));await visibleFocus(saved);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Recovery must reflow without horizontal scrolling');const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();assert.deepEqual(axe.violations.map(v=>v.id),[]);assert.deepEqual(errors,[]);
-    if(process.env.RF_LIBRARY_SHOTS){fs.mkdirSync(process.env.RF_LIBRARY_SHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.RF_LIBRARY_SHOTS,`recovery-keyboard-${native?'native':engine}-${size}-${theme}.png`),fullPage:true});}
+    if(process.env.RF_LIBRARY_SHOTS){
+        fs.mkdirSync(process.env.RF_LIBRARY_SHOTS,{recursive:true});
+        // Native zoom changes CSS coordinates; capture its actual browser viewport.
+        const shot=await page.screenshot({path:path.join(process.env.RF_LIBRARY_SHOTS,`recovery-keyboard-${native?'native':engine}-${size}-${theme}.png`),fullPage:!native});
+        if(native){assert.equal(shot.readUInt32BE(16),1280);assert.equal(shot.readUInt32BE(20),900);}
+    }
     await page.route('**/workspace/resumes',route=>route.fulfill({status:200,headers:{'content-type':'application/json','x-inertia':'true'},body:JSON.stringify({component:'ResumeIndex',props:{errors:{},resumes:[],source:{version:1,entries:[]},workspace},url:'/workspace/resumes',version:null})}));await page.keyboard.press('Enter');await page.getByRole('heading',{name:'Your resume drafts',exact:true}).waitFor();await page.waitForFunction(()=>document.activeElement?.id==='workspace-main');
     console.log(JSON.stringify({passed:true,engine:native?'chromium-native-zoom':engine,size,theme,metrics,checks:['Tab/Shift-Tab reachability','skip link','Enter/Space recovery','pending duplicate','paged validation/conflict/uncertain focus','paged success focus','saved-link focus and receiving','reflow','axe']}));
    }finally{await context.close();}
