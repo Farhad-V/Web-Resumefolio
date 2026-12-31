@@ -209,6 +209,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core resume trash outcome regression failed." }
           node Application/tools/browser-qa/core-resume-recovery-outcome.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core resume recovery outcome regression failed." }
+          node Application/tools/browser-qa/core-resume-recovery-accessibility.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume recovery keyboard regression failed." }
+          $env:RF_RECOVERY_NATIVE_ZOOM = '1'
+          try {
+            node Application/tools/browser-qa/core-resume-recovery-accessibility.test.cjs
+            if ($LASTEXITCODE -ne 0) { throw "Core resume recovery native zoom regression failed." }
+          } finally {
+            Remove-Item Env:RF_RECOVERY_NATIVE_ZOOM -ErrorAction SilentlyContinue
+          }
           node Application/tools/browser-qa/core-private-profile.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core private profile regression failed." }
           node Application/tools/browser-qa/core-profile-save-outcome.test.cjs

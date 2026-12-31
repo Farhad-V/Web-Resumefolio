@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import useWorkspaceMotion from './useWorkspaceMotion';
 
 export type WorkspaceContext = {
@@ -36,11 +36,25 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     }, []);
     useEffect(() => {
         if (lastUrl.current !== page.url) {
-            content.current?.focus();
+            // A page may opt its newly received feedback into destination focus.
+            // Otherwise retain the usual workspace navigation focus.
+            const region = content.current;
+            const target = region?.querySelector<HTMLElement>('[data-workspace-feedback][role="alert"]')
+                ?? region?.querySelector<HTMLElement>('[data-workspace-feedback][role="status"]')
+                ?? region;
+            target?.focus();
             lastUrl.current = page.url;
         }
     }, [page.url]);
     if (!context) return <>{children}</>;
+    function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
+        const target = content.current;
+        if (!target || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        // Own this in-page jump so delayed router hash scrolling cannot undo Tab.
+        event.preventDefault();
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+    }
     function links() {
         return <nav aria-label="Workspace"><ul>{navigation.map(item => <li key={item.href}>
             <Link href={item.href} aria-current={item.matches(path) ? 'page' : undefined}>{item.label}</Link>
@@ -53,7 +67,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     }
     return <div className="workspace-shell workspace-glass" data-motion={paused ? 'paused' : 'running'}>
         <div className="workspace-glass-scene" aria-hidden="true"><span className="workspace-orb-violet" /><span className="workspace-orb-coral" /><span className="workspace-orb-small" /><span className="workspace-orb-ring" /></div>
-        <a className="workspace-skip" href="#workspace-main" tabIndex={0}>Skip to content</a>
+        <a className="workspace-skip" href="#workspace-main" tabIndex={0} onClick={skipToContent}>Skip to content</a>
         <header className="workspace-header">
             <Link className="workspace-brand" href="/workspace">Resumefolio <span>Core workspace</span></Link>
             <div className="workspace-account"><button type="button" className="workspace-motion-control" aria-pressed={paused} disabled={systemReduced} onClick={toggleMotion}>{systemReduced ? 'Reduced motion enabled' : paused ? 'Resume motion' : 'Pause motion'}</button><span>{context.accountLabel}</span><button disabled={busy} onClick={() => router.post('/logout')}>Sign out</button></div>
