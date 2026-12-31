@@ -27,7 +27,7 @@ const workspace = { accountLabel: 'Fictional QA account', canAdmin: false, forge
                     const component = scoped ? 'SubmissionContexts' : 'ApplicationIndex';
                     const pageUrl = base + fixture + (scoped ? '?scoped=1' : '');
                     const contexts = { resumeId, title: 'Fictional resume', canCreate: true, items: [], previous: index, next: index + '?page=2' };
-                    const applications = { items: [], previous: index, next: index + '?page=2', filters: { q: '', status: 'all', scope: 'all', view: 'all' }, resumes: { items: [], previous: null, next: null } };
+                    const applications = { items: [], previous: index, next: index + '?page=2', filters: { q: '', status: 'all', scope: 'all', view: 'all', dueBy: '' }, resumes: { items: [], previous: null, next: null } };
                     const props = { workspace, contexts, applications };
                     const response = (route, component, props, url) => route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'x-inertia': 'true', 'vary': 'X-Inertia' }, body: JSON.stringify({ component, props, url, version: null, rescuedProps: [], flash: {}, rememberedState: {} }) });
                     let posts = 0, pageReads = 0, checks = 0, operation;
@@ -36,7 +36,11 @@ const workspace = { accountLabel: 'Fictional QA account', canAdmin: false, forge
                         const url = new URL(req.url());
                         if (req.method() === 'GET') {
                             assert.equal(url.pathname, index);
-                            if (req.headers()['x-inertia']) { pageReads++; return response(route, component, { ...props, errors: {} }, index + url.search); }
+                            if (req.headers()['x-inertia']) {
+                                pageReads++;
+                                const filters = { ...applications.filters, ...Object.fromEntries(['q', 'status', 'scope', 'view', 'dueBy'].filter(key => url.searchParams.has(key)).map(key => [key, url.searchParams.get(key)])) };
+                                return response(route, component, { ...props, applications: { ...applications, filters }, errors: {} }, index + url.search);
+                            }
                             checks++;
                             return route.fulfill({ status: 302, headers: { location: pageUrl + (scoped ? '&' : '?') + 'recovered=1' }, body: '' });
                         }
@@ -73,10 +77,17 @@ const workspace = { accountLabel: 'Fictional QA account', canAdmin: false, forge
                         await heading.waitFor(); assert.ok(await add.isDisabled()); assert.equal(await company.inputValue(), 'Fictional employer'); assert.equal(pageReads, 1);
                         if (!scoped) {
                             await page.getByRole('searchbox', { name: 'Search' }).fill('Fictional employer');
+                            await page.getByLabel('Follow-up due by', { exact: true }).fill('2027-01-15');
                             await page.getByRole('button', { name: 'Apply filters' }).click();
                             await page.waitForURL(/q=Fictional/);
+                            assert.equal(new URL(page.url()).searchParams.get('dueBy'), '2027-01-15');
                             await heading.waitFor(); assert.ok(await add.isDisabled());
                             assert.equal(await company.inputValue(), 'Fictional employer'); assert.equal(pageReads, 2);
+                            assert.equal(await page.getByLabel('Follow-up due by', { exact: true }).inputValue(), '2027-01-15');
+                            await page.getByRole('link', { name: 'Reset filters', exact: true }).first().click();
+                            await page.waitForURL(url => !url.searchParams.has('dueBy') && url.pathname === index);
+                            assert.equal(await page.getByLabel('Follow-up due by', { exact: true }).inputValue(), '');
+                            assert.ok(await add.isDisabled()); assert.equal(pageReads, 3);
                         }
                         await add.locator('xpath=ancestor::form').evaluate(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
                         assert.equal(posts, 1);
