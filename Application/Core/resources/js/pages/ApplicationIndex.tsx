@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import { DraftErrors, primaryButton, textControl } from '../components/ResumeForms';
 import { ApplicationStatusBadge, applicationStatusLabel } from '../components/ApplicationStatusBadge';
+import useApplicationCreationOutcome from '../components/useApplicationCreationOutcome';
 
 type Resume = { id: string; title: string };
 type Pages = { previous: string | null; next: string | null };
@@ -13,6 +14,7 @@ type Item = { id: string; company: string; opportunityTitle: string; resumeTitle
 
 export default function ApplicationIndex({ applications: apps }: { applications: Pages & { items: Item[]; filters: Filters; resumes: Pages & { items: Resume[] } } }) {
     const form = useForm({ operationId: crypto.randomUUID(), company: '', opportunityTitle: '', resumeId: null });
+    const creation = useApplicationCreationOutcome(form.processing, form.errors);
     const isFollowups = apps.filters.view === 'followups';
     const activeFilters = Boolean(apps.filters.q || apps.filters.status !== 'all' || apps.filters.scope !== (isFollowups ? 'active' : 'all'));
     return <><Head title="Applications" /><main className="workspace-library workspace-applications application-tracking space-y-6">
@@ -21,8 +23,8 @@ export default function ApplicationIndex({ applications: apps }: { applications:
             <a className="workspace-primary" href="#add-application">Add an opportunity</a>
         </header>
         <nav className="workspace-section-nav tracking-nav" aria-label="Application views">
-            <Link href={indexPath} aria-current={!isFollowups ? 'page' : undefined}>All applications</Link>
-            <Link href={followupsPath} aria-current={isFollowups ? 'page' : undefined}>Follow-ups</Link>
+            <Link preserveState href={indexPath} aria-current={!isFollowups ? 'page' : undefined}>All applications</Link>
+            <Link preserveState href={followupsPath} aria-current={isFollowups ? 'page' : undefined}>Follow-ups</Link>
             <Link href="/workspace/applications/trash">Trash</Link>
         </nav>
         <section aria-labelledby="your-applications" className="tracking-panel">
@@ -33,7 +35,7 @@ export default function ApplicationIndex({ applications: apps }: { applications:
             <form key={JSON.stringify(apps.filters)} action={indexPath} method="get" className="tracking-filters" onSubmit={event => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
-                router.get(indexPath, { q: String(data.get('q') ?? '').trim(), status: String(data.get('status') ?? 'all'), scope: String(data.get('scope') ?? 'all'), view: apps.filters.view });
+                router.get(indexPath, { q: String(data.get('q') ?? '').trim(), status: String(data.get('status') ?? 'all'), scope: String(data.get('scope') ?? 'all'), view: apps.filters.view }, { preserveState: true });
             }}>
                 <input type="hidden" name="view" value={apps.filters.view} />
                 <label className="tracking-search">Search<input name="q" type="search" className={textControl} maxLength={255} defaultValue={apps.filters.q} placeholder="Company, role, resume or action" /></label>
@@ -41,7 +43,7 @@ export default function ApplicationIndex({ applications: apps }: { applications:
                 <label>Scope<select name="scope" className={textControl} defaultValue={apps.filters.scope}><option value="all">All records</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
                 <div className="tracking-filter-actions">
                     <button className={primaryButton} type="submit">Apply filters</button>
-                    <Link className="tracking-text-link" href={isFollowups ? followupsPath : indexPath}>Reset filters</Link>
+                    <Link preserveState className="tracking-text-link" href={isFollowups ? followupsPath : indexPath}>Reset filters</Link>
                 </div>
             </form>
             <div className="tracking-results" role="status">
@@ -52,7 +54,7 @@ export default function ApplicationIndex({ applications: apps }: { applications:
             {apps.items.length === 0 ? <div className="tracking-empty">
                 <h3>No matching {isFollowups ? 'follow-ups' : 'applications'}.</h3>
                 <p>{activeFilters ? 'Try another search or reset the filters.' : isFollowups ? 'Add a next action or follow-up date to an existing application. This is manual tracking, not a calendar reminder.' : 'Start tracking an opportunity when you find a role you want to pursue.'}</p>
-                {activeFilters ? <Link className="tracking-text-link" href={isFollowups ? followupsPath : indexPath}>Reset filters</Link> : isFollowups ? <Link className="tracking-text-link" href={indexPath}>Open all applications</Link> : <a className="tracking-text-link" href="#add-application">Add an opportunity</a>}
+                {activeFilters ? <Link preserveState className="tracking-text-link" href={isFollowups ? followupsPath : indexPath}>Reset filters</Link> : isFollowups ? <Link preserveState className="tracking-text-link" href={indexPath}>Open all applications</Link> : <a className="tracking-text-link" href="#add-application">Add an opportunity</a>}
             </div> : <div className="tracking-table">
                 <div className="tracking-row tracking-columns" aria-hidden="true"><span>Company / Role</span><span>Status</span><span>Resume</span><span>Next action &amp; follow-up</span></div>
                 <ul role="list" aria-label={isFollowups ? 'Follow-ups on this page' : 'Applications on this page'}>
@@ -73,20 +75,22 @@ export default function ApplicationIndex({ applications: apps }: { applications:
                     </li>)}
                 </ul>
             </div>}
-            {(apps.previous || apps.next) && <nav aria-label="Application pages" className="tracking-pagination">{apps.previous && <Link href={apps.previous}>Previous applications</Link>}{apps.next && <Link href={apps.next}>More applications</Link>}</nav>}
+            {(apps.previous || apps.next) && <nav aria-label="Application pages" className="tracking-pagination">{apps.previous && <Link preserveState href={apps.previous}>Previous applications</Link>}{apps.next && <Link preserveState href={apps.next}>More applications</Link>}</nav>}
         </section>
         <section aria-labelledby="add-application" className="tracking-panel tracking-create">
             <div className="tracking-section-heading"><div><h2 id="add-application" tabIndex={-1}>Add an opportunity</h2><p>Saving creates a private tracking record. It does not send anything to an employer. You can choose a resume later.</p></div></div>
-            <DraftErrors errors={form.errors} reload={indexPath} />
-            <form className="tracking-create-fields" onSubmit={event => { event.preventDefault(); form.post('/applications'); }}>
-                <label>Company<input className={textControl} required maxLength={255} value={form.data.company} onChange={event => form.setData('company', event.target.value)} /></label>
-                <label>Opportunity or role<input className={textControl} required maxLength={255} value={form.data.opportunityTitle} onChange={event => form.setData('opportunityTitle', event.target.value)} /></label>
-                <button className={primaryButton} disabled={form.processing}>{form.processing ? 'Creating application…' : 'Create application'}</button>
+            {(creation.uncertain || Object.keys(form.errors).length > 0) && <div ref={creation.feedback} tabIndex={-1} className="focus:outline-2 focus:outline-offset-4 focus:outline-focus">
+                {creation.uncertain ? <div role="alert" className="space-y-3 text-danger"><h3 className="font-semibold">Application creation could not be confirmed</h3><p>This opportunity may already be saved. Check saved applications before creating another record. Your company and role remain here until you leave; nothing is retried automatically.</p><a className="tracking-text-link" href={indexPath}>Check saved applications</a></div> : <DraftErrors errors={form.errors} reload={indexPath} />}
+            </div>}
+            <form className="tracking-create-fields" aria-busy={form.processing} onSubmit={event => { event.preventDefault(); if (!creation.begin()) return; form.clearErrors(); form.post('/applications', { onCancel: creation.onCancel, onFinish: creation.onFinish }); }}>
+                <label>Company<input className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} value={form.data.company} onChange={event => form.setData('company', event.target.value)} /></label>
+                <label>Opportunity or role<input className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} value={form.data.opportunityTitle} onChange={event => form.setData('opportunityTitle', event.target.value)} /></label>
+                <button className={primaryButton} disabled={form.processing || creation.uncertain}>{form.processing ? 'Creating application…' : 'Create application'}</button>
             </form>
             <div className="tracking-resume-choices"><h3>Or start with an active resume</h3>
                 {apps.resumes.items.length === 0 && <p>No active resumes on this page. <Link className="tracking-text-link" href="/workspace/resumes">Open resumes</Link></p>}
                 <ul>{apps.resumes.items.map(resume => <li key={resume.id}><Link className="tracking-text-link" href={`/resumes/${resume.id}/submissions`}>{resume.title}</Link></li>)}</ul>
-                <nav aria-label="Available resume pages" className="tracking-pagination">{apps.resumes.previous && <Link href={apps.resumes.previous}>Previous resumes</Link>}{apps.resumes.next && <Link href={apps.resumes.next}>More resumes</Link>}</nav>
+                <nav aria-label="Available resume pages" className="tracking-pagination">{apps.resumes.previous && <Link preserveState href={apps.resumes.previous}>Previous resumes</Link>}{apps.resumes.next && <Link preserveState href={apps.resumes.next}>More resumes</Link>}</nav>
             </div>
         </section>
     </main></>;
