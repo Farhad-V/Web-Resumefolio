@@ -1,6 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 import ForgeShell from '../components/ForgeShell';
 import RepositoryCreation from '../components/RepositoryCreation';
+import GitCredentials from '../components/GitCredentials';
 import type { PendingRepository } from '../lib/repositoryCreate';
 
 type Repository = { id: string; displayName: string; role: 'reader' | 'writer' | 'owner' };
@@ -10,14 +12,16 @@ type Props = {
     actorId: string;
     filters: { q: string };
     canCreateRepository?: boolean;
+    gitCredentialsEnabled?: boolean;
     pendingRepositories?: PendingRepository[];
     repositories: { data: Repository[]; total: number; currentPage: number; lastPage: number; previousUrl: string | null; nextUrl: string | null };
 };
 
-export default function Workspace({ appName, coreUrl, actorId, filters, repositories, canCreateRepository = false, pendingRepositories = [] }: Props) {
+export default function Workspace({ appName, coreUrl, actorId, filters, repositories, canCreateRepository = false, gitCredentialsEnabled = false, pendingRepositories = [] }: Props) {
+    const [signedOut, setSignedOut] = useState(false);
     const emptyPage = repositories.total > 0 && repositories.data.length === 0;
     return (
-        <ForgeShell appName={appName} coreUrl={coreUrl} signedIn>
+        <ForgeShell appName={appName} coreUrl={coreUrl} signedIn onSignedOut={() => setSignedOut(true)}>
             <Head title={`Repositories · ${appName}`} />
             <nav aria-label="Breadcrumb" className="forge-breadcrumb"><a href={coreUrl}>Core</a><span aria-hidden="true">/</span><span>{appName}</span><span aria-hidden="true">/</span><span aria-current="page">Repositories</span></nav>
             <div className="forge-page-heading"><h1>Repositories</h1><p>Active repositories you currently have permission to access.</p></div>
@@ -58,8 +62,9 @@ export default function Workspace({ appName, coreUrl, actorId, filters, reposito
                         {repositories.nextUrl ? <Link className="forge-secondary" href={repositories.nextUrl}>Next page</Link> : <span />}
                     </nav>}
                 </section>
-                <aside className="forge-context" aria-labelledby="forge-access-heading"><h2 id="forge-access-heading">Access context</h2><p>Your Core access was verified for this request. Each visit checks your current access again.</p><p>Your ProjectForge actor ID (share only with an intended repository owner):</p><code className="pf-own-actor-id">{actorId}</code><p>Repository roles apply to the listed projects. Git transfers use separate credentials and authorization.</p><a className="forge-text-link" href={coreUrl}>Return to Core</a><p className="forge-session-note">Signing out of ProjectForge keeps your Core session open.</p></aside>
+                <aside className="forge-context" aria-labelledby="forge-access-heading"><h2 id="forge-access-heading">Access context</h2><p>Your Core access was verified for this request. Each visit checks your current access again.</p><p>Your ProjectForge actor ID (share only with an intended repository owner):</p><code className="pf-own-actor-id">{actorId}</code><p>Repository roles apply to the listed projects. Git transfers use separate credentials and authorization.</p>{gitCredentialsEnabled === true && !signedOut && <p><a href="#git-credentials" className="forge-text-link">Manage Git credentials</a></p>}<a className="forge-text-link" href={coreUrl}>Return to Core</a><p className="forge-session-note">Signing out of ProjectForge keeps your Core session open.</p></aside>
             </div>
+            {gitCredentialsEnabled === true && !signedOut && <GitCredentials key={actorId} actorId={actorId} />}
         </ForgeShell>
     );
 }

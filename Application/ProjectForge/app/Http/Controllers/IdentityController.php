@@ -143,7 +143,7 @@ class IdentityController extends Controller
 
                 return $this->workspacePage($request, 'Workspace', ['coreUrl' => config('identity.issuer'),
                     'actorId' => (string) Uuid::fromBytes($actor->id),
-                    'canCreateRepository' => $canCreate, 'pendingRepositories' => $pending, 'filters' => ['q' => $filter],
+                    'canCreateRepository' => $canCreate, 'gitCredentialsEnabled' => (bool) config('git_authority.enabled'), 'pendingRepositories' => $pending, 'filters' => ['q' => $filter],
                     'repositories' => ['data' => $page->getCollection()->map(fn ($row) => ['id' => (string) Uuid::fromBytes($row->id), 'displayName' => $row->display_name, 'role' => $row->role])->all(),
                         'total' => $page->total(), 'currentPage' => $page->currentPage(), 'lastPage' => $page->lastPage(),
                         'previousUrl' => $page->previousPageUrl(), 'nextUrl' => $page->nextPageUrl()]]);
@@ -187,6 +187,7 @@ class IdentityController extends Controller
                         'role' => $row->role,
                     ],
                     'repositoryReadEnabled' => (bool) config('repository_read.enabled'),
+                    'gitCredentialsEnabled' => (bool) config('git_authority.enabled'),
                 ]);
             } catch (Throwable $e) {
                 return $this->workspaceFailure($request, $e);

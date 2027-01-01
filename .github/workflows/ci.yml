@@ -184,6 +184,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Forge repository creation regression failed." }
           node Application/tools/browser-qa/forge-membership.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Forge membership regression failed." }
+          node --test Application/ProjectForge/resources/js/lib/gitCredentials.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Forge Git credentials transport regression failed." }
+          node Application/tools/browser-qa/forge-git-credentials.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Forge Git credentials regression failed." }
           node Application/ProjectForge/tests/browser/workspace.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Forge repository navigation regression failed." }
       - name: Verify actual Core application archive in Chromium

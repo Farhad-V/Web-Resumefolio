@@ -91,6 +91,7 @@ type Props = {
         role: 'reader' | 'writer' | 'owner';
     };
     repositoryReadEnabled: boolean;
+    gitCredentialsEnabled?: boolean;
 };
 
 export default function RepositoryDetail({
@@ -98,6 +99,7 @@ export default function RepositoryDetail({
     coreUrl,
     repository,
     repositoryReadEnabled,
+    gitCredentialsEnabled = false,
 }: Props) {
     const [tab, setTab] = useState<RepositoryTab>('files');
     const [input, setInput] = useState('');
@@ -594,6 +596,10 @@ export default function RepositoryDetail({
                 </span>
             </div>
 
+            {gitCredentialsEnabled === true && <aside className="pf-credential-guidance" aria-label="Git credential guidance">
+                <h2>Git credentials</h2>
+                <p>Manage account-level credentials in the <a className="forge-text-link" href="/workspace#git-credentials">Git credentials section</a>. A credential does not grant repository access. Your current repository role is {repository.role}; the credential access ceiling and current grant are checked separately. Credential issuance does not confirm that Git is available.</p>
+            </aside>}
             <div className={tab === 'files'
                 ? 'pf-repository-content-grid'
                 : 'pf-repository-content-single'}>
