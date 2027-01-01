@@ -5,24 +5,66 @@ import { createRepository, repositoryStatus, type CreationAttempt, type PendingR
 function RequestStatus({ repository }: { repository: PendingRepository }) {
     const [current, setCurrent] = useState(repository);
     const [checking, setChecking] = useState(false);
+    const [outcome, setOutcome] = useState<'confirmed' | 'unknown' | 'denied'>('confirmed');
     const [error, setError] = useState('');
     const controller = useRef<AbortController | null>(null);
-    useEffect(() => { setCurrent(repository); }, [repository]);
-    useEffect(() => () => controller.current?.abort(), []);
+    const status = useRef<HTMLParagraphElement>(null);
+    const checkedByUser = useRef(false);
+    useEffect(() => {
+        controller.current?.abort();
+        controller.current = null;
+        checkedByUser.current = false;
+        setCurrent(repository);
+        setChecking(false);
+        setOutcome('confirmed');
+        setError('');
+        return () => { controller.current?.abort(); controller.current = null; };
+    }, [repository]);
+    useEffect(() => {
+        if (!checking && checkedByUser.current) {
+            checkedByUser.current = false;
+            status.current?.focus();
+        }
+    }, [checking, outcome, current.state]);
+
     async function check() {
+        if (controller.current || outcome === 'denied') return;
         const request = new AbortController(); controller.current = request;
         const timeout = window.setTimeout(() => request.abort(), 12000);
+        checkedByUser.current = true;
         setChecking(true); setError('');
-        try { setCurrent(await repositoryStatus(current.id, request.signal)); }
-        catch (failure) { setError(failure instanceof Error && failure.message === 'This repository is no longer available to your current session.'
-            ? failure.message : 'Status could not be confirmed. Try checking again.'); }
-        finally { window.clearTimeout(timeout); setChecking(false); }
+        try {
+            const result = await repositoryStatus(current.id, request.signal);
+            if (controller.current !== request) return;
+            setCurrent(result);
+            setOutcome('confirmed');
+        } catch (failure) {
+            if (controller.current !== request) return;
+            const denied = failure instanceof Error && failure.message === 'This repository is no longer available to your current session.';
+            setOutcome(denied ? 'denied' : 'unknown');
+            setError(denied ? failure.message : 'Status could not be confirmed. Try checking again.');
+        } finally {
+            window.clearTimeout(timeout);
+            if (controller.current === request) {
+                controller.current = null;
+                setChecking(false);
+            }
+        }
     }
+
+    const statusText = checking ? 'Checking current setup status…'
+        : outcome === 'denied' ? 'Reload repositories to check your current access.'
+        : outcome === 'unknown' ? 'Current setup status is unconfirmed. Git availability is not confirmed.'
+        : current.state === 'active' ? 'Setup confirmed' : 'Setup pending · Git is not available yet';
+
     return <li className="forge-pending-request">
-        <div><h3>{current.displayName}</h3><p role="status">{current.state === 'active' ? 'Setup confirmed' : 'Setup pending · Git is not available yet'}</p>
+        <div><h3>{outcome === 'denied' ? 'Repository request unavailable' : current.displayName}</h3>
+            <p ref={status} tabIndex={-1} role="status">{statusText}</p>
             {error && <p role="alert" className="forge-request-error">{error}</p>}</div>
-        {current.state === 'active' ? <Link className="forge-secondary" href="/workspace">View repositories</Link>
-            : <button className="forge-secondary" type="button" disabled={checking} onClick={check}>{checking ? 'Checking…' : 'Check status'}</button>}
+        {outcome === 'denied' ? <Link className="forge-secondary" href="/workspace">Reload repositories</Link>
+            : outcome === 'confirmed' && current.state === 'active'
+                ? <Link className="forge-secondary" href="/workspace">View repositories</Link>
+                : <button className="forge-secondary" type="button" disabled={checking} onClick={check}>{checking ? 'Checking…' : 'Check status'}</button>}
     </li>;
 }
 
