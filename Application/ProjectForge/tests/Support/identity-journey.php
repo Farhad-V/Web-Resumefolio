@@ -242,16 +242,16 @@ try {
         $actualIds = array_column($metadata['data'], 'id');
         $expectedIds = array_values($context['git']['ids']);
         rsort($expectedIds, SORT_STRING);
-        must($actualIds === $expectedIds && ! in_array($negative['id'], $actualIds, true), 'Own PAT IDs only, descending, never another actor');
+        must($actualIds === $expectedIds && in_array($negative['id'], $actualIds, true) === false, 'Own PAT IDs only, descending, never another actor');
         foreach ($context['git']['ids'] as $name => $id) {
             $row = $metadata['data'][array_search($id, $actualIds, true)];
-            $expectedStatus = match ($name) {'expired' => 'expired', 'revoked' => 'revoked', default => 'issued'};
+            $expectedStatus = ['expired' => 'expired', 'revoked' => 'revoked'][$name] ?? 'issued';
             must(array_keys($row) === ['id', 'access', 'createdAt', 'expiresAt', 'revokedAt', 'status']
                 && $row['access'] === ($name === 'read' ? 'read' : 'write') && $row['status'] === $expectedStatus
                 && ($row['revokedAt'] !== null) === ($name === 'revoked'), 'Exact safe PAT metadata and lifecycle state');
         }
         foreach ($context['git']['tokens'] as $token) {
-            must(! str_contains($metadataBody, $token) && ! str_contains($metadataBody, hash('sha256', $token)), 'PAT plaintext and digest never appear in metadata');
+            must(str_contains($metadataBody, $token) === false && str_contains($metadataBody, hash('sha256', $token)) === false, 'PAT plaintext and digest never appear in metadata');
         }
         must(call('GET', $forge.'/identity/git-credentials/'.$context['git']['ids']['write'], ['headers' => ['Accept' => 'application/json']])->getStatusCode() === 405, 'No per-ID PAT reveal receiver');
         $anonymous = new Client(['allow_redirects' => false, 'http_errors' => false, 'headers' => ['Accept' => 'application/json']]);
