@@ -57,6 +57,7 @@ Source links are pinned to the reviewed candidate. Page names in the inventory r
 | Record | Purpose |
 | --- | --- |
 | [Owner review protocol](12-Usability-Testing.md) | Task observation, assistance, findings and retests |
+| [Current Forge credential management candidate](Evidence/I146-Git-Credential-Management-20270101.md) | J18/P08 account-level UI and metadata-only interface; separate native/owner acceptance remains open |
 | [Core shell evidence](Evidence/I145-Core-Glass-Shell.md) | Scoped prior UI checks |
 | [Resumes/files evidence](Evidence/I145-Resumes-MyFiles.md) | Scoped prior library checks |
 | [Applications evidence](Evidence/I145-Applications.md) | Scoped prior application-screen checks |

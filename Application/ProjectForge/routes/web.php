@@ -34,6 +34,7 @@ if (config('identity.enabled')) {
     Route::get('/workspace/repositories/{repository}', [IdentityController::class, 'repositoryDetail'])->middleware('throttle:60,1,forge-repository-detail')->name('workspace.repository');
     Route::get('/workspace', [IdentityController::class, 'workspace'])->middleware('throttle:60,1,forge-workspace')->name('workspace');
     if (config('git_authority.enabled')) {
+        Route::get('/identity/git-credentials', [GitAuthorityController::class, 'index'])->middleware('throttle:60,1,git-credential-list');
         Route::post('/identity/git-credentials', [GitAuthorityController::class, 'store'])->middleware('throttle:10,1,git-credential-issue');
         Route::delete('/identity/git-credentials/{credential}', [GitAuthorityController::class, 'destroy'])->middleware('throttle:20,1,git-credential-revoke');
     }
