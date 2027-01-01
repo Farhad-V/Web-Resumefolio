@@ -36,6 +36,9 @@ const issue = (number, state, priority, assigneeId = null) => ({
             let loseNextWrite = false;
             let staleNextWrite = false;
             let denyReads = false;
+            let denyContent = null;
+            let wrongContentPath = false;
+            let rejectCursor = false;
             await page.context().addCookies([{ name: 'XSRF-TOKEN', value: 'synthetic-token', url: base }]);
             await page.route(`**${endpoint}/**`, async route => {
                 const request = route.request();
@@ -47,6 +50,12 @@ const issue = (number, state, priority, assigneeId = null) => ({
                 }, nextCursor: null });
                 if (url.pathname.endsWith('/content/files')) {
                     const filePath = url.searchParams.get('path');
+                    if (denyContent) return json({ error: { code: 'forbidden' } }, denyContent);
+                    if (rejectCursor && url.searchParams.has('cursor')) return json({ error: { code: 'stale_cursor' } }, 409);
+                    if (wrongContentPath) return json({ data: {
+                        repositoryId, revision, path: 'wrong-private.md', kind: 'file',
+                        entries: [{ path: 'wrong-private.md', name: 'wrong-private.md', kind: 'file', objectId: 'b'.repeat(40), text: 'WRONG PRIVATE RESPONSE', contentState: 'inline' }]
+                    }, nextCursor: null });
                     if (url.searchParams.get('cursor') === 'synthetic-next-page') return json({ data: {
                         repositoryId, revision, path: '', kind: 'directory',
                         entries: [{ path: 'later.md', name: 'later.md', kind: 'file', objectId: 'd'.repeat(40) }],
@@ -60,6 +69,7 @@ const issue = (number, state, priority, assigneeId = null) => ({
                         }, ...(!file ? [{ path: 'large.md', name: 'large.md', kind: 'file', objectId: 'c'.repeat(40) }] : [])],
                     }, nextCursor: file ? null : 'synthetic-next-page' });
                 }
+                if (url.pathname.endsWith('/content/history') && denyContent) return json({ error: { code: 'forbidden' } }, denyContent);
                 if (url.pathname.endsWith('/content/history')) return json({ data: {
                     repositoryId, revision, commits: [{ id: revision, parentIds: [], subject: 'Initial workspace', authoredAt: '2026-12-29T12:00:00Z' }],
                 }, nextCursor: null });
@@ -165,6 +175,38 @@ const issue = (number, state, priority, assigneeId = null) => ({
             assert.equal(await page.getByRole('button', { name: 'Retry same request', exact: true }).count(), 0);
             assert.equal(await page.getByLabel('Title', { exact: true }).count(), 0);
             await page.getByRole('button', { name: 'Code', exact: true }).click();
+            await page.getByRole('button', { name: 'README.md', exact: true }).waitFor();
+            denyContent = 403;
+            await page.getByRole('button', { name: 'Load more', exact: true }).click();
+            await page.getByRole('alert').filter({ hasText: 'Access denied.' }).waitFor();
+            assert.equal(await page.getByRole('button', { name: 'README.md', exact: true }).count(), 0,
+                'a denied page request must remove previously loaded private file names');
+            assert.equal(await page.getByLabel('Branch or tag').locator('option', { hasText: 'main' }).count(), 0,
+                'a denied content read must clear previously loaded reference names');
+            assert.equal(await page.getByLabel('Git revision', { exact: true }).inputValue(), '');
+            assert.equal(await page.getByRole('button', { name: 'Load more', exact: true }).count(), 0);
+            denyContent = null;
+            await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+            await page.getByRole('button', { name: 'README.md', exact: true }).waitFor();
+
+            rejectCursor = true;
+            await page.getByRole('button', { name: 'Load more', exact: true }).click();
+            await page.getByRole('alert').filter({ hasText: 'pagination cursor' }).waitFor();
+            assert.equal(await page.getByRole('button', { name: 'Load more', exact: true }).count(), 0);
+            rejectCursor = false;
+            await page.getByRole('button', { name: 'Retry from first page', exact: true }).click();
+            await page.getByRole('button', { name: 'README.md', exact: true }).waitFor();
+
+            wrongContentPath = true;
+            await page.getByRole('button', { name: 'README.md', exact: true }).click();
+            await page.getByRole('alert').filter({ hasText: 'Unexpected repository response' }).waitFor();
+            assert.equal(await page.getByText('WRONG PRIVATE RESPONSE', { exact: true }).count(), 0,
+                'mismatched path content must never enter the document view');
+            wrongContentPath = false;
+            await page.getByRole('button', { name: 'Retry from first page', exact: true }).click();
+            await page.getByRole('heading', { name: 'Workspace', exact: true }).waitFor();
+            await page.getByRole('navigation', { name: 'File path' }).getByRole('button', { name: 'Root', exact: true }).click();
+            await page.getByRole('button', { name: 'README.md', exact: true }).waitFor();
             const filter = page.getByLabel('Filter loaded files', { exact: true });
             await filter.fill('later');
             const status = page.locator('.pf-file-filter-status');
@@ -198,6 +240,17 @@ const issue = (number, state, priority, assigneeId = null) => ({
             await page.getByRole('status').filter({ hasText: 'Documents over 2,000 lines' }).waitFor();
             assert.equal(await page.getByRole('button', { name: 'Rendered', exact: true }).isDisabled(), true);
             assert.equal(await page.locator('.pf-explorer-code').textContent(), '# line\n'.repeat(2001));
+            denyContent = 401;
+            await page.getByRole('navigation', { name: 'Repository navigation' })
+                .getByRole('button', { name: 'Commits', exact: true }).click();
+            await page.getByRole('alert').filter({ hasText: 'Your session has expired.' }).waitFor();
+            assert.equal(await page.getByText('Initial workspace', { exact: true }).count(), 0);
+            assert.equal(await page.getByLabel('Git revision', { exact: true }).isDisabled(), true);
+            denyContent = null;
+            await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+            await page.getByText('Initial workspace', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Code', exact: true }).click();
+            await page.getByRole('button', { name: 'README.md', exact: true }).waitFor();
             await page.getByLabel('Account and appearance', { exact: true }).click();
             for (const mode of ['Dark', 'Light']) {
                 await page.getByRole('button', { name: mode, exact: true }).click();

@@ -106,6 +106,7 @@ export default function RepositoryDetail({
     const [references, setReferences] = useState<References | null>(null);
     const [referencesLoading, setReferencesLoading] = useState(false);
     const [referencesError, setReferencesError] = useState('');
+    const [accessUnavailable, setAccessUnavailable] = useState(false);
     const [selectedRef, setSelectedRef] = useState('');
     const [refsRequest, setRefsRequest] = useState(0);
     const [revision, setRevision] = useState('');
@@ -114,6 +115,7 @@ export default function RepositoryDetail({
     const [cursor, setCursor] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [restartRequired, setRestartRequired] = useState(false);
     const [requestId, setRequestId] = useState(0);
     const [pageCursor, setPageCursor] = useState<string | null>(null);
     const [historyCursors, setHistoryCursors] = useState<(string | null)[]>([]);
@@ -168,6 +170,8 @@ export default function RepositoryDetail({
 
         setReferencesLoading(true);
         setReferencesError('');
+        setAccessUnavailable(true);
+        setRestartRequired(false);
         setReferences(null);
         setFileQuery('');
         setSelectedRef('');
@@ -223,6 +227,7 @@ export default function RepositoryDetail({
                 if (controller.signal.aborted) return;
 
                 setReferences(refs);
+                setAccessUnavailable(false);
 
                 if (refs.defaultRevision) {
                     setRevision(refs.defaultRevision);
@@ -277,6 +282,8 @@ export default function RepositoryDetail({
                     cache: 'no-store',
                 });
 
+                if (controller.signal.aborted) return;
+
                 if (!response.ok) {
                     const messages: Record<number, string> = {
                         401: 'Your session has expired.',
@@ -287,6 +294,23 @@ export default function RepositoryDetail({
                         429: 'Too many requests. Try again later.',
                         503: 'Repository storage is currently unavailable.',
                     };
+
+                    if ([401, 403, 404, 503].includes(response.status)) {
+                        setAccessUnavailable(true);
+                        setReferences(null);
+                        setSelectedRef('');
+                        setRevision('');
+                        setInput('');
+                        setPath('');
+                        setData(null);
+                        setCursor(null);
+                        setPageCursor(null);
+                        setHistoryCursors([]);
+                        setFileQuery('');
+                        setRestartRequired(false);
+                        setError(messages[response.status]);
+                        return;
+                    }
 
                     throw new Error(
                         messages[response.status] ??
@@ -300,8 +324,19 @@ export default function RepositoryDetail({
                 };
 
                 if (
+                    !result.data ||
                     result.data.repositoryId !== repository.id ||
-                    result.data.revision !== revision
+                    result.data.revision !== revision ||
+                    (result.nextCursor !== null && typeof result.nextCursor !== 'string') ||
+                    (tab === 'files' && (
+                        result.data.path !== path ||
+                        (result.data.kind !== 'file' && result.data.kind !== 'directory') ||
+                        !Array.isArray(result.data.entries) ||
+                        (result.data.kind === 'file' && (
+                            result.data.entries.length !== 1 || result.data.entries[0]?.path !== path
+                        ))
+                    )) ||
+                    (tab === 'history' && !Array.isArray(result.data.commits))
                 ) {
                     throw new Error('Unexpected repository response.');
                 }
@@ -325,8 +360,13 @@ export default function RepositoryDetail({
                 });
 
                 setCursor(result.nextCursor);
+                setRestartRequired(false);
             } catch (failure) {
                 if (!controller.signal.aborted) {
+                    setData(null);
+                    setCursor(null);
+                    setHistoryCursors([]);
+                    setRestartRequired(true);
                     setError(
                         failure instanceof Error
                             ? failure.message
@@ -352,6 +392,7 @@ export default function RepositoryDetail({
     ]);
 
     function resetPage() {
+        setRestartRequired(false);
         setFileQuery('');
         setData(null);
         setCursor(null);
@@ -385,6 +426,7 @@ export default function RepositoryDetail({
 
     function openRevision(event: FormEvent) {
         event.preventDefault();
+        if (accessUnavailable) return;
 
         const value = input.trim().toLowerCase();
 
@@ -652,10 +694,10 @@ export default function RepositoryDetail({
                                 placeholder="Full commit hash"
                                 maxLength={64}
                                 spellCheck={false}
-                                disabled={referencesLoading}
+                                disabled={referencesLoading || accessUnavailable}
                                 required
                             />
-                            <button className="forge-primary" type="submit" disabled={referencesLoading}>
+                            <button className="forge-primary" type="submit" disabled={referencesLoading || accessUnavailable}>
                                 Browse
                             </button>
                         </form>
@@ -666,6 +708,8 @@ export default function RepositoryDetail({
                             <div className="pf-explorer-empty" role="status">
                                 {referencesLoading
                                     ? 'Discovering repository references...'
+                                    : accessUnavailable
+                                        ? 'Repository access could not be confirmed. Refresh references to check access again.'
                                     : references &&
                                       !references.defaultRevision &&
                                       references.branches.length === 0 &&
@@ -885,9 +929,12 @@ export default function RepositoryDetail({
                                     <div className="pf-explorer-toolbar">
                                         <button
                                             className="forge-secondary"
-                                            onClick={() => setRequestId(previous => previous + 1)}
+                                            onClick={() => {
+                                                if (restartRequired) resetPage();
+                                                setRequestId(previous => previous + 1);
+                                            }}
                                         >
-                                            Retry
+                                            {restartRequired ? 'Retry from first page' : 'Retry'}
                                         </button>
                                     </div>
                                 )}
