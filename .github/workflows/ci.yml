@@ -54,6 +54,10 @@ jobs:
         run: node --test Application/Core/resources/js/tests/sourceComparison.test.mjs
       - name: Verify static design preview
         run: python3 Application/tools/build-design-preview.py --output .local/design-preview-ci
+      - name: Verify internal documentation and preview links
+        run: python3 Application/tools/link_integrity.py --preview .local/design-preview-ci
+      - name: Verify link-integrity negative and positive fixtures
+        run: python3 -m unittest discover -s Application/tools/tests -p test_link_integrity.py
       - name: Verify quality transport guards and Inertia compatibility
         run: node --test Application/tools/browser-qa/quality-http.test.cjs
       - name: Verify design preview regressions

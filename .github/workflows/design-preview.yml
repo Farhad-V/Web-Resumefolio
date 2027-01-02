@@ -12,6 +12,7 @@ on:
       - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I144/**'
       - '.github/workflows/design-preview.yml'
       - 'Application/tools/build-design-preview.py'
+      - 'Application/tools/link_integrity.py'
       - 'Docs/SDLC/04-System-Design/02-UI-UX-Design/Design-System/Catalogue/**'
   workflow_dispatch:
 
@@ -43,6 +44,7 @@ jobs:
         shell: bash
         run: |
           python3 Application/tools/build-design-preview.py --output _site
+          python3 Application/tools/link_integrity.py --preview _site
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
       - name: Upload preview
