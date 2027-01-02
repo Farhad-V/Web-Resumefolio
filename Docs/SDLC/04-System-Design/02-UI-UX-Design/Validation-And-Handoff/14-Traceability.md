@@ -4,7 +4,7 @@
 
 ## Mapping location
 
-**[18 — Source/requirement trace](18-Mvp-Journey-Source-Trace.md) holds current mappings.** [16](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) holds journey/state/finding IDs. The [RTM](../../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/02-Criterion-Coverage.md) owns exact criterion meanings, scope and acceptance evidence. This chapter defines the method, not another register.
+**[19 — Current MVP review](19-Current-Mvp-Review.md) reconciles the current source mappings; [18 — Source/requirement trace](18-Mvp-Journey-Source-Trace.md) preserves the prior pinned references.** [16](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) holds journey/state/finding IDs. The [RTM](../../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/02-Criterion-Coverage.md) owns exact criterion meanings, scope and acceptance evidence. This chapter defines the method, not another register.
 
 ![Trace chain](Diagrams/uiux-traceability.svg)
 
