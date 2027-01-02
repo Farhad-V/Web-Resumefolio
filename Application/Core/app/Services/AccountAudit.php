@@ -72,7 +72,7 @@ class AccountAudit
                 ->simplePaginate(25, ['id', 'actor_id', 'resource_id', 'event_type', 'outcome', 'metadata_json', 'occurred_at'], 'page', $page);
 
             return [
-                'events' => $rows->getCollection()->map(fn ($row) => [
+                'events' => collect($rows->items())->map(fn ($row) => [
                     'id' => (string) Uuid::fromBytes($row->id),
                     'actorId' => $row->actor_id === null ? null : (string) Uuid::fromBytes($row->actor_id),
                     'targetId' => $row->resource_id === null ? null : (string) Uuid::fromBytes($row->resource_id),
