@@ -6,10 +6,20 @@ export type Draft = { resumeId: string; title: string; locale: 'en' | 'de'; vers
 export const language = { en: 'English', de: 'German' };
 export const draftPath = (draft: Draft) => `/resumes/${draft.resumeId}/drafts/${draft.locale}`;
 
-export function DraftErrors({ errors, reload }: { errors: Record<string, string>; reload: string }) {
+export function DraftErrors({ errors, reload, fieldTargets }: { errors: Record<string, string>; reload: string; fieldTargets?: Readonly<Record<string, string>> }) {
     if (Object.keys(errors).length === 0) return null;
     return <div role="alert" className="my-6 space-y-3 text-danger">
-        {Object.entries(errors).map(([key, message]) => <p key={key}>{message}</p>)}
+        {Object.entries(errors).map(([key, message]) => {
+            const target = fieldTargets?.[key];
+            if (typeof target !== 'string') return <p key={key}>{message}</p>;
+            return <p key={key} id={`${target}-error`}><a href={`#${target}`} className="underline underline-offset-4" onClick={event => {
+                const field = document.getElementById(target);
+                if (field) {
+                    event.preventDefault();
+                    field.focus();
+                }
+            }}>{message}</a></p>;
+        })}
         <Link href={reload} className="underline underline-offset-4">Reload saved state</Link>
     </div>;
 }

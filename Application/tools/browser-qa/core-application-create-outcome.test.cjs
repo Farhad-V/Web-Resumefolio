@@ -49,12 +49,12 @@ const workspace = { accountLabel: 'Fictional QA account', canAdmin: false, forge
                         const data = req.postDataJSON();
                         assert.match(data.operationId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
                         operation ??= data.operationId;
-                        assert.deepEqual(data, { operationId: operation, company: 'Fictional employer', opportunityTitle: posts ? 'Corrected developer' : 'Developer', ...(scoped ? {} : { resumeId: null }) });
+                        assert.deepEqual(data, { operationId: operation, company: posts ? 'Corrected employer' : 'Fictional employer', opportunityTitle: posts ? 'Corrected developer' : 'Developer', ...(scoped ? {} : { resumeId: null }) });
                         posts++;
                         if (failure === 'network') return route.abort('failed');
                         if (failure === 'http') return route.fulfill({ status: 503, body: 'Unavailable' });
-                        if (posts === 1) return response(route, component, { ...props, errors: { opportunityTitle: 'Check the title.' } }, index);
-                        const app = { id, resumeId: scoped ? resumeId : null, company: 'Fictional employer', opportunityTitle: 'Corrected developer', version: 1, status: 'preparing', canCapture: true, canTrash: true, opportunityUrl: null, coverLetter: '', nextAction: null, followUpDate: null, followUpTimezone: null, preparation: {}, files: [], events: [], captures: [], filePrevious: null, fileNext: null, eventPrevious: null, eventNext: null };
+                        if (posts === 1) return response(route, component, { ...props, errors: { company: 'Check the company.', opportunityTitle: 'Check the title.', operationId: 'Check the request.' } }, index);
+                        const app = { id, resumeId: scoped ? resumeId : null, company: 'Corrected employer', opportunityTitle: 'Corrected developer', version: 1, status: 'preparing', canCapture: true, canTrash: true, opportunityUrl: null, coverLetter: '', nextAction: null, followUpDate: null, followUpTimezone: null, preparation: {}, files: [], events: [], captures: [], filePrevious: null, fileNext: null, eventPrevious: null, eventNext: null };
                         return response(route, scoped ? 'SubmittedMaterials' : 'ApplicationDetails', { workspace, errors: {}, application: app, csrfToken: 'synthetic' }, scoped ? `${target}/${id}` : `/applications/${id}/details`);
                     });
                     await page.goto(pageUrl);
@@ -63,15 +63,33 @@ const workspace = { accountLabel: 'Fictional QA account', canAdmin: false, forge
                     const role = page.getByLabel('Opportunity or role', { exact: true });
                     await add.waitFor(); await company.fill('Fictional employer'); await role.fill('Developer'); await add.click();
                     if (failure === 'validation') {
-                        await page.getByText('Check the title.', { exact: true }).waitFor();
-                        assert.ok(await add.isEnabled()); assert.equal(await company.inputValue(), 'Fictional employer');
-                        await role.fill('Corrected developer'); await add.click();
+                        const alert = page.getByRole('alert').filter({ hasText: 'Check the title.' });
+                        const companyLink = alert.getByRole('link', { name: 'Check the company.', exact: true });
+                        const roleLink = alert.getByRole('link', { name: 'Check the title.', exact: true });
+                        await companyLink.waitFor();
+                        await page.waitForFunction(() => document.activeElement?.textContent?.includes('Check the title.'));
+                        assert.equal(await alert.getByText('Check the request.', { exact: true }).count(), 1);
+                        assert.equal(await alert.getByRole('link', { name: 'Check the request.', exact: true }).count(), 0);
+                        assert.ok(await alert.getByRole('link', { name: 'Reload saved state', exact: true }).isVisible());
+                        assert.ok(await add.isEnabled()); assert.equal(await company.inputValue(), 'Fictional employer'); assert.equal(await role.inputValue(), 'Developer');
+                        for (const [field, link] of [[company, companyLink], [role, roleLink]]) {
+                            const fieldId = await field.getAttribute('id');
+                            assert.ok(fieldId);
+                            assert.equal(await field.getAttribute('aria-invalid'), 'true');
+                            assert.equal(await field.getAttribute('aria-describedby'), `${fieldId}-error`);
+                            assert.equal(await link.getAttribute('href'), `#${fieldId}`);
+                            assert.equal(await link.locator('xpath=..').getAttribute('id'), `${fieldId}-error`);
+                            await link.press('Enter');
+                            assert.ok(await field.evaluate(element => document.activeElement === element));
+                        }
+                        await company.fill('Corrected employer'); await role.fill('Corrected developer'); await add.click();
                         await page.getByRole('heading', { name: scoped ? 'Record actual material' : 'Application details', exact: true }).waitFor();
                         assert.equal(posts, 2);
                     } else {
                         const heading = page.getByRole('heading', { name: 'Application creation could not be confirmed', exact: true });
                         await heading.waitFor(); await page.waitForFunction(() => document.activeElement?.textContent?.includes('Application creation could not be confirmed'));
                         assert.equal(await company.inputValue(), 'Fictional employer'); assert.ok(await add.isDisabled());
+                        assert.equal(await company.getAttribute('aria-invalid'), null); assert.equal(await role.getAttribute('aria-describedby'), null);
                         const more = page.getByRole('link', { name: scoped ? 'More opportunities' : 'More applications', exact: true });
                         await more.click(); await page.waitForURL(/page=2/);
                         await heading.waitFor(); assert.ok(await add.isDisabled()); assert.equal(await company.inputValue(), 'Fictional employer'); assert.equal(pageReads, 1);

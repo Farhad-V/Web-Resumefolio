@@ -4,6 +4,8 @@ import { DraftErrors, primaryButton, textControl } from '../components/ResumeFor
 import { ApplicationStatusBadge, applicationStatusLabel } from '../components/ApplicationStatusBadge';
 import useApplicationCreationOutcome from '../components/useApplicationCreationOutcome';
 
+const creationFieldTargets = { company: 'application-create-company', opportunityTitle: 'application-create-opportunity-title' };
+
 type Resume = { id: string; title: string };
 type Pages = { previous: string | null; next: string | null };
 type Filters = { q: string; status: string; scope: string; view: string; dueBy: string };
@@ -88,11 +90,11 @@ export default function ApplicationIndex({ applications: apps }: { applications:
         <section aria-labelledby="add-application" className="tracking-panel tracking-create">
             <div className="tracking-section-heading"><div><h2 id="add-application" tabIndex={-1}>Add an opportunity</h2><p>Saving creates a private tracking record. It does not send anything to an employer. You can choose a resume later.</p></div></div>
             {(creation.uncertain || Object.keys(form.errors).length > 0) && <div ref={creation.feedback} tabIndex={-1} className="focus:outline-2 focus:outline-offset-4 focus:outline-focus">
-                {creation.uncertain ? <div role="alert" className="space-y-3 text-danger"><h3 className="font-semibold">Application creation could not be confirmed</h3><p>This opportunity may already be saved. Check saved applications before creating another record. Your company and role remain here until you leave; nothing is retried automatically.</p><a className="tracking-text-link" href={indexPath}>Check saved applications</a></div> : <DraftErrors errors={form.errors} reload={indexPath} />}
+                {creation.uncertain ? <div role="alert" className="space-y-3 text-danger"><h3 className="font-semibold">Application creation could not be confirmed</h3><p>This opportunity may already be saved. Check saved applications before creating another record. Your company and role remain here until you leave; nothing is retried automatically.</p><a className="tracking-text-link" href={indexPath}>Check saved applications</a></div> : <DraftErrors errors={form.errors} reload={indexPath} fieldTargets={creationFieldTargets} />}
             </div>}
             <form className="tracking-create-fields" aria-busy={form.processing} onSubmit={event => { event.preventDefault(); if (!creation.begin()) return; form.clearErrors(); form.post('/applications', { onCancel: creation.onCancel, onFinish: creation.onFinish }); }}>
-                <label>Company<input className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} value={form.data.company} onChange={event => form.setData('company', event.target.value)} /></label>
-                <label>Opportunity or role<input className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} value={form.data.opportunityTitle} onChange={event => form.setData('opportunityTitle', event.target.value)} /></label>
+                <label>Company<input id={creationFieldTargets.company} className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} aria-invalid={!creation.uncertain && form.errors.company ? true : undefined} aria-describedby={!creation.uncertain && form.errors.company ? `${creationFieldTargets.company}-error` : undefined} value={form.data.company} onChange={event => form.setData('company', event.target.value)} /></label>
+                <label>Opportunity or role<input id={creationFieldTargets.opportunityTitle} className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} aria-invalid={!creation.uncertain && form.errors.opportunityTitle ? true : undefined} aria-describedby={!creation.uncertain && form.errors.opportunityTitle ? `${creationFieldTargets.opportunityTitle}-error` : undefined} value={form.data.opportunityTitle} onChange={event => form.setData('opportunityTitle', event.target.value)} /></label>
                 <button className={primaryButton} disabled={form.processing || creation.uncertain}>{form.processing ? 'Creating application…' : 'Create application'}</button>
             </form>
             <div className="tracking-resume-choices"><h3>Or start with an active resume</h3>
