@@ -67,4 +67,4 @@ Source links are pinned to the reviewed candidate. Page names in the inventory r
 | [CR-0160](https://github.com/Farhad-V/Web-Resumefolio/issues/160) | Central change and impact record |
 | [Previous detailed documents](https://github.com/Farhad-V/Web-Resumefolio/tree/b868e186c3ec00f1fb413a9b4b3ad53096dd6f8e/Docs/SDLC/04-System-Design/02-UI-UX-Design) | Preserved full inventory, copied route/criterion snapshot and explanatory history |
 
-This revision shortens presentation without changing requirement IDs, scope, owners or approval. #154/#155 remain in Review. Existing scoped evidence is retained; new prototype review is #158 and approval/handoff is #159.
+This revision shortens presentation without changing requirement IDs, scope, owners or approval. #154/#155 remain in Review. Existing scoped evidence is retained; owner prototype review remains #158; the [#159 owner-directed transition](https://github.com/Farhad-V/Web-Resumefolio/issues/159#issuecomment-8033340637) supersedes the earlier implementation pause without claiming blanket UX approval.

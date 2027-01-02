@@ -1057,7 +1057,7 @@ button.danger { color:var(--danger); border-color:currentColor; background:var(-
      <div class="dashboard-publication"><strong>Publication & sharing</strong><p class="explanation" id="dashboard-publication">No publication in this demo yet. Saving a draft keeps it private.</p><button type="button" id="dashboard-sharing">Review publication</button></div>
     </section>
    </div>
-   <section class="block"><div class="section-title"><h2>ProjectForge</h2></div><p class="explanation">Open your separate repository workspace to review sample projects, issues and Git access.</p><button id="open-forge-workspace" type="button">Open ProjectForge</button></section>
+   <section class="block"><div class="section-title"><h2>ProjectForge</h2></div><p class="explanation">Open your separate repository workspace to review sample projects, issues and Git access.</p><button id="open-forge-workspace" type="button">Open ProjectForge</button><details class="context"><summary>Review admission states</summary><p class="explanation">Separate fictional access scenarios. The direct repository demo stays available above.</p><button id="open-forge-admission-review" type="button">Review ProjectForge admission</button></details></section>
    <div class="section-title"><h2>Private profile & files</h2></div><p class="explanation">Maintain reusable experience and skills, or manage your private files and media.</p><div class="task-links"><button data-demo="Private profile">Open profile</button><button data-demo="Files and media library">Open My Files</button></div>
   </section>
   <section id="workspace-preview" hidden aria-label="Interactive workspace preview">
@@ -1214,6 +1214,9 @@ const destinations = {
     ProjectForge: '../I157-Forge-Entry/index.html#demo',
     Publication: '../I156-Publication-Sharing/index.html'
 };
+const forgeAdmissionReview = 'ProjectForge admission review';
+destinations[forgeAdmissionReview] = destinations.ProjectForge.replace(/#demo$/, '#access-test');
+const isForgePreview = label => label === 'ProjectForge' || label === forgeAdmissionReview;
 const shortcuts = {
     'Private profile':'Private profile', 'Files and media library':'My Files',
     'Tailored resume preparation':'Resumes', 'Draft editing':'Resumes', 'Resume list':'Resumes',
@@ -1383,9 +1386,9 @@ $('workspace-return').onclick = () => openDestination('Overview');
 $('location-home').onclick = () => openDestination('Overview');
 function openDestination(label, skipProfileGuard = false, skipForgeGuard = false) {
     if (destinations[label] && activePreview === label) { commitJourney(label); return; }
-    if (['ProjectForge','Applications'].includes(activePreview) && !skipForgeGuard) {
+    if ((isForgePreview(activePreview) || activePreview === 'Applications') && !skipForgeGuard) {
         const frame = previewFrames.get(activePreview)?.contentWindow;
-        const guard = activePreview === 'ProjectForge' ? frame?.forgePreviewNavigate : frame?.applicationPreviewNavigate;
+        const guard = isForgePreview(activePreview) ? frame?.forgePreviewNavigate : frame?.applicationPreviewNavigate;
         if (guard) { guard(() => openDestination(label, skipProfileGuard, true)); return; }
     }
     if (!skipProfileGuard && activeSection === 'profile-screen' && label !== 'Private profile' && isProfileDirty()) {
@@ -2088,7 +2091,7 @@ function renderNav() {
             let b=document.createElement('button');
             b.textContent=label;
             b.type='button';
-            if ((index === 0 && !activeSection) || sections[label] === activeSection || (activePreview === 'Publication' ? label === 'Resumes' : label === activePreview)) b.setAttribute('aria-current','page');
+            if ((index === 0 && !activeSection) || sections[label] === activeSection || (activePreview === 'Publication' ? label === 'Resumes' : isForgePreview(activePreview) ? label === 'ProjectForge' : label === activePreview)) b.setAttribute('aria-current','page');
             b.onclick=()=>label==='Repositories'?showScreen('forge'):openDestination(label);
             nav.append(b)
         }
@@ -2097,6 +2100,7 @@ function renderNav() {
 }
 document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>openDestination(b.dataset.screen==='core'?'Overview':'Forge layout'));
 $('open-forge-workspace').onclick=()=>openDestination('ProjectForge');
+$('open-forge-admission-review').onclick=()=>openDestination(forgeAdmissionReview);
 document.querySelectorAll('[data-demo]').forEach(button => {
     button.onclick = () => {
         const action = button.dataset.demo;
@@ -2186,7 +2190,7 @@ const journeyDestinations = {
     J04:'Resumes', J05:'Resumes', J06:'My Files', J07:'Resumes',
     J08:'Publication', J09:'Publication', J10:'Publication',
     J11:'Applications', J12:'Applications', J13:'Account & security',
-    J14:'Account & security', J15:'ProjectForge', J16:'ProjectForge',
+    J14:'Account & security', J15:forgeAdmissionReview, J16:'ProjectForge',
     J17:'ProjectForge', J18:'ProjectForge'
 };
 const requestedJourney = location.hash.slice(1);

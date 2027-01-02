@@ -1,6 +1,6 @@
 # 1. Introduction to UI/UX Design
 
-Design reference for the selected MVP: private professional materials, controlled sharing, manual applications and basic ProjectForge collaboration. Backend development is paused until UX/UI approval under #159.
+Design reference for the selected MVP: private professional materials, controlled sharing, manual applications and basic ProjectForge collaboration. The original UX/UI-first pause was superseded by the [#159 owner-directed transition](https://github.com/Farhad-V/Web-Resumefolio/issues/159#issuecomment-8033340637) on 2026-12-24; #159 closed on 2027-01-01. Actual implementation may continue in its approved scope, but this is not blanket UX acceptance or release approval.
 
 ## Scope
 
@@ -28,7 +28,7 @@ Documents are grouped by concept. Each category keeps its own diagram source/SVG
 
 The [SRS](../../02-Requirements-Engineering/01-Software-Requirements-Specification/README.md), [criterion register](../../02-Requirements-Engineering/03-Requirements-Traceability-Matrix/02-Criterion-Coverage.md) and [frontend ADR](../ADR/ADR-007-React-Inertia-Frontend.md) govern scope, behavior and architecture. Preserve requirement IDs and distinguish private draft, publication, eligible sharing and immutable submitted material.
 
-Floating glass D and light/dark modes are selected. #154/#155 remain in Review; connected prototypes and owner approval remain #156–#159. Source presence, prototype observation and real functional acceptance are separate evidence. [CR-0160](https://github.com/Farhad-V/Web-Resumefolio/issues/160) holds change/impact history; previous file versions remain in Git.
+Floating glass D and light/dark modes are selected. #154/#155 remain in Review; #156/#157 record prototype engineering and #158 retains independent owner task validation. #159 is closed as a transition, not blanket UX acceptance. Source presence, prototype observation and real functional acceptance are separate evidence. [CR-0160](https://github.com/Farhad-V/Web-Resumefolio/issues/160) holds change/impact history; previous file versions remain in Git.
 
 <!-- Compatibility targets for existing SDLC links. -->
 <a id="1-sources-and-experience-boundaries"></a>

@@ -33,6 +33,116 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   };
   const back = () => click(page.locator('#workspace-return'));
 
+
+  // J15: public direct demo remains unchanged. A distinct connected review
+  // path lets the owner observe independent admission and safe Core return.
+  const admissionFrame = page.frameLocator('iframe[title="ProjectForge admission review interactive preview"]');
+  const openAdmission = async () => {
+   const entry = page.locator('#open-forge-admission-review');
+   const disclosure = page.locator('#open-forge-admission-review').locator('..');
+   if (!(await disclosure.evaluate(el=>el.open))) await click(disclosure.locator('summary'));
+   await entry.waitFor({state:'visible'});
+   await click(entry);
+   await admissionFrame.locator('#scenario').waitFor({state:'visible'});
+   assert.equal(await admissionFrame.locator('html').getAttribute('data-entry-mode'),'access-test');
+   assert.equal(await admissionFrame.locator('html').getAttribute('data-theme'),width === 390 ? 'dark' : 'light');
+   assert.equal(await admissionFrame.locator('#repositories li').count(),0);
+   assert.equal(await admissionFrame.locator('#repository').isVisible(),false);
+  };
+  for (const [scenario, message] of [['denied', /not entitled/i], ['unavailable', /unavailable/i]]) {
+   await openAdmission();
+   await admissionFrame.locator('#scenario').selectOption(scenario);
+   await click(admissionFrame.locator('#open-forge'));
+   await admissionFrame.locator('#gate-message').waitFor({state:'visible'});
+   assert.match(await admissionFrame.locator('#gate-message').textContent(),message);
+   assert.equal(await admissionFrame.locator('#workspace').isVisible(),false);
+   assert.equal(await admissionFrame.locator('#repositories li').count(),0);
+   assert.equal(await admissionFrame.locator('#preview').textContent(),'');
+   await click(admissionFrame.locator('#return-gate'));
+   await page.locator('#open-forge-workspace').waitFor({state:'visible'});
+  }
+  await openAdmission();
+  await admissionFrame.locator('#scenario').selectOption('no-grants');
+  await click(admissionFrame.locator('#open-forge'));
+  assert.match(await admissionFrame.locator('#results').textContent(),/no repository grants/i);
+  assert.equal(await admissionFrame.locator('#repositories li').count(),0);
+  assert.equal(await admissionFrame.locator('#workspace-new').isVisible(),false);
+  await back();
+  await openAdmission();
+  await admissionFrame.locator('#scenario').selectOption('allowed');
+  await click(admissionFrame.locator('#open-forge'));
+  await admissionFrame.getByRole('button',{name:'Sample notes',exact:true}).waitFor();
+  await admissionFrame.locator('#filter').fill('nonexistent-fictional-repository');
+  assert.match(await admissionFrame.locator('#results').textContent(),/No granted repositories match/i);
+  assert.equal(await admissionFrame.locator('#repositories li').count(),0);
+  await admissionFrame.locator('#filter').fill('');
+  await click(admissionFrame.getByRole('button',{name:'Sample notes',exact:true}));
+  assert.match(await admissionFrame.locator('#preview').textContent(),/Two files/);
+
+  await click(admissionFrame.locator('[data-panel="access"]'));
+  const reviewGit = async (operation, credential, host, expected, allowed = false) => {
+   await admissionFrame.locator('#git-operation').selectOption(operation);
+   await admissionFrame.locator('#git-credential').selectOption(credential);
+   await admissionFrame.locator('#git-host').selectOption(host);
+   await click(admissionFrame.getByRole('button',{name:'Review sample Git access'}));
+   assert.match(await admissionFrame.locator('#git-review-result').textContent(),expected);
+   assert.equal(await admissionFrame.locator('#git-next-step').isVisible(),allowed);
+  };
+  await reviewGit('push','write','accepted',/read-only/i);
+  await reviewGit('clone','revoked','accepted',/revoked/i);
+  await reviewGit('clone','other','accepted',/different repository/i);
+  await reviewGit('clone','read','unavailable',/host result is unknown/i);
+  await reviewGit('clone','read','accepted',/simulated host accepted/i,true);
+  await click(admissionFrame.locator('#git-transfer-demo'));
+  assert.match(await admissionFrame.locator('#git-transfer').textContent(),/No transfer was attempted/i);
+  await click(admissionFrame.locator('#withdraw-access'));
+  assert.match(await admissionFrame.locator('#gate-message').textContent(),/access was withdrawn/i);
+  assert.equal(await admissionFrame.locator('#preview').textContent(),'');
+  assert.equal(await admissionFrame.locator('#repository').isVisible(),false);
+  assert.equal(await admissionFrame.locator('#git-next-step').isVisible(),false);
+  await click(admissionFrame.locator('#return-gate'));
+  await openAdmission();
+  await click(admissionFrame.locator('#open-forge'));
+  const newRepositoryName = 'Fictional repository validation';
+  await click(admissionFrame.locator('#workspace-new'));
+  await click(admissionFrame.getByRole('button',{name:'Request repository'}));
+  assert.equal(await admissionFrame.locator('#creation-name').getAttribute('aria-invalid'),'true');
+  await admissionFrame.locator('#creation-name').fill(newRepositoryName);
+  await admissionFrame.locator('#creation-outcome').selectOption('lost-before');
+  await click(admissionFrame.getByRole('button',{name:'Request repository'}));
+  assert.match(await admissionFrame.locator('#creation-status').textContent(),/demo-request-1.*No response received/i);
+  assert.equal(await admissionFrame.locator('#creation-retry').isVisible(),false);
+  await click(admissionFrame.locator('#creation-check'));
+  assert.match(await admissionFrame.locator('#creation-status').textContent(),/demo-request-1.*not accepted/i);
+  await click(admissionFrame.locator('#creation-retry'));
+  assert.match(await admissionFrame.locator('#creation-status').textContent(),/demo-request-1.*creation is pending/i);
+  const newRepository = admissionFrame.getByRole('button',{name:newRepositoryName,exact:true});
+  assert.equal(await newRepository.count(),1);
+  await click(newRepository);
+  assert.match(await admissionFrame.locator('#repo-context').textContent(),/creation is pending/i);
+  assert.equal(await admissionFrame.locator('#git-fields').evaluate(el=>el.disabled),true);
+  assert.equal(await admissionFrame.locator('#git-operation').isDisabled(),true);
+  assert.equal(await admissionFrame.locator('#preview').isVisible(),false);
+  await click(admissionFrame.locator('#back-repos'));
+  await click(admissionFrame.locator('#creation-check'));
+  assert.match(await admissionFrame.locator('#creation-status').textContent(),/demo-request-1.*ready/i);
+  assert.equal(await newRepository.count(),1);
+  await click(newRepository);
+  assert.match(await admissionFrame.locator('#repo-context').textContent(),/Ready.*No initial revision or files/i);
+  assert.equal(await admissionFrame.locator('#preview').isVisible(),false);
+  // Outer navigation must not cause a stale admitted repository to reappear.
+  await back();
+  await openAdmission();
+  await back();
+  // The documented J15 review entry also runs the admission scenario, not the
+  // default direct-access demo. Other Forge journeys keep their existing entry.
+  await page.evaluate(() => { location.hash = 'J15'; });
+  await admissionFrame.locator('#scenario').waitFor({state:'visible'});
+  assert.equal(new URL(page.url()).hash,'#J15');
+  await back();
+  assert.equal(await page.locator('#location-current').textContent(),'Overview');
+  console.log(`J15 independent admission and safe return PASS at ${width}x${height}`);
+
   // Navigate through the independent application detail workspace.
   const applicationPanel = async (frame, view) => {
     const link = frame.locator(
@@ -76,6 +186,84 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(page.getByRole('button',{name:'Review sample entry'}));
   await click(page.locator('#entry-confirm'));
   assert.match(await page.locator('#entry-message').textContent(),/second factor is unchanged/);
+  // J01: denial and expired entry fail closed, and password reset does not
+  // remove the separate sample challenge. Recovery is single-use.
+  const entryReview = page.getByRole('button',{name:'Review sample entry'});
+  await page.locator('#entry-route').selectOption('signin');
+  await page.locator('#entry-outcome').selectOption('denied');
+  await click(entryReview);
+  assert.match(await page.locator('#entry-message').textContent(),/No new workspace access/i);
+  assert.equal(await page.locator('#entry-confirm').isVisible(),false);
+  await page.locator('#entry-outcome').selectOption('expired');
+  await click(entryReview);
+  assert.match(await page.locator('#entry-message').textContent(),/expired/i);
+  await click(page.locator('#entry-recovery'));
+  assert.equal(await page.locator('#entry-route').inputValue(),'recover');
+  await click(entryReview);
+  await click(page.locator('#entry-confirm'));
+  assert.equal(await page.locator('#entry-route').inputValue(),'signin');
+  await page.locator('#entry-require-factor').check();
+  await click(entryReview);
+  await click(page.locator('#entry-confirm'));
+  await page.locator('#factor-form').waitFor({state:'visible'});
+  const verifyFactor = page.getByRole('button',{name:'Verify sample challenge'});
+  await page.locator('#factor-method').selectOption('recovery');
+  await page.locator('#factor-outcome').selectOption('expired');
+  await click(verifyFactor);
+  assert.match(await page.locator('#factor-feedback').textContent(),/expired/i);
+  await click(page.locator('#factor-refresh'));
+  await click(verifyFactor);
+  assert.equal(await page.locator('#location-current').textContent(),'Overview');
+  await menu('Account & security');
+  await click(entryReview);
+  await click(page.locator('#entry-confirm'));
+  await click(verifyFactor);
+  assert.match(await page.locator('#factor-feedback').textContent(),/already consumed/i);
+  assert.equal(await page.locator('#account-screen').isVisible(),true);
+  await page.locator('#factor-method').selectOption('factor');
+  await click(verifyFactor);
+  assert.equal(await page.locator('#location-current').textContent(),'Overview');
+  // J13: reauthentication does not implicitly apply security changes.
+  await menu('Account & security');
+  const securityReview = page.getByRole('button',{name:'Review security action'});
+  await page.locator('#security-action').selectOption('session');
+  await page.locator('#auth-outcome').selectOption('expired');
+  await click(securityReview);
+  assert.match(await page.locator('#account-feedback').textContent(),/No change was made/i);
+  await click(page.locator('#reauth'));
+  assert.equal(await page.locator('#confirm-security').isVisible(),false);
+  assert.match(await page.locator('#other-session').textContent(),/Active/);
+  await click(securityReview);
+  await click(page.locator('#apply-security'));
+  assert.match(await page.locator('#other-session').textContent(),/Ended/);
+  assert.match(await page.locator('#account-feedback').textContent(),/This browser remains signed in/i);
+  // J14: member denial, target-specific review, stale reload, exact audit facts.
+  assert.equal(await page.locator('#admin-controls').isVisible(),false);
+  await page.locator('#admin-role').selectOption('admin');
+  await page.locator('#admin-target').selectOption('member');
+  await page.locator('#admin-action').selectOption('suspend');
+  const adminReview = page.getByRole('button',{name:'Review sample account action'});
+  await click(adminReview);
+  assert.match(await page.locator('#admin-message').textContent(),/member@example.test at revision 1/i);
+  await page.locator('#admin-outcome').selectOption('changed');
+  await click(page.locator('#apply-admin'));
+  assert.match(await page.locator('#admin-message').textContent(),/Nothing was recorded/i);
+  assert.equal(await page.locator('#admin-records li').count(),0);
+  await click(page.locator('#reload-admin'));
+  await click(adminReview);
+  assert.match(await page.locator('#admin-message').textContent(),/member@example.test at revision 2/i);
+  await click(page.locator('#apply-admin'));
+  assert.match(await page.locator('#admin-records li').textContent(),/member@example.test.*suspend.*suspended.*revision 3/i);
+  await page.locator('#admin-action').selectOption('restore');
+  await click(adminReview);
+  await click(page.locator('#apply-admin'));
+  assert.equal(await page.locator('#admin-records li').count(),2);
+  assert.match(await page.locator('#admin-records li').first().textContent(),/suspended.*revision 3/i);
+  assert.match(await page.locator('#admin-records li').last().textContent(),/active.*revision 4/i);
+  await page.locator('#admin-role').selectOption('member');
+  assert.equal(await page.locator('#admin-controls').isVisible(),false);
+  assert.equal(await page.locator('#account-screen').evaluate(el=>el.scrollWidth <= el.clientWidth + 1),true);
+  console.log(`J01/J13/J14 connected Core entry/security/admin PASS at ${width}x${height}`);
   await menu('Overview');
   const dashboardContainer = page.locator('#dashboard-applications');
 
@@ -449,7 +637,17 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.match(await editor.locator('#save-status').textContent(), /saved/i);
   await back();
   await menu('My Files');
+  assert.equal(await page.locator('#files-empty').isVisible(),true);
+  await page.locator('#file-outcome').selectOption('interrupted');
   await click(page.locator('#sample-file-form button'));
+  assert.equal(await page.getByRole('button',{name:'Select material',exact:true}).count(),0);
+  await click(page.locator('#sample-file-form button'));
+  assert.equal(await page.locator('#file-library li').count(),1);
+  await click(page.getByRole('button',{name:'Check recorded outcome'}));
+  assert.match(await page.locator('#files-feedback').textContent(),/No saved record found/i);
+  await click(page.getByRole('button',{name:'Retry sample'}));
+  assert.match(await page.locator('#files-feedback').textContent(),/No duplicate was created/i);
+  assert.equal(await page.locator('#file-library li').count(),1);
   await click(page.getByRole('button',{name:'Select material',exact:true}));
   await menu('Applications');
   const apps = page.frameLocator('iframe[title="Applications interactive preview"]');
@@ -483,6 +681,20 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   await click(page.getByRole('button',{name:'Save profile'}));
   await menu('Resumes');
   assert.equal(await editor.locator('#section-content').inputValue(),old);
+  await editor.locator('#draft-language').selectOption('en');
+  const englishBefore = await editor.locator('#section-content').inputValue();
+  await editor.locator('#draft-language').selectOption('de');
+  assert.equal(await editor.locator('#section-content').inputValue(),old);
+  const comparisonDisclosure = editor.getByText('Review profile changes',{exact:true});
+  if (!(await comparisonDisclosure.locator('..').evaluate(el=>el.open))) await click(comparisonDisclosure);
+  assert.equal(await editor.locator('#apply-source-update').isDisabled(),true);
+  assert.match(await editor.locator('#source-review-status').textContent(),/changed since this comparison/i);
+  await click(editor.locator('#refresh-source-review'));
+  assert.match(await editor.locator('#source-review-status').textContent(),/custom wording/i);
+  assert.equal(await editor.locator('#section-content').inputValue(),old);
+  await editor.locator('#draft-language').selectOption('en');
+  assert.equal(await editor.locator('#section-content').inputValue(),englishBefore);
+  await editor.locator('#draft-language').selectOption('de');
   await editor.locator('#section-content').fill(changed);
   await click(editor.locator('#save-draft'));
   await click(editor.getByRole('link',{name:'Try publication and sharing'}));
@@ -694,7 +906,8 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   const originalZoneError = await zoneError.textContent();
 
   // T02: Unrelated edits must preserve both errors.
-  await issueBody.fill('Synthetic browser regression data.');
+  const longIssueBody = 'Synthetic browser regression data. ' + 'UnbrokenFictionalIdentifier'.repeat(12);
+  await issueBody.fill(longIssueBody);
 
   assert.equal(await titleError.isVisible(),true);
   assert.equal(await zoneError.isVisible(),true);
@@ -744,7 +957,9 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await issueCompose.isVisible(),false);
   assert.equal(await issueList.isVisible(),false);
   assert.ok((await issueDetail.textContent()).includes(qaIssueName));
-  assert.ok((await issueDetail.textContent()).includes('Synthetic browser regression data.'));
+  assert.ok((await issueDetail.textContent()).includes(longIssueBody));
+  await assertForgeFrameFits();
+  assert.equal(await forge.locator('html').evaluate(el=>el.scrollWidth <= el.clientWidth),true);
 
   await click(issueDetail.getByRole('button',{name:/back/i}));
   await issueList.waitFor({state:'visible'});
@@ -799,8 +1014,22 @@ const changed = 'Neue Quelle für Nürnberg: 84.';
   assert.equal(await issueTitle.inputValue(),'Unsaved movement edit');
   assert.equal(await forge.locator('#board-done li').filter({hasText:qaIssueName}).count(),0);
 
-  // Restore the saved title before moving the issue.
+  // A concurrent edit invalidates the selected revision. Neither a stale
+  // save nor stale movement should mutate the issue or board until reloaded.
   await issueTitle.fill(qaIssueName);
+  await click(forge.locator('#issue-concurrent'));
+  await issueTitle.fill('Stale editing attempt');
+  await click(issueSave);
+  assert.match(await forge.locator('#issue-message').textContent(),/changed elsewhere/i);
+  assert.equal(await issueTitle.inputValue(),'Stale editing attempt');
+  assert.equal(await forge.locator('#board-done li').filter({hasText:qaIssueName}).count(),0);
+  await issueTitle.fill(qaIssueName);
+  await forge.locator('#issue-target').selectOption('done');
+  await click(forge.locator('#issue-move'));
+  assert.match(await forge.locator('#issue-message').textContent(),/changed elsewhere/i);
+  assert.equal(await forge.locator('#board-done li').filter({hasText:qaIssueName}).count(),0);
+  await click(forge.locator('#issue-reload'));
+  assert.equal(await issueTitle.inputValue(),qaIssueName);
   await forge.locator('#issue-target').selectOption('done');
   await click(forge.locator('#issue-move'));
 

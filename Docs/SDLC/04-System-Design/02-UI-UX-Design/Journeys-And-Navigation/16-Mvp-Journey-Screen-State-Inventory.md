@@ -82,4 +82,4 @@ Finding IDs retain the prefix `TECH-0154-`.
 
 Decide during prototype review: first-use versus returning-user priorities; version/material vocabulary; application/resume return paths; disclosures versus always-visible consequences; honest simulation of gated Forge capabilities.
 
-Scope remains the existing MVP. Provider mail/calendar, AI, advanced planning/review/releases and user workflow/deployment execution stay deferred. Owner observations belong to #158; approval and implementation handoff belong to #159. Backend work remains paused.
+Scope remains the existing MVP. Provider mail/calendar, AI, advanced planning/review/releases and user workflow/deployment execution stay deferred. Owner observations remain #158. The [#159 owner-directed transition](https://github.com/Farhad-V/Web-Resumefolio/issues/159#issuecomment-8033340637) supersedes the earlier development pause; preserve current implementation/release gates and require independent owner observations rather than assuming blanket UX approval.

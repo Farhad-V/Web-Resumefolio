@@ -1,0 +1,23 @@
+# I156 connected Core design evidence — 2027-01-02
+
+Scope: engineering review of the connected, fictional prototype only; no real authentication, persistence, recipient or provider requests, production deployment, or owner participant acceptance. The approved Floating Glass direction remains unchanged. This complements the historical [connected prototype review](Connected-Prototype-Review.md) and current MVP inventory/design review, without treating older results as fresh tests.
+
+## Current coverage
+
+| Journey | Current engineering evidence |
+| --- | --- |
+| J01 | Connected Account & security sample routes: denied and expired entry fail closed, expired entry links to password reset, reset returns to sign-in without changing factor; expired challenge refreshed, one-time recovery accepted once, consumed recovery denied and authenticator alternative succeeds. Domain and historical invite activation checks remain linked in the connected review. |
+| J02 | Overview shows actual shared fixture state, exact German-draft navigation, capped 10-row application summary and full list; a saved follow-up/action updates the matching dashboard row and date/timezone. Historical summary outage/retry and empty-state check retained; not a new outage injection. |
+| J03 | Private profile title validation, visible focus, save and shared source update; custom independent German wording remains unchanged. Existing profile edit/reorder/dirty-state interactions are retained. |
+| J04–J05 | Explicit EN/DE draft switch preserves distinct text and saved revision. Saving the profile makes the source comparison stale; refresh does not overwrite custom wording. Empty independent draft and explicit source-apply behavior are covered by resume domain tests and historical interaction record. |
+| J06–J07 | Empty My Files, interrupted PDF, exact-record status check/retry with no duplicate, ready selection, explicit saved artifact chosen for application/publication. Existing resume-domain tests cover PDF association/readiness, language and revision. The integrated browser downloads and extracts a real *synthetic* PDF for the exact saved German snapshot, not an unsaved/newer edit. |
+| J08–J10 | Publication selects an exact saved snapshot, explicit confirmation; separate access/protection/download confirmation. The recipient begins with no private copy/owner navigation; correct simulated credential shows exact material and download. Withdrawal denies content/download. Model tests cover unavailable/unknown, same snapshot and separate controls. |
+| J11–J12 | Application creation, follow-up, validation, exact record navigation and status history; explicit resume/cover/attachment capture, simulated unknown result resolved by status check; immutable older German copy retained after profile and draft edits. Application model and browser suites retain archive/trash/search/folder/detail/progress coverage. |
+| J13 | Expired authentication must be refreshed then reviewed before mutation; ending selected sample tablet leaves current browser signed in. Existing factor guidance is keyboard usable and never grants identity. |
+| J14 | Member denied admin controls; exact target and revision preview; changed target prevents action and requires reload; suspension/restore record each version without rewriting prior record. Member selector hides controls again. |
+
+## Verification
+
+Fresh integrated browser checks ran at 1280×800 light, 390×844 dark and 320×568 light against the generated static preview on loopback. Focused Enter activates controls; validation focus and protected owner/recipient separation are asserted. The test verifies no page errors, no external requests and no page/frame horizontal overflow in exercised screens. Chromium 158, emulated viewports; not physical-device or screen-reader participant proof. The broader Node domain suite (388 checks on the combined baseline) and 6 static builder regressions had passed earlier in this same isolated checkout. The latest candidate includes added assertions for the J01/J13/J14, interrupted file state, source-review conflict and language independence.
+
+Reproduce using the [integrated preview commands](../../Prototypes/I144/README.md) with Playwright, Chromium and Poppler; `Application/tools/tests/integrated_preview.test.cjs` exercises the latest connected branch. Exact-head and post-merge CI must pass before treating this engineering candidate as integrated. No owner task outcome is invented. #158 remains the independent owner-validation gate; #154/#155 owner review of updated documents is not superseded by this evidence.
