@@ -56,6 +56,17 @@ class SecurityChecksTest(unittest.TestCase):
         self.assertEqual(CHECK.parse_audit('composer', 0, 'provider unavailable'), ('unavailable', 0, 0))
         self.assertEqual(CHECK.parse_audit('composer', 1, '{"advisories":[],"abandoned":[]}'), ('unavailable', 0, 0))
 
+    def test_advisory_details_include_only_safe_identifiers_and_locked_versions(self):
+        report = {'advisories': {'vendor/sample': [{'advisoryId': 'PKSA-demo-1234', 'cve': 'CVE-2026-1234',
+                  'severity': 'high', 'title': 'untrusted message', 'link': 'https://example.invalid/private'}]}}
+        lock = {'packages': [{'name': 'vendor/sample', 'version': '1.2.3'}]}
+        result = CHECK.advisory_details('composer', json.dumps(report), json.dumps(lock))
+        self.assertEqual(len(result), 1)
+        self.assertIn('vendor/sample locked=1.2.3', result[0])
+        self.assertIn('CVE-2026-1234', result[0])
+        self.assertNotIn('untrusted message', result[0])
+        self.assertNotIn('https://', result[0])
+
     def test_all_tracked_locks_use_native_read_only_audit_and_no_env_tokens(self):
         files = ['Application/Core/composer.lock', 'Application/ProjectForge/composer.lock',
                  'Application/Core/package-lock.json', 'Application/ProjectForge/package-lock.json',

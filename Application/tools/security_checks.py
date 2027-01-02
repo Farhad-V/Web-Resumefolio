@@ -125,7 +125,45 @@ def parse_audit(kind, exit_code, output):
     return ('clean' if exit_code == 0 else 'unavailable'), 0, 0
 
 
-def run_audit(repo, name):
+def advisory_details(kind, output, lock_text):
+    """Return only bounded package/version/severity/advisory IDs, never raw messages."""
+    try:
+        report, lock = json.loads(output), json.loads(lock_text)
+    except (ValueError, TypeError):
+        return []
+    if kind == 'composer':
+        versions = {item.get('name'): item.get('version') for item in lock.get('packages', []) + lock.get('packages-dev', [])}
+        grouped = report.get('advisories')
+    else:
+        versions = {}
+        for path, item in lock.get('packages', {}).items():
+            if 'node_modules/' in path:
+                package = path.split('node_modules/')[-1]
+                versions.setdefault(package, item.get('version'))
+        grouped = {name: [item] for name, item in report.get('vulnerabilities', {}).items()}
+    if not isinstance(grouped, dict):
+        return []
+    lines = []
+    for name, records in sorted(grouped.items()):
+        if not isinstance(name, str) or not re.fullmatch(r'[@A-Za-z0-9_./-]{1,120}', name) or not isinstance(records, list):
+            continue
+        version = versions.get(name)
+        version = version if isinstance(version, str) and re.fullmatch(r'[A-Za-z0-9_.+-]{1,80}', version) else 'unknown'
+        severities, identifiers = set(), set()
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            severity = str(record.get('severity', '')).lower()
+            severities.add(severity if severity in ('critical', 'high', 'moderate', 'medium', 'low', 'info') else 'unknown')
+            for field in ('advisoryId', 'cve', 'source'):
+                identifier = str(record.get(field, ''))
+                if re.fullmatch(r'(?:CVE-\d{4}-\d+|GHSA-[A-Za-z0-9-]+|PKSA-[A-Za-z0-9-]+|\d{1,12})', identifier):
+                    identifiers.add(identifier)
+        lines.append(f"Advisory package {safe_path(name)} locked={safe_path(version)} count={len(records)} severity={','.join(sorted(severities)) or 'unknown'} ids={','.join(sorted(identifiers)[:6]) or 'not-reported'}")
+    return lines[:30]
+
+
+def run_audit(repo, name, reporter=None):
     directory = (repo / name).parent
     kind = 'composer' if name.endswith('composer.lock') else 'npm'
     manifest = 'composer.json' if kind == 'composer' else 'package.json'
@@ -153,7 +191,11 @@ def run_audit(repo, name):
             result = subprocess.run(command, cwd=directory, env=environment, capture_output=True, text=True, timeout=180, check=False)
         except (OSError, subprocess.TimeoutExpired):
             return 'unavailable', 0, 0
-    return parse_audit(kind, result.returncode, result.stdout)
+    status = parse_audit(kind, result.returncode, result.stdout)
+    if reporter and status[0] == 'findings':
+        for line in advisory_details(kind, result.stdout, (repo / name).read_text(encoding='utf-8')):
+            reporter(line)
+    return status
 
 
 def main():
@@ -180,7 +222,7 @@ def main():
             print('No recognized tracked lockfiles; audit unavailable.')
             failed = True
         for name in targets:
-            status, advisories, abandoned = run_audit(args.repo, name)
+            status, advisories, abandoned = run_audit(args.repo, name, reporter=print)
             print(f"Audit {safe_path(name)}: {status}; advisory findings={advisories}, abandoned={abandoned} (raw output withheld)")
             failed |= status != 'clean'
     return int(failed)
