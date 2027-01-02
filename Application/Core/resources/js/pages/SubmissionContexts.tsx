@@ -3,6 +3,8 @@ import WorkspaceShell from '../components/WorkspaceShell';
 import { DraftErrors, primaryButton, textControl } from '../components/ResumeForms';
 import useApplicationCreationOutcome from '../components/useApplicationCreationOutcome';
 
+const creationFieldTargets = { company: 'application-create-company', opportunityTitle: 'application-create-opportunity-title' };
+
 export default function SubmissionContexts({ contexts }: { contexts: { resumeId: string; title: string; canCreate: boolean; items: { id: string; company: string; opportunityTitle: string }[]; previous: string | null; next: string | null } }) {
     const form = useForm({ operationId: crypto.randomUUID(), company: '', opportunityTitle: '' });
     const creation = useApplicationCreationOutcome(form.processing, form.errors);
@@ -18,11 +20,11 @@ export default function SubmissionContexts({ contexts }: { contexts: { resumeId:
         </section>
         {contexts.canCreate && <section className="space-y-4 border-t border-control pt-7" aria-labelledby="new-context"><h2 id="new-context" className="text-xl font-semibold">Add an opportunity</h2>
             {(creation.uncertain || Object.keys(form.errors).length > 0) && <div ref={creation.feedback} tabIndex={-1} className="focus:outline-2 focus:outline-offset-4 focus:outline-focus">
-                {creation.uncertain ? <div role="alert" className="space-y-3 text-danger"><h3 className="font-semibold">Application creation could not be confirmed</h3><p>This opportunity may already be saved for this resume. Check its saved opportunities before creating another record. Your company and role remain here until you leave; nothing is retried automatically.</p><a className="inline-flex min-h-11 items-center underline" href={`${path}/submissions`}>Check saved opportunities</a></div> : <DraftErrors errors={form.errors} reload={`${path}/submissions`} />}
+                {creation.uncertain ? <div role="alert" className="space-y-3 text-danger"><h3 className="font-semibold">Application creation could not be confirmed</h3><p>This opportunity may already be saved for this resume. Check its saved opportunities before creating another record. Your company and role remain here until you leave; nothing is retried automatically.</p><a className="inline-flex min-h-11 items-center underline" href={`${path}/submissions`}>Check saved opportunities</a></div> : <DraftErrors errors={form.errors} reload={`${path}/submissions`} fieldTargets={creationFieldTargets} />}
             </div>}
             <form className="space-y-5" aria-busy={form.processing} onSubmit={event => { event.preventDefault(); if (!contexts.canCreate || !creation.begin()) return; form.clearErrors(); form.post(`${path}/submission-contexts`, { onCancel: creation.onCancel, onFinish: creation.onFinish }); }}>
-                <label className="block">Company<input className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} value={form.data.company} onChange={event => form.setData('company', event.target.value)} /></label>
-                <label className="block">Opportunity or role<input className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} value={form.data.opportunityTitle} onChange={event => form.setData('opportunityTitle', event.target.value)} /></label>
+                <label className="block">Company<input id={creationFieldTargets.company} className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} aria-invalid={!creation.uncertain && form.errors.company ? true : undefined} aria-describedby={!creation.uncertain && form.errors.company ? `${creationFieldTargets.company}-error` : undefined} value={form.data.company} onChange={event => form.setData('company', event.target.value)} /></label>
+                <label className="block">Opportunity or role<input id={creationFieldTargets.opportunityTitle} className={textControl} disabled={form.processing || creation.uncertain} required maxLength={255} aria-invalid={!creation.uncertain && form.errors.opportunityTitle ? true : undefined} aria-describedby={!creation.uncertain && form.errors.opportunityTitle ? `${creationFieldTargets.opportunityTitle}-error` : undefined} value={form.data.opportunityTitle} onChange={event => form.setData('opportunityTitle', event.target.value)} /></label>
                 <button className={primaryButton} disabled={form.processing || creation.uncertain}>{form.processing ? 'Saving opportunity…' : 'Save opportunity'}</button>
             </form>
         </section>}
