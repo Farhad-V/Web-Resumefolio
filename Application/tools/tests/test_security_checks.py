@@ -20,6 +20,7 @@ class SecurityChecksTest(unittest.TestCase):
         self.assertEqual(CHECK.scan_text('test.txt', synthetic), [('github-token', 1)])
         self.assertEqual(CHECK.scan_text('test.txt', fake_pem), [('pem-private-key', 1)])
         self.assertNotIn(synthetic, CHECK.safe_path('docs/' + synthetic + '.txt'))
+        self.assertNotIn('\x1b', CHECK.safe_path('docs/\x1b[31m.txt'))
         self.assertEqual(CHECK.scan_text('.env.example', 'APP_KEY=\nDB_PASSWORD=changeme\nAPI_TOKEN=${TOKEN}'), [])
         self.assertEqual(CHECK.scan_text('.env.example', 'DB_PASSWORD=synthetic-secret-value'), [('nonplaceholder-env-credential', 1)])
         self.assertEqual(CHECK.scan_text('.npmrc', '//registry.npmjs.org/:_authToken=${TOKEN}'), [])

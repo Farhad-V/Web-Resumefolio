@@ -11,6 +11,7 @@ import re
 import subprocess
 import os
 import tempfile
+import unicodedata
 
 TOKEN_RULES = {
     'github-token': re.compile(r'(?<!\w)(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{82})(?!\w)'),
@@ -33,7 +34,7 @@ def safe_path(name):
     """Never print a matching token even if it was put in a filename."""
     for rule in TOKEN_RULES.values():
         name = rule.sub('[redacted]', name)
-    return name.replace('\n', '[newline]').replace('\r', '[return]')
+    return ''.join('[control]' if unicodedata.category(char).startswith('C') else char for char in name)
 
 
 def scan_text(name, text):
@@ -169,7 +170,7 @@ def main():
         findings, scanned = scan_tracked(args.repo, tracked)
         print(f"Tracked-source secret guard: {len(tracked)} paths, {scanned} UTF-8 text files, {len(findings)} findings.")
         for name, rule, line in findings[:40]:
-            print(f"{safe_path(name)}:{line}: {rule} (value withheld)")
+            print(f"Finding {safe_path(name)}:{line}: {rule} (value withheld)")
         if len(findings) > 40:
             print(f"{len(findings) - 40} additional findings withheld.")
         failed |= bool(findings)
@@ -180,7 +181,7 @@ def main():
             failed = True
         for name in targets:
             status, advisories, abandoned = run_audit(args.repo, name)
-            print(f"{safe_path(name)}: {status}; advisory findings={advisories}, abandoned={abandoned} (raw output withheld)")
+            print(f"Audit {safe_path(name)}: {status}; advisory findings={advisories}, abandoned={abandoned} (raw output withheld)")
             failed |= status != 'clean'
     return int(failed)
 
