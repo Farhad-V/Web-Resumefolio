@@ -98,6 +98,16 @@ python3 -m unittest discover -s Application/tools/tests -p test_link_integrity.p
 ```
 
 
+The read-only security job runs on pull requests, main pushes and a weekly schedule (weekly runs execute only the security job). It checks every tracked npm/Composer lock using native public-registry advisory audits, including development/optional/peer dependencies, with no package installation, scripts or inherited registry tokens. Any reported advisory/abandoned package or unavailable/invalid audit response fails the gate; raw provider output is not printed. Findings identify only bounded package names, locked versions, severity and recognized advisory IDs.
+
+The bounded tracked-source secret guard detects defined provider token shapes, complete private-key blocks, prohibited secret file paths and nonplaceholder credentials in the two allowed environment templates or npm config. It prints only relative path, rule and line number (never matched value). It is not a full historical secret scan, arbitrary entropy scanner or production security assessment; binary credential paths are checked, binary payloads are not scanned.
+
+```sh
+python3 -m unittest discover -s Application/tools/tests -p test_security_checks.py
+python3 Application/tools/security_checks.py --secrets-only
+python3 Application/tools/security_checks.py --audit-only
+```
+
 [GitHub Actions](https://github.com/Farhad-V/Web-Resumefolio/actions/workflows/ci.yml) builds and checks both applications on pull requests and main pushes using the same Docker commands. The check must pass before merging to `main`. CI uses synthetic data and Mailpit; external email and deployment are excluded.
 
 ## Project references
