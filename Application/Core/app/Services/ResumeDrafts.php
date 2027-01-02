@@ -128,6 +128,31 @@ class ResumeDrafts
         });
     }
 
+    public function copySaved(User $user, string $title, string $sourceId, string $locale, int $version, int $sourceVersion, SessionContext $context): string
+    {
+        return DB::transaction(function () use ($user, $title, $sourceId, $locale, $version, $sourceVersion, $context) {
+            $actor = $this->actor($user, $context);
+            $this->source($actor, $sourceVersion);
+            $source = $this->draft($this->owned($actor, $sourceId, true), $locale, true);
+            $this->version($source, $version);
+            $id = $this->create($actor, $title, $locale, $sourceVersion, [], $context);
+            $target = $this->draft($this->owned($actor, $id, true), $locale, true);
+            $youtube = app(PrivateYoutube::class);
+            $artifactIds = $this->media->selected($source);
+            $youtubeIds = $youtube->selected($source);
+            $this->media->replace($actor, $target, $artifactIds);
+            $youtube->replace($actor, $target, $youtubeIds);
+            $content = $source->content_json;
+            if (isset($content['presentation'])) {
+                $content['presentation'] = ResumePresentation::normalize($content['presentation'], $content['entries'], $artifactIds, $youtubeIds, true);
+            }
+            $target->forceFill(['content_json' => $content])->save();
+            $this->audit($actor, $target, 'resume.draft_copied');
+
+            return $id;
+        });
+    }
+
     public function save(User $user, string $id, string $locale, int $version, array $entries, SessionContext $context, ?array $selectedArtifactIds = null, ?array $selectedYoutubeIds = null, ?array $presentation = null): void
     {
         DB::transaction(function () use ($user, $id, $locale, $version, $entries, $context, $selectedArtifactIds, $selectedYoutubeIds, $presentation) {

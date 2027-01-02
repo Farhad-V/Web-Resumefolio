@@ -127,6 +127,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::patch('/applications/{applicationId}/details', [SubmittedMaterialController::class, 'updateCanonicalDetails'])->middleware('throttle:20,1');
         Route::patch('/applications/{applicationId}/archive', [ApplicationController::class, 'archive'])->middleware('throttle:20,1');
         Route::patch('/applications/{applicationId}/trash', [ApplicationController::class, 'changeTrash'])->middleware('throttle:20,1');
+        Route::patch('/applications/{applicationId}/reminder', [ApplicationController::class, 'completeReminder'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}/progress', [ApplicationController::class, 'progress']);
         Route::post('/applications/{applicationId}/progress', [ApplicationController::class, 'recordProgress'])->middleware('throttle:20,1');
         Route::get('/applications/{applicationId}/resume', [ApplicationController::class, 'resume']);
@@ -159,7 +160,7 @@ Route::middleware(ProtectIdentityResponses::class)->group(function () {
         Route::get('/admin/invitations', [AccountInvitationController::class, 'create'])->name('invitations.create');
         Route::post('/admin/invitations', [AccountInvitationController::class, 'store'])->middleware('throttle:10,1')->name('invitations.store');
     });
-    Route::middleware(['can:viewAccountAudit,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class, ShareWorkspace::class])->group(function () {
+    Route::middleware(['auth', 'can:viewAccountAudit,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class, ShareWorkspace::class])->group(function () {
         Route::get('/admin/account-audit', [AccountAuditController::class, 'index'])->name('accounts.audit');
     });
     Route::middleware(['can:manageAccounts,'.User::class, CurrentAccountSession::class, RequireSecondFactor::class, RecentAuthentication::class, ShareWorkspace::class])->group(function () {

@@ -230,7 +230,32 @@ try {
         $context['git']['tokens']['other'] = $negative['token'];
         must(call('DELETE', $forge.'/identity/git-credentials/'.$negative['id'])->getStatusCode() === 404, 'Cross-user PAT revocation denied');
         must(DB::table('git_credentials')->where('id', Uuid::fromString($negative['id'])->getBytes())->value('revoked_at') === null, 'Cross-user denial leaves credential live');
-        must(call('GET', $forge.'/identity/git-credentials')->getStatusCode() === 405, 'No PAT list/reveal receiver');
+        $metadataResponse = call('GET', $forge.'/identity/git-credentials', ['headers' => ['Accept' => 'application/json']]);
+        must($metadataResponse->getStatusCode() === 200
+            && str_contains($metadataResponse->getHeaderLine('Cache-Control'), 'no-store')
+            && $metadataResponse->getHeaderLine('Referrer-Policy') === 'no-referrer', 'Owner-local PAT metadata is no-store and no-referrer');
+        $metadataBody = (string) $metadataResponse->getBody();
+        $metadata = json_decode($metadataBody, true, flags: JSON_THROW_ON_ERROR);
+        must(array_keys($metadata) === ['actorId', 'data', 'nextCursor']
+            && $metadata['actorId'] === (string) Uuid::fromBytes($actor->id)
+            && $metadata['nextCursor'] === null && count($metadata['data']) === count($context['git']['ids']), 'Exact actor-bound credential metadata envelope');
+        $actualIds = array_column($metadata['data'], 'id');
+        $expectedIds = array_values($context['git']['ids']);
+        rsort($expectedIds, SORT_STRING);
+        must($actualIds === $expectedIds && in_array($negative['id'], $actualIds, true) === false, 'Own PAT IDs only, descending, never another actor');
+        foreach ($context['git']['ids'] as $name => $id) {
+            $row = $metadata['data'][array_search($id, $actualIds, true)];
+            $expectedStatus = ['expired' => 'expired', 'revoked' => 'revoked'][$name] ?? 'issued';
+            must(array_keys($row) === ['id', 'access', 'createdAt', 'expiresAt', 'revokedAt', 'status']
+                && $row['access'] === ($name === 'read' ? 'read' : 'write') && $row['status'] === $expectedStatus
+                && ($row['revokedAt'] !== null) === ($name === 'revoked'), 'Exact safe PAT metadata and lifecycle state');
+        }
+        foreach ($context['git']['tokens'] as $token) {
+            must(str_contains($metadataBody, $token) === false && str_contains($metadataBody, hash('sha256', $token)) === false, 'PAT plaintext and digest never appear in metadata');
+        }
+        must(call('GET', $forge.'/identity/git-credentials/'.$context['git']['ids']['write'], ['headers' => ['Accept' => 'application/json']])->getStatusCode() === 405, 'No per-ID PAT reveal receiver');
+        $anonymous = new Client(['allow_redirects' => false, 'http_errors' => false, 'headers' => ['Accept' => 'application/json']]);
+        must($anonymous->get($forge.'/identity/git-credentials')->getStatusCode() === 401, 'PAT metadata requires receiving browser session');
         must(in_array(call('POST', $core.'/logout')->getStatusCode(), [204, 302], true), 'Browser logout before native PAT journey');
     } elseif (in_array($phase, ['issue_verify', 'issue_denied', 'issue_unavailable'], true)) {
         require __DIR__.'/issue-connected.php';

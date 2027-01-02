@@ -6,16 +6,38 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'schedule' && 'weekly-security' || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  security:
+    name: Audit locked dependencies and tracked secret exposure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 24
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify security checker positive and negative fixtures
+        run: python3 -m unittest discover -s Application/tools/tests -p test_security_checks.py
+      - name: Audit tracked source and all npm/Composer lockfiles
+        run: python3 Application/tools/security_checks.py
+
   verify:
+    if: github.event_name != 'schedule'
     name: Build and verify both applications
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -44,8 +66,22 @@ jobs:
           $prototype = "Docs/SDLC/04-System-Design/02-UI-UX-Design/Prototypes/I156-Resume-Builder"
           node --test "$prototype/resume-domain.test.mjs"
           if ($LASTEXITCODE -ne 0) { throw "Resume Builder unit tests failed." }
+      - name: Verify Resume Editor data integrity
+        run: |
+          node --test Application/Core/resources/js/tests/resumeEditor.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Resume Editor unit tests failed." }
+      - name: Verify Resume Library discovery semantics
+        run: node --test Application/Core/resources/js/tests/resumeLibrary.test.mjs
+      - name: Verify source comparison selection and capacity
+        run: node --test Application/Core/resources/js/tests/sourceComparison.test.mjs
       - name: Verify static design preview
         run: python3 Application/tools/build-design-preview.py --output .local/design-preview-ci
+      - name: Verify internal documentation and preview links
+        run: python3 Application/tools/link_integrity.py --preview .local/design-preview-ci
+      - name: Verify link-integrity negative and positive fixtures
+        run: python3 -m unittest discover -s Application/tools/tests -p test_link_integrity.py
+      - name: Verify quality transport guards and Inertia compatibility
+        run: node --test Application/tools/browser-qa/quality-http.test.cjs
       - name: Verify design preview regressions
         run: python3 -m unittest discover -s Application/tools/tests -p 'test_design_preview.py'
       - name: Verify host storage and recovery contracts
@@ -170,8 +206,16 @@ jobs:
           Remove-Item Env:RF_CHROMIUM -ErrorAction SilentlyContinue
           node Application/tools/browser-qa/forge-issue-workspace.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Forge issue workspace regression failed." }
+          node Application/tools/browser-qa/forge-repository-creation.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Forge repository creation regression failed." }
           node Application/tools/browser-qa/forge-membership.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Forge membership regression failed." }
+          node --test Application/ProjectForge/resources/js/lib/gitCredentials.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Forge Git credentials transport regression failed." }
+          node Application/tools/browser-qa/forge-git-credentials.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Forge Git credentials regression failed." }
+          node Application/ProjectForge/tests/browser/workspace.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Forge repository navigation regression failed." }
       - name: Verify actual Core application archive in Chromium
         run: |
           Push-Location Application/Core
@@ -187,8 +231,55 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Core application archive regression failed." }
           node Application/tools/browser-qa/core-application-trash.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core application trash regression failed." }
+          node Application/tools/browser-qa/core-application-materials.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core application actual-material regression failed." }
+          node Application/tools/browser-qa/core-application-progress-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core application progress outcome regression failed." }
           node Application/tools/browser-qa/core-resume-trash.test.cjs
           if ($LASTEXITCODE -ne 0) { throw "Core resume trash regression failed." }
+          node Application/tools/browser-qa/core-resume-trash-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume trash outcome regression failed." }
+          node Application/tools/browser-qa/core-resume-recovery-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume recovery outcome regression failed." }
+          node Application/tools/browser-qa/core-resume-recovery-announcements.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume recovery announcement contract regression failed." }
+          node Application/tools/browser-qa/core-resume-recovery-accessibility.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume recovery keyboard regression failed." }
+          $env:RF_RECOVERY_NATIVE_ZOOM = '1'
+          try {
+            node Application/tools/browser-qa/core-resume-recovery-accessibility.test.cjs
+            if ($LASTEXITCODE -ne 0) { throw "Core resume recovery native zoom regression failed." }
+          } finally {
+            Remove-Item Env:RF_RECOVERY_NATIVE_ZOOM -ErrorAction SilentlyContinue
+          }
+          node Application/tools/browser-qa/core-private-profile.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core private profile regression failed." }
+          node Application/tools/browser-qa/core-profile-save-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core profile save outcome regression failed." }
+          node Application/tools/browser-qa/core-resume-library.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume library regression failed." }
+          node Application/tools/browser-qa/core-resume-create-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core resume creation outcome regression failed." }
+          node Application/tools/browser-qa/core-other-language-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core other-language creation regression failed." }
+          node Application/tools/browser-qa/core-resume-source.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core source comparison regression failed." }
+          node Application/tools/browser-qa/core-application-create-outcome.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core application creation outcome regression failed." }
+          node Application/tools/browser-qa/core-account-security.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core account security regression failed." }
+          node Application/tools/browser-qa/core-account-administration.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core account administration regression failed." }
+          node Application/tools/browser-qa/core-auth-forms.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core authentication form regression failed." }
+          node Application/tools/browser-qa/core-activation.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core activation form regression failed." }
+          node Application/tools/browser-qa/core-invitation-request.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core invitation request regression failed." }
+          node Application/tools/browser-qa/core-factor-response.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core factor response regression failed." }
+          node Application/tools/browser-qa/core-factor-mutations.test.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Core factor mutation regression failed." }
       - name: Prepare isolated synthetic configuration
         run: |
           ./Application/tools/docker-local.ps1 Prepare
@@ -207,6 +298,16 @@ jobs:
         run: ./Application/tools/docker-local.ps1 Check
       - name: Verify real local shared sign-in in Chromium
         run: ./Application/tools/check-local-shared-sign-in.ps1
+      - name: Verify real Core journeys and PDF authorization
+        run: ./Application/tools/check-live-journeys.ps1 -SourceRevision (git rev-parse HEAD)
+      - name: Verify real account administration and session authority
+        run: ./Application/tools/check-live-administration.ps1 -SourceRevision (git rev-parse HEAD)
+      - name: Verify real authentication errors and second-factor receiving
+        run: ./Application/tools/check-live-administration.ps1 -Authentication -SourceRevision (git rev-parse HEAD)
+      - name: Verify browser password recovery from locally captured SMTP
+        run: ./Application/tools/check-live-email-recovery.ps1 -SourceRevision (git rev-parse HEAD)
+      - name: Verify browser invitation activation from locally captured SMTP
+        run: ./Application/tools/check-live-email-recovery.ps1 -Invitation -SourceRevision (git rev-parse HEAD)
       - name: Diagnose failed database startup
         if: failure() && hashFiles('.local/docker-secrets/*') != ''
         run: |

@@ -1,0 +1,26 @@
+{
+  "run": "367884c3680149aaa79e0982eb0d29d9",
+  "revision": "ac5c2765c4554fc5bf11c10e0c4d096f21206df9",
+  "images": {
+    "forge": "sha256:71923aaec8f780cf799cab00b85ef904282477230feb0af9f12ee0a2c2a7a1a6",
+    "core": "sha256:2c134076b425a092a4fad8ac2ed77e61852474ce004163ce58b3522eca88b2dc"
+  },
+  "mockedRequests": false,
+  "realBrowserAndLaravelMySql": true,
+  "checks": [
+    "invalid password and focused field-linked error",
+    "sensitive field clearing",
+    "real password sign-in",
+    "invalid recovery-code refusal",
+    "method switch clears codes/errors and focuses selected field",
+    "valid one-use recovery code accepted by ordinary handler",
+    "actual administrative receiving access after factor",
+    "invalid and valid password confirmation",
+    "consumed recovery code refused in a new pending sign-in",
+    "existing verified session remains admitted",
+    "no codes in local/session storage"
+  ],
+  "automatedAccessibilityViolations": 0,
+  "incompleteAccessibilityRules": [],
+  "passed": true
+}

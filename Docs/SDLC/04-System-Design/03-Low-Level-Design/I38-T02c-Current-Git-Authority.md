@@ -2,6 +2,8 @@
 
 Date: 2026-12-01. Candidate: `feat/38-git-current-authority`, based on PR #77 merge `18ad45dc5363199f3e0a8492e1343a3148dfbf4b`. Refines [the HTTPS fixture](I38-T02b-HTTPS-Fixture.md). This is a gated implementation candidate, not Git enablement or G2 acceptance.
 
+**2027-01-01 implementation refinement:** the [account credential management candidate](../02-UI-UX-Design/Validation-And-Handoff/Evidence/I146-Git-Credential-Management-20270101.md) adds an owner-local, metadata-only list and actual workspace controls under the same gates. No plaintext list/reveal receiver, native activation or owner/release acceptance is added. The original slice below is retained as historical evidence.
+
 ## Credential lifecycle and owner-local storage
 
 Forge's existing `identity_actors` is the current implementation of the owner-local Forge-user projection; new FKs target that table rather than creating duplicate `forge_users` identities. The additive `repositories` metadata follows the selected UUID/owner/display-name/storage-key/state/version/counter shape. `repository_grants` persists owner/writer/reader roles per actor and repository. There is no repository provisioning, ownership transfer or grant-management product receiver in this slice. The fixture creates only attributable synthetic rows; metadata is not evidence that a production native store was provisioned.

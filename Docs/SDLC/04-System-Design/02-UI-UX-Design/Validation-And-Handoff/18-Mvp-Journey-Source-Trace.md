@@ -1,6 +1,8 @@
 # MVP source and requirement trace
 
-TECH-0154 / TECH-0155 · Source candidate: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
+TECH-0154 / TECH-0155 · Historical source candidate: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
+
+For the latest receiving-screen/route/criterion mapping and current dispositions, see [19 — Current MVP review](19-Current-Mvp-Review.md). The pinned prior references below are preserved.
 [Inventory](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) · [Rules](../Design-System/01-Design-System-Specification.md)
 
 ## Requirement anchors
@@ -57,6 +59,7 @@ Source links are pinned to the reviewed candidate. Page names in the inventory r
 | Record | Purpose |
 | --- | --- |
 | [Owner review protocol](12-Usability-Testing.md) | Task observation, assistance, findings and retests |
+| [Current Forge credential management candidate](Evidence/I146-Git-Credential-Management-20270101.md) | J18/P08 account-level UI and metadata-only interface; separate native/owner acceptance remains open |
 | [Core shell evidence](Evidence/I145-Core-Glass-Shell.md) | Scoped prior UI checks |
 | [Resumes/files evidence](Evidence/I145-Resumes-MyFiles.md) | Scoped prior library checks |
 | [Applications evidence](Evidence/I145-Applications.md) | Scoped prior application-screen checks |
@@ -64,4 +67,4 @@ Source links are pinned to the reviewed candidate. Page names in the inventory r
 | [CR-0160](https://github.com/Farhad-V/Web-Resumefolio/issues/160) | Central change and impact record |
 | [Previous detailed documents](https://github.com/Farhad-V/Web-Resumefolio/tree/b868e186c3ec00f1fb413a9b4b3ad53096dd6f8e/Docs/SDLC/04-System-Design/02-UI-UX-Design) | Preserved full inventory, copied route/criterion snapshot and explanatory history |
 
-This revision shortens presentation without changing requirement IDs, scope, owners or approval. #154/#155 remain in Review. Existing scoped evidence is retained; new prototype review is #158 and approval/handoff is #159.
+This revision shortens presentation without changing requirement IDs, scope, owners or approval. #154/#155 remain in Review. Existing scoped evidence is retained; owner prototype review remains #158; the [#159 owner-directed transition](https://github.com/Farhad-V/Web-Resumefolio/issues/159#issuecomment-8033340637) supersedes the earlier implementation pause without claiming blanket UX approval.

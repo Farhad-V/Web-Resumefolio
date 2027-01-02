@@ -967,8 +967,18 @@ if (typeof document !== "undefined") {
     });
 
     // Public demonstrations open directly into a fictional repository.
-    // The admission simulation is reserved for explicit internal testing.
+    // The explicit admission review is a separate, connected fictional path.
     const accessTest = window.location.hash === "#access-test";
+    if (accessTest) {
+        window.addEventListener("workspace-preview-shown", () => {
+            // Return to the receiving entry on each new review, not a stale
+            // previous admission. The separate direct-demo frame is untouched.
+            pendingIssueNavigation = null;
+            byId("leave-review").hidden = true;
+            clearToCore();
+            outcome.value = "allowed";
+        });
+    }
 
     document.documentElement.dataset.entryMode =
         accessTest ? "access-test" : "demo";

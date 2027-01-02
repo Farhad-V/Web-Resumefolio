@@ -8,6 +8,7 @@ use App\Services\AccountAdministration;
 use App\Services\AccountAudit;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -59,6 +60,14 @@ class AccountAdministrationController extends Controller
             }
 
             return back()->withErrors(['expectedVersion' => 'This account changed. Review its current status before trying again.']);
+        }
+
+        if ($operation === 'revoke_sessions' && $userId === $request->user()->getAuthIdentifier()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/login')->with('status', 'Your account sessions were revoked. Sign in again.');
         }
 
         return redirect('/admin/accounts')->with('status', 'Account authority updated and its sessions revoked.');

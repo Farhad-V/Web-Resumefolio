@@ -2097,6 +2097,19 @@ if (typeof document !== "undefined") {
         owner.requestAnimationFrame(restore);
     }
 
+    function createStatusChip(status) {
+        const chip = document.createElement("span");
+        chip.className = "tracking-status";
+        chip.dataset.status = String(status || "").toLowerCase();
+        const dot = document.createElement("span");
+        dot.className = "tracking-status-dot";
+        dot.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.textContent = status || "—";
+        chip.append(dot, text);
+        return chip;
+    }
+
     function renderApplicationIndex() {
         const statusFilter = byId("filter-status");
         const selectedStatus = statusFilter.value;
@@ -2143,8 +2156,14 @@ if (typeof document !== "undefined") {
 
             const open = document.createElement("button");
             open.type = "button";
-            open.textContent = record.title;
-            open.className = "application-open";
+            const identity = readApplicationDetails(record);
+            const employer = document.createElement("strong");
+            employer.textContent = identity.employer || record.title;
+            const role = document.createElement("span");
+            role.textContent = identity.role;
+            open.append(employer, role);
+            open.setAttribute("aria-label", record.title);
+            open.className = "application-open tracking-company";
             open.dataset.applicationId = record.id;
 
             open.addEventListener("click", () => {
@@ -2154,7 +2173,7 @@ if (typeof document !== "undefined") {
             company.replaceChildren(open);
 
             cell("Location", record.location);
-            cell("Status", record.status);
+            cell("Status", "").replaceChildren(createStatusChip(record.status));
             cell("Submission date", record.submittedOn);
             cell("Documents", record.documents.join(", "));
             cell("Next action", record.followUp.action);
@@ -2907,7 +2926,7 @@ if (typeof document !== "undefined") {
             appendFollowUpCell(
                 row,
                 "Status",
-                item.status
+                createStatusChip(item.status)
             );
 
             const open = document.createElement("button");

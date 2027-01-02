@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-29",
+  "run": "393f17e9bf634d128ca26e3174d34dbd",
+  "postMerge": {
+    "revision": "cf293f4dd03544671a522e99d730554bde1993e6",
+    "ciRun": 52522605772,
+    "conclusion": "success",
+    "previewRun": 52522605775
+  },
+  "load": {
+    "revision": "db51ed7dcc19661a28a6b09ca495f4b2b4e3d65c",
+    "images": {
+      "core": "sha256:c3f9f5e7233fe6ece44c16f65c860a93065092b18586dbe76ab58f0630f129a5",
+      "forge": "sha256:85d699926455c5caa5b2e1818bee581be14eff128491edf05f0d27b5206596c2"
+    },
+    "model": {
+      "registered": 10,
+      "concurrent": 5,
+      "resumes": 200,
+      "publishedLanguageViews": 400,
+      "mediaPerResume": 10,
+      "warmupSeconds": 120,
+      "measurementSeconds": 900,
+      "publishedSelection": "first resume per actor, both languages; private/saves cycle through twenty resumes"
+    },
+    "elapsedSeconds": 900.4478394000001,
+    "requests": 15155,
+    "counts": {
+      "published": 7583,
+      "private": 4544,
+      "save": 3028
+    },
+    "p95Milliseconds": 455.5853000000352,
+    "errorRate": 0,
+    "denialChecks": 20,
+    "committedChecks": 400,
+    "completed": true,
+    "t09LocalPass": true
+  },
+  "accessibility": {
+    "images": {
+      "core": "sha256:d09780bdb5c8e66b33dfc9612dbb610fd349b994417ef620176a92a45a956811",
+      "forge": "sha256:e337bc397cc75af3865eeef095c4a2e4ef89567a9474c765ee6a71423358c4f9"
+    },
+    "statesWithManualReview": 162,
+    "fullConformanceEstablished": false,
+    "automatedViolations": 0,
+    "states": 180,
+    "engines": {
+      "webkit": "27.2",
+      "chromium": "161.0.8219.4",
+      "firefox": "162.0.1"
+    },
+    "revision": "f1b4f73179b6558488690c7fa4c88e6a5af7d5a8"
+  },
+  "rollback": {
+    "run": "393f17e9bf634d128ca26e3174d34dbd",
+    "label": "rollback",
+    "revision": "cf293f4dd03544671a522e99d730554bde1993e6",
+    "images": {
+      "core": "sha256:46da10e0d7e9f795065eb207705aaada1b56ab79757ff6a6326c1615ec78a000",
+      "forge": "sha256:85d699926455c5caa5b2e1818bee581be14eff128491edf05f0d27b5206596c2"
+    },
+    "domainDigestsUnchanged": true,
+    "exactFiles": 100,
+    "drafts": 400,
+    "publications": 20,
+    "servableFiles": 100,
+    "blockedFiles": 0,
+    "denials": 10,
+    "passed": true
+  },
+  "independentCopyRestore": {
+    "run": "393f17e9bf634d128ca26e3174d34dbd",
+    "label": "restored",
+    "revision": "f1b4f73179b6558488690c7fa4c88e6a5af7d5a8",
+    "images": {
+      "core": "sha256:d09780bdb5c8e66b33dfc9612dbb610fd349b994417ef620176a92a45a956811",
+      "forge": "sha256:e337bc397cc75af3865eeef095c4a2e4ef89567a9474c765ee6a71423358c4f9"
+    },
+    "domainDigestsUnchanged": true,
+    "exactFiles": 100,
+    "drafts": 400,
+    "publications": 20,
+    "servableFiles": 0,
+    "blockedFiles": 100,
+    "denials": 10,
+    "passed": false
+  },
+  "productionCapacityEstablished": false
+}

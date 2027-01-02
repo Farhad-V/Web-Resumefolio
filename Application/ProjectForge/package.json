@@ -6,7 +6,8 @@
         "build": "vite build",
         "dev": "vite",
         "types:check": "tsc --noEmit",
-        "test:repositories": "node --test resources/js/lib/repositoryCreate.test.mjs"
+        "test:repositories": "node --test resources/js/lib/repositoryCreate.test.mjs",
+        "test:workspace": "node tests/browser/workspace.test.cjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

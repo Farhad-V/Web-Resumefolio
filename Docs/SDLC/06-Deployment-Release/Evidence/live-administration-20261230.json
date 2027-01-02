@@ -1,0 +1,29 @@
+{
+  "run": "095be40e4ef041c39577b8b708deb067",
+  "revision": "62a3f4962c537beda17fe7bceb405888f77741cd",
+  "images": {
+    "forge": "sha256:af80953493173258158dba10732cabac4109c782c21da2659fa28a103eaf7959",
+    "core": "sha256:1ebf1afc3dc3c382a7341b74ee3fe11b34cf25a21ee6fff6a2a275c3ef63a2c7"
+  },
+  "mockedRequests": false,
+  "realBrowserAndLaravelMySql": true,
+  "checks": [
+    "two real password plus one-use recovery-code sign-ins",
+    "ordinary admin access denied",
+    "cancel leaves saved version and session intact",
+    "real concurrent status change",
+    "stale version refused without automatic retry",
+    "focused error and explicit reload",
+    "reviewed reactivation",
+    "reviewed administrator assignment and removal",
+    "mandatory second-factor setup for newly assigned administrator",
+    "actual target sessions revoked",
+    "other administrator remains signed in",
+    "reviewed self-revocation ends current sign-in"
+  ],
+  "automatedAccessibilityViolations": 0,
+  "incompleteAccessibilityRules": [
+    "color-contrast"
+  ],
+  "passed": true
+}

@@ -1,0 +1,20 @@
+.resume-discovery { margin-block: 1.25rem 1.5rem; }
+.resume-discovery fieldset { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem 1.25rem; min-width: 0; margin: 0; padding: 1.25rem; border: 1px solid var(--border-line); border-radius: .85rem; background: var(--surface-panel); }
+.resume-discovery label { display: block; min-width: 0; font-size: .9rem; font-weight: 600; }
+.resume-discovery .resume-discovery-query { grid-column: 1 / -1; }
+.resume-discovery input, .resume-discovery select { min-height: 46px; font-size: 1rem; font-weight: 400; }
+.resume-discovery-summary { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; border-top: 1px solid var(--border-line); padding-top: .6rem; }
+.resume-discovery-summary p { color: var(--text-muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.resume-discovery-summary button { min-height: 44px; font-size: .9rem; text-decoration: underline; text-underline-offset: .25em; font-weight: 600; }
+.resume-discovery button:disabled { opacity: .6; cursor: default; }
+.resume-discovery :is(button,input,select):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.resume-discovery-help { margin-top: .7rem; max-width: 70ch; color: var(--text-muted); font-size: .85rem; line-height: 1.6; }
+.resume-discovery-empty { padding-block: 1rem 1.5rem; max-width: 60ch; }
+.resume-discovery-empty h3 { font-size: 1.2rem; font-weight: 650; }
+.resume-discovery-empty p { margin-top: .5rem; color: var(--text-muted); line-height: 1.6; }
+.resume-library-row-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1.5rem; }
+.resume-library-row-heading h3 { min-width: 0; }
+.resume-library-row-heading p, .resume-library-unavailable { color: var(--text-muted); font-size: .85rem; }
+.resume-library-unavailable { margin-block: .5rem; }
+@media(max-width:48rem) { .resume-discovery fieldset { grid-template-columns: minmax(0,1fr); padding: 1rem; } .resume-discovery-summary { align-items: start; flex-direction: column; } }
+@media(forced-colors:active) { .resume-discovery fieldset { background: Canvas; color: CanvasText; border-color: CanvasText; } }

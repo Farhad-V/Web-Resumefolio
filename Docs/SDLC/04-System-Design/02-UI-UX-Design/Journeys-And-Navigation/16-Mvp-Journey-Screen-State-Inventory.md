@@ -1,6 +1,8 @@
 # MVP journey and screen inventory
 
-TECH-0154 · Review pending · Source: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
+TECH-0154 · Historical source snapshot: `1da62bc5ddc1018c766c8d615d1ac5a157411490` · Review pending.
+
+**Current source dispositions:** [19 — Current MVP review](../Validation-And-Handoff/19-Current-Mvp-Review.md) covers the 33 current receiving-screen components and reconciles F01–F10; the original findings below are retained as history.
 [Design rules](../Design-System/01-Design-System-Specification.md) · [Requirements and source links](../Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md)
 
 ## Journeys
@@ -80,4 +82,4 @@ Finding IDs retain the prefix `TECH-0154-`.
 
 Decide during prototype review: first-use versus returning-user priorities; version/material vocabulary; application/resume return paths; disclosures versus always-visible consequences; honest simulation of gated Forge capabilities.
 
-Scope remains the existing MVP. Provider mail/calendar, AI, advanced planning/review/releases and user workflow/deployment execution stay deferred. Owner observations belong to #158; approval and implementation handoff belong to #159. Backend work remains paused.
+Scope remains the existing MVP. Provider mail/calendar, AI, advanced planning/review/releases and user workflow/deployment execution stay deferred. Owner observations remain #158. The [#159 owner-directed transition](https://github.com/Farhad-V/Web-Resumefolio/issues/159#issuecomment-8033340637) supersedes the earlier development pause; preserve current implementation/release gates and require independent owner observations rather than assuming blanket UX approval.

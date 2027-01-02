@@ -661,6 +661,7 @@ body {
 
 .pf-explorer-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     border-bottom: 1px solid var(--pf-border);
 }
@@ -717,6 +718,16 @@ body {
 
 .pf-explorer-toolbar nav {
     overflow-wrap: anywhere;
+}
+
+.pf-explorer-toolbar input {
+    min-width: 0;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    background: var(--pf-canvas);
+    color: var(--pf-text);
 }
 
 .pf-explorer-row {
@@ -873,6 +884,26 @@ body {
     flex: 1;
     min-width: 180px;
 }
+
+.pf-issue-filters select {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.pf-explorer-document {
+    padding: 16px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.pf-explorer-document :is(h2, h3, h4, h5, h6) {
+    margin-block: 1em .5em;
+    font-weight: 650;
+    line-height: 1.35;
+}
+.pf-explorer-document h2 { font-size: 1.4rem; }
+.pf-explorer-document h3 { font-size: 1.2rem; }
+.pf-explorer-document p { margin-block: .75rem; }
 
 .pf-issues input,
 .pf-issues select,
@@ -1824,6 +1855,15 @@ body, .forge-shell { background: var(--pf-scene) fixed; }
     outline-offset: 2px;
 }
 
+.pf-file-filter-status {
+    margin: 0;
+    padding: 8px 16px;
+    color: var(--pf-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--pf-border);
+}
+
 .pf-file-table-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 100px;
@@ -2136,3 +2176,63 @@ body, .forge-shell { background: var(--pf-scene) fixed; }
 .pf-members-error { color: var(--error-foreground); font-weight: 600; }
 .pf-members button { min-height: 44px; }
 .pf-members button:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Account-level credential metadata, using the existing Floating Glass tokens. */
+.pf-git-credentials, .pf-credential-guidance {
+    min-width: 0;
+    margin-top: 24px;
+    padding: clamp(14px, 2.4vw, 24px);
+    border: 1px solid var(--pf-border);
+    border-radius: 18px;
+    background: var(--pf-glass);
+    color: var(--pf-text);
+    box-shadow: var(--pf-shadow);
+}
+.pf-git-credentials h2, .pf-credential-guidance h2 { font-size: 19px; font-weight: 650; }
+.pf-git-credentials h3 { font-size: 15px; font-weight: 650; }
+.pf-git-credentials p, .pf-credential-guidance p { margin-block: 8px; line-height: 1.55; overflow-wrap: anywhere; }
+.pf-git-credentials p:not(.forge-error), .pf-credential-guidance p { color: var(--pf-muted); }
+.pf-credential-heading, .pf-credential-row-main, .pf-credential-actions, .pf-credential-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+}
+.pf-credential-heading { justify-content: space-between; }
+.pf-credential-heading > div { min-width: 0; flex: 1 1 240px; }
+.pf-credential-form { align-items: end; margin: 18px 0; }
+.pf-credential-form > div { min-width: 0; flex: 0 1 240px; }
+.pf-credential-form label, .pf-credential-secret label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.pf-credential-form select, .pf-credential-secret input {
+    width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px;
+    border: 1px solid var(--pf-border); border-radius: 10px;
+    background: var(--pf-canvas); color: var(--pf-text);
+}
+.pf-credential-secret input { font-family: ui-monospace, monospace; }
+.pf-credential-review, .pf-credential-secret, .pf-credential-confirm {
+    padding: clamp(12px, 2vw, 18px); margin-block: 14px;
+    border: 1px solid var(--pf-border); border-radius: 12px; background: var(--pf-surface);
+}
+.pf-credential-check { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-block: 12px; }
+.pf-credential-check input { flex-shrink: 0; width: 18px; height: 18px; }
+.pf-credential-list-heading { margin-top: 24px; }
+.pf-credential-list { display: grid; gap: 10px; list-style: none; padding: 0; margin-block: 12px; }
+.pf-credential-list li { min-width: 0; border: 1px solid var(--pf-border); border-radius: 12px; background: var(--pf-surface); padding: 14px; }
+.pf-credential-row-main { align-items: center; }
+.pf-credential-id, .pf-credential-metadata code, .pf-credential-confirm code { overflow-wrap: anywhere; font-size: 12px; }
+.pf-credential-id { display: block; margin-top: 7px; color: var(--pf-muted); }
+.pf-credential-dates { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-block: 12px; }
+.pf-credential-dates > div { min-width: 0; }
+.pf-credential-dates dt { color: var(--pf-muted); font-size: 12px; }
+.pf-credential-dates dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.pf-credential-status, .pf-credential-metadata { font-size: 13px; }
+.pf-credential-status:empty { display: none; }
+.pf-git-credentials button:disabled, .pf-git-credentials select:disabled { opacity: .65; cursor: not-allowed; }
+.pf-git-credentials :focus-visible, .pf-credential-guidance :focus-visible {
+    outline: 3px solid var(--pf-focus); outline-offset: 3px;
+}
+.pf-credential-guidance { margin-block: 12px 20px; box-shadow: none; }
+@media (max-width: 640px) {
+    .pf-credential-form > div { flex-basis: 100%; }
+    .pf-credential-actions button, .pf-credential-form button { min-height: 44px; }
+}

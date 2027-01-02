@@ -1,0 +1,464 @@
+{
+  "viewports": [
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "measured": {
+        "width": 1440,
+        "height": 1000,
+        "overflow": false,
+        "panels": [
+          {
+            "id": "sections-panel",
+            "x": 24,
+            "y": 364.78125,
+            "width": 325.625,
+            "display": "block"
+          },
+          {
+            "id": "editor-panel",
+            "x": 365.625,
+            "y": 364.78125,
+            "width": 459.71875,
+            "display": "block"
+          },
+          {
+            "id": "preview-panel",
+            "x": 841.34375,
+            "y": 364.78125,
+            "width": 574.640625,
+            "display": "block"
+          }
+        ]
+      }
+    },
+    {
+      "label": "baseline-source",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "measured": {
+        "width": 1440,
+        "height": 1000,
+        "overflow": false,
+        "panels": [
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "measured": {
+        "width": 1440,
+        "height": 1000,
+        "overflow": false,
+        "panels": [
+          {
+            "id": "sections-panel",
+            "x": 24,
+            "y": 364.78125,
+            "width": 325.625,
+            "display": "block"
+          },
+          {
+            "id": "editor-panel",
+            "x": 365.625,
+            "y": 364.78125,
+            "width": 459.71875,
+            "display": "block"
+          },
+          {
+            "id": "preview-panel",
+            "x": 841.34375,
+            "y": 364.78125,
+            "width": 574.640625,
+            "display": "block"
+          }
+        ]
+      }
+    },
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "measured": {
+        "width": 1024,
+        "height": 900,
+        "overflow": false,
+        "panels": [
+          {
+            "id": "sections-panel",
+            "x": 24,
+            "y": 461.78125,
+            "width": 333.90625,
+            "display": "block"
+          },
+          {
+            "id": "editor-panel",
+            "x": 373.90625,
+            "y": 461.78125,
+            "width": 626.09375,
+            "display": "block"
+          },
+          {
+            "id": "preview-panel",
+            "x": 24,
+            "y": 1228.5,
+            "width": 976,
+            "display": "block"
+          }
+        ]
+      }
+    },
+    {
+      "label": "baseline-source",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "measured": {
+        "width": 1024,
+        "height": 900,
+        "overflow": false,
+        "panels": [
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "measured": {
+        "width": 1024,
+        "height": 900,
+        "overflow": false,
+        "panels": [
+          {
+            "id": "sections-panel",
+            "x": 24,
+            "y": 461.78125,
+            "width": 333.90625,
+            "display": "block"
+          },
+          {
+            "id": "editor-panel",
+            "x": 373.90625,
+            "y": 461.78125,
+            "width": 626.09375,
+            "display": "block"
+          },
+          {
+            "id": "preview-panel",
+            "x": 24,
+            "y": 702.5625,
+            "width": 976,
+            "display": "block"
+          }
+        ]
+      }
+    },
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "measured": {
+        "width": 390,
+        "height": 844,
+        "overflow": false,
+        "panels": [
+          {
+            "id": "sections-panel",
+            "x": 12,
+            "y": 854.265625,
+            "width": 366,
+            "display": "block"
+          },
+          {
+            "id": "editor-panel",
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "display": "none"
+          },
+          {
+            "id": "preview-panel",
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "display": "none"
+          }
+        ]
+      }
+    },
+    {
+      "label": "baseline-source",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "measured": {
+        "width": 390,
+        "height": 844,
+        "overflow": false,
+        "panels": [
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "measured": {
+        "width": 390,
+        "height": 844,
+        "overflow": false,
+        "panels": [
+          {
+            "id": "sections-panel",
+            "x": 12,
+            "y": 854.265625,
+            "width": 366,
+            "display": "block"
+          },
+          {
+            "id": "editor-panel",
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "display": "none"
+          },
+          {
+            "id": "preview-panel",
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "display": "none"
+          }
+        ]
+      }
+    }
+  ],
+  "equivalentEmptyState": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "panels": [
+        {
+          "id": "sections-panel",
+          "x": 24,
+          "y": 364.78125,
+          "width": 325.625,
+          "display": "block"
+        },
+        {
+          "id": "editor-panel",
+          "x": 365.625,
+          "y": 364.78125,
+          "width": 459.71875,
+          "display": "block"
+        },
+        {
+          "id": "preview-panel",
+          "x": 841.34375,
+          "y": 364.78125,
+          "width": 574.640625,
+          "display": "block"
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "panels": [
+        {
+          "id": "sections-panel",
+          "x": 24,
+          "y": 461.78125,
+          "width": 333.90625,
+          "display": "block"
+        },
+        {
+          "id": "editor-panel",
+          "x": 373.90625,
+          "y": 461.78125,
+          "width": 626.09375,
+          "display": "block"
+        },
+        {
+          "id": "preview-panel",
+          "x": 24,
+          "y": 702.5625,
+          "width": 976,
+          "display": "block"
+        }
+      ]
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "panels": [
+        {
+          "id": "sections-panel",
+          "x": 12,
+          "y": 854.265625,
+          "width": 366,
+          "display": "block"
+        },
+        {
+          "id": "editor-panel",
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "display": "none"
+        },
+        {
+          "id": "preview-panel",
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "display": "none"
+        }
+      ]
+    }
+  ],
+  "expandedCaptures": [
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "operation": "media"
+    },
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "operation": "pdf"
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "operation": "media"
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "operation": "pdf"
+    },
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "operation": "media"
+    },
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "operation": "pdf"
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "operation": "media"
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "operation": "pdf"
+    },
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "operation": "media"
+    },
+    {
+      "label": "prototype",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "operation": "pdf"
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "operation": "media"
+    },
+    {
+      "label": "candidate",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "operation": "pdf"
+    }
+  ],
+  "interactions": [
+    "Empty section save rejected with inline validation",
+    "Heading, content, validation recovery and live preview",
+    "Reorder synchronizes navigation and live preview",
+    "Remove cancellation and explicit confirmation",
+    "All three template selections update the preview",
+    "Mobile panels show one pane and move keyboard focus to its heading",
+    "Light default and explicit theme switching",
+    "PDF generation remains gated while draft edits are unsaved",
+    "Inline authenticated comparison contract applies only unsaved wording and protects independent edits (mocked read response; no database writes)"
+  ],
+  "consoleErrors": []
+}

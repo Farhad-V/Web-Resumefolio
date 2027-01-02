@@ -1,0 +1,27 @@
+{
+  "run": "3ee370ab78fa4d2b908b78f551e23e0a",
+  "revision": "5f16e45b6e4ffad83105d5b87a4597ed0b4ab64f",
+  "images": {
+    "core": "sha256:7971d54246eb333e947b1e5ccc409d4b865b2b0b401c14da4ed2146afb9c7d85",
+    "forge": "sha256:61c429010db22d61fb56cfef92cf36217e5ee018f45a35648eb2c78dac1c6ea4"
+  },
+  "mailImage": "axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e",
+  "mockedRequests": false,
+  "realBrowserLaravelMySqlAndSmtp": true,
+  "capturedActivationMessages": 1,
+  "checks": [
+    "administrator password plus original recovery code",
+    "real queued invitation delivered only to isolated local capture",
+    "original delivered link uses configured loopback origin",
+    "fragment removed from URL and history before interaction",
+    "validation focuses summary and clears passwords",
+    "same delivered token survives deliberate validation retry",
+    "activation redirects to sign-in without authentication",
+    "new password signs in",
+    "active recipient has no administrator or ProjectForge access",
+    "consumed delivered invitation refused",
+    "original password and activated session survive replay",
+    "reviewed disable before queue dispatch prevents delivery"
+  ],
+  "passed": true
+}

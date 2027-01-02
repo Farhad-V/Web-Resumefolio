@@ -1,8 +1,9 @@
-import { Head } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import ForgeShell from '../components/ForgeShell';
 import RepositoryIssues from '../components/RepositoryIssues';
 import RepositoryMembers from '../components/RepositoryMembers';
+import RepositoryDocument from '../components/RepositoryDocument';
 
 type RepositoryTab = 'files' | 'history' | 'issues' | 'kanban' | 'members';
 
@@ -90,6 +91,7 @@ type Props = {
         role: 'reader' | 'writer' | 'owner';
     };
     repositoryReadEnabled: boolean;
+    gitCredentialsEnabled?: boolean;
 };
 
 export default function RepositoryDetail({
@@ -97,13 +99,16 @@ export default function RepositoryDetail({
     coreUrl,
     repository,
     repositoryReadEnabled,
+    gitCredentialsEnabled = false,
 }: Props) {
     const [tab, setTab] = useState<RepositoryTab>('files');
     const [input, setInput] = useState('');
     const [fileQuery, setFileQuery] = useState('');
+    const fileFilter = useRef<HTMLInputElement>(null);
     const [references, setReferences] = useState<References | null>(null);
     const [referencesLoading, setReferencesLoading] = useState(false);
     const [referencesError, setReferencesError] = useState('');
+    const [accessUnavailable, setAccessUnavailable] = useState(false);
     const [selectedRef, setSelectedRef] = useState('');
     const [refsRequest, setRefsRequest] = useState(0);
     const [revision, setRevision] = useState('');
@@ -112,9 +117,52 @@ export default function RepositoryDetail({
     const [cursor, setCursor] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [restartRequired, setRestartRequired] = useState(false);
     const [requestId, setRequestId] = useState(0);
     const [pageCursor, setPageCursor] = useState<string | null>(null);
     const [historyCursors, setHistoryCursors] = useState<(string | null)[]>([]);
+    const [issueNavigation, setIssueNavigation] = useState<'clean' | 'dirty' | 'pending'>('clean');
+    const [navigationNotice, setNavigationNotice] = useState('');
+    const signedOut = useRef(false);
+
+    const confirmLeave = useCallback(() => {
+        if (signedOut.current) return true;
+        if (issueNavigation === 'pending') {
+            setNavigationNotice('Resolve the pending issue request before leaving. Retry the same request if its outcome is unknown.');
+            return false;
+        }
+        return issueNavigation !== 'dirty' || window.confirm('Discard unsaved issue changes?');
+    }, [issueNavigation]);
+
+    useEffect(() => {
+        if (issueNavigation !== 'pending') setNavigationNotice('');
+        if (issueNavigation === 'clean') return;
+        const unload = (event: BeforeUnloadEvent) => {
+            if (signedOut.current) return;
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        const linkClick = (event: MouseEvent) => {
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (issueNavigation !== 'pending' || !link || event.ctrlKey || event.metaKey
+                || event.shiftKey || event.altKey || link.getAttribute('target') === '_blank'
+                || link.getAttribute('href')?.startsWith('#')) return;
+            if (!confirmLeave()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        };
+        window.addEventListener('beforeunload', unload);
+        document.addEventListener('click', linkClick, true);
+        const unsubscribe = router.on('before', event => {
+            if (!confirmLeave()) event.preventDefault();
+        });
+        return () => {
+            window.removeEventListener('beforeunload', unload);
+            document.removeEventListener('click', linkClick, true);
+            unsubscribe();
+        };
+    }, [issueNavigation, confirmLeave]);
 
 
     useEffect(() => {
@@ -124,6 +172,8 @@ export default function RepositoryDetail({
 
         setReferencesLoading(true);
         setReferencesError('');
+        setAccessUnavailable(true);
+        setRestartRequired(false);
         setReferences(null);
         setFileQuery('');
         setSelectedRef('');
@@ -179,6 +229,7 @@ export default function RepositoryDetail({
                 if (controller.signal.aborted) return;
 
                 setReferences(refs);
+                setAccessUnavailable(false);
 
                 if (refs.defaultRevision) {
                     setRevision(refs.defaultRevision);
@@ -233,6 +284,8 @@ export default function RepositoryDetail({
                     cache: 'no-store',
                 });
 
+                if (controller.signal.aborted) return;
+
                 if (!response.ok) {
                     const messages: Record<number, string> = {
                         401: 'Your session has expired.',
@@ -243,6 +296,23 @@ export default function RepositoryDetail({
                         429: 'Too many requests. Try again later.',
                         503: 'Repository storage is currently unavailable.',
                     };
+
+                    if ([401, 403, 404, 503].includes(response.status)) {
+                        setAccessUnavailable(true);
+                        setReferences(null);
+                        setSelectedRef('');
+                        setRevision('');
+                        setInput('');
+                        setPath('');
+                        setData(null);
+                        setCursor(null);
+                        setPageCursor(null);
+                        setHistoryCursors([]);
+                        setFileQuery('');
+                        setRestartRequired(false);
+                        setError(messages[response.status]);
+                        return;
+                    }
 
                     throw new Error(
                         messages[response.status] ??
@@ -256,8 +326,19 @@ export default function RepositoryDetail({
                 };
 
                 if (
+                    !result.data ||
                     result.data.repositoryId !== repository.id ||
-                    result.data.revision !== revision
+                    result.data.revision !== revision ||
+                    (result.nextCursor !== null && typeof result.nextCursor !== 'string') ||
+                    (tab === 'files' && (
+                        result.data.path !== path ||
+                        (result.data.kind !== 'file' && result.data.kind !== 'directory') ||
+                        !Array.isArray(result.data.entries) ||
+                        (result.data.kind === 'file' && (
+                            result.data.entries.length !== 1 || result.data.entries[0]?.path !== path
+                        ))
+                    )) ||
+                    (tab === 'history' && !Array.isArray(result.data.commits))
                 ) {
                     throw new Error('Unexpected repository response.');
                 }
@@ -281,8 +362,13 @@ export default function RepositoryDetail({
                 });
 
                 setCursor(result.nextCursor);
+                setRestartRequired(false);
             } catch (failure) {
                 if (!controller.signal.aborted) {
+                    setData(null);
+                    setCursor(null);
+                    setHistoryCursors([]);
+                    setRestartRequired(true);
                     setError(
                         failure instanceof Error
                             ? failure.message
@@ -308,6 +394,7 @@ export default function RepositoryDetail({
     ]);
 
     function resetPage() {
+        setRestartRequired(false);
         setFileQuery('');
         setData(null);
         setCursor(null);
@@ -341,6 +428,7 @@ export default function RepositoryDetail({
 
     function openRevision(event: FormEvent) {
         event.preventDefault();
+        if (accessUnavailable) return;
 
         const value = input.trim().toLowerCase();
 
@@ -364,11 +452,20 @@ export default function RepositoryDetail({
 
     function selectTab(nextTab: RepositoryTab) {
         if (tab === nextTab) return;
+        const leavingIssues = (tab === 'issues' || tab === 'kanban')
+            && nextTab !== 'issues' && nextTab !== 'kanban';
+        if (leavingIssues && !confirmLeave()) return;
+        if (leavingIssues) setIssueNavigation('clean');
 
         resetPage();
         setTab(nextTab);
-        setPath('');
     }
+
+    const loadedEntries = data?.kind === 'directory' ? (data.entries ?? []) : [];
+    const normalizedFileQuery = fileQuery.trim().toLowerCase();
+    const matchingEntries = loadedEntries.filter(entry =>
+        entry.name.toLowerCase().includes(normalizedFileQuery)
+    );
 
     const repositoryNavigation = (
         <section
@@ -477,8 +574,11 @@ export default function RepositoryDetail({
             coreUrl={coreUrl}
             signedIn
             repositoryNavigation={repositoryNavigation}
+            beforeLeave={confirmLeave}
+            onSignedOut={() => { signedOut.current = true; }}
         >
             <Head title={repository.displayName} />
+            {navigationNotice && <p role="alert" className="forge-error">{navigationNotice}</p>}
 
             <div className="pf-repository-content-heading">
                 <div className="pf-repository-title">
@@ -496,6 +596,10 @@ export default function RepositoryDetail({
                 </span>
             </div>
 
+            {gitCredentialsEnabled === true && <aside className="pf-credential-guidance" aria-label="Git credential guidance">
+                <h2>Git credentials</h2>
+                <p>Manage account-level credentials in the <a className="forge-text-link" href="/workspace#git-credentials">Git credentials section</a>. A credential does not grant repository access. Your current repository role is {repository.role}; the credential access ceiling and current grant are checked separately. Credential issuance does not confirm that Git is available.</p>
+            </aside>}
             <div className={tab === 'files'
                 ? 'pf-repository-content-grid'
                 : 'pf-repository-content-single'}>
@@ -511,6 +615,7 @@ export default function RepositoryDetail({
                         repositoryId={repository.id}
                         canWrite={repository.role !== 'reader'}
                         view={tab}
+                        onNavigationStateChange={setIssueNavigation}
                     />
                 ) : !repositoryReadEnabled ? (
                     <div className="pf-explorer-empty">
@@ -595,10 +700,10 @@ export default function RepositoryDetail({
                                 placeholder="Full commit hash"
                                 maxLength={64}
                                 spellCheck={false}
-                                disabled={referencesLoading}
+                                disabled={referencesLoading || accessUnavailable}
                                 required
                             />
-                            <button className="forge-primary" type="submit" disabled={referencesLoading}>
+                            <button className="forge-primary" type="submit" disabled={referencesLoading || accessUnavailable}>
                                 Browse
                             </button>
                         </form>
@@ -609,6 +714,8 @@ export default function RepositoryDetail({
                             <div className="pf-explorer-empty" role="status">
                                 {referencesLoading
                                     ? 'Discovering repository references...'
+                                    : accessUnavailable
+                                        ? 'Repository access could not be confirmed. Refresh references to check access again.'
                                     : references &&
                                       !references.defaultRevision &&
                                       references.branches.length === 0 &&
@@ -670,6 +777,8 @@ export default function RepositoryDetail({
                                             <input
                                                 type="search"
                                                 aria-label="Filter loaded files"
+                                                aria-describedby="pf-file-filter-status"
+                                                ref={fileFilter}
                                                 placeholder="Filter loaded files..."
                                                 value={fileQuery}
                                                 onChange={event => setFileQuery(event.target.value)}
@@ -681,12 +790,22 @@ export default function RepositoryDetail({
                                                 <button
                                                     type="button"
                                                     className="forge-secondary"
-                                                    onClick={() => setFileQuery('')}
+                                                    onClick={() => {
+                                                        setFileQuery('');
+                                                        fileFilter.current?.focus();
+                                                    }}
                                                 >
                                                     Clear
                                                 </button>
                                             )}
                                         </div>
+
+                                        <p id="pf-file-filter-status" className="pf-file-filter-status" role="status">
+                                            {normalizedFileQuery
+                                                ? `${matchingEntries.length} of ${loadedEntries.length} loaded entries match.`
+                                                : `${loadedEntries.length} loaded ${loadedEntries.length === 1 ? 'entry' : 'entries'}.`}
+                                            {cursor && ' More entries are available. Load more to include them.'}
+                                        </p>
 
                                         <div className="pf-file-table-heading">
                                             <span>Name</span>
@@ -695,19 +814,14 @@ export default function RepositoryDetail({
                                         {path && (
                                             <button
                                                 className="pf-explorer-row"
+                                                aria-label="Parent directory"
                                                 onClick={() => navigate(path.split('/').slice(0, -1).join('/'))}
                                             >
                                                 ../
                                             </button>
                                         )}
 
-                                        {(data.entries ?? [])
-                                            .filter(entry =>
-                                                entry.name.toLowerCase().includes(
-                                                    fileQuery.trim().toLowerCase()
-                                                )
-                                            )
-                                            .map(entry => (
+                                        {matchingEntries.map(entry => (
                                             <div className="pf-explorer-row" key={entry.path}>
                                                 <RepositoryEntryIcon kind={entry.kind} />
                                                 {entry.kind === 'directory' || entry.kind === 'file' ? (
@@ -721,17 +835,11 @@ export default function RepositoryDetail({
                                             </div>
                                         ))}
 
-                                        {fileQuery.trim() &&
-                                            !!data.entries?.length &&
-                                            !data.entries.some(entry =>
-                                                entry.name.toLowerCase().includes(
-                                                    fileQuery.trim().toLowerCase()
-                                                )
-                                            ) && (
-                                                <p className="pf-explorer-empty" role="status">
-                                                    No matching entries among loaded files.
-                                                </p>
-                                            )}
+                                        {normalizedFileQuery && loadedEntries.length > 0 && matchingEntries.length === 0 && (
+                                            <p className="pf-explorer-empty">
+                                                No matching entries among loaded files.
+                                            </p>
+                                        )}
 
                                         {!data.entries?.length && (
                                             <p className="pf-explorer-empty">No entries.</p>
@@ -747,7 +855,7 @@ export default function RepositoryDetail({
                                                 <small>{entry.sizeBytes ?? 0} bytes</small>
                                             </div>
                                             {entry.contentState === 'inline' && typeof entry.text === 'string' ? (
-                                                <pre className="pf-explorer-code"><code>{entry.text}</code></pre>
+                                                <RepositoryDocument key={`${revision}:${entry.path}`} name={entry.name} text={entry.text} />
                                             ) : (
                                                 <p className="pf-explorer-empty">
                                                     Inline preview unavailable: {entry.contentState ?? 'unsupported content'}.
@@ -827,9 +935,12 @@ export default function RepositoryDetail({
                                     <div className="pf-explorer-toolbar">
                                         <button
                                             className="forge-secondary"
-                                            onClick={() => setRequestId(previous => previous + 1)}
+                                            onClick={() => {
+                                                if (restartRequired) resetPage();
+                                                setRequestId(previous => previous + 1);
+                                            }}
                                         >
-                                            Retry
+                                            {restartRequired ? 'Retry from first page' : 'Retry'}
                                         </button>
                                     </div>
                                 )}

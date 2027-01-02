@@ -32,6 +32,7 @@ class AccountAuditTest extends TestCase
     {
         $path = '/admin/account-audit';
         $this->get($path)->assertRedirect('/login');
+        $this->getJson($path)->assertUnauthorized();
         $this->signedIn(User::factory()->create())->getJson($path)->assertForbidden();
         $admin = User::factory()->administrator()->create();
         $context = $this->contextFor($admin);
@@ -116,5 +117,24 @@ class AccountAuditTest extends TestCase
         $this->postJson('/admin/accounts/'.$missing.'/state', ['expectedVersion' => 1, 'state' => 'disabled'])->assertNotFound();
         $this->assertDatabaseHas('audit_events', ['actor_id' => $admin->id, 'resource_id' => null, 'event_type' => 'account.administration_rejected', 'outcome' => 'denied']);
         $this->get('/admin/account-audit')->assertInertia(fn (Assert $page) => $page->has('events', 4));
+    }
+
+    public function test_account_administration_attempts_are_rate_limited_before_recording_or_mutation(): void
+    {
+        $this->freezeTime();
+        $admin = User::factory()->administrator()->create();
+        $target = User::factory()->create();
+        $path = '/admin/accounts/'.$target->getAuthIdentifier().'/state';
+        $this->signedIn($admin, true);
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->postJson($path, ['expectedVersion' => 1, 'state' => 'invalid'])->assertUnprocessable();
+        }
+        $this->postJson($path, ['expectedVersion' => 1, 'state' => 'disabled'])->assertTooManyRequests();
+
+        $this->assertSame('active', $target->fresh()->state);
+        $this->assertSame(1, (int) $target->fresh()->version);
+        $this->assertSame(20, DB::table('audit_events')->where('event_type', 'account.administration_rejected')->where('actor_id', $admin->id)->where('outcome', 'denied')->count());
+        $this->assertSame(0, DB::table('audit_events')->where('event_type', 'account.state_changed')->where('actor_id', $admin->id)->count());
     }
 }

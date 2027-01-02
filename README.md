@@ -1,6 +1,10 @@
 # Web Resumefolio
 
+[![Core Application Tracking preview — synthetic records](Docs/SDLC/04-System-Design/02-UI-UX-Design/Validation-And-Handoff/Evidence/Application-Tracking-20261230/core-desktop-light.png)](Docs/SDLC/04-System-Design/02-UI-UX-Design/Validation-And-Handoff/Evidence/Application-Tracking-Showcase.md)
+
 A private workspace for tailored resumes, portfolios, cover letters and manual job applications, with an independent Git and Kanban companion.
+
+**Application Tracking:** organize applications and follow-ups, record progress, and preserve the exact materials associated with a submission. [Explore the engineering case study](Docs/SDLC/04-System-Design/02-UI-UX-Design/Validation-And-Handoff/Evidence/Application-Tracking-Showcase.md) for a 60-second walkthrough, actual-interface captures, design decisions and verification evidence. The preview above uses fictional records.
 
 ## Design preview
 
@@ -82,6 +86,27 @@ cd Web-Resumefolio
 Use `Application/tools/docker-local.ps1 Down` to stop services while retaining database volumes. Private configuration is generated under ignored `.local/`; never commit credentials. See [Docker setup](Application/docker/README.md) for rebuilds, troubleshooting prerequisites and optional Resend configuration.
 
 ## Continuous integration
+
+The repository link-integrity gate checks tracked Markdown local paths and supported headings/explicit anchors, Markdown reference destinations and HTML image/link attributes, current repository `main` links, and the published design-preview HTML links/assets/fragments (including workspace journey deep links). It uses exact tracked path case and verifies repository-owned Pages links against the generated static output. External URLs, historical immutable Git refs, code examples and local runtime URLs are not fetched. This is an offline static-reference check, not a general external-link or arbitrary JavaScript route crawler; the existing browser suites exercise interactive routes.
+
+Run against a fresh output directory from the repository root:
+
+```sh
+python3 Application/tools/build-design-preview.py --output .local/link-review
+python3 Application/tools/link_integrity.py --preview .local/link-review
+python3 -m unittest discover -s Application/tools/tests -p test_link_integrity.py
+```
+
+
+The read-only security job runs on pull requests, main pushes and a weekly schedule (weekly runs execute only the security job). It checks every tracked npm/Composer lock using native public-registry advisory audits, including development/optional/peer dependencies, with no package installation, scripts or inherited registry tokens. Any reported advisory/abandoned package or unavailable/invalid audit response fails the gate; raw provider output is not printed. Findings identify only bounded package names, locked versions, severity and recognized advisory IDs.
+
+The bounded tracked-source secret guard detects defined provider token shapes, complete private-key blocks, prohibited secret file paths and nonplaceholder credentials in the two allowed environment templates or npm config. It prints only relative path, rule and line number (never matched value). It is not a full historical secret scan, arbitrary entropy scanner or production security assessment; binary credential paths are checked, binary payloads are not scanned.
+
+```sh
+python3 -m unittest discover -s Application/tools/tests -p test_security_checks.py
+python3 Application/tools/security_checks.py --secrets-only
+python3 Application/tools/security_checks.py --audit-only
+```
 
 [GitHub Actions](https://github.com/Farhad-V/Web-Resumefolio/actions/workflows/ci.yml) builds and checks both applications on pull requests and main pushes using the same Docker commands. The check must pass before merging to `main`. CI uses synthetic data and Mailpit; external email and deployment are excluded.
 

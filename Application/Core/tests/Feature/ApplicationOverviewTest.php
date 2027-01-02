@@ -81,6 +81,37 @@ class ApplicationOverviewTest extends TestCase
         $this->getJson('/workspace/applications?q%5B%5D=north')->assertUnprocessable();
     }
 
+    public function test_followup_cutoff_is_inclusive_excludes_undated_and_persists_across_pages(): void
+    {
+        $f = $this->fixture();
+        $setDate = function (string $id, ?string $date): void {
+            DB::table('applications')->where('id', Uuid::fromString($id)->getBytes())->update([
+                'follow_up_date' => $date, 'follow_up_timezone' => $date === null ? null : 'Europe/Berlin',
+                'next_action' => 'Check portal',
+            ]);
+        };
+        $setDate($f['id'], '2027-01-15');
+        for ($i = 0; $i < 20; $i++) {
+            $id = $this->postJson($f['base'], [...$f['command'], 'operationId' => (string) Uuid::uuid7()])->assertCreated()->json('application.id');
+            $setDate($id, '2027-01-14');
+        }
+        foreach (['2027-01-16', null] as $date) {
+            $id = $this->postJson($f['base'], [...$f['command'], 'operationId' => (string) Uuid::uuid7()])->assertCreated()->json('application.id');
+            $setDate($id, $date);
+        }
+        $path = '/workspace/applications?view=followups&scope=active&status=preparing&dueBy=2027-01-15';
+        $first = $this->getJson($path)->assertOk()->assertJsonCount(20, 'applications.items')->json('applications');
+        $this->assertNotNull($first['next']);
+        $this->getJson($first['next'])->assertOk()->assertJsonCount(1, 'applications.items')
+            ->assertJsonPath('applications.items.0.id', $f['id'])->assertJsonPath('applications.filters.dueBy', '2027-01-15');
+        $this->get('/workspace/applications?view=followups&dueBy=2027-01-15')->assertInertia(fn ($page) => $page
+            ->component('ApplicationIndex')->where('applications.filters.dueBy', '2027-01-15'));
+        $this->getJson('/workspace/applications?dueBy=2027-02-30')->assertUnprocessable();
+        $this->getJson('/workspace/applications?dueBy%5B%5D=2027-01-15')->assertUnprocessable();
+        $this->signedIn(User::factory()->create());
+        $this->getJson($path)->assertOk()->assertJsonCount(0, 'applications.items');
+    }
+
     public function test_explicit_reassociation_keeps_identity_details_and_original_create_replay(): void
     {
         $f = $this->fixture();
@@ -127,6 +158,41 @@ class ApplicationOverviewTest extends TestCase
         $this->get($f['new'].'/events/'.$capture['eventId'].'/files/'.$pdf)->assertOk()->assertContent($bytes);
         $this->postJson($f['new'].'/captures/'.$capture['id'].'/reconcile')->assertOk()->assertJsonPath('capture.state', 'complete');
         $this->postJson($f['new'].'/review', [...$input, 'expectedVersion' => 3])->assertUnprocessable();
+    }
+
+    public function test_reminder_completion_preserves_exact_actual_submission_and_blocks_during_capture(): void
+    {
+        $f = $this->fixture();
+        $this->patchJson($f['old'].'/details', [
+            'expectedVersion' => 1, 'company' => 'Original company', 'opportunityTitle' => 'Original role',
+            'opportunityUrl' => null, 'coverLetter' => null, 'nextAction' => 'Check portal',
+            'followUpDate' => '2027-03-28', 'followUpTimezone' => 'Europe/Berlin',
+        ])->assertOk();
+        $pdf = $this->postJson($f['path'].'/pdfs', ['operationId' => (string) Uuid::uuid7()])->assertCreated()->json('rendition.artifactId');
+        $input = ['expectedVersion' => 2, 'locale' => 'en', 'resumeMode' => 'generated', 'resumeArtifactId' => $pdf, 'coverLetterKind' => 'none',
+            'supportingArtifactIds' => [], 'submittedAt' => '2026-12-05T12:00:00Z', 'submittedTimezone' => 'Europe/Berlin', 'channel' => 'manual'];
+        $review = $this->postJson($f['old'].'/review', $input)->assertOk()->json('review.captureReview');
+        $path = '/applications/'.$f['id'].'/reminder';
+        $probe = function () use ($path) {
+            $this->patchJson($path, ['expectedVersion' => 2, 'confirmed' => true])->assertConflict();
+        };
+        app()->instance(SubmittedMaterialVerifier::class, new class($probe) extends SubmittedMaterialVerifier
+        {
+            public function __construct(private \Closure $probe) {}
+
+            public function verify(string $owner, array $files): void
+            {
+                ($this->probe)();
+                parent::verify($owner, $files);
+            }
+        });
+        $capture = $this->postJson($f['old'].'/captures', ['operationId' => (string) Uuid::uuid7(), 'captureReview' => $review, 'confirmedActual' => true])->assertCreated()->json('capture');
+        $event = $this->getJson($f['old'].'/events/'.$capture['eventId'])->assertOk()->json('event');
+        $bytes = $this->get($f['old'].'/events/'.$capture['eventId'].'/files/'.$pdf)->assertOk()->getContent();
+        $this->patchJson($path, ['expectedVersion' => 3, 'confirmed' => true])->assertOk()->assertJsonPath('application.version', 4);
+        $this->assertSame($event, $this->getJson($f['old'].'/events/'.$capture['eventId'])->assertOk()->json('event'));
+        $this->get($f['old'].'/events/'.$capture['eventId'].'/files/'.$pdf)->assertOk()->assertContent($bytes);
+        $this->postJson($f['old'].'/captures/'.$capture['id'].'/reconcile')->assertOk()->assertJsonPath('capture.state', 'complete');
     }
 
     public function test_processing_capture_blocks_reassociation_at_actual_verifier_boundary(): void

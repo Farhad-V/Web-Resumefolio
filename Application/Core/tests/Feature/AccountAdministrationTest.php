@@ -37,6 +37,7 @@ class AccountAdministrationTest extends TestCase
         $admin = User::factory()->administrator()->create();
         $target = User::factory()->create();
         $this->signedIn($admin, true)->post('/admin/accounts/'.$target->getAuthIdentifier().'/administrator', ['expectedVersion' => 1, 'isAdmin' => true])->assertRedirect('/admin/accounts');
+        $this->assertAuthenticatedAs($admin);
         $target->refresh();
         $this->assertTrue($target->is_admin);
         $this->assertFalse($target->projectforge_entitlement);
@@ -112,5 +113,23 @@ class AccountAdministrationTest extends TestCase
             $this->assertSame(403, $exception->getStatusCode());
         }
         $this->assertFalse($target->fresh()->is_admin);
+    }
+
+    public function test_self_session_revocation_logs_out_and_returns_to_sign_in_without_reentering_administration(): void
+    {
+        $admin = User::factory()->administrator()->create();
+        DB::table('sessions')->insert(['id' => str_repeat('z', 40), 'user_id' => $admin->getAuthIdentifier(), 'payload' => '', 'last_activity' => now()->timestamp]);
+        $this->signedIn($admin, true)->post('/admin/accounts/'.$admin->getAuthIdentifier().'/revoke_sessions', ['expectedVersion' => 1])
+            ->assertRedirect('/login')->assertSessionHas('status', 'Your account sessions were revoked. Sign in again.');
+        $this->assertGuest();
+        $current = $admin->fresh();
+        $this->assertSame(2, (int) $current->version);
+        $this->assertSame(2, (int) $current->session_generation);
+        $this->assertTrue($current->is_admin);
+        $this->assertSame('active', $current->state);
+        $this->assertDatabaseMissing('sessions', ['id' => str_repeat('z', 40)]);
+        $this->assertDatabaseHas('audit_events', ['actor_id' => $admin->id, 'resource_id' => $admin->id, 'event_type' => 'account.revoke_sessions_changed']);
+        $this->signedIn($current, true)->withSession(['auth.generation' => 1])->get('/workspace')->assertRedirect('/login');
+        $this->assertGuest();
     }
 }

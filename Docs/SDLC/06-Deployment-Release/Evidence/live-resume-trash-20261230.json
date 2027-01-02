@@ -1,0 +1,28 @@
+{
+  "run": "dc157dd57b774ef8a7aa0400557be090",
+  "revision": "29cf492ab099a0363b8b0e715ac4eab751bdb344",
+  "images": {
+    "core": "sha256:b779ac9494688798664d566ea871f6d8cee774440bb5777a4091b0a23d85eec1",
+    "forge": "sha256:fb7f923bedf81881d1cfdf65b4b9f42a7694f9b729336980e8a3dbbd87f9ea5d"
+  },
+  "mockedRequests": false,
+  "realBrowserAndLaravelMySql": true,
+  "checks": [
+    "profile save",
+    "real profile version conflict preserves unsaved browser wording and saved server entries",
+    "deliberate profile reload receives latest saved version",
+    "one confirmed resume creation with exact title, language and explicitly copied entries",
+    "independent override",
+    "other-language UI creates an empty German draft under the same resume without changing English wording or revision",
+    "publication/share",
+    "concurrent version refusal",
+    "reload and selected source apply",
+    "independent and other-language preservation",
+    "retained publication/view preservation",
+    "cross-owner denials",
+    "viewer denial after share disable",
+    "deliberate real session revocation",
+    "explicit real UI trash confirmation and recovery preserve German wording, English revision and owner-only authority"
+  ],
+  "passed": true
+}

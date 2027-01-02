@@ -1,185 +1,243 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import WorkspaceShell from '../components/WorkspaceShell';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import './ResumeEditor.css';
-import ResumeDocument, { sectionKinds, templates, type ResumeSection, type SectionKind } from '../components/ResumeDocument';
-import GeneratedDraftPdfs, { type DraftPdf } from '../components/GeneratedDraftPdfs';
-import PdfDownloadChoices, { type PdfDownloads } from '../components/PdfDownloadChoices';
-import UploadedDraftPdfs, { type UploadedPdf, type PdfLibrary } from '../components/UploadedDraftPdfs';
+import ResumeSupportingMedia from '../components/ResumeSupportingMedia';
+import ResumePdfOperations from '../components/ResumePdfOperations';
+import ResumeProfileComparison from '../components/ResumeProfileComparison';
+import { sectionKinds, templates, type ResumeSection, type SectionKind } from '../components/ResumeDocument';
+import type { DraftPdf } from '../components/GeneratedDraftPdfs';
+import type { PdfDownloads } from '../components/PdfDownloadChoices';
+import type { UploadedPdf, PdfLibrary } from '../components/UploadedDraftPdfs';
 import type { YoutubeLink } from '../components/YoutubeLibrary';
-import { DraftErrors, draftPath, language, primaryButton, textControl, type Draft } from '../components/ResumeForms';
+import { DraftErrors, draftPath, language, type Draft } from '../components/ResumeForms';
+import { moveEntry, presentationForSave, validateEntries } from '../lib/resumeEditor';
 
 type PrivateFile = { id: string; name: string; detectedMime: string; state: string };
 type Media = { items: PrivateFile[]; selected: PrivateFile[]; previous: string | null; next: string | null };
+type EditorNavigation = { sourceVersion: number; drafts: { resumeId: string; title: string; locale: 'en' | 'de' }[] };
+type EditorProps = { draft: Draft; editorNavigation?: EditorNavigation; canTrash?: boolean; media: Media; youtubeLinks: YoutubeLink[]; renditions: DraftPdf[]; uploadedPdf: UploadedPdf; pdfLibrary: PdfLibrary; pdfDownloads: PdfDownloads };
+type EditorData = ReturnType<typeof dataFor>;
+const workingDrafts = new Map<string, { version: number; data: EditorData; selectedId: string | null }>();
+const workingPanels = new Map<string, string[]>();
+let workingOwner: string | undefined;
+const builderSectionKinds = ['summary', 'experience', 'education', 'skills', 'projects', 'languages', 'certificates', 'custom', 'interests'].map(id => {
+    const kind = sectionKinds.find(kind => kind.id === id)!;
+    const names: Partial<Record<SectionKind, string>> = { summary: 'Professional summary', experience: 'Work experience', skills: 'Technical skills', certificates: 'Certificates' };
+    return { ...kind, name: names[kind.id] ?? kind.name };
+});
 
-type EditorProps = { draft: Draft; canTrash?: boolean; media: Media; youtubeLinks: YoutubeLink[]; renditions: DraftPdf[]; uploadedPdf: UploadedPdf; pdfLibrary: PdfLibrary; pdfDownloads: PdfDownloads };
-
-export default function ResumeEditor(props: EditorProps) {
-    const { draft } = props;
-    // Keying by resource keeps unsaved content local to one resume/language.
-    return <Editor key={`${draft.resumeId}/${draft.locale}/${draft.version}`} {...props} />;
+function dataFor(draft: Draft) {
+    return { expectedVersion: draft.version, entries: draft.entries, selectedArtifactIds: draft.selectedArtifactIds ?? [], selectedYoutubeIds: draft.selectedYoutubeIds ?? [], presentation: draft.presentation ?? { template: 'formal' as const, sections: [] } };
 }
 
-function Editor({ draft, canTrash, media, youtubeLinks, renditions, uploadedPdf, pdfLibrary, pdfDownloads }: EditorProps) {
-    const { status } = usePage<{ status?: string }>().props;
-    const form = useForm({ expectedVersion: draft.version, entries: draft.entries, selectedArtifactIds: draft.selectedArtifactIds ?? [], selectedYoutubeIds: draft.selectedYoutubeIds ?? [], presentation: draft.presentation ?? { template: 'formal' as const, sections: [] } });
+export default function ResumeEditor(props: EditorProps) {
+    const owner = usePage<{ workspace?: { accountLabel: string } }>().props.workspace?.accountLabel;
+    if (owner !== workingOwner) { workingDrafts.clear(); workingPanels.clear(); workingOwner = owner; }
+    return <Editor key={`${props.draft.resumeId}/${props.draft.locale}/${props.draft.version}`} {...props} />;
+}
+
+function Editor({ draft, editorNavigation, media, youtubeLinks, renditions, uploadedPdf, pdfLibrary, pdfDownloads }: EditorProps) {
+    const { status, errors: serverErrors } = usePage<{ status?: string; errors?: Record<string, string> }>().props;
+    const cacheKey = `${draft.resumeId}/${draft.locale}`;
+    const cached = workingDrafts.get(cacheKey);
+    const [requestError, setRequestError] = useState<string | null>(null);
+    const [openPanels, setOpenPanels] = useState<string[]>(workingPanels.get(cacheKey) ?? []);
+    function panelOpen(id: string, open: boolean) {
+        setOpenPanels(current => {
+            if (current.includes(id) === open) return current;
+            const next = open ? [...current, id] : current.filter(value => value !== id);
+            workingPanels.set(cacheKey, next);
+            return next;
+        });
+    }
+    const savedData = dataFor(draft);
+    const retainOnError = Object.keys(serverErrors ?? {}).length > 0;
+    const form = useForm(cached && (cached.version === draft.version || retainOnError) ? structuredClone(cached.data) : savedData);
+    const [selectedId, setSelectedId] = useState<string | null>(cached?.selectedId && form.data.entries.some(entry => entry.id === cached.selectedId) ? cached.selectedId : form.data.entries[0]?.id ?? null);
+    const [activePanel, setActivePanel] = useState('sections-panel');
+    const [theme, setTheme] = useState<'light' | 'dark'>(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    const headingInput = useRef<HTMLInputElement>(null);
+    const contentInput = useRef<HTMLTextAreaElement>(null);
+    const focusNew = useRef(false);
     const path = draftPath(draft);
-    const trash = useForm({ expectedVersion: draft.version, trashed: true, confirmed: false });
+    const create = useForm({ title: '', startingContent: 'copy' });
     const files = new Map([...media.selected, ...media.items].map(file => [file.id, file]));
+    const selectedIndex = form.data.entries.findIndex(entry => entry.id === selectedId);
+    const selectedEntry = form.data.entries[selectedIndex];
+    const errors = form.errors as Record<string, string>;
+    const choices = editorNavigation?.drafts ?? [{ resumeId: draft.resumeId, title: draft.title, locale: draft.locale }];
+    const busy = form.processing || create.processing;
+
+    useEffect(() => {
+        form.setDefaults(savedData);
+        if (serverErrors && Object.keys(serverErrors).length) form.setError(serverErrors as typeof form.errors);
+    }, []);
+    useEffect(() => { workingDrafts.set(cacheKey, { version: form.data.expectedVersion, data: structuredClone(form.data), selectedId }); }, [cacheKey, form.data, selectedId]);
+    useEffect(() => {
+        if (focusNew.current) { headingInput.current?.focus(); focusNew.current = false; }
+    }, [selectedId]);
+    useEffect(() => {
+        const unload = (event: BeforeUnloadEvent) => { if (form.isDirty) event.preventDefault(); };
+        window.addEventListener('beforeunload', unload);
+        const clearRequestError = router.on('start', () => setRequestError(null));
+        const showRequestError = router.on('httpException', event => {
+            if (event.detail.response.status !== 429) return;
+            event.preventDefault();
+            const retryAfter = Number(event.detail.response.headers['retry-after']);
+            const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? `Wait ${Math.ceil(retryAfter)} seconds` : 'Wait a moment';
+            setRequestError(`Too many requests. ${wait}, then deliberately retry. This action was not accepted. Your draft edits are kept; nothing is retried automatically.`);
+            requestAnimationFrame(() => document.getElementById('request-error')?.focus());
+        });
+        const stop = router.on('before', event => {
+            if (event.detail.visit.method === 'get' && form.isDirty && !/^\/resumes\/[^/]+\/drafts\/(en|de)$/.test(event.detail.visit.url.pathname)) {
+                if (!window.confirm('Leave this editor? Your changes have not been saved.')) event.preventDefault();
+            }
+        });
+        return () => { window.removeEventListener('beforeunload', unload); stop(); clearRequestError(); showRequestError(); };
+    }, [form.isDirty]);
+
     function sectionFor(id: string): ResumeSection {
         return form.data.presentation.sections.find(section => section.entryId === id) ?? { entryId: id, heading: '', kind: 'custom', artifactIds: [], youtubeIds: [] };
     }
     function updateSection(id: string, patch: Partial<ResumeSection>) {
         const section = { ...sectionFor(id), ...patch };
         const sections = form.data.presentation.sections;
-        form.setData('presentation', { ...form.data.presentation, sections: sections.some(item => item.entryId === id)
-            ? sections.map(item => item.entryId === id ? section : item)
-            : [...sections, section] });
+        form.setData('presentation', { ...form.data.presentation, sections: sections.some(item => item.entryId === id) ? sections.map(item => item.entryId === id ? section : item) : [...sections, section] });
     }
-    function selectedPresentation() {
-        return { ...form.data.presentation, sections: form.data.presentation.sections.filter(section => form.data.entries.some(entry => entry.id === section.entryId)).map(section => ({ ...section,
-            artifactIds: section.artifactIds.filter(id => form.data.selectedArtifactIds.includes(id)), youtubeIds: section.youtubeIds.filter(id => form.data.selectedYoutubeIds.includes(id)),
-        })) };
+    function selectedPresentation() { return presentationForSave(form.data.entries, form.data.presentation, form.data.selectedArtifactIds, form.data.selectedYoutubeIds); }
+    function activatePanel(id: string) {
+        setActivePanel(id);
+        if (matchMedia('(max-width: 760px)').matches) requestAnimationFrame(() => {
+            document.querySelector<HTMLElement>(`#${id} h2`)?.focus();
+        });
     }
-    function moveFile(index: number, direction: number) {
-        const ids = [...form.data.selectedArtifactIds];
-        [ids[index], ids[index + direction]] = [ids[index + direction], ids[index]];
-        form.setData('selectedArtifactIds', ids);
+    function moveFile(index: number, direction: number) { const ids = [...form.data.selectedArtifactIds]; [ids[index], ids[index + direction]] = [ids[index + direction], ids[index]]; form.setData('selectedArtifactIds', ids); }
+    function addSection() {
+        const id = crypto.randomUUID();
+        form.setData({ ...form.data, entries: [...form.data.entries, { id, text: '' }], presentation: { ...form.data.presentation, sections: [...form.data.presentation.sections, { entryId: id, heading: 'New section', kind: 'custom', artifactIds: [], youtubeIds: [] }] } });
+        focusNew.current = true; setSelectedId(id); setActivePanel('editor-panel');
     }
-    function move(index: number, direction: number) {
-        const entries = [...form.data.entries];
-        [entries[index], entries[index + direction]] = [entries[index + direction], entries[index]];
-        form.setData('entries', entries);
+    function removeSection() {
+        if (!selectedEntry || !window.confirm(`Remove "${sectionFor(selectedEntry.id).heading || 'this section'}" from this draft? This change is saved only when you save the draft.`)) return;
+        const entries = form.data.entries.filter(entry => entry.id !== selectedEntry.id);
+        form.setData({ ...form.data, entries, presentation: { ...form.data.presentation, sections: form.data.presentation.sections.filter(section => section.entryId !== selectedEntry.id) } });
+        setSelectedId(entries[Math.min(selectedIndex, entries.length - 1)]?.id ?? null);
+        if (!entries.length) setActivePanel('sections-panel');
     }
-    return <>
+    function save(event: FormEvent) {
+        event.preventDefault(); form.clearErrors();
+        const invalid = validateEntries(form.data.entries);
+        if (invalid) {
+            form.setError({ [`entries.${invalid.index}.text`]: invalid.message } as typeof form.errors);
+            setSelectedId(form.data.entries[invalid.index].id); setActivePanel('editor-panel');
+            requestAnimationFrame(() => contentInput.current?.focus()); return;
+        }
+        form.transform(data => ({ ...data, presentation: selectedPresentation() }));
+        form.patch(path, { preserveScroll: true, onSuccess: page => {
+            const saved = page.props.draft as Draft; const data = dataFor(saved);
+            workingDrafts.set(cacheKey, { version: saved.version, data: structuredClone(data), selectedId });
+            form.setData(data); form.setDefaults(data);
+        }, onError: messages => {
+            const key = Object.keys(messages).find(key => /^entries\.\d+\./.test(key));
+            if (key) { setSelectedId(form.data.entries[Number(key.split('.')[1])]?.id ?? null); setActivePanel('editor-panel'); }
+        } });
+    }
+    function toggleTheme() {
+        const value = theme === 'light' ? 'dark' : 'light'; setTheme(value);
+        document.documentElement.dataset.theme = value; document.documentElement.style.colorScheme = value;
+        try { localStorage.setItem('resumefolio-core-theme', value); } catch { /* The current page still supports appearance changes. */ }
+        window.dispatchEvent(new Event('appearancechange'));
+    }
+
+    return <div className="resume-builder" data-theme={theme}>
         <Head title={`${draft.title} — ${language[draft.locale]} draft`} />
-        <main className="resume-editor mx-auto w-full max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
-            <Link href="/workspace/resumes" className="inline-flex min-h-11 items-center underline underline-offset-4">All resume drafts</Link>
-            <h1 className="mt-4 break-words text-3xl font-semibold">{draft.title}</h1>
-            <p className="mt-3 font-medium">{language[draft.locale]} · Private draft</p>
-            <p className="mt-3 text-muted">Tailor these entries freely. Your profile, other resumes and other language drafts keep their own content.</p>
-            <nav className="resume-editor-nav" aria-label="Resume editor sections"><a href="#resume-template">Template</a><a href="#resume-sections">Content sections</a><a href="#draft-files">Supporting media</a><a href="#resume-live-preview">Preview</a></nav>
-            {status && <p role="status" className="mt-6">{status}</p>}
-            <form className="mt-8 space-y-7" onSubmit={event => {
-                event.preventDefault();
-                form.transform(data => ({ ...data, presentation: selectedPresentation() }));
-                form.patch(path, { onSuccess: page => { const saved = page.props.draft as Draft; const data = { expectedVersion: saved.version, entries: saved.entries, selectedArtifactIds: saved.selectedArtifactIds ?? [], selectedYoutubeIds: saved.selectedYoutubeIds ?? [], presentation: saved.presentation ?? { template: 'formal' as const, sections: [] } }; form.setData(data); form.setDefaults(data); } });
-            }}>
-                <fieldset disabled={form.processing || trash.processing} className="space-y-7"><legend className="sr-only">Edit draft entries</legend>
-                <DraftErrors errors={form.errors} reload={path} />
-                <fieldset id="resume-template" data-stage="template" className="resume-stage space-y-4"><legend className="text-xl font-semibold">1. Choose a template</legend>
-                    <p className="text-muted">The template changes the layout, not your wording, language or selected files.</p>
-                    <div className="grid gap-3 sm:grid-cols-3">{templates.map(template => <label key={template.id} className="flex min-w-0 cursor-pointer items-start gap-3 rounded-md border border-control bg-surface p-4">
-                        <input type="radio" name="resume-template" value={template.id} className="mt-1 shrink-0" checked={form.data.presentation.template === template.id} onChange={() => form.setData('presentation', { ...form.data.presentation, template: template.id })} />
-                        <span className="min-w-0"><span className="block font-semibold">{template.name}</span><span className="mt-2 block text-sm text-muted">{template.description}</span></span>
-                    </label>)}</div>
-                    <a href="#resume-live-preview" className="inline-flex min-h-11 items-center underline">View your live preview</a>
-                </fieldset>
-                <section id="resume-sections" data-stage="content" className="resume-stage" aria-labelledby="resume-sections-title">
-                <h2 id="resume-sections-title" className="resume-stage-title">2. Content sections</h2>
-                <p className="resume-stage-intro">Each card is one resume section. Give it a heading, write the content, then add related media or change its position.</p>
-                {form.data.entries.length === 0 && <p className="text-muted">This draft is empty. Add your own entry, or review saved profile entries below.</p>}
-                {form.data.entries.map((entry, index) => <fieldset key={entry.id} data-section-kind={sectionFor(entry.id).kind} className="resume-section-card"><legend>Section {index + 1}{sectionFor(entry.id).heading ? ` · ${sectionFor(entry.id).heading}` : ''}</legend>
-                    <div className="mb-4 grid gap-4 sm:grid-cols-2">
-                        <label className="block font-medium">Section type<select className={textControl} value={sectionFor(entry.id).kind} onChange={event => updateSection(entry.id, { kind: event.target.value as SectionKind })}>{sectionKinds.map(kind => <option key={kind.id} value={kind.id}>{kind.name}</option>)}</select></label>
-                        <label className="block font-medium">Section heading<input className={textControl} maxLength={120} value={sectionFor(entry.id).heading} placeholder="For example: Product designer · Studio North" onChange={event => updateSection(entry.id, { heading: event.target.value })} /></label>
-                    </div>
-                    <label htmlFor={`draft-${entry.id}`} className="font-medium">Section content</label>
-                    <textarea id={`draft-${entry.id}`} required maxLength={2000} rows={5} value={entry.text} className={textControl} onChange={event => form.setData('entries', form.data.entries.map(item => item.id === entry.id ? { ...item, text: event.target.value } : item))} />
-                    <details className="mt-3 rounded-md border border-control p-4"><summary className="cursor-pointer font-medium">Related photos, audio, video and PDFs</summary>
-                        <p className="mt-3 text-sm text-muted">Choose files for this draft below, then attach them here. An evidence PDF explicitly attached to a section can be downloaded when you include files in the protected share. Uploaded resume PDF choices remain separate.</p>
-                        {form.data.selectedArtifactIds.map(id => <label key={id} className="mt-3 flex min-h-11 items-start gap-3"><input type="checkbox" className="mt-1" checked={sectionFor(entry.id).artifactIds.includes(id)} onChange={event => updateSection(entry.id, { artifactIds: event.target.checked ? [...sectionFor(entry.id).artifactIds, id] : sectionFor(entry.id).artifactIds.filter(value => value !== id) })} /><span className="min-w-0 break-words">{files.get(id)?.name ?? 'Unavailable selected file'}</span></label>)}
-                        {form.data.selectedYoutubeIds.map(id => <label key={id} className="mt-3 flex min-h-11 items-start gap-3"><input type="checkbox" className="mt-1" checked={sectionFor(entry.id).youtubeIds.includes(id)} onChange={event => updateSection(entry.id, { youtubeIds: event.target.checked ? [...sectionFor(entry.id).youtubeIds, id] : sectionFor(entry.id).youtubeIds.filter(value => value !== id) })} /><span className="min-w-0 break-words">{youtubeLinks.find(link => link.id === id)?.name ?? 'Selected YouTube video'}</span></label>)}
-                        {form.data.selectedArtifactIds.length + form.data.selectedYoutubeIds.length === 0 && <p className="mt-3 text-muted">No media selected yet. Choose from My Files below.</p>}
+        <a className="skip-link" href="#main-content">Skip to main content</a>
+        <header className="app-header">
+            <div className="brand"><Link className="brand-name" href="/workspace/resumes">Resumefolio</Link><span className="brand-context">Resume Builder</span></div>
+            <div className="toolbar">
+                <a href="#publication-actions">Review publication and sharing</a>
+                <button type="button" id="theme-toggle" aria-pressed={theme === 'dark'} onClick={toggleTheme}>{theme === 'light' ? 'Dark mode' : 'Light mode'}</button>
+                <span id="save-status" role="status" aria-live="polite" data-state={Object.keys(form.errors).length ? 'error' : form.isDirty ? 'dirty' : 'saved'}>{busy ? 'Saving…' : Object.keys(form.errors).length ? 'Changes were not saved' : form.isDirty ? 'Unsaved changes' : `Saved revision ${draft.version} · ${draft.locale.toUpperCase()}`}</span>
+                <button type="submit" form="resume-draft-form" className="primary-button" id="save-draft" aria-describedby="save-status" disabled={busy || !form.isDirty}>{form.processing ? 'Saving…' : 'Save private draft'}</button>
+            </div>
+        </header>
+        <main id="main-content" className="workspace">
+            <aside className="prototype-notice" aria-label="Draft privacy"><strong>Private draft</strong><p>Your edits stay in this draft. Saving does not publish or share your content. Other resumes and language drafts keep their own wording.</p></aside>
+            <section className="document-header" aria-labelledby="resume-title">
+                <div><p className="eyebrow">Private draft</p><h1 id="resume-title">{draft.title}</h1><p id="resume-context">{language[draft.locale]} · Saved revision {draft.version}</p></div>
+                <div className="template-control resume-picker">
+                    <label htmlFor="resume-choice">Resume draft</label>
+                    <select id="resume-choice" value={`${draft.resumeId}:${draft.locale}`} disabled={busy} onChange={event => { const [id, locale] = event.target.value.split(':'); router.visit(`/resumes/${id}/drafts/${locale}`); }}>{choices.map(choice => <option key={`${choice.resumeId}:${choice.locale}`} value={`${choice.resumeId}:${choice.locale}`}>{choice.title} · {choice.locale.toUpperCase()}</option>)}</select>
+                    <details className="create-resume-disclosure"><summary>Create an independent resume</summary>
+                        <form id="create-resume" onSubmit={event => { event.preventDefault(); create.transform(data => ({ title: data.title, locale: draft.locale, expectedSourceVersion: editorNavigation?.sourceVersion ?? 0, selectedEntryIds: [], ...(data.startingContent === 'copy' ? { copyFrom: { resumeId: draft.resumeId, locale: draft.locale, expectedVersion: draft.version } } : {}) })); create.post('/resumes'); }}>
+                            <label htmlFor="new-resume-title">New independent resume title</label><input id="new-resume-title" maxLength={100} required value={create.data.title} disabled={busy || !editorNavigation} onChange={event => create.setData('title', event.target.value)} />
+                            <label htmlFor="new-resume-source">Starting content</label><select id="new-resume-source" value={create.data.startingContent} onChange={event => create.setData('startingContent', event.target.value)}><option value="copy">Copy current saved sections</option><option value="empty">Start with no sections</option></select>
+                            <DraftErrors errors={create.errors} reload={path} /><button type="submit" disabled={busy || !editorNavigation}>Create independent draft</button>
+                        </form>
                     </details>
-                    <div className="resume-section-actions flex flex-wrap gap-x-5">
-                        <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-40" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Move draft entry ${index + 1} up`}>Move up</button>
-                        <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-40" disabled={index === form.data.entries.length - 1} onClick={() => move(index, 1)} aria-label={`Move draft entry ${index + 1} down`}>Move down</button>
-                        <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => form.setData('entries', form.data.entries.filter(item => item.id !== entry.id))} aria-label={`Remove draft entry ${index + 1}`}>Remove</button>
-                    </div>
-                </fieldset>)}
-                <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-40" disabled={form.data.entries.length >= 100} onClick={() => form.setData('entries', [...form.data.entries, { id: crypto.randomUUID(), text: '' }])}>Add draft entry</button>
-                <p className="text-sm text-muted">Up to 100 entries, with 2,000 characters per entry. Saving keeps this draft private. Review and confirm publication separately, then create a password-protected share for the recruiter.</p>
+                </div>
+                <div className="template-control language-control"><label htmlFor="draft-language">Resume language</label><select id="draft-language" value={draft.locale} disabled={busy} onChange={event => router.visit(`/resumes/${draft.resumeId}/drafts/${event.target.value}`)}>{(['en', 'de'] as const).map(locale => <option key={locale} value={locale} disabled={!choices.some(choice => choice.resumeId === draft.resumeId && choice.locale === locale)}>{locale === 'de' ? 'Deutsch' : 'English'}</option>)}</select><p className="helper-text">Separate drafts; switching keeps edits until reload.</p>
+                </div>
+                <div className="template-control"><label htmlFor="template-select">Resume template</label><select id="template-select" value={form.data.presentation.template} disabled={busy} onChange={event => form.setData('presentation', { ...form.data.presentation, template: event.target.value as typeof form.data.presentation.template })}>{templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select></div>
+            </section>
+            {status && <p role="status">{status}</p>}
+            {requestError && <p id="request-error" className="error-message" role="alert" tabIndex={-1}>{requestError}</p>}
+            <DraftErrors errors={form.errors} reload={path} />
+            <nav className="workspace-navigation" aria-label="Resume workspace panels">{[['sections-panel', 'Sections'], ['editor-panel', 'Editor'], ['preview-panel', 'Preview']].map(([id, label]) => <button key={id} type="button" aria-controls={id} aria-pressed={activePanel === id} onClick={() => activatePanel(id)}>{label}</button>)}</nav>
+            <form id="resume-draft-form" className="builder-layout" data-active-panel={activePanel} onSubmit={save} noValidate aria-label="Edit draft entries">
+                <section id="sections-panel" className={`panel sections-panel ${activePanel === 'sections-panel' ? 'is-mobile-active' : ''}`} aria-labelledby="sections-heading">
+                    <div className="panel-heading"><h2 id="sections-heading" tabIndex={-1}>Resume sections</h2><span id="section-count">{form.data.entries.length} sections</span></div><p className="helper-text">Select a section to edit its content.</p>
+                    <ol id="section-list" className="section-list">{form.data.entries.length === 0 && <li>No sections yet.</li>}{form.data.entries.map((entry, index) => <li key={entry.id}><button type="button" aria-pressed={entry.id === selectedId} disabled={busy} onClick={() => { setSelectedId(entry.id); setActivePanel('editor-panel'); }}>{index + 1}. {sectionFor(entry.id).heading || builderSectionKinds.find(kind => kind.id === sectionFor(entry.id).kind)?.name || 'Custom section'}</button></li>)}</ol>
+                    <button type="button" id="add-section" className="secondary-button" disabled={busy || form.data.entries.length >= 100} onClick={addSection}>+ Add section</button>
                 </section>
-                <section data-stage="media" className="resume-stage" aria-labelledby="resume-media-title"><h2 id="resume-media-title" className="resume-stage-title">3. Supporting media</h2><p className="resume-stage-intro">Select files and videos for this resume. Attach them to the relevant content card above.</p>
-                <section aria-labelledby="draft-files" className="border-t border-control pt-8">
-                    <h2 id="draft-files" className="text-xl font-semibold">Files for this draft</h2>
-                    <p className="mt-3 text-muted">Choose up to 20 private files and YouTube links in total for this language draft. Nothing is selected automatically. Saving does not publish or share them.</p>
-                    <p className="mt-3 text-sm text-muted">{form.data.selectedArtifactIds.length + form.data.selectedYoutubeIds.length} of 20 media items selected ({form.data.selectedArtifactIds.length} files, {form.data.selectedYoutubeIds.length} YouTube links). Only language-neutral files and files matching {language[draft.locale]} are offered.</p>
-                    {form.data.selectedArtifactIds.length === 0 ? <p className="mt-4 text-muted">No files selected.</p> : <ol className="mt-4 divide-y divide-control">{form.data.selectedArtifactIds.map((id, index) => {
-                        const file = files.get(id);
-                        return <li key={id} className="py-4"><p className="break-words font-medium">{index + 1}. {file?.name ?? 'Unavailable private file'}</p>
-                            {file?.state !== 'usable' && <p className="mt-2 text-sm text-danger">This file is unavailable. Remove it before saving this selection.</p>}
-                            <div className="mt-2 flex flex-wrap gap-x-5">
-                                <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-40" disabled={index === 0} onClick={() => moveFile(index, -1)} aria-label={`Move selected file ${index + 1} up`}>Move up</button>
-                                <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-40" disabled={index === form.data.selectedArtifactIds.length - 1} onClick={() => moveFile(index, 1)} aria-label={`Move selected file ${index + 1} down`}>Move down</button>
-                                <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => form.setData('selectedArtifactIds', form.data.selectedArtifactIds.filter(value => value !== id))} aria-label={`Remove selected file ${index + 1}`}>Remove</button>
-                                {draft.selectedArtifactIds?.includes(id) && file?.state === 'usable' && <a className="inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/media/${id}/content`} target="_blank" rel="noopener noreferrer">{file.detectedMime === 'application/pdf' ? 'Download saved PDF' : 'Open saved file'}</a>}
-                            </div>
-                        </li>;
-                    })}</ol>}
-                    <fieldset className="mt-6 space-y-3"><legend className="mb-3 font-semibold">Choose from My Files</legend>
-                        {media.items.length === 0 && <p className="text-muted">No eligible files on this page. <Link href="/workspace/media" className="underline underline-offset-4">Open My Files</Link> to upload a file.</p>}
-                        {media.items.map(file => <label key={file.id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-control p-4">
-                            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={form.data.selectedArtifactIds.includes(file.id)} disabled={!form.data.selectedArtifactIds.includes(file.id) && form.data.selectedArtifactIds.length + form.data.selectedYoutubeIds.length >= 20} onChange={event => form.setData('selectedArtifactIds', event.target.checked ? [...form.data.selectedArtifactIds, file.id] : form.data.selectedArtifactIds.filter(id => id !== file.id))} />
-                            <span className="min-w-0 break-words">{file.name}<span className="mt-1 block text-sm text-muted">{file.detectedMime} · Private</span></span>
-                        </label>)}
-                    </fieldset>
-                    {(media.previous || media.next) && (form.isDirty ? <p className="mt-4 text-sm text-muted">Save your draft before changing file pages.</p> : <nav aria-label="Library file pages" className="mt-4 flex gap-6">{media.previous && <Link href={media.previous} className="inline-flex min-h-11 items-center underline underline-offset-4">Previous files</Link>}{media.next && <Link href={media.next} className="inline-flex min-h-11 items-center underline underline-offset-4">Next files</Link>}</nav>)}
+                <section id="editor-panel" className={`panel editor-panel ${activePanel === 'editor-panel' ? 'is-mobile-active' : ''}`} aria-labelledby="editor-heading">
+                    <h2 id="editor-heading" tabIndex={-1}>Edit section</h2>
+                    {!selectedEntry ? <p id="editor-empty">Select or add a section to begin.</p> : <div id="editor-fields">
+                        <div className="field"><label htmlFor="section-kind">Section type</label><select id="section-kind" value={sectionFor(selectedEntry.id).kind} disabled={busy} onChange={event => updateSection(selectedEntry.id, { kind: event.target.value as SectionKind })}>{builderSectionKinds.filter(kind => kind.id !== 'interests' || sectionFor(selectedEntry.id).kind === 'interests').map(kind => <option key={kind.id} value={kind.id}>{kind.name}</option>)}</select></div>
+                        <div className="field"><label htmlFor="section-heading">Heading</label><input ref={headingInput} id="section-heading" maxLength={120} autoComplete="off" value={sectionFor(selectedEntry.id).heading} disabled={busy} onChange={event => updateSection(selectedEntry.id, { heading: event.target.value })} /></div>
+                        <div className="field"><label htmlFor="section-content">Content</label>{errors[`entries.${selectedIndex}.text`] && <p className="error-message" role="alert" id="section-content-error">{errors[`entries.${selectedIndex}.text`]}</p>}<textarea ref={contentInput} id="section-content" rows={10} maxLength={2000} required disabled={busy} aria-invalid={!!errors[`entries.${selectedIndex}.text`]} aria-describedby={`content-count${errors[`entries.${selectedIndex}.text`] ? ' section-content-error' : ''}`} value={selectedEntry.text} onChange={event => { form.clearErrors(); form.setData('entries', form.data.entries.map(entry => entry.id === selectedEntry.id ? { ...entry, text: event.target.value } : entry)); }} /><p id="content-count" className="helper-text">{[...selectedEntry.text].length} / 2000 characters</p></div>
+                        <div className="section-actions"><button type="button" id="move-up" disabled={busy || selectedIndex <= 0} onClick={() => form.setData('entries', moveEntry(form.data.entries, selectedIndex, -1))}>Move up</button><button type="button" id="move-down" disabled={busy || selectedIndex === form.data.entries.length - 1} onClick={() => form.setData('entries', moveEntry(form.data.entries, selectedIndex, 1))}>Move down</button><button type="button" id="remove-section" className="danger-button" disabled={busy} onClick={removeSection}>Remove section</button></div>
+                    </div>}
                 </section>
-                <section aria-labelledby="draft-youtube" className="space-y-4 border-t border-control pt-6">
-                    <h2 id="draft-youtube" className="text-xl font-semibold">Selected YouTube links</h2>
-                    <p className="text-sm text-muted">Choose external videos independently for this language draft. Files and YouTube links share a limit of 20 selections. Saving does not publish or load the external player.</p>
-                    {youtubeLinks.length === 0 && <p className="text-muted">No matching saved links. <Link href="/workspace/media#youtube-library" className="underline underline-offset-4">Open My Files</Link> to save a YouTube link.</p>}
-                    {youtubeLinks.map(link => <div key={link.id} className="space-y-2"><label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-control p-4">
-                        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={form.data.selectedYoutubeIds.includes(link.id)} disabled={!form.data.selectedYoutubeIds.includes(link.id) && form.data.selectedArtifactIds.length + form.data.selectedYoutubeIds.length >= 20} onChange={event => form.setData('selectedYoutubeIds', event.target.checked ? [...form.data.selectedYoutubeIds, link.id] : form.data.selectedYoutubeIds.filter(id => id !== link.id))} />
-                        <span className="min-w-0 break-words">{link.name}<span className="mt-1 block text-sm text-muted">YouTube · External · Private selection</span></span>
-                    </label>{draft.selectedYoutubeIds?.includes(link.id) && <Link href={`${path}/youtube/${link.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Preview saved selection: {link.name}</Link>}</div>)}
-                </section>
-                </section>
-                <div className="resume-savebar"><button disabled={form.processing || trash.processing} className={primaryButton}>{form.processing ? 'Saving…' : 'Save private draft'}</button><p className="text-sm text-muted">Saves your content, template and media choices. Recruiter access stays separate.</p></div>
-                </fieldset>
-            </form>
-            <section id="resume-live-preview" data-stage="preview" className="resume-stage mt-12 scroll-mt-6 space-y-4" aria-labelledby="resume-preview-title">
-                <h2 id="resume-preview-title" className="resume-stage-title">4. Preview your resume</h2>
-                <p className="text-muted">{form.isDirty ? 'Unsaved preview. Save before generating a PDF or publishing.' : 'Saved draft preview. Publishing and password sharing are separate steps.'} Media plays in the website; PDFs retain headings and refer readers to the protected website for media.</p>
-                <ResumeDocument title={draft.title} locale={draft.locale} entries={form.data.entries} presentation={selectedPresentation()} renderMedia={index => {
-                    const section = sectionFor(form.data.entries[index].id);
-                    return <>{section.artifactIds.filter(id => form.data.selectedArtifactIds.includes(id)).map(id => {
+                <section id="preview-panel" className={`panel preview-panel ${activePanel === 'preview-panel' ? 'is-mobile-active' : ''}`} aria-labelledby="preview-heading"><h2 id="preview-heading" tabIndex={-1}>Live preview</h2><p id="preview-status" className="helper-text">{form.isDirty ? 'Unsaved draft preview' : 'Saved draft preview'}</p>
+                    <article id="resume-preview" lang={draft.locale} className="resume-paper" data-template={form.data.presentation.template === 'sidebar' ? 'two-column' : form.data.presentation.template} aria-label="Resume document preview"><header><h3>{draft.title}</h3></header>{form.data.entries.length === 0 && <p>Add a section to begin.</p>}{form.data.entries.map((entry, index) => <section key={entry.id}><h3>{sectionFor(entry.id).heading || builderSectionKinds.find(kind => kind.id === sectionFor(entry.id).kind)?.name}</h3><p>{entry.text}</p>{(() => { const section = sectionFor(entry.id); return <>{section.artifactIds.filter(id => form.data.selectedArtifactIds.includes(id)).map(id => {
                         const file = files.get(id);
                         const url = draft.selectedArtifactIds?.includes(id) && file?.state === 'usable' ? `${path}/media/${id}/content` : null;
                         return <div key={id}>{url ? <><a href={url} target="_blank" rel="noopener noreferrer">{file?.name}</a>{file?.detectedMime.startsWith('image/') && <img src={url} alt={file.name} loading="lazy" />}{file?.detectedMime.startsWith('audio/') && <audio src={url} controls preload="none" aria-label={file.name} />}{file?.detectedMime.startsWith('video/') && <video src={url} controls preload="none" aria-label={file.name} />}</> : <p>{file?.name ?? 'Unavailable file'} · Save your selection to preview</p>}</div>;
-                    })}{section.youtubeIds.filter(id => form.data.selectedYoutubeIds.includes(id)).map(id => <p key={id}>{draft.selectedYoutubeIds?.includes(id) ? <a href={`${path}/youtube/${id}`} target="_blank" rel="noopener noreferrer">{youtubeLinks.find(link => link.id === id)?.name ?? 'Selected video'}</a> : 'Save your selection to open this video'}</p>)}</>;
-                }} />
-            </section>
-            <section data-stage="pdf" className="resume-stage resume-pdf-group mt-12" aria-labelledby="resume-pdf-title"><h2 id="resume-pdf-title" className="resume-stage-title">5. PDF versions and downloads</h2>
-            <GeneratedDraftPdfs key={draft.version} draft={draft} renditions={renditions} unsaved={form.isDirty || trash.processing} />
-            <UploadedDraftPdfs draft={draft} saved={uploadedPdf} library={pdfLibrary} unsaved={form.isDirty || trash.processing} />
-            <PdfDownloadChoices key={`${draft.version}/${pdfDownloads.version}`} draft={draft} saved={pdfDownloads} unsaved={form.isDirty || trash.processing} />
-            </section>
-            <section data-stage="publish" className="resume-stage mt-12 space-y-4" aria-labelledby="publication-review"><h2 id="publication-review" className="resume-stage-title">6. Publish a reviewed version</h2>
-                <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/resumes/${draft.resumeId}/submissions`}>Record actual submitted material and view history</Link>
+                    })}{section.youtubeIds.filter(id => form.data.selectedYoutubeIds.includes(id)).map(id => <p key={id}>{draft.selectedYoutubeIds?.includes(id) ? <a href={`${path}/youtube/${id}`} target="_blank" rel="noopener noreferrer">{youtubeLinks.find(link => link.id === id)?.name ?? 'Selected video'}</a> : 'Save your selection to open this video'}</p>)}</>; })()}</section>)}</article>
+                </section>
+            </form>
+            <section className="secondary-operations" aria-labelledby="operations-heading"><h2 id="operations-heading">Additional actions</h2>
+                <ResumeSupportingMedia open={openPanels.includes('media')} onOpenChange={open => panelOpen('media', open)} files={[...files.values()]} videos={youtubeLinks} selectedFiles={form.data.selectedArtifactIds} selectedVideos={form.data.selectedYoutubeIds} associatedFiles={selectedEntry ? sectionFor(selectedEntry.id).artifactIds : []} associatedVideos={selectedEntry ? sectionFor(selectedEntry.id).youtubeIds : []} hasSection={!!selectedEntry} busy={busy} unsaved={form.isDirty} previous={media.previous} next={media.next} onMove={moveFile}
+                    onAssociate={choice => {
+                        if (!selectedEntry) return;
+                        const field = choice.kind === 'file' ? 'selectedArtifactIds' : 'selectedYoutubeIds';
+                        const sectionField = choice.kind === 'file' ? 'artifactIds' : 'youtubeIds';
+                        const section = sectionFor(selectedEntry.id);
+                        const updated = { ...section, [sectionField]: [...section[sectionField].filter(id => id !== choice.id), choice.id] };
+                        form.setData({ ...form.data, [field]: form.data[field].includes(choice.id) ? form.data[field] : [...form.data[field], choice.id], presentation: { ...form.data.presentation, sections: [...form.data.presentation.sections.filter(item => item.entryId !== selectedEntry.id), updated] } });
+                    }}
+                    onRemoveAssociation={choice => { if (selectedEntry) { const field = choice.kind === 'file' ? 'artifactIds' : 'youtubeIds'; updateSection(selectedEntry.id, { [field]: sectionFor(selectedEntry.id)[field].filter(id => id !== choice.id) }); } }}
+                    onRemove={choice => {
+                        const field = choice.kind === 'file' ? 'selectedArtifactIds' : 'selectedYoutubeIds';
+                        const sectionField = choice.kind === 'file' ? 'artifactIds' : 'youtubeIds';
+                        form.setData({ ...form.data, [field]: form.data[field].filter(id => id !== choice.id), presentation: { ...form.data.presentation, sections: form.data.presentation.sections.map(section => ({ ...section, [sectionField]: section[sectionField].filter(id => id !== choice.id) })) } });
+                    }} />
+                <ResumePdfOperations open={openPanels.includes('pdf')} onOpenChange={open => panelOpen('pdf', open)} key={`${draft.version}/${pdfDownloads.version}`} draft={draft} renditions={renditions} uploaded={uploadedPdf} library={pdfLibrary} downloads={pdfDownloads} unsaved={form.isDirty} />
+                <details id="publication-actions" className="operation-panel" open={openPanels.includes('publication')} onToggle={event => panelOpen('publication', event.currentTarget.open)}><summary>Review publication</summary><div className="operation-content">                <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/resumes/${draft.resumeId}/submissions`}>Record actual submitted material and view history</Link>
                 <p className="text-muted">Publication retains one exact saved version and selected material. Later edits stay in the private draft until you publish again.</p>
                 {form.isDirty ? <p className="font-medium">Save your draft edits before reviewing publication.</p> : <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/publication`}>Review selected version for publication</Link>}
-            </section>
-            <section className="resume-stage mt-12" aria-labelledby="source-review">
-                <h2 id="source-review" className="text-xl font-semibold">Review profile changes</h2>
-                <p className="mt-3 text-muted">Compare saved profile entries with this saved draft, then choose which linked entries to update. Independent draft wording stays protected.</p>
-                {form.isDirty ? <p className="mt-4 font-medium">Save your draft before comparing profile changes.</p> : <Link className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}/source`}>Preview profile changes</Link>}
-            </section>
-            <section className="resume-stage mt-12 space-y-4" aria-labelledby="draft-trash-heading">
-                <h2 id="draft-trash-heading" className="text-xl font-semibold">Private draft trash</h2>
-                {canTrash ? <>
-                    <p className="text-muted">Move this language draft to trash. Recover it within 30 days. Other language drafts and saved library files are not changed.</p>
-                    <DraftErrors errors={trash.errors} reload={path} />
-                    <form className="space-y-3" onSubmit={event => { event.preventDefault(); trash.patch(`${path}/trash`); }}>
-                        <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5 shrink-0" checked={trash.data.confirmed} disabled={form.processing || form.isDirty || trash.processing} onChange={event => trash.setData('confirmed', event.target.checked)} />I confirm moving this draft to trash.</label>
-                        {form.isDirty && <p className="text-sm text-muted">Save your changes before moving to trash.</p>}
-                        <button className={primaryButton} disabled={form.processing || form.isDirty || trash.processing || !trash.data.confirmed}>{trash.processing ? 'Moving to trash…' : 'Move draft to trash'}</button>
-                    </form>
-                </> : <p className="text-muted">Drafts with publication or application references, or unfinished PDF generation, cannot be moved to trash.</p>}
+            </div></details>
+                <ResumeProfileComparison open={openPanels.includes('profile')} onOpenChange={open => panelOpen('profile', open)} path={path} version={draft.version} entries={form.data.entries} selectedId={selectedId} busy={busy} onApply={change => {
+                    const entries = change.sourceText === null ? form.data.entries.filter(entry => entry.id !== change.id)
+                        : form.data.entries.some(entry => entry.id === change.id) ? form.data.entries.map(entry => entry.id === change.id ? { ...entry, text: change.sourceText! } : entry)
+                        : [...form.data.entries, { id: change.id, text: change.sourceText }];
+                    const presentation = { ...form.data.presentation, sections: form.data.presentation.sections.filter(section => entries.some(entry => entry.id === section.entryId)) };
+                    form.setData({ ...form.data, entries, presentation });
+                    setSelectedId(change.sourceText === null ? entries[0]?.id ?? null : change.id);
+                }} />
             </section>
         </main>
-    </>;
+        <footer className="app-footer"><Link href="/workspace/resumes">All resume drafts</Link> · Private workspace</footer>
+    </div>;
 }
-
-ResumeEditor.layout = WorkspaceShell;
