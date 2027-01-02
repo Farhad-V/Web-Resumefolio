@@ -2,6 +2,7 @@
 """Read-only readiness check for the exact approved Forge filesystem."""
 import json
 import hashlib
+import re
 import stat
 import os
 import subprocess
@@ -16,6 +17,30 @@ def run(args):
     return subprocess.check_output(args, text=True, timeout=10,
                                    env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C'},
                                    stderr=subprocess.DEVNULL).strip()
+
+
+def aggregate_usage(quota):
+    # xfs_quota wraps long device names onto a line of their own. Only
+    # consume the immediately adjacent, indented continuation of that device.
+    lines = quota.splitlines()
+    devices = [i for i, line in enumerate(lines) if line.startswith('/')]
+    if len(devices) != 1:
+        raise ValueError('Expected one quota device')
+    index = devices[0]
+    row = lines[index]
+    if len(row.split()) == 1 and index + 1 < len(lines) and lines[index + 1].startswith((' ', '\t')):
+        index += 1
+        row += lines[index]
+    if index != len(lines) - 1 or any(line.split()[-1:] == [MOUNT] for line in lines[:devices[0]]):
+        raise ValueError('Ambiguous quota observation')
+    match = re.fullmatch(r'/\S+\s+([0-9]+)\*?\s+([0-9]+)\s+([0-9]+)\s+[0-9]+\s+\[[^\]]+\]\s+'
+                         + re.escape(MOUNT), row)
+    if not match:
+        raise ValueError('Malformed quota observation')
+    used, soft, hard = map(int, match.groups())
+    if soft * 1024 != LIMIT or hard * 1024 != LIMIT:
+        raise ValueError('Aggregate hard limit changed')
+    return used * 1024
 
 
 def check():
@@ -35,10 +60,7 @@ def check():
         if state_fields.get('Accounting') != 'ON' or state_fields.get('Enforcement') != 'ON':
             raise ValueError('Quota enforcement is unavailable')
     quota = run(['/usr/sbin/xfs_quota', '-x', '-c', 'quota -u -b -v 10003', MOUNT])
-    rows = [line.split() for line in quota.splitlines() if line.startswith('/') and line.split()[-1] == MOUNT]
-    if len(rows) != 1 or int(rows[0][3]) * 1024 != LIMIT or int(rows[0][2]) * 1024 != LIMIT:
-        raise ValueError('Aggregate hard limit changed')
-    used = int(rows[0][1].rstrip('*')) * 1024
+    used = aggregate_usage(quota)
     stats = os.statvfs(MOUNT)
     total, free = stats.f_blocks * stats.f_frsize, stats.f_bavail * stats.f_frsize
     reserve = max(10 * 1024 ** 3, (total + 3) // 4)
