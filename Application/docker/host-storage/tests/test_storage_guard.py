@@ -52,6 +52,37 @@ class StorageGuardTests(unittest.TestCase):
   value=json.loads(out); self.assertEqual(3*GIB,value['aggregateHardBytes'])
   self.assertEqual(10*GIB,value['minimumReserveBytes']); self.assertFalse(value['gitEnabled'])
   self.assertEqual(4,len(self.calls))
+ def test_wrapped_device_preserves_usage_and_reserve(self):
+  self.quota=('Disk quotas for User rf-git (10003)\nFilesystem   Blocks Quota Limit Warn/Time Mounted on\n'
+              '/dev/mapper/ubuntu--vg-projectforge--git\n'
+              '                   1024    3145728    3145728   00 [--------] /srv/projectforge-git')
+  self.free=13*GIB-1024**2
+  status,out,err=self.execute()
+  self.assertEqual((0,''),(status,err))
+  self.assertEqual(1024**2,json.loads(out)['allocatedUserBytes'])
+  self.free-=1
+  self.denied()
+ def test_wrapped_starred_usage_and_policy_check(self):
+  self.quota='/dev/mapper/ubuntu--vg-projectforge--git\n\t3145728* 3145728 3145728 00 [--------] /srv/projectforge-git'
+  status,out,err=self.execute()
+  self.assertEqual((0,''),(status,err))
+  self.assertEqual(3*GIB,json.loads(out)['allocatedUserBytes'])
+  self.policy+=b'changed'
+  self.denied()
+ def test_invalid_wrapped_observations_are_denied(self):
+  device='/dev/mapper/ubuntu--vg-projectforge--git\n'
+  fields='                 0 3145728 3145728 00 [--------] /srv/projectforge-git'
+  valid=device+fields
+  for observation in ('',device,fields,device+'\n'+fields,device+'garbage\n'+fields,
+                      valid+'\n'+valid,self.quota+'\n'+valid,valid+'-other',
+                      valid.replace('3145728','0',1),valid.replace('3145728 00','3145727 00'),
+                      valid.replace('0 314','bad 314'),valid.replace('0 314','-1 314'),
+                      valid.replace('0 314','1_0 314'),valid.replace('00 [--------] ',''),
+                      valid+' extra',fields+'\n'+valid,valid+'\n'+fields,
+                      device+fields.lstrip(),valid.replace('3145728','bad',1)):
+   with self.subTest(observation=observation):
+    self.quota=observation
+    self.denied()
  def test_wrong_uuid_is_denied(self): self.mount['uuid']='other'; self.denied()
  def test_parent_fallback_mount_is_denied(self): self.mount['target']='/'; self.denied()
  def test_other_filesystem_is_denied(self): self.mount['fstype']='ext4'; self.denied()
@@ -77,9 +108,12 @@ class StorageGuardTests(unittest.TestCase):
   for owner,mode in [(10003,stat.S_IFREG|0o644),(0,stat.S_IFREG|0o664),(0,stat.S_IFLNK|0o777)]:
    with self.subTest(owner=owner,mode=mode): self.owner=owner; self.mode=mode; self.denied()
   self.owner=0; self.mode=stat.S_IFREG|0o644; self.policy+=b'changed'; self.denied()
+ def test_candidate_verifier_hash(self):
+  self.assertEqual('22d323c5204d9a94da3d31cf817c0bf7153bdac884440fffa71467f358a74f26',
+                   hashlib.sha256((ROOT/'verify-storage.py').read_bytes()).hexdigest())
  def test_live_snapshot_hashes_match_versioned_sources(self):
   data=json.loads((ROOT/'observed-host.json').read_text())['configuration_sha256']
-  for source,target in [('verify-storage.py','/usr/local/libexec/projectforge-verify-storage'),
+  for source,target in [('tests/verify-storage-2026-12-01.py.txt','/usr/local/libexec/projectforge-verify-storage'),
                         ('worker-storage-boundary.conf','/etc/systemd/system/projectforge-git-worker.service.d/storage-boundary.conf'),
                         ('projectforge-storage-verify.service','/etc/systemd/system/projectforge-storage-verify.service')]:
    with self.subTest(source=source): self.assertEqual(data[target],hashlib.sha256((ROOT/source).read_bytes()).hexdigest())

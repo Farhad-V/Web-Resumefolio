@@ -15,10 +15,12 @@ expired or deleted automatically. Retained lock/quarantine state remains charged
 and denies a new writer until reviewed repair. The explicit `-RetainedArtifacts`
 pre-ref host scenario verifies preserved files/refs, accounting and denial.
 
-These are the exact deployed readiness script, worker policy, verifier unit and
-new-volume fstab entry from the 2026-12-01 provisioning session. They are reference
+The 2026-12-01 provisioning snapshot includes the original readiness script
+(`tests/verify-storage-2026-12-01.py.txt`), worker policy, verifier unit and
+new-volume fstab entry. The repository's `verify-storage.py` now also handles
+wrapped XFS device rows. This change has not been deployed. The snapshot is reference
 configuration for the identified volume, not an installer or permission to apply
-them to another device. No format/mount/account/cloud-purchase command runs in CI.
+it to another device. No format/mount/account/cloud-purchase command runs in CI.
 The current host configuration is not changed by this PR.
 
 The host uses XFS volume 107707120, UUID e80ea97a-36a7-4111-894b-f57e97e2eb63,
