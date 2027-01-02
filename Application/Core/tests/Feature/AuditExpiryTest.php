@@ -76,6 +76,19 @@ class AuditExpiryTest extends TestCase
         $this->assertDatabaseMissing('audit_events', ['event_type' => 'audit.event_expired']);
     }
 
+    public function test_unclassified_account_administration_rejection_is_held_even_after_180_days(): void
+    {
+        $stamp = now('UTC')->subDays(181)->format('Y-m-d H:i:s.u');
+        $event = $this->seedAuditEvent($stamp, 'denied', null, 'account.administration_rejected');
+        $id = Uuid::fromString($event)->getBytes();
+        $options = $this->auditCommandOptions($event);
+
+        $this->artisan('audit:expire', $options)->expectsOutput(json_encode(['id' => $event, 'occurredAt' => $stamp, 'outcome' => 'held_reference'], JSON_THROW_ON_ERROR))->assertSuccessful();
+        $this->artisan('audit:expire', [...$options, '--apply' => true, '--expected-occurred-at' => $stamp])->assertFailed();
+        $this->assertDatabaseHas('audit_events', ['id' => $id, 'outcome' => 'denied']);
+        $this->assertDatabaseMissing('audit_events', ['event_type' => 'audit.event_expired', 'resource_id' => $id]);
+    }
+
     public function test_failed_receipt_rolls_back_expiry_then_same_review_retries(): void
     {
         $stamp = now('UTC')->subDays(181)->format('Y-m-d H:i:s.u');

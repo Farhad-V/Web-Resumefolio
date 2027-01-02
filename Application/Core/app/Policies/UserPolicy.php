@@ -17,6 +17,11 @@ class UserPolicy
         return $this->invite($actor);
     }
 
+    public function viewAccountAudit(User $actor): bool
+    {
+        return $this->invite($actor);
+    }
+
     public function viewPrivate(User $actor, User $target): bool
     {
         return $actor->getKey() === $target->getKey() && User::query()->whereKey($actor->getKey())->where('state', 'active')->exists();
