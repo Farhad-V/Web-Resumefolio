@@ -87,6 +87,17 @@ Use `Application/tools/docker-local.ps1 Down` to stop services while retaining d
 
 ## Continuous integration
 
+The repository link-integrity gate checks tracked Markdown local paths and supported headings/explicit anchors, Markdown reference destinations and HTML image/link attributes, current repository `main` links, and the published design-preview HTML links/assets/fragments (including workspace journey deep links). It uses exact tracked path case and verifies repository-owned Pages links against the generated static output. External URLs, historical immutable Git refs, code examples and local runtime URLs are not fetched. This is an offline static-reference check, not a general external-link or arbitrary JavaScript route crawler; the existing browser suites exercise interactive routes.
+
+Run against a fresh output directory from the repository root:
+
+```sh
+python3 Application/tools/build-design-preview.py --output .local/link-review
+python3 Application/tools/link_integrity.py --preview .local/link-review
+python3 -m unittest discover -s Application/tools/tests -p test_link_integrity.py
+```
+
+
 [GitHub Actions](https://github.com/Farhad-V/Web-Resumefolio/actions/workflows/ci.yml) builds and checks both applications on pull requests and main pushes using the same Docker commands. The check must pass before merging to `main`. CI uses synthetic data and Mailpit; external email and deployment are excluded.
 
 ## Project references
