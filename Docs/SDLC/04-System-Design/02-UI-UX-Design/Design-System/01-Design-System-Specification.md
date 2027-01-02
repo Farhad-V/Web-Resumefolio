@@ -115,4 +115,4 @@ Calculated ratios, light/dark: primary text 14.54/15.67; secondary 8.04/12.12; a
 
 Check actual text/placeholder/error/control/focus/selection combinations and complete tasks under [Accessibility](../Inclusive-Design/10-Accessibility.md). Core React reduced-motion runtime behavior still needs its own check; prototype emulation is separate evidence.
 
-#156/#157 build connected synthetic prototypes; #158 records observations, assistance, fixes and retests; #159 records owner approval and screen-to-backend/test gaps. Mark simulation clearly. Existing requirements remain authoritative; backend development stays paused until #159.
+#156/#157 build connected synthetic prototypes; #158 records observations, assistance, fixes and retests; #159 is closed following the [#159 owner-directed transition](https://github.com/Farhad-V/Web-Resumefolio/issues/159#issuecomment-8033340637), not blanket UX approval. Mark simulation clearly; separately approved implementation may continue under existing requirements and gates.

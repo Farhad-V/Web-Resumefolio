@@ -4,6 +4,11 @@ This interactive design preview uses fictional, in-memory data. Open it through
 the integrated design preview to exercise Core-to-Forge navigation and themes.
 It does not connect to Git, persist issues, or establish production authorization.
 
+The approved direct demo remains the default. To review independent admission,
+expand **Review admission states** in the Core dashboard ProjectForge section
+or open `#J15` in the integrated preview. This separate path starts at the
+fictional admission gate and resets on re-entry.
+
 ## Available interactions
 
 - Discover granted repositories and distinguish ready, empty and pending states.
@@ -48,3 +53,5 @@ the newer prototype from `33da319`; those earlier counts are historical, not a
 verification claim for this combined candidate. Candidate-specific results are
 recorded with the application continuation evidence. UX/release acceptance
 remains separate.
+
+Current connected admission and acceptance evidence: [I157 connected admission](../../Validation-And-Handoff/Evidence/I157-Connected-Admission-20270102.md).
