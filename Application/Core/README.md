@@ -50,6 +50,20 @@ Cancellation, failed receiving and applied reconciliation commit an `uncertain` 
 
 Local operators may preview one ticket with `app-entrypoint php artisan storage:reconcile OWNER_UUID RESERVATION_UUID --environment=local --database=resumefolio_core_dev --review=I41-T03-REVIEW`, then apply with `--apply --expected-version=N`. The command permits only exact local/testing Core Docker database/host/user targets, checks the connected database, requires a bounded review reference, records operator review separately and returns metadata only. It also permits cleanup for a disabled owner without granting a user session. There is no production target procedure, blanket counter reset, unknown-file adoption, recursive deletion, scheduler or broad historical retention policy. See [I41-T03 evidence](../../Docs/SDLC/05-Agile-Iterative-Development/Sprints/Sprint-04/Evidence/I41-T03.md).
 
+### Expired audit metadata: reviewed local expiry
+
+Audit events are append-only for ordinary application operations. The selected database design permits authorized expiry at the 180-day boundary; no automatic deletion job or browser mutation is introduced. The local/test-only `audit:expire` CLI lists at most 100 candidate IDs and their exact UTC timestamps, previews one record without changes, and applies only one explicitly reviewed event. All operation-linked, pending, unknown and unclassified events remain held irrespective of age. Only the explicit terminal account-event allowlist and expiry receipts are eligible at exactly 180 days for terminal accepted/denied/failed outcomes; the source event and an expiry receipt are changed atomically. The receipt contains only the review reference, source event ID and original timestamp, never copied actor payloads or credentials. An exact apply retry resolves through the retained receipt and does not duplicate the effect.
+
+Illustrative commands for the guarded local Core container (do not run without an actual review; these are not production procedures):
+
+```sh
+app-entrypoint php artisan audit:expire --environment=local --database=resumefolio_core_dev --review=GH-24
+app-entrypoint php artisan audit:expire EVENT_UUID --environment=local --database=resumefolio_core_dev --review=GH-24
+app-entrypoint php artisan audit:expire EVENT_UUID --environment=local --database=resumefolio_core_dev --review=GH-24 --apply --expected-occurred-at='YYYY-MM-DD HH:MM:SS.ffffff'
+```
+
+The command refuses unrecognized environment/database targets; it has no production enablement, automatic cleanup or arbitrary edit path. The guarded feature test covers exact cutoff, missing review/timestamp, stale preview, nonterminal/operation references, unclassified events, rollback and identical retry. Retention for other event types requires separate reference-aware classification; it is not inferred from an accepted request outcome. Whole-account lifecycle, private history and operating acceptance remain separate checks under #24/#25/#27.
+
 ### Expired private trash: reviewed local reclamation
 
 Application and language-draft trash remains recoverable for 30 days. After that boundary, the owner-scoped operator command can list candidates, preview one record, and clear eligible mutable content in a transaction. It is not a permanent-account-erasure or physical media deletion facility.
