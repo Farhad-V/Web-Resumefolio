@@ -1,6 +1,8 @@
 # MVP source and requirement trace
 
-TECH-0154 / TECH-0155 · Source candidate: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
+TECH-0154 / TECH-0155 · Historical source candidate: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
+
+For the latest receiving-screen/route/criterion mapping and current dispositions, see [19 — Current MVP review](19-Current-Mvp-Review.md). The pinned prior references below are preserved.
 [Inventory](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) · [Rules](../Design-System/01-Design-System-Specification.md)
 
 ## Requirement anchors

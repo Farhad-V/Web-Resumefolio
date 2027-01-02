@@ -22,7 +22,7 @@ Documents are grouped by concept. Each category keeps its own diagram source/SVG
 | Screen and feedback behavior? | [08 — Screens](Screen-And-Interaction-Design/08-Screen-Specifications.md), [09 — Feedback](Screen-And-Interaction-Design/09-Interaction-And-Feedback.md) |
 | Accessibility and languages? | [10 — Accessibility](Inclusive-Design/10-Accessibility.md), [11 — Responsive/localization](Inclusive-Design/11-Responsive-And-Localization.md) |
 | Review and handoff? | [12 — Usability](Validation-And-Handoff/12-Usability-Testing.md), [13 — Handoff](Validation-And-Handoff/13-Handoff-To-Development.md) |
-| Coverage and sources? | [14 — Trace method](Validation-And-Handoff/14-Traceability.md), [15 — Assets](15-Appendices.md), [16 — Inventory](Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md), [18 — Trace mappings](Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md) |
+| Coverage and sources? | [14 — Trace method](Validation-And-Handoff/14-Traceability.md), [15 — Assets](15-Appendices.md), [16 — Inventory](Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md), [18 — Trace mappings](Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md), [19 — Current review](Validation-And-Handoff/19-Current-Mvp-Review.md) |
 
 ## Authority and status
 

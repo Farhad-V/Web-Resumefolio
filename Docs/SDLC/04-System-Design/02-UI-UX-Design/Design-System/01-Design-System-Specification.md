@@ -1,6 +1,6 @@
 # Design system specification
 
-TECH-0155 · Review pending · Selected direction: floating glass D.
+TECH-0155 · Review pending · Selected direction: floating glass D. The [current source review](../Validation-And-Handoff/19-Current-Mvp-Review.md) records independent Core/Forge implementation variants and priority findings.
 [Journey inventory](../Journeys-And-Navigation/16-Mvp-Journey-Screen-State-Inventory.md) · [Sources and history](../Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md)
 
 [View the component catalogue online](https://farhad-v.github.io/Web-Resumefolio/design-system/) · [Open the source catalogue](Catalogue/index.html)
@@ -105,7 +105,7 @@ Use [feedback rules](../Screen-And-Interaction-Design/09-Interaction-And-Feedbac
 - Check 320px reflow, representative 390/1440px layouts, 200% text resizing and long EN/DE content. Document justified two-dimensional exceptions and alternatives.
 - Stack editing/validation before supporting comparison. Keep selected target before confirmation. Do not truncate essential names, versions or errors; sticky content must not hide focus.
 - English interface; independently maintained EN/DE professional content. No automatic translation or silent missing-language fallback. Preserve date/timezone meaning.
-- Keep Appearance visible. Saved theme wins over system; apply before render; synchronize same-app tabs; current-page changes work if storage fails.
+- Keep Appearance visible. Light is the default even when the system requests dark. Apply a valid saved manual choice before render; synchronize same-app tabs; keep current-page changes working if storage fails. System reduced motion is independent of the selected color mode.
 - Use one slow decorative scene. Pause all objects; retain manual choice; honor system reduced motion. Ordinary status updates still work.
 - Existing scene uses 22-second movement, 16px/-25px translation. Core shell currently changes near 48rem/70rem; validate against content rather than device names.
 

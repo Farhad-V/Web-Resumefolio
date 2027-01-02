@@ -1,6 +1,8 @@
 # MVP journey and screen inventory
 
-TECH-0154 · Review pending · Source: `1da62bc5ddc1018c766c8d615d1ac5a157411490`.
+TECH-0154 · Historical source snapshot: `1da62bc5ddc1018c766c8d615d1ac5a157411490` · Review pending.
+
+**Current source dispositions:** [19 — Current MVP review](../Validation-And-Handoff/19-Current-Mvp-Review.md) covers the 33 current receiving-screen components and reconciles F01–F10; the original findings below are retained as history.
 [Design rules](../Design-System/01-Design-System-Specification.md) · [Requirements and source links](../Validation-And-Handoff/18-Mvp-Journey-Source-Trace.md)
 
 ## Journeys
